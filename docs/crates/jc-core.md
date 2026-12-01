@@ -25,6 +25,8 @@ depends_on = ["ADR-0014", "ADR-0015"]
 - **Depends on:** `jc-proto`, `jc-net`, `jc-discovery` and `jc-transfer` ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
+`jc_core::msg` re-exports `jc-proto`'s messages, so a platform crate takes the types the traits use from `jc-core` alone.
+
 Changing the settings file's `schema` goes through the `settings-schema` serial lane.
 
 The settings file and the pairing store are in `src/settings/`: `Settings` loads and saves the
