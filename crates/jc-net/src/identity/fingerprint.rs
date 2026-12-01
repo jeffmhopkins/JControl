@@ -1,61 +1,46 @@
 //! A PC's id: the SHA-256 fingerprint of its certificate, and the short form people compare.
 
 use std::fmt;
-use std::str::FromStr;
 
+pub use jc_proto::{FINGERPRINT_LEN, Fingerprint};
 use ring::digest::{SHA256, digest};
 
-/// The number of bytes in a [`Fingerprint`].
-pub const FINGERPRINT_LEN: usize = 32;
+/// The fingerprint of a certificate, given its DER encoding: its SHA-256 digest.
+#[must_use]
+pub fn fingerprint_of(cert_der: &[u8]) -> Fingerprint {
+    let mut bytes = [0; FINGERPRINT_LEN];
+    bytes.copy_from_slice(digest(&SHA256, cert_der).as_ref());
+    Fingerprint(bytes)
+}
 
-/// A PC's id: the SHA-256 digest of its certificate's DER encoding.
-///
-/// Its [`Display`](fmt::Display) form is the canonical one, 64 lowercase hex characters, for
-/// storing and logging. People compare the [`ShortFingerprint`] from [`Fingerprint::short`].
-#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct Fingerprint([u8; FINGERPRINT_LEN]);
+/// What jc-net adds to [`jc_proto::Fingerprint`], the canonical type: its text forms.
+pub trait FingerprintExt {
+    /// The canonical text form, 64 lowercase hex characters, for storing and logging.
+    fn hex(&self) -> FingerprintHex;
 
-impl Fingerprint {
-    /// The fingerprint of a certificate, given its DER encoding.
-    #[must_use]
-    pub fn of_certificate(cert_der: &[u8]) -> Self {
-        let mut bytes = [0; FINGERPRINT_LEN];
-        bytes.copy_from_slice(digest(&SHA256, cert_der).as_ref());
-        Self(bytes)
+    /// The form people compare between two screens: 8 hex characters and four colour
+    /// squares.
+    fn short(&self) -> ShortFingerprint;
+}
+
+impl FingerprintExt for Fingerprint {
+    fn hex(&self) -> FingerprintHex {
+        FingerprintHex(*self)
     }
 
-    /// A fingerprint from its raw digest bytes.
-    #[must_use]
-    pub const fn from_bytes(bytes: [u8; FINGERPRINT_LEN]) -> Self {
-        Self(bytes)
-    }
-
-    /// The raw digest bytes.
-    #[must_use]
-    pub const fn as_bytes(&self) -> &[u8; FINGERPRINT_LEN] {
-        &self.0
-    }
-
-    /// The form people compare between two screens: 8 hex characters and four colour squares.
-    #[must_use]
-    pub fn short(&self) -> ShortFingerprint {
-        let [a, b, c, d, e, f, g, h, ..] = self.0;
-        ShortFingerprint {
-            hex: [a, b, c, d],
-            swatches: [e, f, g, h].map(Swatch::from_byte),
-        }
+    fn short(&self) -> ShortFingerprint {
+        ShortFingerprint::of(self)
     }
 }
 
-impl fmt::Display for Fingerprint {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.0.iter().try_for_each(|byte| write!(f, "{byte:02x}"))
-    }
-}
+/// A [`Fingerprint`]'s canonical text form: [`Display`](fmt::Display) writes 64 lowercase hex
+/// characters, which [`parse_fingerprint`] reads back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct FingerprintHex(Fingerprint);
 
-impl fmt::Debug for Fingerprint {
+impl fmt::Display for FingerprintHex {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Fingerprint({self})")
+        self.0.0.iter().try_for_each(|byte| write!(f, "{byte:02x}"))
     }
 }
 
@@ -70,31 +55,32 @@ pub enum ParseFingerprintError {
     NotHex(char),
 }
 
-impl FromStr for Fingerprint {
-    type Err = ParseFingerprintError;
-
-    /// Parses the canonical form, 64 hex characters in either case.
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let chars = s.chars().count();
-        if chars != FINGERPRINT_LEN * 2 {
-            return Err(ParseFingerprintError::Length(chars));
-        }
-        let nibble = |c: char| {
-            c.to_digit(16)
-                .and_then(|n| u8::try_from(n).ok())
-                .ok_or(ParseFingerprintError::NotHex(c))
-        };
-        let mut bytes = [0; FINGERPRINT_LEN];
-        let mut it = s.chars();
-        for byte in &mut bytes {
-            // The length check above guarantees two characters per byte.
-            let (Some(hi), Some(lo)) = (it.next(), it.next()) else {
-                return Err(ParseFingerprintError::Length(chars));
-            };
-            *byte = (nibble(hi)? << 4) | nibble(lo)?;
-        }
-        Ok(Self(bytes))
+/// Parses the canonical form, 64 hex characters in either case.
+///
+/// # Errors
+///
+/// [`ParseFingerprintError::Length`] if `s` isn't 64 characters, and
+/// [`ParseFingerprintError::NotHex`] for the first character that isn't a hex digit.
+pub fn parse_fingerprint(s: &str) -> Result<Fingerprint, ParseFingerprintError> {
+    let chars = s.chars().count();
+    if chars != FINGERPRINT_LEN * 2 {
+        return Err(ParseFingerprintError::Length(chars));
     }
+    let nibble = |c: char| {
+        c.to_digit(16)
+            .and_then(|n| u8::try_from(n).ok())
+            .ok_or(ParseFingerprintError::NotHex(c))
+    };
+    let mut bytes = [0; FINGERPRINT_LEN];
+    let mut it = s.chars();
+    for byte in &mut bytes {
+        // The length check above guarantees two characters per byte.
+        let (Some(hi), Some(lo)) = (it.next(), it.next()) else {
+            return Err(ParseFingerprintError::Length(chars));
+        };
+        *byte = (nibble(hi)? << 4) | nibble(lo)?;
+    }
+    Ok(Fingerprint(bytes))
 }
 
 /// The short form of a [`Fingerprint`] that people compare: 8 hex characters in two groups,
@@ -109,6 +95,16 @@ pub struct ShortFingerprint {
 }
 
 impl ShortFingerprint {
+    /// The short form of `fingerprint`.
+    #[must_use]
+    pub fn of(fingerprint: &Fingerprint) -> Self {
+        let [a, b, c, d, e, f, g, h, ..] = fingerprint.0;
+        Self {
+            hex: [a, b, c, d],
+            swatches: [e, f, g, h].map(Swatch::from_byte),
+        }
+    }
+
     /// The four colour squares, left to right.
     #[must_use]
     pub const fn swatches(&self) -> [Swatch; 4] {
@@ -210,14 +206,14 @@ mod tests {
             *byte = u8::try_from(i).unwrap();
         }
         bytes[..8].copy_from_slice(&[0x5B, 0x20, 0xE7, 0xD1, 0x00, 0x3F, 0x80, 0xFF]);
-        Fingerprint::from_bytes(bytes)
+        Fingerprint(bytes)
     }
 
     #[test]
     fn of_certificate_is_sha256_of_the_der() {
         // SHA-256("abc"), FIPS 180-2 appendix B.1.
         assert_eq!(
-            Fingerprint::of_certificate(b"abc").to_string(),
+            fingerprint_of(b"abc").hex().to_string(),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
     }
@@ -225,29 +221,29 @@ mod tests {
     #[test]
     fn canonical_form_round_trips() {
         let fp = sample();
-        let text = fp.to_string();
+        let text = fp.hex().to_string();
         assert_eq!(text.len(), 64);
         assert!(text.starts_with("5b20e7d1003f80ff08090a"));
-        assert_eq!(text.parse::<Fingerprint>(), Ok(fp));
-        assert_eq!(text.to_uppercase().parse::<Fingerprint>(), Ok(fp));
+        assert_eq!(parse_fingerprint(&text), Ok(fp));
+        assert_eq!(parse_fingerprint(&text.to_uppercase()), Ok(fp));
     }
 
     #[test]
     fn parse_rejects_wrong_length_and_non_hex() {
         assert_eq!(
-            "abcd".parse::<Fingerprint>(),
+            parse_fingerprint("abcd"),
             Err(ParseFingerprintError::Length(4))
         );
-        let mut text = sample().to_string();
+        let mut text = sample().hex().to_string();
         text.replace_range(10..11, "g");
         assert_eq!(
-            text.parse::<Fingerprint>(),
+            parse_fingerprint(&text),
             Err(ParseFingerprintError::NotHex('g'))
         );
         // 64 bytes but fewer characters: counted in characters, not bytes.
         let wide = "é".repeat(32);
         assert_eq!(
-            wide.parse::<Fingerprint>(),
+            parse_fingerprint(&wide),
             Err(ParseFingerprintError::Length(32))
         );
     }
@@ -288,10 +284,7 @@ mod tests {
     }
 
     #[test]
-    fn debug_shows_the_canonical_form() {
-        assert_eq!(
-            format!("{:?}", sample()),
-            format!("Fingerprint({})", sample())
-        );
+    fn short_of_and_the_extension_agree() {
+        assert_eq!(ShortFingerprint::of(&sample()), sample().short());
     }
 }
