@@ -2,6 +2,7 @@
 //! way so tests can drive them.
 
 use crate::tray::menu::{TrayAction, TrayMenu, TrayPc};
+use crate::ui::pages::onboarding::{Answer, Onboarding, OnboardingAction, Prompt};
 use crate::ui::theme::{Appearance, Icon, colour::pc_colours};
 
 use super::link::{PcSummary, ShellCommand, ShellUpdate, ShownFingerprint};
@@ -72,6 +73,10 @@ pub(crate) struct ShellState {
     pub appearance: Appearance,
     /// Set once the user chose Quit, so the close isn't turned into a hide.
     pub quitting: bool,
+    /// The Wayland portal prompts, once the core reported them; `None` off Wayland.
+    pub portals: Option<Onboarding>,
+    /// The first-start page is on screen, in place of the rail and the pages.
+    pub onboarding_open: bool,
 }
 
 impl Default for ShellState {
@@ -83,6 +88,8 @@ impl Default for ShellState {
             paused: false,
             appearance: Appearance::System,
             quitting: false,
+            portals: None,
+            onboarding_open: false,
         };
         s.page = s.home();
         s
@@ -118,7 +125,54 @@ impl ShellState {
             }
             ShellUpdate::Paused(p) => self.paused = p,
             ShellUpdate::Appearance(a) => self.appearance = a,
+            ShellUpdate::Portals { capture, remote } => {
+                let first = self.portals.is_none();
+                let state = self.portals.get_or_insert_with(Onboarding::default);
+                state.capture = capture;
+                state.remote = remote;
+                if first && state.needed() {
+                    self.onboarding_open = true;
+                }
+            }
         }
+    }
+
+    /// Records whether there is a tray area, which the first-start page mentions.
+    pub(crate) fn set_tray_missing(&mut self, missing: bool) {
+        if let Some(state) = self.portals.as_mut() {
+            state.tray_missing = missing;
+        }
+    }
+
+    /// Acts on the first-start page: what to tell the core.
+    pub(crate) fn on_onboarding(&mut self, action: OnboardingAction) -> Option<ShellCommand> {
+        match action {
+            OnboardingAction::Ask(prompt) => {
+                let state = self.portals.as_mut()?;
+                let answer = match prompt {
+                    Prompt::Capture => &mut state.capture,
+                    Prompt::RemoteDesktop => &mut state.remote,
+                };
+                *answer = Answer::Waiting;
+                Some(ShellCommand::AskPortal(prompt))
+            }
+            OnboardingAction::SetUpLater | OnboardingAction::PairPc => {
+                self.onboarding_open = false;
+                self.page = Page::ThisPc;
+                None
+            }
+        }
+    }
+
+    /// Whether This PC carries the "Ubuntu still needs your OK" banner: a prompt is not yet
+    /// allowed and the first-start page was put off.
+    pub(crate) fn portal_banner(&self) -> bool {
+        !self.onboarding_open && self.portals.is_some_and(|p| p.needed())
+    }
+
+    /// "Set up now" on the banner: back to the first-start page.
+    pub(crate) fn reopen_onboarding(&mut self) {
+        self.onboarding_open = true;
     }
 
     /// Acts on a tray action: what the window does, and what to tell the core.
@@ -320,6 +374,67 @@ mod tests {
         assert_eq!(s.set_appearance(Appearance::Dark), None);
         s.apply(ShellUpdate::Appearance(Appearance::Light));
         assert_eq!(s.appearance, Appearance::Light);
+    }
+
+    fn portals(capture: Answer, remote: Answer) -> ShellUpdate {
+        ShellUpdate::Portals { capture, remote }
+    }
+
+    #[test]
+    fn the_first_start_page_opens_only_on_wayland_with_a_prompt_left() {
+        let mut s = ShellState::default();
+        assert!(!s.onboarding_open && !s.portal_banner());
+        s.apply(portals(Answer::NotAsked, Answer::NotAsked));
+        assert!(s.onboarding_open);
+
+        let mut done = ShellState::default();
+        done.apply(portals(Answer::Allowed, Answer::Allowed));
+        assert!(!done.onboarding_open && !done.portal_banner());
+    }
+
+    #[test]
+    fn asking_marks_the_prompt_waiting_and_tells_the_core() {
+        let mut s = ShellState::default();
+        assert_eq!(
+            s.on_onboarding(OnboardingAction::Ask(Prompt::Capture)),
+            None
+        );
+        s.apply(portals(Answer::NotAsked, Answer::NotAsked));
+        assert_eq!(
+            s.on_onboarding(OnboardingAction::Ask(Prompt::Capture)),
+            Some(ShellCommand::AskPortal(Prompt::Capture))
+        );
+        assert_eq!(s.portals.map(|p| p.capture), Some(Answer::Waiting));
+        // The core's answer replaces it; a later report never reopens a closed page.
+        s.apply(portals(Answer::Allowed, Answer::NotAsked));
+        assert_eq!(s.portals.map(|p| p.capture), Some(Answer::Allowed));
+    }
+
+    #[test]
+    fn set_up_later_leaves_a_banner_on_this_pc() {
+        let mut s = ShellState::default();
+        s.apply(portals(Answer::Allowed, Answer::Denied));
+        assert_eq!(s.on_onboarding(OnboardingAction::SetUpLater), None);
+        assert!(!s.onboarding_open);
+        assert_eq!(s.page, Page::ThisPc);
+        assert!(s.portal_banner());
+        s.apply(portals(Answer::Allowed, Answer::Denied));
+        assert!(!s.onboarding_open, "a later report doesn't reopen it");
+        s.reopen_onboarding();
+        assert!(s.onboarding_open && !s.portal_banner());
+        s.apply(portals(Answer::Allowed, Answer::Allowed));
+        assert_eq!(s.on_onboarding(OnboardingAction::PairPc), None);
+        assert!(!s.portal_banner());
+    }
+
+    #[test]
+    fn the_page_learns_whether_there_is_a_tray() {
+        let mut s = ShellState::default();
+        s.set_tray_missing(true);
+        assert_eq!(s.portals, None);
+        s.apply(portals(Answer::NotAsked, Answer::NotAsked));
+        s.set_tray_missing(true);
+        assert!(s.portals.is_some_and(|p| p.tray_missing));
     }
 
     #[test]

@@ -33,7 +33,10 @@ depends_on = ["ADR-0014", "ADR-0015"]
   - `src/ui/shell/`: the settings window: the icon rail (Paired PCs, This PC, Layout,
     Transfers), the page beside it, and the rule that it opens on Paired PCs once a PC is
     paired, otherwise on This PC. It talks to the core only through the channels in
-    `link.rs`. A page not built yet shows a placeholder from the shell.
+    `link.rs`. A page not built yet shows a placeholder from the shell. On a Wayland
+    session, once the core reports the portal prompts, the first-start page takes the
+    whole window, without the rail, while a prompt is not yet allowed; "Set up later"
+    leaves a banner on This PC that reopens it.
   - `src/ui/pages/`: one module per page; `pages/mod.rs` sends each page to its module.
     `onboarding.rs` is the first-start page on a Wayland desktop, explaining GNOME's two
     portal prompts (input capture, then remote desktop) before the user asks for each.

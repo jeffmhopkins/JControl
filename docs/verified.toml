@@ -124,7 +124,7 @@ stamp = { hash = "b3:2e2e356c59ae2966", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:a23d88d07c8b1185", by = "agent:builder-M1-1", note = "re-read: the table names exactly the eight crates M1-1 creates under crates/, each now summarizing its docs/crates package section (new depends_on)" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:754fbdfe3b54d27b", by = "agent:builder-M5-5", note = "Re-read: the jcontrol row (tray icon, settings window, wiring) still holds after the overview gained src/linux and the onboarding page; no crate boundary changed." }
+stamp = { hash = "b3:8c8afe0fe8c3d0f6", by = "agent:builder-M5-5", note = "Re-read: the jcontrol row (tray icon, settings window, wiring) still holds after the overview's shell bullet gained the first-start page; no crate boundary changed." }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -334,7 +334,7 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:affa46313f3a6445", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-transfer: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:754fbdfe3b54d27b", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:8c8afe0fe8c3d0f6", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -376,25 +376,25 @@ stamp = { hash = "b3:258297ef20200fe0", by = "agent:builder-M5-5", note = "Re-re
 stamp = { hash = "b3:6d96526a4f2587f1", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
-stamp = { hash = "b3:e8ddf42109a20637", by = "agent:builder-M5-5", note = "Re-read after reformatting the two dead_code suppressions in src/linux/mod.rs and ui/pages/mod.rs onto one line each; no behaviour changed and the Layout list (src/linux, onboarding.rs, tray) still holds." }
+stamp = { hash = "b3:3c6a15dc06ba1da5", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/onboarding.rs"]
-stamp = { hash = "b3:6097d112ca9dee4e", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:d22c8e2e7a45358a", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/link.rs"]
-stamp = { hash = "b3:15a13e5aa6385ad3", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
+stamp = { hash = "b3:89cd18274e53470a", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
-stamp = { hash = "b3:fa9c2504b7604139", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
+stamp = { hash = "b3:259ae04d680fcebf", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/placeholder.rs"]
-stamp = { hash = "b3:9cfca371f15d06af", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+stamp = { hash = "b3:8caf57d16931e42e", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/rail.rs"]
 stamp = { hash = "b3:9736f88e69d3e71b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
-stamp = { hash = "b3:83fa0d2deb38d943", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
+stamp = { hash = "b3:00b4293909a34a2f", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
 stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }

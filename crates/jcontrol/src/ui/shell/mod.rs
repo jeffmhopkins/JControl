@@ -3,7 +3,9 @@
 //!
 //! The window opens on Paired PCs once a PC is paired, otherwise on This PC; a tray left
 //! click and "Settings…" open it the same way. Its close button hides it to the tray
-//! (design/gui-decisions.md, decisions 6 and 8).
+//! (design/gui-decisions.md, decisions 6 and 8). On a Wayland session the first-start page
+//! takes the whole window, without the rail, until both portal prompts are allowed or the
+//! user puts it off.
 
 pub(crate) mod link;
 mod placeholder;
@@ -18,7 +20,7 @@ use eframe::egui::{
 };
 
 use crate::tray::{self, Tray, icon::app_icon, menu::TrayAction};
-use crate::ui::pages;
+use crate::ui::pages::{self, onboarding};
 use crate::ui::theme::{self, Palette, palette::LIGHT};
 
 use link::{ShellCommand, ShellLink};
@@ -126,6 +128,7 @@ impl eframe::App for Shell {
             self.send(command);
             self.act(ctx, effect);
         }
+        self.state.set_tray_missing(self.tray.is_none());
         let dark = ctx.system_theme() == Some(Theme::Dark);
         if let Some(tray) = self.tray.as_mut() {
             if dark != self.dark {
@@ -138,6 +141,10 @@ impl eframe::App for Shell {
 
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let pal = Palette::of(ui.ctx().theme());
+        if self.state.onboarding_open {
+            self.onboarding(ui, pal);
+            return;
+        }
         let rail = Panel::left("rail")
             .exact_size(rail::WIDTH)
             .resizable(false)
@@ -164,12 +171,39 @@ impl eframe::App for Shell {
 }
 
 impl Shell {
+    /// The first-start page, alone in the window, laid out as in the mockup.
+    fn onboarding(&mut self, ui: &mut Ui, pal: &Palette) {
+        let Some(portals) = self.state.portals else {
+            return;
+        };
+        egui::CentralPanel::default()
+            .frame(Frame::new().fill(pal.bg))
+            .show(ui, |ui| {
+                ScrollArea::vertical().show(ui, |ui| {
+                    Frame::new()
+                        .inner_margin(Margin {
+                            left: 40,
+                            right: 40,
+                            top: 6,
+                            bottom: 24,
+                        })
+                        .show(ui, |ui| {
+                            if let Some(action) = onboarding::show(ui, pal, &portals) {
+                                let command = self.state.on_onboarding(action);
+                                self.send(command);
+                            }
+                        });
+                });
+            });
+    }
+
     fn page(&mut self, ui: &mut Ui, pal: &Palette) {
         if pages::show(ui, pal, &mut self.state) {
             return;
         }
         match placeholder::show(ui, pal, &self.state) {
             Some(PageAction::Go(page)) => self.state.page = page,
+            Some(PageAction::SetUpPortals) => self.state.reopen_onboarding(),
             Some(PageAction::Appearance(a)) => {
                 let command = self.state.set_appearance(a);
                 theme::apply(ui.ctx(), a);
@@ -193,6 +227,13 @@ mod tests {
         let ctx = Context::default();
         theme::install(&ctx);
         let mut state = ShellState::default();
+        // A Wayland session that put the first-start page off: This PC shows the banner.
+        state.apply(ShellUpdate::Portals {
+            capture: onboarding::Answer::Allowed,
+            remote: onboarding::Answer::NotAsked,
+        });
+        state.onboarding_open = false;
+        assert!(state.portal_banner());
         for paired in [false, true] {
             if paired {
                 state.apply(ShellUpdate::Identity {

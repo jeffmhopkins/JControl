@@ -41,6 +41,7 @@ pub(crate) enum Answer {
     /// The user allowed it.
     Allowed,
     /// The user denied or cancelled it.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the backend reports it"))]
     Denied,
 }
 
