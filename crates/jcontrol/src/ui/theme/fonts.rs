@@ -1,7 +1,7 @@
 //! The window's type: Figtree for text and Geist Mono for fingerprints.
 //!
-//! Both are OFL-1.1 fonts shipped as assets (`assets/fonts/`, with their licences). egui's
-//! default fonts are off, so these are the only fonts the window has.
+//! Both are OFL-1.1 fonts shipped as assets (`assets/fonts/`, with their licences), as
+//! ADR-0016 allows. egui's default fonts are off, so these are the only fonts the window has.
 
 use std::sync::Arc;
 

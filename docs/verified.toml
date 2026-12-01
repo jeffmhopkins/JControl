@@ -325,7 +325,7 @@ stamp = { hash = "b3:83fa0d2deb38d943", by = "agent:builder-M1-8", note = "Re-re
 stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/fonts.rs"]
-stamp = { hash = "b3:5ff224a0f247b751", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+stamp = { hash = "b3:d38868be480f0859", by = "agent:builder-M1-8", note = "Re-read after fonts.rs's doc comment cites ADR-0016: the overview's assets line (Figtree and Geist Mono, OFL-1.1, each with its licence) still holds; Layout list, Owns, Never, Root unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/icons.rs"]
 stamp = { hash = "b3:3bfdc0b8b86efe8a", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
