@@ -1,0 +1,320 @@
+use super::*;
+
+fn fp(digit: char) -> Fingerprint {
+    digit
+        .to_string()
+        .repeat(Fingerprint::HEX_LEN)
+        .parse()
+        .expect("test fingerprint")
+}
+
+fn pc(digit: char, name: &str) -> PairedPc {
+    PairedPc {
+        fingerprint: fp(digit),
+        name: name.to_owned(),
+        last_address: None,
+    }
+}
+
+const SECRET: TagSecret = TagSecret::from_bytes([7; TAG_SECRET_LEN]);
+
+/// A store whose every call fails, to check the settings are left unchanged.
+struct BrokenStore;
+
+impl SecretStore for BrokenStore {
+    fn get(&self, _: &str) -> Result<Option<Vec<u8>>, SecretStoreError> {
+        Err(SecretStoreError::Unavailable("down".into()))
+    }
+    fn set(&self, _: &str, _: &[u8]) -> Result<(), SecretStoreError> {
+        Err(SecretStoreError::Unavailable("down".into()))
+    }
+    fn delete(&self, _: &str) -> Result<(), SecretStoreError> {
+        Err(SecretStoreError::Unavailable("down".into()))
+    }
+}
+
+#[test]
+fn fingerprints_are_64_hex_digits_stored_lowercase() {
+    let upper = "AB".repeat(32);
+    let parsed: Fingerprint = upper.parse().expect("parses");
+    assert_eq!(parsed.as_str(), "ab".repeat(32));
+    for bad in ["", "ab", &"g".repeat(64), &"a".repeat(63), &"a".repeat(65)] {
+        assert_eq!(bad.parse::<Fingerprint>(), Err(InvalidFingerprint), "{bad}");
+    }
+}
+
+#[test]
+fn toml_round_trips_with_schema_first() {
+    let store = MemorySecretStore::new();
+    let mut settings = Settings::new("Desk");
+    settings
+        .pair(pc('a', "Laptop"), &SECRET, &store)
+        .expect("pairs");
+    settings
+        .set_last_address(&fp('a'), "192.168.1.20:47100".parse().expect("addr"))
+        .expect("sets");
+    settings
+        .pair(pc('b', "Den"), &SECRET, &store)
+        .expect("pairs");
+
+    let text = settings.to_toml().expect("encodes");
+    assert!(
+        text.starts_with(&format!("schema = {SETTINGS_SCHEMA}\n")),
+        "{text}"
+    );
+    assert!(
+        text.contains("last_address = \"192.168.1.20:47100\""),
+        "{text}"
+    );
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert_eq!(loaded.settings, settings);
+    assert_eq!(loaded.migrated_from, None);
+}
+
+#[test]
+fn the_file_never_holds_the_secret() {
+    let store = MemorySecretStore::new();
+    let mut settings = Settings::new("Desk");
+    settings
+        .pair(
+            pc('a', "Laptop"),
+            &TagSecret::from_bytes([0x5a; TAG_SECRET_LEN]),
+            &store,
+        )
+        .expect("pairs");
+    let text = settings.to_toml().expect("encodes");
+    assert!(!text.to_lowercase().contains("5a5a"), "{text}");
+    assert!(!text.contains("secret"), "{text}");
+}
+
+#[test]
+fn hand_written_file_loads() {
+    let text = format!(
+        "schema = {SETTINGS_SCHEMA}\nname = \"Desk\"\n\n[[paired]]\nfingerprint = \"{}\"\nname = \"Laptop\"\n",
+        "C".repeat(64)
+    );
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert_eq!(loaded.settings.name, "Desk");
+    assert_eq!(loaded.settings.paired(), &[pc('c', "Laptop")]);
+}
+
+#[test]
+fn a_file_with_nothing_paired_loads() {
+    let text = format!("schema = {SETTINGS_SCHEMA}\nname = \"Desk\"\n");
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert_eq!(loaded.settings, Settings::new("Desk"));
+}
+
+#[test]
+fn bad_files_are_refused() {
+    let newer = SETTINGS_SCHEMA + 1;
+    let dup = format!(
+        "schema = {SETTINGS_SCHEMA}\nname = \"D\"\n[[paired]]\nfingerprint = \"{0}\"\nname = \"x\"\n[[paired]]\nfingerprint = \"{0}\"\nname = \"y\"\n",
+        "a".repeat(64)
+    );
+    let bad_fp = format!(
+        "schema = {SETTINGS_SCHEMA}\nname = \"D\"\n[[paired]]\nfingerprint = \"zz\"\nname = \"x\"\n"
+    );
+    let cases: [(&str, String); 6] = [
+        ("not toml", "name = ".to_owned()),
+        ("no schema", "name = \"D\"\n".to_owned()),
+        ("newer", format!("schema = {newer}\nname = \"D\"\n")),
+        ("no name", format!("schema = {SETTINGS_SCHEMA}\n")),
+        ("duplicate", dup),
+        ("bad fingerprint", bad_fp),
+    ];
+    for (what, text) in cases {
+        let err = Settings::from_toml(&text).expect_err(what);
+        match what {
+            "no schema" => assert!(matches!(err, InvalidSettings::MissingSchema)),
+            "newer" => assert!(matches!(err, InvalidSettings::NewerSchema { .. })),
+            "duplicate" => assert!(matches!(err, InvalidSettings::DuplicatePairing(_))),
+            _ => assert!(matches!(err, InvalidSettings::Toml(_)), "{what}: {err:?}"),
+        }
+    }
+}
+
+#[test]
+fn save_then_load_through_a_new_folder() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = dir.path().join("nested").join(SETTINGS_FILE);
+    assert!(Settings::load(&path).expect("loads").is_none());
+
+    let store = MemorySecretStore::new();
+    let mut settings = Settings::new("Desk");
+    settings
+        .pair(pc('a', "Laptop"), &SECRET, &store)
+        .expect("pairs");
+    settings.save(&path).expect("saves");
+    settings.name = "Desk 2".to_owned();
+    settings.save(&path).expect("saves over");
+
+    let loaded = Settings::load(&path).expect("loads").expect("present");
+    assert_eq!(loaded.settings, settings);
+    let leftovers: Vec<_> = fs::read_dir(path.parent().expect("parent"))
+        .expect("lists")
+        .map(|e| e.expect("entry").file_name())
+        .collect();
+    assert_eq!(leftovers, [std::ffi::OsString::from(SETTINGS_FILE)]);
+}
+
+#[test]
+fn a_refused_file_is_left_untouched() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = dir.path().join(SETTINGS_FILE);
+    let text = format!(
+        "schema = {}\nname = \"Newer\"\nlayout = 1\n",
+        SETTINGS_SCHEMA + 1
+    );
+    fs::write(&path, &text).expect("writes");
+    let err = Settings::load(&path).expect_err("refused");
+    assert!(matches!(
+        err,
+        SettingsError::Invalid {
+            source: InvalidSettings::NewerSchema { .. },
+            ..
+        }
+    ));
+    assert_eq!(fs::read_to_string(&path).expect("reads"), text);
+}
+
+#[test]
+fn pairing_stores_the_secret_and_reads_it_back() {
+    let store = MemorySecretStore::new();
+    let mut settings = Settings::new("Desk");
+    settings
+        .pair(pc('a', "Laptop"), &SECRET, &store)
+        .expect("pairs");
+    assert_eq!(
+        settings.tag_secret(&fp('a'), &store).expect("secret"),
+        SECRET
+    );
+    assert_eq!(
+        store
+            .get(&format!("pairing-tag:{}", "a".repeat(64)))
+            .expect("reads"),
+        Some(SECRET.as_bytes().to_vec())
+    );
+}
+
+#[test]
+fn pairing_again_replaces_in_place() {
+    let store = MemorySecretStore::new();
+    let mut settings = Settings::new("Desk");
+    settings
+        .pair(pc('a', "Laptop"), &SECRET, &store)
+        .expect("pairs");
+    settings
+        .pair(pc('b', "Den"), &SECRET, &store)
+        .expect("pairs");
+    let fresh = TagSecret::from_bytes([9; TAG_SECRET_LEN]);
+    settings
+        .pair(pc('a', "Laptop 2"), &fresh, &store)
+        .expect("re-pairs");
+    assert_eq!(settings.paired(), &[pc('a', "Laptop 2"), pc('b', "Den")]);
+    assert_eq!(
+        settings.tag_secret(&fp('a'), &store).expect("secret"),
+        fresh
+    );
+    assert_eq!(store.len(), 2);
+}
+
+#[test]
+fn unpairing_removes_the_entry_and_the_secret() {
+    let store = MemorySecretStore::new();
+    let mut settings = Settings::new("Desk");
+    settings
+        .pair(pc('a', "Laptop"), &SECRET, &store)
+        .expect("pairs");
+    assert_eq!(
+        settings.unpair(&fp('a'), &store).expect("unpairs"),
+        pc('a', "Laptop")
+    );
+    assert!(settings.paired().is_empty());
+    assert!(store.is_empty());
+    assert!(matches!(
+        settings.unpair(&fp('a'), &store),
+        Err(PairingError::NotPaired(_))
+    ));
+}
+
+#[test]
+fn a_failing_store_leaves_the_settings_unchanged() {
+    let good = MemorySecretStore::new();
+    let mut settings = Settings::new("Desk");
+    settings
+        .pair(pc('a', "Laptop"), &SECRET, &good)
+        .expect("pairs");
+    let before = settings.clone();
+
+    assert!(matches!(
+        settings.pair(pc('b', "Den"), &SECRET, &BrokenStore),
+        Err(PairingError::Store(_))
+    ));
+    assert!(matches!(
+        settings.unpair(&fp('a'), &BrokenStore),
+        Err(PairingError::Store(_))
+    ));
+    assert_eq!(settings, before);
+}
+
+#[test]
+fn tag_secret_needs_a_pairing_and_a_valid_secret() {
+    let store = MemorySecretStore::new();
+    let mut settings = Settings::new("Desk");
+    assert!(matches!(
+        settings.tag_secret(&fp('a'), &store),
+        Err(PairingError::NotPaired(_))
+    ));
+    settings
+        .pair(pc('a', "Laptop"), &SECRET, &store)
+        .expect("pairs");
+    let account = tag_secret_account(&fp('a'));
+    store.set(&account, b"short").expect("writes");
+    assert!(matches!(
+        settings.tag_secret(&fp('a'), &store),
+        Err(PairingError::BadSecret(_))
+    ));
+    store.delete(&account).expect("deletes");
+    assert!(matches!(
+        settings.tag_secret(&fp('a'), &store),
+        Err(PairingError::NoSecret(_))
+    ));
+}
+
+#[test]
+fn peer_name_and_address_need_a_pairing() {
+    let store = MemorySecretStore::new();
+    let mut settings = Settings::new("Desk");
+    let addr: SocketAddr = "[fe80::1]:47100".parse().expect("addr");
+    assert!(matches!(
+        settings.set_last_address(&fp('a'), addr),
+        Err(PairingError::NotPaired(_))
+    ));
+    settings
+        .pair(pc('a', "Laptop"), &SECRET, &store)
+        .expect("pairs");
+    settings.set_last_address(&fp('a'), addr).expect("sets");
+    settings
+        .set_paired_name(&fp('a'), "Laptop 2")
+        .expect("renames");
+    let entry = settings.paired_pc(&fp('a')).expect("paired");
+    assert_eq!(entry.last_address, Some(addr));
+    assert_eq!(entry.name, "Laptop 2");
+}
+
+#[test]
+fn error_messages_carry_no_secret() {
+    let store = MemorySecretStore::new();
+    let mut settings = Settings::new("Desk");
+    settings
+        .pair(pc('a', "Laptop"), &SECRET, &store)
+        .expect("pairs");
+    store
+        .set(&tag_secret_account(&fp('a')), &[0x5a; 3])
+        .expect("writes");
+    let err = settings.tag_secret(&fp('a'), &store).expect_err("bad");
+    let shown = format!("{err} {err:?}");
+    assert!(!shown.contains("90"), "{shown}"); // 0x5a as decimal
+    assert!(!shown.to_lowercase().contains("5a"), "{shown}");
+}
