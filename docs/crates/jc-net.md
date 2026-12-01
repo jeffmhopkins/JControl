@@ -32,4 +32,18 @@ depends_on = ["ADR-0014"]
   certificate's DER. People compare its short form: the first 4 bytes as 8 uppercase hex
   characters in two groups (`5B20 E7D1`), plus four colour squares from the next 4 bytes, each
   byte's top three bits picking one of the 8 Okabe-Ito colours, which carry names for screen
-  readers.
+  readers. The fingerprint type is `jc_proto::Fingerprint`, the one type for it across the
+  crates; jc-net computes it (`fingerprint_of`) and owns its text forms (`FingerprintExt`:
+  the 64-character hex form and `ShortFingerprint`).
+- **Transport** (`src/transport/`): one `quinn` endpoint per PC both listens and connects,
+  with mutual TLS 1.3 (`rustls` on the `ring` provider) on the two self-signed certificates
+  and ALPN `jcontrol`. Each side accepts the other only by fingerprint, never through a CA:
+  a client accepts only the certificate it expects (a pinned one, or for a pairing request
+  the one the discoverable PC advertised), and a server accepts a pinned client, or an
+  unpinned one only while pairing requests are on. The pins come from a `Pins` trait that
+  core implements over its pairing store. On each connection the client opens one ordered
+  control stream and both sides exchange `Hello`s on it first; a version mismatch sends
+  `HelloRefused` and closes. Every file transfer gets a stream of its own. A connection to an
+  unpinned PC carries pairing messages and nothing else, checked against the pins at each
+  message and stream, so Approve opens it up and Unpair shuts it (R-NET-003). Addresses off
+  the local network are neither contacted nor accepted (R-NET-001).

@@ -109,7 +109,7 @@ stamp = { hash = "b3:f36afb59ea855935", by = "agent:builder-M1-5", note = "jc-di
 stamp = { hash = "b3:cbbe8fea42e71b68", by = "agent:builder-M1-1", note = "re-read after merging main (#10): the table now lists nine crates including jc-mcp, and M1-1 creates all nine under crates/; depends_on adds CRATE-JC-MCP#overview, so each row summarizes its package section; earlier: new depends_on on the package docs" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
-stamp = { hash = "b3:b4073e2aecaf31e2", by = "agent:builder-M1-3", note = "Re-read the components table against the jc-net overview change (identity module, now with keyring-core on Windows and secret-service on Linux): jc-net's row (QUIC, identity certificate, fingerprint pinning; never trusts an untold peer) still holds; no new crate or ownership." }
+stamp = { hash = "b3:c52fdfeefaed18ac", by = "agent:builder-M1-4", note = "Re-read after the jc-net overview gained its transport bullet: the jc-net row (QUIC connections, identity certificate, fingerprint pinning; never trusts an untold peer) still matches." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:b3097dd461a870b4", by = "agent:builder-M1-1", note = "re-read after merging main (#10): the table now lists nine crates including jc-mcp, and M1-1 creates all nine under crates/; depends_on adds CRATE-JC-MCP#overview, so each row summarizes its package section; earlier: new depends_on on the package docs" }
@@ -235,22 +235,37 @@ stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:79e229f465fb68ec", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-NET#overview"."body"]
-stamp = { hash = "b3:b4073e2aecaf31e2", by = "agent:builder-M1-3", note = "Identity bullet for src/identity/: P-256 key and rcgen self-signed cert kept in the OS credential store, malformed entries refused not replaced, id = SHA-256 of the cert DER, short form 8 hex chars + four Okabe-Ito squares from bytes 4..8. This push: the store line now names keyring-core on Windows and secret-service 6 on Linux (store.rs), replacing keyring, whose Linux store pulls unmaintained zbus 5 crates. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:c52fdfeefaed18ac", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-NET#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-net: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/identity/fingerprint.rs"]
-stamp = { hash = "b3:dc6737820c59235c", by = "agent:builder-M1-3", note = "Added the Identity bullet for src/identity/: P-256 key and rcgen self-signed cert kept in the OS credential store via keyring, malformed entries refused not replaced, id = SHA-256 of the cert DER, short form 8 hex chars + four Okabe-Ito squares from bytes 4..8; checked against identity/mod.rs, fingerprint.rs, store.rs. Owns/Never/Depends lines still hold (only jc-proto among workspace crates)." }
+stamp = { hash = "b3:41b8c86f6f2da6e7", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/identity/mod.rs"]
-stamp = { hash = "b3:7c118ad9fa4e0e12", by = "agent:builder-M1-3", note = "Added the Identity bullet for src/identity/: P-256 key and rcgen self-signed cert kept in the OS credential store via keyring, malformed entries refused not replaced, id = SHA-256 of the cert DER, short form 8 hex chars + four Okabe-Ito squares from bytes 4..8; checked against identity/mod.rs, fingerprint.rs, store.rs. Owns/Never/Depends lines still hold (only jc-proto among workspace crates)." }
+stamp = { hash = "b3:4b53af4d261fda72", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/identity/store.rs"]
 stamp = { hash = "b3:db1616fddd23f71f", by = "agent:builder-M1-3", note = "Identity bullet for src/identity/: P-256 key and rcgen self-signed cert kept in the OS credential store, malformed entries refused not replaced, id = SHA-256 of the cert DER, short form 8 hex chars + four Okabe-Ito squares from bytes 4..8. This push: the store line now names keyring-core on Windows and secret-service 6 on Linux (store.rs), replacing keyring, whose Linux store pulls unmaintained zbus 5 crates. Owns/Never/Depends lines still hold." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/lib.rs"]
-stamp = { hash = "b3:f6e9a47ae6d5cb54", by = "agent:builder-M1-3", note = "Added the Identity bullet for src/identity/: P-256 key and rcgen self-signed cert kept in the OS credential store via keyring, malformed entries refused not replaced, id = SHA-256 of the cert DER, short form 8 hex chars + four Okabe-Ito squares from bytes 4..8; checked against identity/mod.rs, fingerprint.rs, store.rs. Owns/Never/Depends lines still hold (only jc-proto among workspace crates)." }
+stamp = { hash = "b3:fcc35226af8ee0b1", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
+
+["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/control.rs"]
+stamp = { hash = "b3:9bb92f33e582aa82", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
+
+["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/lan.rs"]
+stamp = { hash = "b3:d8ccdbe31b90c4a4", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
+
+["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/mod.rs"]
+stamp = { hash = "b3:650c3b7949646554", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
+
+["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/tests.rs"]
+stamp = { hash = "b3:704a8e2cf7d9cc7c", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
+
+["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/verify.rs"]
+stamp = { hash = "b3:104f353dcdb71e66", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
 stamp = { hash = "b3:b3097dd461a870b4", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns adds screen capture and XGetImage per ARCH#components; earlier: cfg(target_os=linux) gating, deps under the linux target table, Docs: line" }
