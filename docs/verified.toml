@@ -112,7 +112,7 @@ stamp = { hash = "b3:cbbe8fea42e71b68", by = "agent:builder-M1-1", note = "re-re
 stamp = { hash = "b3:b4073e2aecaf31e2", by = "agent:builder-M1-3", note = "Re-read the components table against the jc-net overview change (identity module, now with keyring-core on Windows and secret-service on Linux): jc-net's row (QUIC, identity certificate, fingerprint pinning; never trusts an untold peer) still holds; no new crate or ownership." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:b3097dd461a870b4", by = "agent:builder-M1-1", note = "re-read after merging main (#10): the table now lists nine crates including jc-mcp, and M1-1 creates all nine under crates/; depends_on adds CRATE-JC-MCP#overview, so each row summarizes its package section; earlier: new depends_on on the package docs" }
+stamp = { hash = "b3:89f021fa1ffda973", by = "agent:builder-M5-2", note = "Stale only through the jc-platform-linux overview dep; its jc-platform-linux row (portals and libei on Wayland, never holds session state) still matches the new injection code." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:40de006e9366d006", by = "agent:builder-M1-1", note = "re-read after merging main (#10): the table now lists nine crates including jc-mcp, and M1-1 creates all nine under crates/; depends_on adds CRATE-JC-MCP#overview, so each row summarizes its package section; earlier: new depends_on on the package docs" }
@@ -277,13 +277,61 @@ stamp = { hash = "b3:db1616fddd23f71f", by = "agent:builder-M1-3", note = "Ident
 stamp = { hash = "b3:f6e9a47ae6d5cb54", by = "agent:builder-M1-3", note = "Added the Identity bullet for src/identity/: P-256 key and rcgen self-signed cert kept in the OS credential store via keyring, malformed entries refused not replaced, id = SHA-256 of the cert DER, short form 8 hex chars + four Okabe-Ito squares from bytes 4..8; checked against identity/mod.rs, fingerprint.rs, store.rs. Owns/Never/Depends lines still hold (only jc-proto among workspace crates)." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:b3097dd461a870b4", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns adds screen capture and XGetImage per ARCH#components; earlier: cfg(target_os=linux) gating, deps under the linux target table, Docs: line" }
+stamp = { hash = "b3:89f021fa1ffda973", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/lib.rs"]
-stamp = { hash = "b3:fabdde86d8d5a619", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
+stamp = { hash = "b3:263f488eff5cee26", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section; lib.rs's Docs line now also lists that section." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/ei.rs"]
+stamp = { hash = "b3:12629c6526195122", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/fake_eis.rs"]
+stamp = { hash = "b3:7489129cbc656fc3", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/keys.rs"]
+stamp = { hash = "b3:cfaf291635035c90", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/mod.rs"]
+stamp = { hash = "b3:8cb7c28afb290228", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/pointer.rs"]
+stamp = { hash = "b3:5105187eced6f8e3", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/portal.rs"]
+stamp = { hash = "b3:4d3abd036dbba0b3", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/token.rs"]
+stamp = { hash = "b3:9052bb95c043eb4f", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."body"]
+stamp = { hash = "b3:318af83cd388712e", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."dep:ADR-0014"]
+stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/ei.rs"]
+stamp = { hash = "b3:12629c6526195122", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/fake_eis.rs"]
+stamp = { hash = "b3:7489129cbc656fc3", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/keys.rs"]
+stamp = { hash = "b3:cfaf291635035c90", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/mod.rs"]
+stamp = { hash = "b3:8cb7c28afb290228", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/pointer.rs"]
+stamp = { hash = "b3:5105187eced6f8e3", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/portal.rs"]
+stamp = { hash = "b3:4d3abd036dbba0b3", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/token.rs"]
+stamp = { hash = "b3:9052bb95c043eb4f", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
 stamp = { hash = "b3:40de006e9366d006", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns adds screen capture per ARCH#components; earlier: cfg(windows) gating, deps under the windows target table, Docs: line" }

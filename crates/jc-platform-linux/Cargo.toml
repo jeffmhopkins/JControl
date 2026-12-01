@@ -10,6 +10,18 @@ publish.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 jc-core.workspace = true
+jc-proto.workspace = true
+# The XDG desktop portals over D-Bus (ADR-0014). ashpd refuses both of its runtimes at once,
+# so every row in this crate uses the tokio one, the process's runtime. `remote_desktop` needs
+# `screencast` to build, though no screen is cast.
+ashpd = { version = "0.14.3", default-features = false, features = ["tokio", "remote_desktop", "screencast"] }
+# libei, the emulated-input protocol the RemoteDesktop portal hands over (ADR-0014).
+reis = "0.7.1"
+# Polling the libei socket with a timeout, and the monotonic clock libei frames carry.
+rustix = { version = "1.1.6", features = ["event", "time"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+tempfile = "3.27.0"
 
 [lints]
 workspace = true
