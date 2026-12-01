@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:60896d27f85362c3", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:e7b8093b6ef2a6fe", by = "agent:builder-M2-1", note = "Re-read after the jc-core overview's fakes-feature sentence; the table names no fakes, still holds; earlier: monitor list in the Windows row" }
+stamp = { hash = "b3:2e93ceee3203f929", by = "agent:M2-2", note = "jc-core row already lists the screen layout; the layout module adds no crate or dependency, so the table holds." }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:f36afb59ea855935", by = "agent:builder-M1-5", note = "jc-discovery row (owns mDNS-SD _jcontrol._udp, name+fingerprint only while discoverable, hourly tags otherwise; never connects) still matches the crate overview after M1-5" }
