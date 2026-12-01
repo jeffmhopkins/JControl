@@ -22,9 +22,12 @@ depends_on = ["ADR-0014"]
 
 - **Owns:** input hooks and injection, screen capture, the clipboard and drag on Windows, implementing `jc-core`'s traits.
 - **Never:** holds session state.
-- **Depends on:** `jc-core`, only when building for Windows ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
+- **Depends on:** `jc-core`, `jc-proto` and `windows-sys`, only when building for Windows ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
 The crate's code compiles only for Windows (`#![cfg(windows)]` at its root, and its dependencies under `[target.'cfg(windows)'.dependencies]`), so on any other OS it builds as an empty crate and `cargo test --workspace` stays green on Linux CI.
 
-The crate holds no code yet beyond its root.
+The crate's root declares `unsafe_code` once ([R-RUST-005](../../stacks/rust/RULES.md#R-RUST-005)): each Win32 call sits behind a safe function next to it ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)); injection's are in `src/inject/sys.rs`.
+
+- **Injection** (`src/inject/`): `WindowsInject` implements `InputInject` with `SendInput`. An absolute move is normalized across the whole virtual desktop (`MOUSEEVENTF_VIRTUALDESK`), read afresh each move so a monitor change is counted; keys go by scan code with the extended flag from the `E0` prefix, except NumLock and Pause, which go by virtual key. Wrap it in `HeldInput` for [R-INPUT-001](../RULES.md#R-INPUT-001).
+- **The pointer while controlled:** Windows hides the pointer on a PC with no mouse. While a peer is in control and the pointer is found hidden, `WindowsInject` turns on Mouse Keys, which makes Windows draw it, for this sign-in only; when control leaves, or on drop, the user's own Mouse Keys settings come back exactly. A PC whose pointer shows is left alone.
