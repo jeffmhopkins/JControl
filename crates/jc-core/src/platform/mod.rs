@@ -3,10 +3,11 @@
 //! itself; the binary hands it the implementations for its OS, and tests use the in-memory
 //! fakes in [`fake`].
 //!
-//! - [`InputCapture`] reports the local mouse and keyboard, and swallows them while the
-//!   pointer is on another PC.
-//! - [`InputInject`] plays a peer's input into this PC. [`HeldInput`] wraps one to release
-//!   every key and button still held when control leaves (R-INPUT-001).
+//! - [`InputCapture`] reports the local mouse and keyboard, and swallows them and hides the
+//!   local pointer while the pointer is on another PC.
+//! - [`InputInject`] plays a peer's input into this PC, and keeps its pointer shown while a
+//!   peer controls it. [`HeldInput`] wraps one to release every key and button still held
+//!   when control leaves (R-INPUT-001).
 //! - [`Clipboard`] reads and writes the clipboard, and reports the user's copies.
 //! - [`DragDrop`] tells which files the user is dragging, and ends a drag that left the PC.
 //! - [`Displays`] reads the monitor list, and reports when it changes.

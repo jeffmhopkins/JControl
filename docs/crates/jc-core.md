@@ -33,8 +33,10 @@ this PC's name and one entry per paired PC. The `schema` number is `SETTINGS_SCH
 `src/settings/schema.rs`, the lane's file. Each pairing's tag secret goes through the
 `SecretStore` trait, since the crate never calls an OS API: the binary hands in the store
 backed by the OS credential store, and tests use `MemorySecretStore`. The platform traits are in `src/platform/`, and the platform crates implement them:
-`InputCapture` reports the local mouse and keyboard and swallows them while the pointer is on
-another PC; `InputInject` plays a peer's input; `Clipboard` reads and writes text and PNG
+`InputCapture` reports the local mouse and keyboard, and swallows them and hides the local
+pointer while the pointer is on another PC; `InputInject` plays a peer's input and keeps the
+pointer shown while a peer controls this PC, so the pointer is never hidden on the PC it
+is on; `Clipboard` reads and writes text and PNG
 images and reports the user's copies, never its own writes; `DragDrop` names the files being
 dragged and ends a drag that crossed; `Displays` reads the monitor list (`jc_proto::msg::Monitors`)
 and reports changes. A platform hands events on through a `Sink`, a bounded channel whose

@@ -41,6 +41,14 @@ pub trait InputInject: Send {
     /// # Errors
     /// As [`InputInject::move_to`].
     fn key(&mut self, event: KeyEvent) -> Result<(), PlatformError>;
+
+    /// While `shown` is true, keeps this PC's pointer visible even with no mouse of its own,
+    /// since a peer is controlling it and its user must see where the pointer is. When false,
+    /// the pointer goes back to the OS's own rule.
+    ///
+    /// # Errors
+    /// As [`InputInject::move_to`].
+    fn set_pointer_shown(&mut self, shown: bool) -> Result<(), PlatformError>;
 }
 
 /// An [`InputInject`] that remembers which keys and buttons it holds down, so that
@@ -142,6 +150,9 @@ impl<I: InputInject> InputInject for HeldInput<I> {
         track(&mut self.keys, event.key, event.press, result.is_ok());
         result
     }
+    fn set_pointer_shown(&mut self, shown: bool) -> Result<(), PlatformError> {
+        self.inner.set_pointer_shown(shown)
+    }
 }
 
 #[cfg(test)]
@@ -225,19 +236,21 @@ mod tests {
     }
 
     #[test]
-    fn motion_and_wheel_pass_through() {
+    fn motion_wheel_and_pointer_visibility_pass_through() {
         let fake = FakeInject::default();
         let mut held = HeldInput::new(fake.clone());
         held.move_to(Position { x: 5, y: 6 }).expect("injects");
         held.motion(PointerMotion { dx: 1, dy: -1 })
             .expect("injects");
         held.wheel(Wheel { dx: 0, dy: 120 }).expect("injects");
+        held.set_pointer_shown(true).expect("injects");
         assert_eq!(
             fake.take(),
             [
                 Injected::MoveTo(Position { x: 5, y: 6 }),
                 Injected::Motion(PointerMotion { dx: 1, dy: -1 }),
                 Injected::Wheel(Wheel { dx: 0, dy: 120 }),
+                Injected::PointerShown(true),
             ]
         );
         assert!(held.into_inner().take().is_empty());

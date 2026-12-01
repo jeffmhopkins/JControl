@@ -23,6 +23,8 @@ fn lock<T>(state: &Mutex<T>) -> MutexGuard<'_, T> {
 struct CaptureState {
     sink: Option<Sink<CapturedEvent>>,
     swallowing: bool,
+    pointer_hidden: bool,
+    hide_calls: Vec<bool>,
 }
 
 /// A fake [`InputCapture`]: [`FakeCapture::emit`] plays the user's input.
@@ -50,6 +52,16 @@ impl FakeCapture {
     pub fn is_swallowing(&self) -> bool {
         lock(&self.0).swallowing
     }
+    /// Whether the local pointer is hidden.
+    #[must_use]
+    pub fn is_pointer_hidden(&self) -> bool {
+        lock(&self.0).pointer_hidden
+    }
+
+    /// Every [`InputCapture::set_pointer_hidden`] call since the last take, oldest first.
+    pub fn take_hide_calls(&self) -> Vec<bool> {
+        core::mem::take(&mut lock(&self.0).hide_calls)
+    }
 }
 
 impl InputCapture for FakeCapture {
@@ -69,10 +81,21 @@ impl InputCapture for FakeCapture {
         Ok(())
     }
 
+    fn set_pointer_hidden(&mut self, hidden: bool) -> Result<(), PlatformError> {
+        let mut state = lock(&self.0);
+        if state.sink.is_none() {
+            return Err(PlatformError::NotRunning);
+        }
+        state.pointer_hidden = hidden;
+        state.hide_calls.push(hidden);
+        Ok(())
+    }
+
     fn stop(&mut self) -> Result<(), PlatformError> {
         let mut state = lock(&self.0);
         state.sink = None;
         state.swallowing = false;
+        state.pointer_hidden = false;
         Ok(())
     }
 }
@@ -90,6 +113,8 @@ pub enum Injected {
     Wheel(Wheel),
     /// [`InputInject::key`].
     Key(KeyEvent),
+    /// [`InputInject::set_pointer_shown`].
+    PointerShown(bool),
 }
 
 #[derive(Debug, Default)]
@@ -146,6 +171,10 @@ impl InputInject for FakeInject {
 
     fn key(&mut self, event: KeyEvent) -> Result<(), PlatformError> {
         self.record(Injected::Key(event))
+    }
+
+    fn set_pointer_shown(&mut self, shown: bool) -> Result<(), PlatformError> {
+        self.record(Injected::PointerShown(shown))
     }
 }
 
@@ -283,6 +312,10 @@ mod tests {
         });
         assert!(!fake.emit(event));
         assert_eq!(capture.set_swallow(true), Err(PlatformError::NotRunning));
+        assert_eq!(
+            capture.set_pointer_hidden(true),
+            Err(PlatformError::NotRunning)
+        );
 
         let (events, received) = sink(8);
         capture.start(events).expect("starts");
@@ -290,9 +323,16 @@ mod tests {
         capture.set_swallow(true).expect("swallows");
         assert!(fake.is_swallowing());
         assert!(fake.emit(CapturedEvent::Motion(PointerMotion { dx: 4, dy: 0 })));
+        capture.set_pointer_hidden(true).expect("hides");
+        assert!(fake.is_pointer_hidden());
         capture.stop().expect("stops");
         assert!(!fake.is_running());
         assert!(!fake.is_swallowing());
+        assert!(
+            !fake.is_pointer_hidden(),
+            "stopping shows the pointer again"
+        );
+        assert_eq!(fake.take_hide_calls(), [true]);
         assert!(!fake.emit(event));
 
         assert_eq!(

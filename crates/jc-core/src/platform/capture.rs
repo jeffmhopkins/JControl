@@ -45,8 +45,17 @@ pub trait InputCapture: Send {
     /// [`PlatformError::Os`].
     fn set_swallow(&mut self, swallow: bool) -> Result<(), PlatformError>;
 
-    /// Stops capturing and gives local input back to the local apps. Stopping a stopped
-    /// capture does nothing.
+    /// Hides the local pointer while `hidden` is true, while the pointer is away on another
+    /// PC, and shows it again when false. A pointer is hidden only on a PC it is not on; the
+    /// PC it is on always shows it ([`InputInject::set_pointer_shown`](super::InputInject)).
+    ///
+    /// # Errors
+    /// [`PlatformError::NotRunning`] before [`InputCapture::start`], or
+    /// [`PlatformError::Os`].
+    fn set_pointer_hidden(&mut self, hidden: bool) -> Result<(), PlatformError>;
+
+    /// Stops capturing, gives local input back to the local apps and shows the local pointer
+    /// if it was hidden. Stopping a stopped capture does nothing.
     ///
     /// # Errors
     /// [`PlatformError::Os`] when the hook or session could not be torn down.
