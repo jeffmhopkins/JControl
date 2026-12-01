@@ -99,7 +99,7 @@ depends_on = ["DESIGN#setup"]
 |---|---|
 | Merging | squash merges and merge commits on, rebase merges off; auto-merge on; delete branch on merge; squash commit title from the PR title and message from the PR body, so the body's trailers (`Completes:`, `Claude-Session:`) reach `main` |
 | Template | with `--template` only: marked as a template repository |
-| Ruleset `main` | on `refs/heads/main`: no deletion, no force push, PR required with 0 approvals and no extra approval for unattributed (agent-authored) changes, since agents author every commit and the review gate is the approval; squash only; every check in `[checks].required` required and pinned to GitHub Actions (app id 15368); not strict |
+| Ruleset `main` | on `refs/heads/main`: no deletion, no force push, PR required with 0 approvals, squash only; every check in `[checks].required` required and pinned to GitHub Actions (app id 15368); not strict |
 | Ruleset `wave/*` | on `refs/heads/wave/*`: the same, with merge commits allowed as well as squash, required checks not enforced when the branch is created, and no deletion rule, so GitHub deletes a wave once its landing PR merges |
 | Actions | workflow token read-only and unable to approve PRs; actions must be pinned to a full commit SHA; fork PRs from every outside collaborator wait for approval |
 | Labels | the four names in `[labels]` (governance, override, human, hardware), each with a fixed colour and description |

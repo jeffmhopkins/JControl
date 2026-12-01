@@ -126,10 +126,6 @@ elif cmd == "ruleset":
                 "dismiss_stale_reviews_on_push": False,
                 "require_code_owner_review": False,
                 "require_last_push_approval": False,
-                # Agents author every commit, and the maintainer can't approve a PR opened
-                # under their own login, so GitHub's extra approval for unattributed
-                # changes would hold every PR. The review gate is the approval here.
-                "require_extra_approval_for_unattributed_changes": False,
                 "required_review_thread_resolution": False,
                 "allowed_merge_methods": methods.split(","),
             }},

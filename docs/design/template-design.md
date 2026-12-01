@@ -307,8 +307,7 @@ prints the commands to fix any difference; any agent may run it read-only.
    - auto-merge and delete-branch-on-merge on;
    - squash title from the PR title, squash message from the PR body.
 2. **Rulesets:**
-   - `main`: no deletion, no force push, PR required with 0 approvals and no extra approval
-     for unattributed changes; required checks from
+   - `main`: no deletion, no force push, PR required with 0 approvals; required checks from
      `repo.toml`, each pinned to GitHub Actions; not strict.
    - `wave/*`: the same, with merge commits allowed, checks not enforced on branch
      creation, and no deletion rule, so a landed wave is deleted.
