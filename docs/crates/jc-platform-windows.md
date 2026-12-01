@@ -22,9 +22,13 @@ depends_on = ["ADR-0014"]
 
 - **Owns:** input hooks and injection, screen capture, the clipboard and drag on Windows, implementing `jc-core`'s traits.
 - **Never:** holds session state.
-- **Depends on:** `jc-core`, only when building for Windows ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
+- **Depends on:** `jc-core` and the `jc-proto` types its traits speak, and Microsoft's `windows-sys` bindings, only when building for Windows ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
 The crate's code compiles only for Windows (`#![cfg(windows)]` at its root, and its dependencies under `[target.'cfg(windows)'.dependencies]`), so on any other OS it builds as an empty crate and `cargo test --workspace` stays green on Linux CI.
 
-The crate holds no code yet beyond its root.
+Its unsafe code is the Win32 calls, through Microsoft's `windows-sys` bindings, each wrapped next to it in a safe API ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)); the crate root declares it.
+
+- **Capture** (`src/capture/`): `WindowsCapture` implements `InputCapture` with low-level mouse and keyboard hooks on their own thread and message loop. The hooks read state only that thread touches, hand events to the `Sink` and return, never waiting ([R-INPUT-002](../RULES.md#R-INPUT-002)). While swallowing, the pointer is parked at the centre of the primary monitor and motion is reported relative to it; a key or button comes up on the side it went down on, so no local app is left holding one. Input that software injected always reaches the local apps.
+- **Hiding the pointer:** a 1-by-1 pixel, nearly transparent, topmost window owned by the hook thread sits under the parked pointer and sets no cursor. Nothing system-wide changes, so the pointer shows again as soon as it leaves that pixel, and Windows destroys the window when the thread or process ends, a crash included. On return, on stop and on drop the window is hidden and the pointer is put back where it left.
+- **Monitors** (`src/displays.rs`): `WindowsDisplays` implements `Displays` from `EnumDisplayMonitors`, in physical pixels, named by the display settings' model names (`QueryDisplayConfig`) and ordered by display number. A hidden top-level window on its own thread hears `WM_DISPLAYCHANGE`.

@@ -115,7 +115,7 @@ stamp = { hash = "b3:b4073e2aecaf31e2", by = "agent:builder-M1-3", note = "Re-re
 stamp = { hash = "b3:b3097dd461a870b4", by = "agent:builder-M1-1", note = "re-read after merging main (#10): the table now lists nine crates including jc-mcp, and M1-1 creates all nine under crates/; depends_on adds CRATE-JC-MCP#overview, so each row summarizes its package section; earlier: new depends_on on the package docs" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:40de006e9366d006", by = "agent:builder-M1-1", note = "re-read after merging main (#10): the table now lists nine crates including jc-mcp, and M1-1 creates all nine under crates/; depends_on adds CRATE-JC-MCP#overview, so each row summarizes its package section; earlier: new depends_on on the package docs" }
+stamp = { hash = "b3:a91e143a7fdda7b6", by = "agent:builder-M2-4", note = "Re-read the table: jc-platform-windows still owns input hooks, injection, screen capture, clipboard, drag and the monitor list on Windows, and holds no session state; M2-4 adds capture and monitors within that" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:2e2e356c59ae2966", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
@@ -286,13 +286,28 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:fabdde86d8d5a619", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:40de006e9366d006", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns adds screen capture per ARCH#components; earlier: cfg(windows) gating, deps under the windows target table, Docs: line" }
+stamp = { hash = "b3:a91e143a7fdda7b6", by = "agent:builder-M2-4", note = "Rewrote for M2-4: capture hook thread, pointer hiding by a 1x1 topmost window (crash-safe), monitor enumeration; dependencies now jc-proto and windows-sys; unsafe declared at the crate root" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/hooks.rs"]
+stamp = { hash = "b3:bb69abf6d14342ec", by = "agent:builder-M2-4", note = "Re-read after adding settling of moves computed before a park or return: parking at the primary centre, motion relative to it and the pointer put back on return all still hold as written" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/mod.rs"]
+stamp = { hash = "b3:7cbbd70df63caab1", by = "agent:builder-M2-4", note = "Rewrote for M2-4: capture hook thread, pointer hiding by a 1x1 topmost window (crash-safe), monitor enumeration; dependencies now jc-proto and windows-sys; unsafe declared at the crate root" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/route.rs"]
+stamp = { hash = "b3:fe7dd32d77e7dff7", by = "agent:builder-M2-4", note = "Re-read after adding settling of moves computed before a park or return: parking at the primary centre, motion relative to it and the pointer put back on return all still hold as written" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/thread.rs"]
+stamp = { hash = "b3:4b5e3f4da9e1e8bf", by = "agent:builder-M2-4", note = "Rewrote for M2-4: capture hook thread, pointer hiding by a 1x1 topmost window (crash-safe), monitor enumeration; dependencies now jc-proto and windows-sys; unsafe declared at the crate root" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/displays.rs"]
+stamp = { hash = "b3:ce0ab489c861c083", by = "agent:builder-M2-4", note = "Rewrote for M2-4: capture hook thread, pointer hiding by a 1x1 topmost window (crash-safe), monitor enumeration; dependencies now jc-proto and windows-sys; unsafe declared at the crate root" }
+
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/lib.rs"]
-stamp = { hash = "b3:c5c411e52b895c42", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
+stamp = { hash = "b3:a7d668eaf38a5b4f", by = "agent:builder-M2-4", note = "Re-read after shortening the crate root's unsafe_code reason to one line: the section's statement that the root declares the unsafe code still holds" }
 
 ["CRATE-JC-PROTO#overview"."body"]
 stamp = { hash = "b3:2e2e356c59ae2966", by = "agent:builder-M2-1", note = "Re-read against the new msg::input and msg::layout modules and the two Message variants appended at the end; added bullets for both modules" }
