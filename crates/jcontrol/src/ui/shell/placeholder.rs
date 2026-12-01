@@ -6,7 +6,8 @@ use eframe::egui::{Label, RichText, Ui};
 
 use crate::ui::theme::fonts::{Weight, figtree};
 use crate::ui::theme::widgets::{
-    Pill, card, empty_note, page_header, pc_avatar, pill_button, row, status_dot,
+    Pill, card, empty_note, fingerprint, page_header, pc_avatar, pill_button, row, row_separator,
+    status_dot,
 };
 use crate::ui::theme::{Appearance, Palette};
 
@@ -25,7 +26,7 @@ pub(crate) enum PageAction {
 pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &ShellState) -> Option<PageAction> {
     match state.page {
         Page::Paired => paired(ui, pal, state),
-        Page::ThisPc => this_pc(ui, pal, state.appearance),
+        Page::ThisPc => this_pc(ui, pal, state),
         Page::Layout => {
             page_header(
                 ui,
@@ -100,10 +101,21 @@ fn paired(ui: &mut Ui, pal: &Palette, state: &ShellState) -> Option<PageAction> 
         .then_some(PageAction::Go(Page::ThisPc))
 }
 
-fn this_pc(ui: &mut Ui, pal: &Palette, current: Appearance) -> Option<PageAction> {
+fn this_pc(ui: &mut Ui, pal: &Palette, state: &ShellState) -> Option<PageAction> {
     page_header(ui, pal, "This PC", "How other PCs see this one.");
+    let current = state.appearance;
     let mut picked = None;
     card(ui, pal, |ui| {
+        if let Some(own) = state.own_fingerprint {
+            row(
+                ui,
+                pal,
+                "Fingerprint",
+                "Other PCs show this when you pair",
+                |ui| fingerprint(ui, pal, own, 14.0),
+            );
+            row_separator(ui, pal);
+        }
         row(
             ui,
             pal,

@@ -27,27 +27,6 @@ pub(crate) fn page_header(ui: &mut Ui, pal: &Palette, title: &str, sub: &str) {
     ui.add_space(16.0);
 }
 
-/// A section heading inside a page, such as "Nearby PCs".
-#[expect(
-    dead_code,
-    reason = "for the page rows (M1-9 Nearby PCs, M9-5 MCP sections)"
-)]
-pub(crate) fn section_header(ui: &mut Ui, pal: &Palette, title: &str, sub: &str) {
-    ui.add_space(8.0);
-    ui.add(Label::new(
-        RichText::new(title)
-            .font(figtree(15.0, Weight::ExtraBold))
-            .color(pal.text),
-    ));
-    ui.add_space(4.0);
-    ui.add(Label::new(
-        RichText::new(sub)
-            .font(figtree(13.5, Weight::Regular))
-            .color(pal.text2),
-    ));
-    ui.add_space(16.0);
-}
-
 /// A rounded card holding rows, with the gap below it.
 pub(crate) fn card<R>(ui: &mut Ui, pal: &Palette, add: impl FnOnce(&mut Ui) -> R) -> R {
     let inner = Frame::new()
@@ -63,7 +42,6 @@ pub(crate) fn card<R>(ui: &mut Ui, pal: &Palette, add: impl FnOnce(&mut Ui) -> R
 }
 
 /// The hairline between two rows of a card.
-#[expect(dead_code, reason = "for the page rows' multi-row cards (M1-9, M4-3)")]
 pub(crate) fn row_separator(ui: &mut Ui, pal: &Palette) {
     ui.add_space(12.0);
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
@@ -114,12 +92,6 @@ pub(crate) enum Pill {
     Plain,
     /// The accent: the action a card is for.
     Primary,
-    /// Chip background, red text: Remove.
-    #[expect(dead_code, reason = "for M1-9's Remove on Paired PCs")]
-    Danger,
-    /// Red background: the confirm of a removal.
-    #[expect(dead_code, reason = "for M1-9's Remove confirm on Paired PCs")]
-    DangerPrimary,
 }
 
 /// A pill button: fully rounded, semibold, no border.
@@ -127,8 +99,6 @@ pub(crate) fn pill_button(ui: &mut Ui, pal: &Palette, text: &str, kind: Pill) ->
     let (fill, ink) = match kind {
         Pill::Plain => (pal.chip, pal.text),
         Pill::Primary => (pal.accent, pal.on_accent),
-        Pill::Danger => (pal.chip, pal.bad),
-        Pill::DangerPrimary => (pal.bad, Color32::WHITE),
     };
     let galley = ui
         .painter()
@@ -151,10 +121,7 @@ pub(crate) fn pill_button(ui: &mut Ui, pal: &Palette, text: &str, kind: Pill) ->
 }
 
 /// A switch, 46 by 26, accent when on. Flips `on` when clicked.
-#[expect(
-    dead_code,
-    reason = "for M1-9's Discoverable switch and M9-5's switches"
-)]
+#[expect(dead_code, reason = "for M1-9's Discoverable switch")]
 pub(crate) fn switch(ui: &mut Ui, pal: &Palette, on: &mut bool) -> Response {
     let (rect, mut response) = ui.allocate_exact_size(vec2(46.0, 26.0), Sense::click());
     if response.clicked() {
@@ -198,10 +165,6 @@ pub(crate) fn status_dot(ui: &mut Ui, pal: &Palette, connected: bool) {
 }
 
 /// A fingerprint: 8 hex characters in two groups in Geist Mono, then its four colour squares.
-#[expect(
-    dead_code,
-    reason = "for M1-9's This PC, Paired PCs and the approve prompt"
-)]
 pub(crate) fn fingerprint(ui: &mut Ui, pal: &Palette, bytes: [u8; 4], size: f32) {
     ui.horizontal(|ui| {
         ui.add(Label::new(

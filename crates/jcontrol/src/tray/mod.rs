@@ -50,13 +50,7 @@ pub(crate) fn start(
 }
 
 /// The ink of the tray mark for a dark or light taskbar.
-#[cfg_attr(
-    all(not(windows), not(test)),
-    expect(
-        dead_code,
-        reason = "read by the Windows tray; the Linux tray is M5-5's"
-    )
-)]
+#[cfg(any(windows, test))]
 pub(crate) fn mark_ink(dark: bool) -> [u8; 3] {
     if dark {
         [0xff, 0xff, 0xff]
