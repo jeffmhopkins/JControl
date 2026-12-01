@@ -1,0 +1,5 @@
+# The pinned toolchain (stacks/rust/RULES.md#R-RUST-001). A bump is its own PR, and moves the
+# workspace's rust-version in Cargo.toml with it.
+[toolchain]
+channel = "1.97.0"
+components = ["rustfmt", "clippy"]
