@@ -17,6 +17,11 @@ serde = { version = "1.0.229", features = ["derive"] }
 toml = "1.2.3"
 thiserror = "2.0.21"
 
+[features]
+# The in-memory fakes of the platform traits (`platform::fake`), for other crates' tests:
+# enable it in their `[dev-dependencies]`, never in a build that ships.
+fakes = []
+
 [dev-dependencies]
 tempfile = "3.27.0"
 

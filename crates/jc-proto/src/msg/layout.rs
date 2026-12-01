@@ -1,0 +1,139 @@
+//! The monitor list: each PC tells its peers what monitors it has, where they sit on its
+//! virtual desktop, their resolution and how each is turned, so the layout can draw every
+//! monitor to scale and compute where the pointer crosses.
+//!
+//! Each PC's operating system owns the arrangement of its own monitors; JControl only reads
+//! it and moves a PC's monitors as one unit.
+
+use serde::{Deserialize, Serialize};
+
+use super::Position;
+
+/// How a monitor is turned.
+///
+/// New variants go at the end, so the ones before keep their encoding.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Orientation {
+    /// Not rotated.
+    Landscape,
+    /// Rotated a quarter turn, standing tall.
+    Portrait,
+    /// Upside down.
+    LandscapeFlipped,
+    /// Rotated three quarter turns, standing tall.
+    PortraitFlipped,
+}
+
+impl Orientation {
+    /// Whether the monitor stands taller than it is wide.
+    #[must_use]
+    pub const fn is_portrait(self) -> bool {
+        matches!(self, Self::Portrait | Self::PortraitFlipped)
+    }
+}
+
+/// One monitor of a PC, as its display settings report it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Monitor {
+    /// The name its user sees in the display settings, such as the model, to name it in the
+    /// layout editor. Not unique: two monitors of one model share it.
+    pub name: String,
+    /// Its top-left corner on the PC's virtual desktop, in physical pixels.
+    pub origin: Position,
+    /// Its width on the desktop in physical pixels, as turned: a 1080 by 1920 portrait
+    /// monitor is 1080 wide.
+    pub width: u32,
+    /// Its height on the desktop in physical pixels, as turned.
+    pub height: u32,
+    /// How it is turned.
+    pub orientation: Orientation,
+    /// Whether it is the PC's primary monitor.
+    pub primary: bool,
+}
+
+impl Monitor {
+    /// The monitor's resolution as the panel reports it, before turning: width then height.
+    #[must_use]
+    pub const fn resolution(&self) -> (u32, u32) {
+        if self.orientation.is_portrait() {
+            (self.height, self.width)
+        } else {
+            (self.width, self.height)
+        }
+    }
+
+    /// Whether `point` on the desktop is on this monitor.
+    #[must_use]
+    pub fn contains(&self, point: Position) -> bool {
+        let x = i64::from(point.x) - i64::from(self.origin.x);
+        let y = i64::from(point.y) - i64::from(self.origin.y);
+        (0..i64::from(self.width)).contains(&x) && (0..i64::from(self.height)).contains(&y)
+    }
+}
+
+/// The sender's monitors, in the order its display settings list them. Sent once a
+/// connection is up and again whenever the monitors change; each list replaces the last.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Monitors(pub Vec<Monitor>);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::codec::{decode, encode};
+
+    fn two_monitors() -> Monitors {
+        Monitors(vec![
+            Monitor {
+                name: String::from("DELL U2720Q"),
+                origin: Position { x: 0, y: 0 },
+                width: 3840,
+                height: 2160,
+                orientation: Orientation::Landscape,
+                primary: true,
+            },
+            Monitor {
+                name: String::from("Écran 2"),
+                origin: Position { x: -1080, y: -300 },
+                width: 1080,
+                height: 1920,
+                orientation: Orientation::Portrait,
+                primary: false,
+            },
+        ])
+    }
+
+    #[test]
+    fn a_monitor_list_round_trips() {
+        for list in [two_monitors(), Monitors(Vec::new())] {
+            let bytes = encode(&list).expect("encodes");
+            assert_eq!(decode::<Monitors>(&bytes).expect("decodes"), list);
+        }
+        for orientation in [
+            Orientation::Landscape,
+            Orientation::Portrait,
+            Orientation::LandscapeFlipped,
+            Orientation::PortraitFlipped,
+        ] {
+            let bytes = encode(&orientation).expect("encodes");
+            assert_eq!(decode::<Orientation>(&bytes).expect("decodes"), orientation);
+        }
+    }
+
+    #[test]
+    fn a_portrait_monitor_reports_its_panel_resolution() {
+        let list = two_monitors();
+        assert_eq!(list.0[0].resolution(), (3840, 2160));
+        assert_eq!(list.0[1].resolution(), (1920, 1080));
+        assert!(list.0[1].orientation.is_portrait());
+    }
+
+    #[test]
+    fn containment_covers_the_monitor_and_stops_at_its_edges() {
+        let portrait = &two_monitors().0[1];
+        assert!(portrait.contains(Position { x: -1080, y: -300 }));
+        assert!(portrait.contains(Position { x: -1, y: 1619 }));
+        assert!(!portrait.contains(Position { x: 0, y: 0 }));
+        assert!(!portrait.contains(Position { x: -1080, y: 1620 }));
+        assert!(!portrait.contains(Position { x: -1081, y: 0 }));
+    }
+}
