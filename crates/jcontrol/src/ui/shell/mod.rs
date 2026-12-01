@@ -183,7 +183,7 @@ impl Shell {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::shell::link::{PcSummary, ShellUpdate};
+    use crate::ui::shell::link::{PcSummary, ShellUpdate, ShownFingerprint};
     use crate::ui::shell::state::Page;
 
     /// Lays out the rail and every placeholder page, light and dark, with and without
@@ -195,9 +195,18 @@ mod tests {
         let mut state = ShellState::default();
         for paired in [false, true] {
             if paired {
+                state.apply(ShellUpdate::Identity {
+                    fingerprint: ShownFingerprint {
+                        hex: [0x5b, 0x20, 0xe7, 0xd1],
+                        squares: [[0, 0, 0]; 4],
+                    },
+                });
                 state.apply(ShellUpdate::Pairings(vec![PcSummary {
                     name: "Office-PC".to_owned(),
-                    fingerprint: [0xa4, 0x1e, 0x0c, 0x97],
+                    fingerprint: ShownFingerprint {
+                        hex: [0xa4, 0x1e, 0x0c, 0x97],
+                        squares: [[0xe6, 0x9f, 0x00]; 4],
+                    },
                     connected: true,
                 }]));
             }

@@ -4,7 +4,7 @@
 use crate::tray::menu::{TrayAction, TrayMenu, TrayPc};
 use crate::ui::theme::{Appearance, Icon, colour::pc_colours};
 
-use super::link::{PcSummary, ShellCommand, ShellUpdate};
+use super::link::{PcSummary, ShellCommand, ShellUpdate, ShownFingerprint};
 
 /// A page of the window, one per rail item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -63,7 +63,7 @@ pub(crate) struct ShellState {
     /// The page on screen.
     pub page: Page,
     /// This PC's fingerprint, once the core sent it.
-    pub own_fingerprint: Option<[u8; 4]>,
+    pub own_fingerprint: Option<ShownFingerprint>,
     /// The paired PCs.
     pub paired: Vec<PcSummary>,
     /// Whether sharing is paused.
@@ -167,9 +167,9 @@ impl ShellState {
     /// The colour of each paired PC, in list order, computed over this PC and every paired
     /// one so it matches what the other PCs show.
     pub(crate) fn paired_colours(&self) -> Vec<eframe::egui::Color32> {
-        let mut fps: Vec<[u8; 4]> = self.paired.iter().map(|p| p.fingerprint).collect();
+        let mut fps: Vec<[u8; 4]> = self.paired.iter().map(|p| p.fingerprint.hex).collect();
         if let Some(own) = self.own_fingerprint {
-            fps.push(own);
+            fps.push(own.hex);
         }
         pc_colours(&fps)
             .into_iter()
@@ -200,10 +200,17 @@ impl ShellState {
 mod tests {
     use super::*;
 
+    fn shown(hex: [u8; 4]) -> ShownFingerprint {
+        ShownFingerprint {
+            hex,
+            squares: [[0, 0, 0]; 4],
+        }
+    }
+
     fn pc(name: &str, fp: [u8; 4], connected: bool) -> PcSummary {
         PcSummary {
             name: name.to_owned(),
-            fingerprint: fp,
+            fingerprint: shown(fp),
             connected,
         }
     }
@@ -319,7 +326,7 @@ mod tests {
     fn the_tray_menu_lists_pcs_in_their_colours() {
         let mut s = ShellState::default();
         s.apply(ShellUpdate::Identity {
-            fingerprint: [0x5b, 0x20, 0xe7, 0xd1],
+            fingerprint: shown([0x5b, 0x20, 0xe7, 0xd1]),
         });
         s.apply(ShellUpdate::Pairings(vec![
             pc("Office-PC", [0xa4, 0x1e, 0x0c, 0x97], true),

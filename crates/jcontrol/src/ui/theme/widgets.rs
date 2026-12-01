@@ -7,9 +7,10 @@ use eframe::egui::{
 };
 
 use super::Palette;
-use super::colour::{fingerprint_squares, format_fingerprint};
+use super::colour::format_fingerprint;
 use super::fonts::{Weight, figtree, mono};
 use super::icons::{self, Icon};
+use crate::ui::shell::link::ShownFingerprint;
 
 /// The page title and the line under it.
 pub(crate) fn page_header(ui: &mut Ui, pal: &Palette, title: &str, sub: &str) {
@@ -165,26 +166,33 @@ pub(crate) fn status_dot(ui: &mut Ui, pal: &Palette, connected: bool) {
 }
 
 /// A fingerprint: 8 hex characters in two groups in Geist Mono, then its four colour squares.
-pub(crate) fn fingerprint(ui: &mut Ui, pal: &Palette, bytes: [u8; 4], size: f32) {
+pub(crate) fn fingerprint(ui: &mut Ui, pal: &Palette, fp: ShownFingerprint, size: f32) {
     ui.horizontal(|ui| {
         ui.add(Label::new(
-            RichText::new(format_fingerprint(bytes))
+            RichText::new(format_fingerprint(fp.hex))
                 .font(mono(size))
                 .color(pal.text)
                 .extra_letter_spacing(size * 0.06),
         ));
         ui.add_space(8.0);
-        colour_squares(ui, bytes);
+        colour_squares(ui, pal, fp.squares);
     });
 }
 
-/// The four colour squares of a fingerprint, 12 by 12 with 3 between.
-pub(crate) fn colour_squares(ui: &mut Ui, bytes: [u8; 4]) {
+/// The four colour squares of a fingerprint, 12 by 12 with 3 between, each outlined so a
+/// black square still shows on the dark theme.
+pub(crate) fn colour_squares(ui: &mut Ui, pal: &Palette, squares: [[u8; 3]; 4]) {
     ui.spacing_mut().item_spacing.x = 3.0;
-    for colour in fingerprint_squares(bytes) {
+    for [r, g, b] in squares {
         let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
         ui.painter()
-            .rect_filled(rect, CornerRadius::same(3), colour);
+            .rect_filled(rect, CornerRadius::same(3), Color32::from_rgb(r, g, b));
+        ui.painter().rect_stroke(
+            rect,
+            CornerRadius::same(3),
+            Stroke::new(1.0, pal.edge2),
+            StrokeKind::Inside,
+        );
     }
 }
 

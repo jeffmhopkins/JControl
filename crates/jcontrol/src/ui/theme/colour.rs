@@ -1,9 +1,9 @@
-//! Per-PC colours and the fingerprint's colour squares.
+//! Per-PC colours.
 //!
 //! Each PC gets its own colour everywhere it appears: the layout, the tray, lists and
 //! transfers (design/gui-decisions.md, decision 1). The colour comes from the PC's
 //! fingerprint, so both PCs of a pairing that see the same set of PCs pick the same colours.
-//! The four colour squares beside a fingerprint come from its four bytes (decision 3).
+//! The fingerprint's four colour squares come from `jc-net` (decision 3), not from here.
 
 use eframe::egui::Color32;
 
@@ -25,12 +25,6 @@ pub(crate) fn format_fingerprint(bytes: [u8; 4]) -> String {
         "{:02X}{:02X} {:02X}{:02X}",
         bytes[0], bytes[1], bytes[2], bytes[3]
     )
-}
-
-/// The four colour squares of a fingerprint: hue from each byte, as in the mockup
-/// (`hsl(byte × 1.41, 70%, 50%)`).
-pub(crate) fn fingerprint_squares(bytes: [u8; 4]) -> [Color32; 4] {
-    bytes.map(|b| hsl(f32::from(b) * 1.41, 0.70, 0.50))
 }
 
 /// The colour of each PC, in the order given. `fingerprints` holds every PC shown together,
@@ -66,24 +60,6 @@ pub(crate) fn pc_colours(fingerprints: &[[u8; 4]]) -> Vec<Color32> {
         .collect()
 }
 
-/// An HSL colour: hue in degrees, saturation and lightness from 0 to 1.
-pub(crate) fn hsl(hue: f32, saturation: f32, lightness: f32) -> Color32 {
-    let h = hue.rem_euclid(360.0) / 60.0;
-    let c = (1.0 - (2.0 * lightness - 1.0).abs()) * saturation;
-    let x = c * (1.0 - (h % 2.0 - 1.0).abs());
-    let (r, g, b) = match h {
-        h if h < 1.0 => (c, x, 0.0),
-        h if h < 2.0 => (x, c, 0.0),
-        h if h < 3.0 => (0.0, c, x),
-        h if h < 4.0 => (0.0, x, c),
-        h if h < 5.0 => (x, 0.0, c),
-        _ => (c, 0.0, x),
-    };
-    let m = lightness - c / 2.0;
-    let to8 = |v: f32| ((v + m) * 255.0).round().clamp(0.0, 255.0) as u8;
-    Color32::from_rgb(to8(r), to8(g), to8(b))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -92,25 +68,6 @@ mod tests {
     fn formats_a_fingerprint() {
         assert_eq!(format_fingerprint([0x5b, 0x20, 0xe7, 0xd1]), "5B20 E7D1");
         assert_eq!(format_fingerprint([0, 1, 2, 0xff]), "0001 02FF");
-    }
-
-    #[test]
-    fn squares_follow_the_mockup_formula() {
-        // hsl(0, 70%, 50%) is the mockup's square for a 0x00 byte.
-        let sq = fingerprint_squares([0, 0, 0, 0]);
-        assert_eq!(sq[0], Color32::from_rgb(217, 38, 38));
-        // Different bytes give different squares.
-        let sq = fingerprint_squares([0x10, 0x40, 0x80, 0xc0]);
-        assert_ne!(sq[0], sq[1]);
-        assert_ne!(sq[2], sq[3]);
-    }
-
-    #[test]
-    fn hsl_hits_the_primaries() {
-        assert_eq!(hsl(0.0, 1.0, 0.5), Color32::from_rgb(255, 0, 0));
-        assert_eq!(hsl(120.0, 1.0, 0.5), Color32::from_rgb(0, 255, 0));
-        assert_eq!(hsl(240.0, 1.0, 0.5), Color32::from_rgb(0, 0, 255));
-        assert_eq!(hsl(360.0, 1.0, 0.5), Color32::from_rgb(255, 0, 0));
     }
 
     #[test]

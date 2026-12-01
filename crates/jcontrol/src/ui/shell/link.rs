@@ -9,13 +9,25 @@ use eframe::egui::Context;
 
 use crate::ui::theme::Appearance;
 
+/// A fingerprint as the window shows it: 8 hex characters and four colour squares
+/// (design/gui-decisions.md, decision 3). The window derives neither: the wiring fills it from
+/// `jc-net`'s short fingerprint (its hex bytes and its Okabe-Ito swatches), the one source of
+/// truth, so every screen shows the same squares.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct ShownFingerprint {
+    /// The four bytes the 8 hex characters show.
+    pub hex: [u8; 4],
+    /// The four squares' colours, as sRGB, left to right.
+    pub squares: [[u8; 3]; 4],
+}
+
 /// One paired PC, as the window shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PcSummary {
     /// The name the PC gave itself.
     pub name: String,
-    /// Its fingerprint's four bytes.
-    pub fingerprint: [u8; 4],
+    /// Its fingerprint.
+    pub fingerprint: ShownFingerprint,
     /// Whether the encrypted link to it is up.
     pub connected: bool,
 }
@@ -27,7 +39,7 @@ pub(crate) enum ShellUpdate {
     /// This PC's own fingerprint.
     Identity {
         /// This PC's fingerprint.
-        fingerprint: [u8; 4],
+        fingerprint: ShownFingerprint,
     },
     /// Every paired PC, replacing the last list.
     Pairings(Vec<PcSummary>),
