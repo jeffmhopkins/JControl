@@ -68,6 +68,22 @@ network, with drag-and-drop file transfer, automatic discovery and approve-once 
 - A pairing lasts until the user deletes the connection on **either** PC. Deleting it on one
   side ends it on both: the other side refuses that PC from then on.
 
+<a id="agents"></a>
+## Agent control (optional)
+<!-- @section
+-->
+
+An AI agent the user pairs, such as Claude Desktop, can take screenshots of the user's PCs
+and use their mouse and keyboard through MCP ([ADR-0015](adr/0015-agent-control-over-mcp.md)).
+
+- **Off until the user turns it on,** on each PC separately, with screenshots, mouse and
+  keyboard each switched on separately too.
+- **Agents pair like PCs:** the user turns on Agent pairing, the agent asks, and the user
+  approves its name and fingerprint. An agent reaches another PC only if that PC allows
+  agents from the user's other PCs.
+- **Visible and interruptible:** a banner and border show while an agent acts; Stop, a
+  shortcut or touching the mouse takes over. Every action goes in a local log.
+
 <a id="look"></a>
 ## Look and feel
 <!-- @section
@@ -108,7 +124,8 @@ feature:
 -->
 
 - macOS, mobile devices and remote access over the internet.
-- Screen sharing or remote viewing: each PC keeps its own monitors.
+- Screen sharing or remote viewing: each PC keeps its own monitors. The one exception is a
+  still screenshot a paired agent asks for ([Agent control](#agents)).
 - Syncing folders, or file transfer other than drag and drop and the clipboard.
 - Typing into Windows' secure desktop (the UAC and sign-in screens), which needs admin
   rights ([never-rules](#never)).
@@ -124,6 +141,8 @@ JControl never:
   reports ([ADR-0012](adr/0012-security-and-privacy.md));
 - sends anything unencrypted;
 - accepts input, clipboard data or files from a PC the user hasn't approved;
+- lets an agent see or control a PC unless that PC's user turned it on and approved the
+  agent;
 - needs admin rights for everyday use.
 
 <a id="distribution"></a>

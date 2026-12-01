@@ -33,10 +33,11 @@ One Rust workspace. Each crate owns one thing:
 | `jc-net` | QUIC connections, this PC's identity certificate, fingerprint pinning | trusts a peer it wasn't told to trust |
 | `jc-discovery` | mDNS-SD advertising and browsing (`_jcontrol._udp`): name and fingerprint only while discoverable, hourly pairing tags otherwise | connects to anything |
 | `jc-transfer` | chunked file streams, progress, cancel, the landing folder | touches input or the clipboard |
-| `jc-core` | the pairing store, the screen layout, edge crossing, sessions with peers, and the platform traits | calls an OS API |
-| `jc-platform-windows` | input hooks and injection, clipboard and drag on Windows | holds session state |
-| `jc-platform-linux` | the same on Linux: portals and libei on Wayland, XInput2 and XTest on X11 | holds session state |
-| `jcontrol` | the binary: tray icon, settings window, wiring the crates together | holds logic a test needs |
+| `jc-core` | the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, and the platform traits | calls an OS API |
+| `jc-mcp` | the MCP server ([ADR-0015](adr/0015-agent-control-over-mcp.md)): its tools, the user-only local channel `jcontrol mcp` connects to, agent pairing requests, and the audit log | opens a network listener |
+| `jc-platform-windows` | input hooks and injection, screen capture, clipboard and drag on Windows | holds session state |
+| `jc-platform-linux` | the same on Linux: portals and libei on Wayland, XInput2, XTest and XGetImage on X11 | holds session state |
+| `jcontrol` | the binary: tray icon, settings window, the agent banner, wiring the crates together, and the `jcontrol mcp` subcommand | holds logic a test needs |
 
 <a id="boundaries"></a>
 ## Boundaries
@@ -46,7 +47,9 @@ One Rust workspace. Each crate owns one thing:
 - `jc-proto` depends on no workspace crate. `jc-net`, `jc-discovery` and `jc-transfer` depend
   only on `jc-proto`.
 - `jc-core` depends on those four, and defines the traits the platforms implement:
-  `InputCapture`, `InputInject`, `Clipboard` and `DragDrop`.
+  `InputCapture`, `InputInject`, `ScreenCapture`, `Clipboard` and `DragDrop`.
+- `jc-mcp` depends only on `jc-core` and `jc-proto`. An agent's request for another PC goes
+  through `jc-core`'s session with that peer, never a connection of its own.
 - Each platform crate depends only on `jc-core`'s traits and its OS bindings, and is built
   only for its OS.
 - Only `jcontrol` depends on a platform crate. So everything but the platform crates and the
@@ -67,6 +70,14 @@ One Rust workspace. Each crate owns one thing:
   entry per paired PC (fingerprint, name, last address, place in the layout). Each
   pairing's tag secret is in the OS credential store with the identity key. A newer `schema` is migrated
   forward on load, never back. Changing it goes through the `settings-schema` serial lane.
+- **Agents** ([ADR-0015](adr/0015-agent-control-over-mcp.md)): the settings file holds the
+  agent switches (allow agents, screenshots, mouse, keyboard, agents on other PCs) and one
+  entry per paired agent (fingerprint, name, the PC it runs on). Each agent's private key is
+  in the credential store of the PC it runs on. Adding these goes through the
+  `settings-schema` lane, and the relayed agent messages through the `protocol` lane.
+- **Audit log:** an append-only file in the user's data folder, one line per agent request
+  acted on or refused, without screenshot pixels or typed text; entries older than 30 days
+  are deleted.
 - **On the wire:** messages from `jc-proto`, encoded with `postcard`. Both sides send their
   `PROTOCOL_VERSION` when they connect and refuse a version they don't speak, with a message
   that names both.
@@ -76,7 +87,7 @@ One Rust workspace. Each crate owns one thing:
 <!-- @section
 -->
 
-- One process per PC, running in the user's session, started at sign-in. No service, no
+- One long-running process per PC, running in the user's session, started at sign-in. No service, no
   admin rights ([PRODUCT › Never-rules](PRODUCT.md#never)).
 - A `tokio` runtime runs networking, discovery and transfers. Input capture runs on its own
   OS thread (on Windows, the thread with the low-level hooks' message loop), and hands
@@ -87,6 +98,11 @@ One Rust workspace. Each crate owns one thing:
   file never delays a keystroke.
 - The settings window (`egui`) opens from the tray icon and talks to the core through
   channels, never by locking its state.
+- An agent's MCP client may start `jcontrol mcp`, a short-lived second process that speaks
+  MCP on stdio and relays to the one JControl process over a channel only the signed-in user
+  can open: a named pipe with a current-user ACL on Windows, a `0600` socket under
+  `$XDG_RUNTIME_DIR` on Linux. It holds no state; the main process stays the only one that
+  acts.
 
 <a id="repo-layout"></a>
 ## Repository layout
