@@ -10,7 +10,7 @@ use jc_net::transport::{
     CLOSE_DONE, CLOSE_UNPAIRED, Connection, ConnectionError, Endpoint, PinSet, TransportError,
     VarInt,
 };
-use jc_proto::msg::{Hello, Message, PairRequest, Pairing};
+use jc_proto::msg::{Hello, Message, Monitors, PairRequest, Pairing};
 
 /// One PC: its endpoint on a free loopback port, and the pins it trusts.
 struct Pc {
@@ -98,6 +98,7 @@ async fn paired_pcs_connect_and_see_each_others_ids() {
 async fn the_control_stream_keeps_messages_in_order_both_ways() {
     let (_client, _server, to_server, to_client) = connected().await;
     let sent = [
+        Message::Monitors(Monitors(Vec::new())),
         Message::Pairing(Pairing::Approve),
         Message::Pairing(Pairing::Decline),
         Message::Pairing(Pairing::Unpair),
@@ -234,6 +235,15 @@ async fn a_pairing_request_gets_through_and_nothing_else_does() {
         to_discoverable.recv().await.unwrap(),
         Message::Pairing(Pairing::Decline)
     );
+
+    // Nothing but pairing messages is sent to an unpaired PC.
+    let monitors = Message::Monitors(Monitors(Vec::new()));
+    for conn in [&to_discoverable, &to_asker] {
+        assert!(matches!(
+            conn.send(&monitors).await,
+            Err(TransportError::Unpaired(_))
+        ));
+    }
 
     // No transfer opens either way.
     for conn in [&to_discoverable, &to_asker] {

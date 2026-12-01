@@ -173,3 +173,35 @@ async fn a_frame_that_doesnt_decode_closes_the_connection() {
     ));
     assert!(closed_with(&to_server.closed().await, CLOSE_PROTOCOL));
 }
+
+#[tokio::test]
+async fn a_message_other_than_pairing_from_an_unpaired_pc_is_refused_and_closes() {
+    let (asker_pins, discoverable_pins) = (PinSet::new(), PinSet::new());
+    let (asker, discoverable) = (endpoint(&asker_pins), endpoint(&discoverable_pins));
+    discoverable.set_accepting_pairing(true);
+    let accepted = accept_speaking(&discoverable, Hello::ours());
+    let to_discoverable = asker
+        .connect_to_pair(
+            discoverable.local_addr().unwrap(),
+            discoverable.fingerprint(),
+        )
+        .await
+        .unwrap();
+    let to_asker = accepted.await.unwrap().unwrap();
+
+    // The asker steps around its own API's check and sends its monitors anyway.
+    to_discoverable
+        .inner
+        .send
+        .lock()
+        .await
+        .send(&Message::Monitors(jc_proto::msg::Monitors(Vec::new())))
+        .await
+        .unwrap();
+    let refused = to_asker.recv().await;
+    assert!(
+        matches!(refused, Err(TransportError::Unpaired(fp)) if fp == asker.fingerprint()),
+        "{refused:?}"
+    );
+    assert!(closed_with(&to_discoverable.closed().await, CLOSE_UNPAIRED));
+}
