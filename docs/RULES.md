@@ -493,11 +493,15 @@ status = "active"
 enforced_by = ["review"]
 applies_to = ["crates/**"]
 -->
-The product opens connections only to addresses on the local network: private, link-local
-and loopback ranges, found by discovery or remembered from a pairing. It never contacts the
-internet, for any reason. Everything it sends to another PC goes over the mutually
-authenticated, encrypted QUIC connection, except the mDNS advertisement, which carries only
-the PC's name, fingerprint and port.
+The product opens connections only to addresses on the local network, found by discovery or
+remembered from a pairing: an address on a subnet of one of the PC's own network interfaces,
+or in IPv4 `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16` or
+`127.0.0.0/8`, or IPv6 `fc00::/7`, `fe80::/10` or `::1`. It never contacts the internet,
+for any reason. Everything it sends to another PC goes over the mutually authenticated,
+encrypted QUIC connection, except the mDNS advertisement. That carries the PC's name,
+fingerprint and port only while the PC is discoverable; otherwise it carries only a random
+instance name, the port and the hourly pairing tags of
+[ADR-0014](adr/0014-architecture.md).
 
 <a id="R-NET-002"></a>
 ### R-NET-002: A wire change bumps the protocol version

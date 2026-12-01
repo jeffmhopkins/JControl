@@ -30,7 +30,7 @@ One Rust workspace. Each crate owns one thing:
 |---|---|---|
 | `jc-proto` | the wire messages, their encoding and `PROTOCOL_VERSION` | does I/O |
 | `jc-net` | QUIC connections, this PC's identity certificate, fingerprint pinning | trusts a peer it wasn't told to trust |
-| `jc-discovery` | mDNS-SD advertising and browsing (`_jcontrol._udp`) | connects to anything |
+| `jc-discovery` | mDNS-SD advertising and browsing (`_jcontrol._udp`): name and fingerprint only while discoverable, hourly pairing tags otherwise | connects to anything |
 | `jc-transfer` | chunked file streams, progress, cancel, the landing folder | touches input or the clipboard |
 | `jc-core` | the pairing store, the screen layout, edge crossing, sessions with peers, and the platform traits | calls an OS API |
 | `jc-platform-windows` | input hooks and injection, clipboard and drag on Windows | holds session state |
@@ -63,7 +63,8 @@ One Rust workspace. Each crate owns one thing:
   Manager, or the Secret Service on Linux. A PC's id is its certificate's fingerprint.
 - **Settings file:** TOML in the user's config folder (`%APPDATA%\JControl` or
   `~/.config/jcontrol`), with a `schema` number: this PC's name, the screen layout, and one
-  entry per paired PC (fingerprint, name, place in the layout). A newer `schema` is migrated
+  entry per paired PC (fingerprint, name, last address, place in the layout). Each
+  pairing's tag secret is in the OS credential store with the identity key. A newer `schema` is migrated
   forward on load, never back. Changing it goes through the `settings-schema` serial lane.
 - **On the wire:** messages from `jc-proto`, encoded with `postcard`. Both sides send their
   `PROTOCOL_VERSION` when they connect and refuse a version they don't speak, with a message
