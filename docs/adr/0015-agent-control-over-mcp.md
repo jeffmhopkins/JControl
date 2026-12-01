@@ -2,14 +2,14 @@
 id = "ADR-0015"
 title = "Agent control over MCP"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0015: Agent control over MCP
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > An optional MCP server lets an AI agent the user paired take screenshots and drive the
