@@ -6,11 +6,18 @@
 //! [`PROTOCOL_VERSION`](crate::PROTOCOL_VERSION) (R-NET-002).
 
 mod hello;
+mod input;
+mod layout;
 mod pairing;
 
 use serde::{Deserialize, Serialize};
 
 pub use hello::{Hello, HelloRefused, VersionMismatch};
+pub use input::{
+    Button, ButtonEvent, Input, KeyEvent, PointerMotion, Position, Press, ScanCode, WHEEL_NOTCH,
+    Wheel,
+};
+pub use layout::{Monitor, Monitors, Orientation};
 pub use pairing::{FINGERPRINT_LEN, Fingerprint, PairRequest, Pairing};
 
 /// One message on a connection's control stream.
@@ -25,6 +32,10 @@ pub enum Message {
     HelloRefused(HelloRefused),
     /// Pairing request, approve, decline and unpair.
     Pairing(Pairing),
+    /// Pointer, button, wheel and key events, and the enter and leave that hand them over.
+    Input(Input),
+    /// The sender's monitor list.
+    Monitors(Monitors),
 }
 
 #[cfg(test)]
@@ -47,6 +58,19 @@ mod tests {
             Message::Pairing(Pairing::Approve),
             Message::Pairing(Pairing::Decline),
             Message::Pairing(Pairing::Unpair),
+            Message::Input(Input::Enter(Position { x: 10, y: -20 })),
+            Message::Input(Input::Key(KeyEvent {
+                key: ScanCode(0xE048),
+                press: Press::Down,
+            })),
+            Message::Monitors(Monitors(vec![Monitor {
+                name: String::from("main"),
+                origin: Position { x: 0, y: 0 },
+                width: 2560,
+                height: 1440,
+                orientation: Orientation::Landscape,
+                primary: true,
+            }])),
         ];
         let mut stream = Vec::new();
         for message in &messages {

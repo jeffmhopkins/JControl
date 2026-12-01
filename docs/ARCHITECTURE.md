@@ -35,7 +35,7 @@ One Rust workspace. Each crate owns one thing:
 | `jc-transfer` | chunked file streams, progress, cancel, the landing folder | touches input or the clipboard |
 | `jc-core` | the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, and the platform traits | calls an OS API |
 | `jc-mcp` | the MCP server ([ADR-0015](adr/0015-agent-control-over-mcp.md)): its tools, the user-only local channel `jcontrol mcp` connects to, agent pairing requests, and the audit log | opens a network listener |
-| `jc-platform-windows` | input hooks and injection, screen capture, clipboard and drag on Windows | holds session state |
+| `jc-platform-windows` | input hooks and injection, screen capture, clipboard, drag and the monitor list on Windows | holds session state |
 | `jc-platform-linux` | the same on Linux: portals and libei on Wayland, XInput2, XTest and XGetImage on X11 | holds session state |
 | `jcontrol` | the binary: tray icon, settings window, the agent banner, wiring the crates together, and the `jcontrol mcp` subcommand | holds logic a test needs |
 
@@ -47,7 +47,7 @@ One Rust workspace. Each crate owns one thing:
 - `jc-proto` depends on no workspace crate. `jc-net`, `jc-discovery` and `jc-transfer` depend
   only on `jc-proto`.
 - `jc-core` depends on those four, and defines the traits the platforms implement:
-  `InputCapture`, `InputInject`, `ScreenCapture`, `Clipboard` and `DragDrop`.
+  `InputCapture`, `InputInject`, `ScreenCapture`, `Clipboard`, `DragDrop` and `Displays`.
 - `jc-mcp` depends only on `jc-core` and `jc-proto`. An agent's request for another PC goes
   through `jc-core`'s session with that peer, never a connection of its own.
 - Each platform crate depends only on `jc-core`'s traits and its OS bindings, and is built
