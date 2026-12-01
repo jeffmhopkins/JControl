@@ -41,7 +41,7 @@ checks `ops/PAUSE-builders`.
   - self-apply `governance-approved` after examining what `scripts/repo governance` flagged
     at the current head and writing its justification section, except on a PR that changes
     a maintainer-only path (below): the maintainer applies it there;
-  - re-run a CI job that died before any test ran, once.
+  - re-run failed or stale CI jobs, on any PR, as often as needed.
 - Ops:
   - open a PR that reverts the merge that broke `main`, whatever paths it touches, and keep
     auto-merge on for it;
@@ -89,7 +89,9 @@ that its author is the `author_id` in `ops/maintainer.md`. A paraphrase is not a
 - spending beyond the daily budget, and any paid service.
 
 **Decisions.** Pick the recommended option on minor design choices and note it on the PR.
-Escalate only what the repo rules make maintainer tier.
+Escalate only what the repo rules make maintainer tier. One exception: how the GUI looks
+(windows, tray menu, prompts) is the maintainer's. Before a GUI is finalized, its builder
+sends mockups through the coordinator and builds the one the maintainer picks.
 
 **Reporting.** The maintainer reads the project chat, not threads. Sessions report to the
 coordinator with the lines in `docs/agents/README.md`. The coordinator posts milestones,

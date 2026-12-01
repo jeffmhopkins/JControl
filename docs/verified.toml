@@ -268,13 +268,13 @@ stamp = { hash = "b3:f7cca0d3f120337c", by = "agent:drift-batch", note = "Replac
 stamp = { hash = "b3:6dcd8ccade7b0134", by = "agent:drift-batch", note = "Replaced the layout, rule list and tool table copies with a top-level layout and pointers to docs/README, RULES.md and DOCS#tool; ADR numbering now says how template and project ADRs coexist; tool rules list the pack keys in STACKS#pack-toml; no prebuilt-release or dependency-lint claims" }
 
 ["DESIGN#setup"."body"]
-stamp = { hash = "b3:cec153f9dd7396e2", by = "agent:drift-batch", note = "New depends_on on RUNBOOK-BOOTSTRAP settings and by-hand; repo, rulesets, actions, labels, variables, security and by-hand steps match the runbook's table and list" }
+stamp = { hash = "b3:17d82092751f7725", by = "agent:intake", note = "Re-read against the runbook's settings change; added 'no extra approval for unattributed changes' to the main ruleset line so the design matches bootstrap" }
 
 ["DESIGN#setup"."dep:RUNBOOK-BOOTSTRAP#by-hand"]
 stamp = { hash = "b3:24d059ced02301ec", by = "agent:drift-batch", note = "New depends_on on RUNBOOK-BOOTSTRAP settings and by-hand; repo, rulesets, actions, labels, variables, security and by-hand steps match the runbook's table and list" }
 
 ["DESIGN#setup"."dep:RUNBOOK-BOOTSTRAP#settings"]
-stamp = { hash = "b3:f8843a26f1cb5c6c", by = "agent:drift-batch", note = "New depends_on on RUNBOOK-BOOTSTRAP settings and by-hand; repo, rulesets, actions, labels, variables, security and by-hand steps match the runbook's table and list" }
+stamp = { hash = "b3:e43fb28ec900f55d", by = "agent:intake", note = "Re-read against the runbook's settings change; added 'no extra approval for unattributed changes' to the main ruleset line so the design matches bootstrap" }
 
 ["DOCS#governance"."body"]
 stamp = { hash = "b3:ca0d9e09b340a206", by = "agent:reviewer-fix", note = "Workflow paragraph now says it runs only on a main or wave/* base and fails closed otherwise; matches the guard step added to the tool job in governance.yml" }
@@ -412,7 +412,7 @@ stamp = { hash = "b3:45cfae4235a0cc3d", by = "agent:scale-batch", note = "Repo v
 stamp = { hash = "b3:24d059ced02301ec", by = "agent:scale-batch", note = "Repo variables row now names REVIEWER_ROLES set by bootstrap to the three reviewer roles, matching RUNBOOK-BOOTSTRAP#settings; by-hand step list reference is now steps 2, 3, 4 and 7" }
 
 ["GETTING-STARTED#setup"."dep:RUNBOOK-BOOTSTRAP#settings"]
-stamp = { hash = "b3:f8843a26f1cb5c6c", by = "agent:scale-batch", note = "Repo variables row now names REVIEWER_ROLES set by bootstrap to the three reviewer roles, matching RUNBOOK-BOOTSTRAP#settings; by-hand step list reference is now steps 2, 3, 4 and 7" }
+stamp = { hash = "b3:e43fb28ec900f55d", by = "agent:intake", note = "Re-read against the runbook's settings row now naming the unattributed-changes extra approval as off; this plain-language table still holds (every change through a PR, every required check green), no edit needed" }
 
 ["GETTING-STARTED#start"."body"]
 stamp = { hash = "b3:48a2c7deb066e4ab", by = "agent:drift-batch", note = "Step 5 now says a device run may ask them to run gh auth login once, matching device.md#bootstrap step 2; the other steps are unchanged" }
@@ -535,7 +535,7 @@ stamp = { hash = "b3:9f8bce207e2aff0c", by = "agent:trust-fixer", note = "R-GOV-
 stamp = { hash = "b3:5e4486f7b12684a6", by = "agent:routing-fixer", note = "Script gained --also-require <rev>; this section now says the checks of that revision's repo.toml are added; tool and plan checks unchanged" }
 
 ["RUNBOOK-BOOTSTRAP#before"."file:scripts/bootstrap.sh"]
-stamp = { hash = "b3:7b240ad5364b4a40", by = "agent:scale-batch", note = "bootstrap.sh changed only the REVIEWER_ROLES variable and the printed by-hand list; tools, plan and access checks described here are unchanged" }
+stamp = { hash = "b3:b18f957b806f72e9", by = "agent:intake", note = "Re-read against the bootstrap.sh change, which only adds require_extra_approval_for_unattributed_changes=false to the ruleset body; nothing in this section depends on it" }
 
 ["RUNBOOK-BOOTSTRAP#by-hand"."body"]
 stamp = { hash = "b3:24d059ced02301ec", by = "agent:scale-batch", note = "Removed the step to set REVIEWER_SESSIONS and its warning; four steps remain, matching the list bootstrap.sh prints and AGENTS#day-0-order, which no longer has an ids card" }
@@ -544,28 +544,28 @@ stamp = { hash = "b3:24d059ced02301ec", by = "agent:scale-batch", note = "Remove
 stamp = { hash = "b3:dc1c18b93d748237", by = "agent:scale-batch", note = "Removed the step to set REVIEWER_SESSIONS and its warning; four steps remain, matching the list bootstrap.sh prints and AGENTS#day-0-order, which no longer has an ids card" }
 
 ["RUNBOOK-BOOTSTRAP#by-hand"."file:scripts/bootstrap.sh"]
-stamp = { hash = "b3:7b240ad5364b4a40", by = "agent:scale-batch", note = "Removed the step to set REVIEWER_SESSIONS and its warning; four steps remain, matching the list bootstrap.sh prints and AGENTS#day-0-order, which no longer has an ids card" }
+stamp = { hash = "b3:b18f957b806f72e9", by = "agent:intake", note = "Re-read against the bootstrap.sh change, which only adds require_extra_approval_for_unattributed_changes=false to the ruleset body; nothing in this section depends on it" }
 
 ["RUNBOOK-BOOTSTRAP#check"."body"]
 stamp = { hash = "b3:e74c079604734f70", by = "agent:routing-fixer", note = "Exit 2 now lists an --also-require revision without repo.toml, which the script dies on; --check output and exit codes otherwise unchanged" }
 
 ["RUNBOOK-BOOTSTRAP#check"."file:scripts/bootstrap.sh"]
-stamp = { hash = "b3:7b240ad5364b4a40", by = "agent:scale-batch", note = "bootstrap.sh check mode is unchanged by the REVIEWER_ROLES switch; ok, skip and differs output and exit codes still match the script" }
+stamp = { hash = "b3:b18f957b806f72e9", by = "agent:intake", note = "Re-read against the bootstrap.sh change, which only adds require_extra_approval_for_unattributed_changes=false to the ruleset body; nothing in this section depends on it" }
 
 ["RUNBOOK-BOOTSTRAP#run"."body"]
 stamp = { hash = "b3:b3dc8ef107d92e88", by = "agent:routing-fixer", note = "Added the two-step ruleset change for a PR that changes [checks].required, using --also-require origin/main before merge and a plain run after; matches the script's new option" }
 
 ["RUNBOOK-BOOTSTRAP#run"."file:scripts/bootstrap.sh"]
-stamp = { hash = "b3:7b240ad5364b4a40", by = "agent:scale-batch", note = "bootstrap.sh flags and the two-step required-check change are unchanged; only the variables step and by-hand text changed, which this section doesn't describe" }
+stamp = { hash = "b3:b18f957b806f72e9", by = "agent:intake", note = "Re-read against the bootstrap.sh change, which only adds require_extra_approval_for_unattributed_changes=false to the ruleset body; nothing in this section depends on it" }
 
 ["RUNBOOK-BOOTSTRAP#settings"."body"]
-stamp = { hash = "b3:f8843a26f1cb5c6c", by = "agent:scale-batch", note = "Variables row now says REVIEWER_ROLES is created as reviewer-0,reviewer-1,reviewer-2 when missing, matching bootstrap.sh section 5; DESIGN#setup lists REVIEWER_ROLES too" }
+stamp = { hash = "b3:e43fb28ec900f55d", by = "agent:intake", note = "Re-read against the bootstrap.sh change; the Ruleset main row now says the unattributed-changes extra approval is off, which wave/* inherits as 'the same'" }
 
 ["RUNBOOK-BOOTSTRAP#settings"."dep:DESIGN#setup"]
-stamp = { hash = "b3:cec153f9dd7396e2", by = "agent:scale-batch", note = "Variables row now says REVIEWER_ROLES is created as reviewer-0,reviewer-1,reviewer-2 when missing, matching bootstrap.sh section 5; DESIGN#setup lists REVIEWER_ROLES too" }
+stamp = { hash = "b3:17d82092751f7725", by = "agent:intake", note = "Re-read after DESIGN#setup gained the same unattributed-changes wording; the two agree" }
 
 ["RUNBOOK-BOOTSTRAP#settings"."file:scripts/bootstrap.sh"]
-stamp = { hash = "b3:7b240ad5364b4a40", by = "agent:scale-batch", note = "Variables row now says REVIEWER_ROLES is created as reviewer-0,reviewer-1,reviewer-2 when missing, matching bootstrap.sh section 5; DESIGN#setup lists REVIEWER_ROLES too" }
+stamp = { hash = "b3:b18f957b806f72e9", by = "agent:intake", note = "Re-read against the bootstrap.sh change; the Ruleset main row now says the unattributed-changes extra approval is off, which wave/* inherits as 'the same'" }
 
 ["RUNBOOK-LANES#builder"."body"]
 stamp = { hash = "b3:f30010e1d072ba38", by = "agent:scale-batch", note = "Builder side now says lane-guard red before the slot is expected and not blocking, and the hand-off may merge main and set the value in one push, per ADR-0007; R-GIT-006 now names ops" }
