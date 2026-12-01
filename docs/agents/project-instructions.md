@@ -107,7 +107,10 @@ only the free GitHub-hosted runners, so at most 6 PRs are out of draft at once a
 wait as drafts, to keep CI from queueing.
 
 **Hardware.** Two-PC tests run on the maintainer's two Windows PCs and Ubuntu PC, once per
-milestone. A PR that needs one may merge before it runs, with a tracking issue.
+milestone. A PR that needs one may merge before it runs, with a tracking issue. The
+maintainer's machines are also open for early testing: a device session may build and run
+JControl on them whenever a builder needs a real Windows or Ubuntu desktop, rather than
+waiting on CI.
 
 **Flaky tests.** Ops may quarantine a flaky test for up to 24 hours, with a tracking issue.
 
