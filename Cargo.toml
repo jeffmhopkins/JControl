@@ -33,6 +33,11 @@ getrandom = "0.4"
 thiserror = "2"
 serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
 postcard = { version = "1", default-features = false, features = ["alloc"] }
+ashpd = { version = "0.14", default-features = false, features = ["tokio", "input_capture"] }
+reis = { version = "0.7", features = ["tokio"] }
+zbus = { version = "6", default-features = false, features = ["tokio"] }
+tokio = { version = "1", default-features = false, features = ["rt", "sync", "time", "macros"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 
 # The stack's lint table (stacks/rust/README.md#lints). Every crate sets `[lints] workspace = true`.
 [workspace.lints.rust]

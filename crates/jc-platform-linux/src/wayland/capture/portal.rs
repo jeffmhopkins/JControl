@@ -1,0 +1,429 @@
+//! The capture thread: the InputCapture portal session and its libei connection.
+//!
+//! Everything here talks to the compositor; what to do is decided in [`super::state`] and
+//! [`super::translate`], which are tested without one.
+
+use std::os::unix::net::UnixStream;
+use std::sync::mpsc;
+use std::time::Instant;
+
+use ashpd::desktop::Session;
+use ashpd::desktop::input_capture::{
+    Barrier, BarrierID, Capabilities, CreateSession2Options, CreateSessionOptions,
+    InputCapture as Portal, ReleaseOptions, StartOptions,
+};
+use futures_util::StreamExt;
+use jc_core::platform::{CapturedEvent, PlatformError, Sink};
+use reis::ei;
+use reis::event::{DeviceCapability, EiEvent};
+
+use super::Command;
+use super::barriers::{self, Edge, Zone};
+use super::state::{Action, Input, State};
+use super::translate::{EiInput, Translator};
+use crate::wayland::displays::{self, StageMap};
+
+/// The name JControl gives libei.
+const EI_NAME: &str = "JControl";
+
+fn os_error(op: &'static str, error: impl std::fmt::Display) -> PlatformError {
+    PlatformError::Os {
+        op,
+        message: error.to_string(),
+    }
+}
+
+/// Maps a portal error, telling a refusal by the user apart.
+fn portal_error(op: &'static str, error: ashpd::Error) -> PlatformError {
+    match error {
+        ashpd::Error::Response(ashpd::desktop::ResponseError::Cancelled) => {
+            PlatformError::Denied("input capture")
+        }
+        other => os_error(op, other),
+    }
+}
+
+/// The thread's body: sets up the session, says so on `ready`, then serves `commands` until
+/// told to stop, the [`super::PortalCapture`] goes, or the session ends.
+pub(super) fn serve(
+    sink: Sink<CapturedEvent>,
+    commands: tokio::sync::mpsc::UnboundedReceiver<Command>,
+    ready: &mpsc::Sender<Result<(), PlatformError>>,
+) {
+    let runtime = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(e) => {
+            let _ = ready.send(Err(os_error("async runtime", e)));
+            return;
+        }
+    };
+    runtime.block_on(run(sink, commands, ready));
+}
+
+/// The open session.
+struct Open {
+    portal: Portal,
+    session: Session<Portal>,
+    bus: Option<zbus::Connection>,
+    zones: Vec<Zone>,
+    zone_set: u32,
+    crossing: Option<Vec<Edge>>,
+    map: StageMap,
+}
+
+impl Open {
+    async fn create() -> Result<Self, PlatformError> {
+        let portal = Portal::new()
+            .await
+            .map_err(|e| portal_error("InputCapture", e))?;
+        let capabilities = Capabilities::KEYBOARD | Capabilities::POINTER;
+        // Version 2 of the portal creates, then starts; version 1 does both at once.
+        let session = match portal
+            .create_session2(CreateSession2Options::default())
+            .await
+        {
+            Ok(session) => {
+                portal
+                    .start(
+                        &session,
+                        None,
+                        StartOptions::default().set_capabilities(capabilities),
+                    )
+                    .await
+                    .map_err(|e| portal_error("InputCapture.Start", e))?
+                    .response()
+                    .map_err(|e| portal_error("InputCapture.Start", e))?;
+                session
+            }
+            Err(ashpd::Error::RequiresVersion(_, _)) => {
+                portal
+                    .create_session(
+                        None,
+                        CreateSessionOptions::default().set_capabilities(capabilities),
+                    )
+                    .await
+                    .map_err(|e| portal_error("InputCapture.CreateSession", e))?
+                    .0
+            }
+            Err(e) => return Err(portal_error("InputCapture.CreateSession2", e)),
+        };
+        // Without Mutter's display settings (another desktop), stage and desktop are taken
+        // to be the same.
+        let bus = zbus::Connection::session().await.ok();
+        let map = match &bus {
+            Some(bus) => displays::read_stage_map(bus)
+                .await
+                .unwrap_or(StageMap::IDENTITY),
+            None => StageMap::IDENTITY,
+        };
+        let mut open = Self {
+            portal,
+            session,
+            bus,
+            zones: Vec::new(),
+            zone_set: 0,
+            crossing: None,
+            map,
+        };
+        open.read_zones().await?;
+        open.apply_barriers().await?;
+        open.enable().await?;
+        Ok(open)
+    }
+
+    async fn connect_ei(&self) -> Result<ei::Context, PlatformError> {
+        let fd = self
+            .portal
+            .connect_to_eis(&self.session, Default::default())
+            .await
+            .map_err(|e| portal_error("InputCapture.ConnectToEIS", e))?;
+        ei::Context::new(UnixStream::from(fd)).map_err(|e| os_error("libei", e))
+    }
+
+    async fn read_zones(&mut self) -> Result<(), PlatformError> {
+        let zones = self
+            .portal
+            .zones(&self.session, Default::default())
+            .await
+            .map_err(|e| portal_error("InputCapture.GetZones", e))?
+            .response()
+            .map_err(|e| portal_error("InputCapture.GetZones", e))?;
+        self.zone_set = zones.zone_set();
+        self.zones = zones
+            .regions()
+            .iter()
+            .map(|region| Zone {
+                x: region.x_offset(),
+                y: region.y_offset(),
+                width: region.width(),
+                height: region.height(),
+            })
+            .collect();
+        Ok(())
+    }
+
+    async fn refresh_map(&mut self) {
+        if let Some(bus) = &self.bus
+            && let Ok(map) = displays::read_stage_map(bus).await
+        {
+            self.map = map;
+        }
+    }
+
+    async fn apply_barriers(&self) -> Result<(), PlatformError> {
+        let barriers: Vec<Barrier> =
+            barriers::barriers(&self.zones, self.crossing.as_deref(), self.map)
+                .into_iter()
+                .zip(1_u32..)
+                .filter_map(|(position, id)| {
+                    BarrierID::new(id).map(|id| Barrier::new(id, position))
+                })
+                .collect();
+        self.portal
+            .set_pointer_barriers(&self.session, &barriers, self.zone_set, Default::default())
+            .await
+            .map_err(|e| portal_error("InputCapture.SetPointerBarriers", e))?
+            .response()
+            .map_err(|e| portal_error("InputCapture.SetPointerBarriers", e))?;
+        Ok(())
+    }
+
+    async fn enable(&self) -> Result<(), PlatformError> {
+        self.portal
+            .enable(&self.session, Default::default())
+            .await
+            .map_err(|e| portal_error("InputCapture.Enable", e))
+    }
+
+    /// Moves the barriers: the portal changes them only while the session is disabled.
+    async fn rebarrier(&mut self) -> Result<(), PlatformError> {
+        self.portal
+            .disable(&self.session, Default::default())
+            .await
+            .map_err(|e| portal_error("InputCapture.Disable", e))?;
+        let result = self.apply_barriers().await;
+        // Enabled again even when the barriers were refused, so the old ones still work.
+        self.enable().await?;
+        result
+    }
+
+    async fn release(&self, id: Option<u32>) {
+        // A capture the compositor already ended can't be released; that is no failure.
+        let _ = self
+            .portal
+            .release(
+                &self.session,
+                ReleaseOptions::default().set_activation_id(id),
+            )
+            .await;
+    }
+
+    async fn close(&self) {
+        let _ = self.portal.disable(&self.session, Default::default()).await;
+        let _ = self.session.close().await;
+    }
+}
+
+/// libei's event, as the translator needs it; `None` for one it doesn't.
+fn ei_input(event: &EiEvent) -> Option<EiInput> {
+    Some(match event {
+        EiEvent::PointerMotion(e) => EiInput::Motion { dx: e.dx, dy: e.dy },
+        EiEvent::Button(e) => EiInput::Button {
+            code: e.button,
+            down: e.state == ei::button::ButtonState::Press,
+        },
+        EiEvent::ScrollDelta(e) => EiInput::Scroll { dx: e.dx, dy: e.dy },
+        EiEvent::ScrollDiscrete(e) => EiInput::ScrollDiscrete {
+            dx: e.discrete_dx,
+            dy: e.discrete_dy,
+        },
+        EiEvent::KeyboardKey(e) => EiInput::Key {
+            code: e.key,
+            down: e.state == ei::keyboard::KeyState::Press,
+        },
+        EiEvent::Frame(_) => EiInput::Frame,
+        _ => return None,
+    })
+}
+
+async fn run(
+    mut sink: Sink<CapturedEvent>,
+    mut commands: tokio::sync::mpsc::UnboundedReceiver<Command>,
+    ready: &mpsc::Sender<Result<(), PlatformError>>,
+) {
+    let mut open = match Open::create().await {
+        Ok(open) => open,
+        Err(e) => {
+            let _ = ready.send(Err(e));
+            return;
+        }
+    };
+    // A second proxy for the signals, so their streams don't hold the session's borrowed.
+    let signals = match Portal::new().await {
+        Ok(signals) => signals,
+        Err(e) => {
+            open.close().await;
+            let _ = ready.send(Err(portal_error("InputCapture", e)));
+            return;
+        }
+    };
+    let streams = async {
+        let context = open.connect_ei().await?;
+        let (_connection, events) = context
+            .handshake_tokio(EI_NAME, ei::handshake::ContextType::Receiver)
+            .await
+            .map_err(|e| os_error("libei handshake", e))?;
+        let activated = signals
+            .receive_activated()
+            .await
+            .map_err(|e| portal_error("InputCapture.Activated", e))?;
+        let deactivated = signals
+            .receive_deactivated()
+            .await
+            .map_err(|e| portal_error("InputCapture.Deactivated", e))?;
+        let disabled = signals
+            .receive_disabled()
+            .await
+            .map_err(|e| portal_error("InputCapture.Disabled", e))?;
+        let zones_changed = signals
+            .receive_zones_changed()
+            .await
+            .map_err(|e| portal_error("InputCapture.ZonesChanged", e))?;
+        Ok::<_, PlatformError>((
+            context,
+            events,
+            activated,
+            deactivated,
+            disabled,
+            zones_changed,
+        ))
+    }
+    .await;
+    let (context, mut events, activated, deactivated, disabled, zones_changed) = match streams {
+        Ok(streams) => streams,
+        Err(e) => {
+            open.close().await;
+            let _ = ready.send(Err(e));
+            return;
+        }
+    };
+    let (mut activated, mut deactivated, mut disabled, mut zones_changed) = (
+        Box::pin(activated),
+        Box::pin(deactivated),
+        Box::pin(disabled),
+        Box::pin(zones_changed),
+    );
+    let _ = ready.send(Ok(()));
+
+    let mut state = State::new(open.map);
+    let mut translator = Translator::new(open.map.factor());
+
+    loop {
+        let deadline = state.deadline();
+        let actions = tokio::select! {
+            command = commands.recv() => match command {
+                None => break,
+                Some(Command::Stop(reply)) => {
+                    for action in state.stop() {
+                        if let Action::Release { id } = action {
+                            open.release(id).await;
+                        }
+                    }
+                    open.close().await;
+                    let _ = reply.send(());
+                    return;
+                }
+                Some(Command::Sink(new_sink)) => {
+                    sink = new_sink;
+                    Vec::new()
+                }
+                Some(Command::Edges(edges, reply)) => {
+                    open.crossing = edges;
+                    let _ = reply.send(open.rebarrier().await);
+                    Vec::new()
+                }
+                Some(Command::Input(input)) => state.handle(input, Instant::now()),
+            },
+            Some(event) = events.next() => {
+                match event {
+                    Ok(EiEvent::SeatAdded(added)) => {
+                        added.seat.bind_capabilities(
+                            DeviceCapability::Pointer
+                                | DeviceCapability::Keyboard
+                                | DeviceCapability::Scroll
+                                | DeviceCapability::Button,
+                        );
+                        let _ = context.flush();
+                    }
+                    Ok(EiEvent::Disconnected(_)) | Err(_) => break,
+                    Ok(event) => {
+                        if state.capturing()
+                            && let Some(captured) =
+                                ei_input(&event).and_then(|input| translator.translate(input))
+                        {
+                            sink.push(captured);
+                        }
+                    }
+                }
+                Vec::new()
+            },
+            // JControl holds one InputCapture session at a time, so every signal is its own.
+            Some(signal) = activated.next() => {
+                translator.reset();
+                state.handle(
+                    Input::Activated {
+                        id: signal.activation_id(),
+                        at: signal
+                            .cursor_position()
+                            .map(|(x, y)| (f64::from(x), f64::from(y))),
+                    },
+                    Instant::now(),
+                )
+            },
+            Some(signal) = deactivated.next() => {
+                state.handle(Input::Deactivated { id: signal.activation_id() }, Instant::now())
+            },
+            Some(_) = disabled.next() => state.handle(Input::Disabled, Instant::now()),
+            Some(_) = zones_changed.next() => {
+                open.refresh_map().await;
+                state.set_map(open.map);
+                translator.set_factor(open.map.factor());
+                if open.read_zones().await.is_ok() {
+                    // Refused barriers leave the old ones, which still mostly fit.
+                    let _ = open.rebarrier().await;
+                }
+                Vec::new()
+            },
+            () = async {
+                match deadline {
+                    Some(deadline) => tokio::time::sleep_until(deadline.into()).await,
+                    None => std::future::pending().await,
+                }
+            } => state.handle(Input::Tick(Instant::now()), Instant::now()),
+        };
+        for action in actions {
+            match action {
+                Action::Push(event) => {
+                    sink.push(event);
+                }
+                Action::Release { id } => {
+                    translator.reset();
+                    open.release(id).await;
+                }
+                Action::Enable => {
+                    let _ = open.enable().await;
+                }
+            }
+        }
+    }
+    // The libei connection or the command channel ended: give everything back.
+    for action in state.stop() {
+        if let Action::Release { id } = action {
+            open.release(id).await;
+        }
+    }
+    open.close().await;
+}
