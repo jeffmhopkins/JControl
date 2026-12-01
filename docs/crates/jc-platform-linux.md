@@ -27,9 +27,10 @@ depends_on = ["ADR-0014"]
 
 The crate's code compiles only for Linux (`#![cfg(target_os = "linux")]` at its root, and its dependencies under `[target.'cfg(target_os = "linux")'.dependencies]`), so on any other OS it builds as an empty crate.
 
-**X11** is in `src/x11/`, through `x11rb` with no unsafe code. `X11Input` opens one
-connection and hands out `X11Capture` and `X11Inject`, which share it so that one X client
-owns the pointer's visibility. `X11Capture` reads XInput2 raw events on the root window; while
+**X11** is in `src/x11/`, through `x11rb` with no unsafe code. `X11Input` opens two
+connections, one for capture's events, grabs and pointer queries and one for injection, and
+hands out `X11Capture` and `X11Inject`; both set the pointer's visibility through the
+injection connection, so that one X client owns it. `X11Capture` reads XInput2 raw events on the root window; while
 input is swallowed it grabs the pointer and keyboard, parks the pointer at the centre of its
 monitor and reports each motion as the distance from there, and takes keys from the keyboard
 grab, which carries key repeats. Keys and buttons from the X server's XTest devices were

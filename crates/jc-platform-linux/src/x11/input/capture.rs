@@ -74,8 +74,8 @@ impl X11Capture {
         }
     }
 
-    fn conn(&self) -> &RustConnection {
-        &self.shared.conn
+    fn capture_conn(&self) -> &RustConnection {
+        &self.shared.capture_conn
     }
 
     fn select_raw_events(&self, on: bool) -> Result<(), PlatformError> {
@@ -89,7 +89,7 @@ impl X11Capture {
             XIEventMask::from(0_u32)
         };
         xinput::ConnectionExt::xinput_xi_select_events(
-            self.conn(),
+            self.capture_conn(),
             self.shared.root,
             &[xinput::EventMask {
                 deviceid: xinput::Device::ALL_MASTER.into(),
@@ -97,12 +97,12 @@ impl X11Capture {
             }],
         )
         .map_err(os_error("XISelectEvents"))?;
-        self.conn().flush().map_err(os_error("XFlush"))
+        self.capture_conn().flush().map_err(os_error("XFlush"))
     }
 
     fn pointer(&self) -> Result<Position, PlatformError> {
         let reply = self
-            .conn()
+            .capture_conn()
             .query_pointer(self.shared.root)
             .map_err(os_error("XQueryPointer"))?
             .reply()
@@ -114,7 +114,7 @@ impl X11Capture {
     }
 
     fn warp_to(&self, at: Position) -> Result<(), PlatformError> {
-        self.conn()
+        self.capture_conn()
             .warp_pointer(NONE, self.shared.root, 0, 0, 0, 0, clamp(at.x), clamp(at.y))
             .map_err(os_error("XWarpPointer"))?;
         Ok(())
@@ -123,7 +123,7 @@ impl X11Capture {
     fn grab(&self) -> Result<(), PlatformError> {
         let root = self.shared.root;
         let status = self
-            .conn()
+            .capture_conn()
             .grab_pointer(
                 false,
                 root,
@@ -140,23 +140,23 @@ impl X11Capture {
             .status;
         grabbed("XGrabPointer", status)?;
         let status = self
-            .conn()
+            .capture_conn()
             .grab_keyboard(false, root, CURRENT_TIME, GrabMode::ASYNC, GrabMode::ASYNC)
             .map_err(os_error("XGrabKeyboard"))
             .and_then(|cookie| cookie.reply().map_err(os_error("XGrabKeyboard")))
             .and_then(|reply| grabbed("XGrabKeyboard", reply.status));
         if status.is_err() {
-            let _ = self.conn().ungrab_pointer(CURRENT_TIME);
-            let _ = self.conn().flush();
+            let _ = self.capture_conn().ungrab_pointer(CURRENT_TIME);
+            let _ = self.capture_conn().flush();
         }
         status
     }
 
     fn ungrab(&self) -> Result<(), PlatformError> {
-        self.conn()
+        self.capture_conn()
             .ungrab_keyboard(CURRENT_TIME)
             .map_err(os_error("XUngrabKeyboard"))?;
-        self.conn()
+        self.capture_conn()
             .ungrab_pointer(CURRENT_TIME)
             .map_err(os_error("XUngrabPointer"))?;
         Ok(())
@@ -164,13 +164,13 @@ impl X11Capture {
 
     fn start_swallowing(&mut self) -> Result<(), PlatformError> {
         let pointer = self.pointer()?;
-        let monitors = read_monitors(self.conn(), self.shared.root)?;
+        let monitors = read_monitors(self.capture_conn(), self.shared.root)?;
         let park = park_point(&monitors.0, pointer);
         self.swallow.park.store(pack(park), Ordering::Release);
         self.grab()?;
         self.saved = Some(pointer);
         self.warp_to(park)?;
-        self.conn().flush().map_err(os_error("XFlush"))?;
+        self.capture_conn().flush().map_err(os_error("XFlush"))?;
         // Set only now: every pointer query the capture thread sends after this reaches the
         // X server after the warp, so it measures motion from the parked position.
         self.swallow.on.store(true, Ordering::Release);
@@ -183,7 +183,7 @@ impl X11Capture {
         }
         let warped = self.saved.take().map_or(Ok(()), |at| self.warp_to(at));
         let ungrabbed = self.ungrab();
-        let flushed = self.conn().flush().map_err(os_error("XFlush"));
+        let flushed = self.capture_conn().flush().map_err(os_error("XFlush"));
         ungrabbed.and(warped).and(flushed)
     }
 }
@@ -210,10 +210,14 @@ impl InputCapture for X11Capture {
         let root = self.shared.root;
         let xtest = self.shared.xtest_devices.clone();
         let swallow = Arc::clone(&self.swallow);
-        let thread =
-            EventThread::spawn(&self.shared.conn, root, THREAD_NAME, move |conn, event| {
+        let thread = EventThread::spawn(
+            &self.shared.capture_conn,
+            root,
+            THREAD_NAME,
+            move |conn, event| {
                 on_event(conn, root, &xtest, &swallow, &sink, &event);
-            });
+            },
+        );
         match thread {
             Ok(thread) => {
                 self.thread = Some(thread);
@@ -268,7 +272,9 @@ impl Drop for X11Capture {
     }
 }
 
-/// Runs on the capture thread for each event: never blocks on anything but the X server.
+/// Runs on the capture thread for each event. It takes no lock of ours and touches no
+/// network or disk (R-INPUT-002); the one wait is a `QueryPointer` round trip to the X server
+/// per motion, on capture's own connection, which injection never uses.
 fn on_event(
     conn: &RustConnection,
     root: Window,
@@ -303,6 +309,10 @@ fn on_event(
             let park = unpack(swallow.park.load(Ordering::Acquire));
             if let Some(motion) = motion_from(park, pointer) {
                 sink.push(CapturedEvent::Motion(motion));
+                // Swallowing may have ended during the query; its warp back must stay put.
+                if !swallow.on.load(Ordering::Acquire) {
+                    return;
+                }
                 let _ =
                     conn.warp_pointer(NONE, NONE, 0, 0, 0, 0, clamp(-motion.dx), clamp(-motion.dy));
                 let _ = conn.flush();

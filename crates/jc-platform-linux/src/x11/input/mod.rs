@@ -1,9 +1,10 @@
 //! Input on X11: XInput2 raw events for capture, XTest for injection, and XFixes to hide the
 //! local pointer.
 //!
-//! [`X11Input::connect`] opens one connection to the X server, and hands out an
-//! [`X11Capture`] and an [`X11Inject`] that share it. They share it so that one X client owns
-//! the pointer's visibility: the PC the pointer is on always shows it, even while its
+//! [`X11Input::connect`] opens two connections to the X server, one for capture's events and
+//! grabs and one for injection, and hands out an [`X11Capture`] and an [`X11Inject`]. The
+//! pointer's visibility goes through the injection connection for both, so that one X client
+//! owns it: the PC the pointer is on always shows it, even while its
 //! capture would hide it ([`cursor`]). XFixes counts a hide per client and the X server drops a
 //! client's hide when its connection closes, so the pointer is shown again after JControl
 //! exits, crashes or is killed. The grabs that swallow input end the same way.
@@ -75,6 +76,20 @@ pub(crate) fn require(
     }
 }
 
+/// Negotiates XInput 2.2 on `conn`.
+fn require_xinput(conn: &RustConnection) -> Result<(), PlatformError> {
+    require(conn, xinput::X11_EXTENSION_NAME, "XInput 2.2")?;
+    let version =
+        xinput::ConnectionExt::xinput_xi_query_version(conn, XINPUT_VERSION.0, XINPUT_VERSION.1)
+            .map_err(os_error("XIQueryVersion"))?
+            .reply()
+            .map_err(os_error("XIQueryVersion"))?;
+    if (version.major_version, version.minor_version) < XINPUT_VERSION {
+        return Err(PlatformError::Unsupported("XInput 2.2"));
+    }
+    Ok(())
+}
+
 /// Negotiates RandR 1.5 on `conn`.
 pub(crate) fn require_randr(conn: &RustConnection) -> Result<(), PlatformError> {
     require(conn, randr::X11_EXTENSION_NAME, "RandR")?;
@@ -91,7 +106,10 @@ pub(crate) fn require_randr(conn: &RustConnection) -> Result<(), PlatformError> 
 /// The connection and state that capture and injection share.
 #[derive(Debug)]
 struct Shared {
+    /// Injection and the pointer's visibility: one X client, so its hide and show balance.
     conn: Arc<RustConnection>,
+    /// Capture: raw events, the grabs, and the capture thread's pointer queries and warps.
+    capture_conn: Arc<RustConnection>,
     root: Window,
     /// The XTest devices: input they report was injected, by JControl or another tool.
     xtest_devices: Vec<u16>,
@@ -137,7 +155,7 @@ impl Drop for Shared {
     }
 }
 
-/// One connection to the X server for input, from which the capture and the injector come.
+/// The connections to the X server for input, from which the capture and the injector come.
 #[derive(Debug, Clone)]
 pub struct X11Input {
     shared: Arc<Shared>,
@@ -153,19 +171,7 @@ impl X11Input {
     pub fn connect(display: Option<&str>) -> Result<Self, PlatformError> {
         let (conn, root) = open(display)?;
 
-        require(&conn, xinput::X11_EXTENSION_NAME, "XInput 2.2")?;
-        let version = xinput::ConnectionExt::xinput_xi_query_version(
-            &conn,
-            XINPUT_VERSION.0,
-            XINPUT_VERSION.1,
-        )
-        .map_err(os_error("XIQueryVersion"))?
-        .reply()
-        .map_err(os_error("XIQueryVersion"))?;
-        if (version.major_version, version.minor_version) < XINPUT_VERSION {
-            return Err(PlatformError::Unsupported("XInput 2.2"));
-        }
-
+        require_xinput(&conn)?;
         require(&conn, xtest::X11_EXTENSION_NAME, "XTest")?;
         require(&conn, xfixes::X11_EXTENSION_NAME, "XFixes 4")?;
         let version =
@@ -177,6 +183,12 @@ impl X11Input {
             return Err(PlatformError::Unsupported("XFixes 4"));
         }
         require_randr(&conn)?;
+
+        // The capture thread's own connection, so its pointer queries and warps never wait
+        // behind injection's traffic. XInput and RandR versions are per client.
+        let (capture_conn, _) = open(display)?;
+        require_xinput(&capture_conn)?;
+        require_randr(&capture_conn)?;
 
         let devices = xinput::ConnectionExt::xinput_xi_query_device(&conn, xinput::Device::ALL)
             .map_err(os_error("XIQueryDevice"))?
@@ -192,6 +204,7 @@ impl X11Input {
         Ok(Self {
             shared: Arc::new(Shared {
                 conn: Arc::new(conn),
+                capture_conn: Arc::new(capture_conn),
                 root,
                 xtest_devices,
                 visibility: Mutex::new(Visibility::default()),
@@ -199,13 +212,13 @@ impl X11Input {
         })
     }
 
-    /// A capture of the local mouse and keyboard on this connection. Make one per process.
+    /// A capture of the local mouse and keyboard. Make one per process.
     #[must_use]
     pub fn capture(&self) -> X11Capture {
         X11Capture::new(Arc::clone(&self.shared))
     }
 
-    /// An injector into this X server on this connection.
+    /// An injector into this X server.
     #[must_use]
     pub fn inject(&self) -> X11Inject {
         X11Inject::new(Arc::clone(&self.shared))
