@@ -40,4 +40,5 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0012](0012-security-and-privacy.md) | Security and privacy | maintainer | accepted |
 | [ADR-0013](0013-distribution-and-compatibility.md) | Distribution and compatibility | maintainer | accepted |
 | [ADR-0014](0014-architecture.md) | Architecture: one process per PC over QUIC | agent | accepted |
+| [ADR-0015](0015-agent-control-over-mcp.md) | Agent control over MCP | maintainer | proposed |
 <!-- @generated end adr-index -->

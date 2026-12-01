@@ -99,6 +99,15 @@ Every feature works across the maintainer's three PCs (two Windows, one Ubuntu),
 
 **Demo:** On the maintainer's two Windows PCs and Ubuntu PC, the M1 to M4 demos pass between every pair, with the pointer moving across all three screens in one layout.
 
+<a id="m9"></a>
+## M9: Agent control over MCP
+<!-- @section
+-->
+
+The optional MCP server of [ADR-0015](adr/0015-agent-control-over-mcp.md): the MCP tab, agent pairing, screenshots, mouse and keyboard, the on-screen banner and Stop, and the audit log, on Windows first; each Linux desktop follows once M5 or M6 brings it. It can start once M2 works and isn't needed for the alpha or beta.
+
+**Demo:** With MCP off, an agent's call is refused. The user turns it on and pairs Claude Desktop on one Windows PC; the agent takes a screenshot of the other paired PC, clicks into Notepad there and types, while that PC shows the banner; moving the real mouse stops it, and the log lists each step.
+
 <a id="endgame"></a>
 ## What's left
 <!-- @section

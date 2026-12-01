@@ -92,3 +92,9 @@ id = "claude-code"
 url = "https://claude.ai/code"
 relied_on = "Claude Code's home page, which the review round template's attribution footer links to"
 recheck_every = "365d"
+
+[[external]]
+id = "mcp-spec"
+url = "https://modelcontextprotocol.io/specification"
+relied_on = "MCP: clients start local servers over stdio, and servers expose named tools"
+recheck_every = "180d"
