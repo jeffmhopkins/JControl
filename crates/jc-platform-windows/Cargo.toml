@@ -10,6 +10,14 @@ publish.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 jc-core.workspace = true
+jc-proto.workspace = true
+# Microsoft's raw Win32 bindings (R-RUST-007: official bindings first), already in the lockfile.
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [lints]
 workspace = true

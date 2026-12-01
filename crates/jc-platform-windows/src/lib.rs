@@ -3,3 +3,8 @@
 //! Docs: CRATE-JC-PLATFORM-WINDOWS#overview
 
 #![cfg(windows)]
+#![expect(unsafe_code, reason = "safe wrappers over Win32 calls")]
+
+pub mod inject;
+
+pub use inject::WindowsInject;
