@@ -313,7 +313,7 @@ stamp = { hash = "b3:a396821b70eee0e0", by = "agent:drift-batch", note = "New de
 stamp = { hash = "b3:fbf887268466cf56", by = "agent:drift-batch", note = "New depends_on ADR-0007; the dry-run list still names the trigger and board checks ADR-0007 relies on; step 1 no longer names an ADR range" }
 
 ["DESIGN#ci"."body"]
-stamp = { hash = "b3:641ad3eb5071a346", by = "agent:reviewer-fix", note = "Added that governance.yml and review-gate.yml fail closed off main and wave/*, the review-gate paragraph's base check, and the YAML test's guard assertions" }
+stamp = { hash = "b3:115eacfdbf2cfffe", by = "agent:builder-M1-10", note = "B1 fix: section now says the dispatch runs on the after-review branch, holding only main's commits and moved by the workflow on each push to main, so PR code never gets main's cache scope; rest of the after-review paragraph re-checked against the workflow" }
 
 ["DESIGN#ci"."dep:ADR-0004"]
 stamp = { hash = "b3:0c7cd60fc114a801", by = "agent:drift-batch", note = "New CI section covering ci.yml, main-health, progress, after-review, the four composite actions, the node tests and the session hook; each paragraph checked against its file, including the pack-driven stack setup and main-health's main-only check_suite filter" }
@@ -361,7 +361,7 @@ stamp = { hash = "b3:d660821ebeafff46", by = "agent:reviewer-fix", note = "REVIE
 stamp = { hash = "b3:af4a97ec4e1048f7", by = "agent:reviewer-fix", note = "Added that governance.yml and review-gate.yml fail closed off main and wave/*, the review-gate paragraph's base check, and the YAML test's guard assertions" }
 
 ["DESIGN#ci"."file:.github/workflows/after-review.yml"]
-stamp = { hash = "b3:bedc096498531258", by = "agent:drift-batch", note = "New CI section covering ci.yml, main-health, progress, after-review, the four composite actions, the node tests and the session hook; each paragraph checked against its file, including the pack-driven stack setup and main-health's main-only check_suite filter" }
+stamp = { hash = "b3:1382c885a818803f", by = "agent:builder-M1-10", note = "B1 fix: section now says the dispatch runs on the after-review branch, holding only main's commits and moved by the workflow on each push to main, so PR code never gets main's cache scope; rest of the after-review paragraph re-checked against the workflow" }
 
 ["DESIGN#ci"."file:.github/workflows/ci.yml"]
 stamp = { hash = "b3:584ca2c1b95cc68b", by = "agent:drift-batch", note = "New CI section covering ci.yml, main-health, progress, after-review, the four composite actions, the node tests and the session hook; each paragraph checked against its file, including the pack-driven stack setup and main-health's main-only check_suite filter" }
@@ -646,7 +646,7 @@ stamp = { hash = "b3:f1874217e7679e9e", by = "agent:reviewer-fix", note = "Added
 stamp = { hash = "b3:fec62da448d7edfe", by = "agent:reviewer-fix", note = "Gate-reading paragraph now opens with the base guard; decide() checks base and defaultBranch first and the decide tests cover stacked, wave and missing bases" }
 
 ["REVIEW#output"."file:.github/workflows/review-gate.yml"]
-stamp = { hash = "b3:9dbdd77a4a992729", by = "agent:reviewer-fix", note = "Gate-reading paragraph now opens with the base guard; decide() checks base and defaultBranch first and the decide tests cover stacked, wave and missing bases" }
+stamp = { hash = "b3:ef19fa25a44d73e0", by = "agent:builder-M1-10", note = "review-gate.yml's after-pass dispatch now targets the after-review branch instead of the default branch; still outside decide(); marker reading and rounds this section states are unchanged" }
 
 ["REVIEW#tiers"."body"]
 stamp = { hash = "b3:773b624bd2b6917a", by = "agent:reviewer-fix", note = "Card tap bullet now treats ops/decisions as a pointer and requires the coordinator's TAP answer from get_channel_session_id before a tap counts" }
