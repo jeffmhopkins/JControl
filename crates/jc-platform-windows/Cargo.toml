@@ -1,0 +1,15 @@
+[package]
+name = "jc-platform-windows"
+description = "JControl's Windows input, clipboard and drag backend."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+jc-core.workspace = true
+
+[lints]
+workspace = true

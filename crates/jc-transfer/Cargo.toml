@@ -1,0 +1,15 @@
+[package]
+name = "jc-transfer"
+description = "JControl's chunked file transfers."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+jc-proto.workspace = true
+
+[lints]
+workspace = true

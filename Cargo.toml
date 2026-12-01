@@ -1,0 +1,37 @@
+# The JControl workspace: one crate per component in docs/ARCHITECTURE.md#components.
+# tools/repo is the template's standalone repo tool, never part of this workspace.
+
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = ["tools/repo"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jeffmhopkins/JControl"
+publish = false
+
+[workspace.dependencies]
+# Workspace crates, so every crate names its siblings the same way.
+jc-proto = { path = "crates/jc-proto" }
+jc-net = { path = "crates/jc-net" }
+jc-discovery = { path = "crates/jc-discovery" }
+jc-transfer = { path = "crates/jc-transfer" }
+jc-core = { path = "crates/jc-core" }
+jc-mcp = { path = "crates/jc-mcp" }
+jc-platform-windows = { path = "crates/jc-platform-windows" }
+jc-platform-linux = { path = "crates/jc-platform-linux" }
+
+# The stack's lint table (stacks/rust/README.md#lints). Every crate sets `[lints] workspace = true`.
+[workspace.lints.rust]
+unsafe_code = "deny"                 # R-RUST-005
+unsafe_op_in_unsafe_fn = "deny"      # R-RUST-006
+missing_docs = "warn"                # R-RUST-011
+
+[workspace.lints.clippy]
+allow_attributes_without_reason = "deny"   # R-RUST-004
+undocumented_unsafe_blocks = "deny"        # R-RUST-006
+unwrap_used = "deny"                       # R-RUST-009

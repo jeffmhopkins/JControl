@@ -27,6 +27,7 @@ How these docs are checked is in [DOCS.md](DOCS.md). The project's own pitch is 
 | [PRODUCT.md](PRODUCT.md) | What the product is, who it is for, and what it must never do |
 | [ROADMAP.md](ROADMAP.md) | The milestones, each with its demo |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the product is built: components, boundaries, data model, processes |
+| [crates/](crates/) | One package doc per crate: what it owns, what it never does, what it depends on |
 
 <a id="rules"></a>
 ## Rules and decisions

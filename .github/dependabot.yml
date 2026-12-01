@@ -1,6 +1,5 @@
 # Dependabot: weekly grouped update PRs. Titles are Conventional Commits, for the pr-title check.
 # New releases wait 5 days before Dependabot proposes them.
-# A project with a root Cargo.toml adds an entry for directory "/".
 # Editing this file is a governance change.
 version: 2
 updates:
@@ -30,6 +29,19 @@ updates:
       default-days: 5
     groups:
       cargo:
+        patterns: ["*"]
+    commit-message:
+      prefix: build
+      include: scope
+
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 5
+    groups:
+      cargo-workspace:
         patterns: ["*"]
     commit-message:
       prefix: build

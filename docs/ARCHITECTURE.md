@@ -22,6 +22,7 @@ here summarize the package sections they depend on and cover no code
 <a id="components"></a>
 ## Components
 <!-- @section
+depends_on = ["CRATE-JC-PROTO#overview", "CRATE-JC-NET#overview", "CRATE-JC-DISCOVERY#overview", "CRATE-JC-TRANSFER#overview", "CRATE-JC-CORE#overview", "CRATE-JC-MCP#overview", "CRATE-JC-PLATFORM-WINDOWS#overview", "CRATE-JC-PLATFORM-LINUX#overview", "CRATE-JCONTROL#overview"]
 -->
 
 One Rust workspace. Each crate owns one thing:
@@ -108,6 +109,15 @@ One Rust workspace. Each crate owns one thing:
 <!-- @section
 -->
 
-- `Cargo.toml`: the workspace.
-- `crates/<name>/`: one directory per crate in [Components](#components).
-- `tools/repo/`: the repo tool, from the template; not part of the product.
+- `Cargo.toml`: the workspace. Its members are `crates/*`; it holds the shared package
+  fields, the workspace crates as `[workspace.dependencies]`, and the stack's lint table
+  ([Rust stack › Lints](../stacks/rust/README.md#lints)). `Cargo.lock` is committed.
+- `rust-toolchain.toml`: the pinned toolchain; `deny.toml`, `clippy.toml` and `rustfmt.toml`:
+  the stack's dependency, lint and format config.
+- `crates/<name>/`: one directory per crate in [Components](#components), each with a
+  `Cargo.toml` that takes its package fields and lints from the workspace, and a `src/lib.rs`
+  (`src/main.rs` for `jcontrol`) whose `//! Docs:` line names its package doc.
+- `docs/crates/<name>.md`: one package doc per crate, whose sections cover that crate's
+  `src/`.
+- `tools/repo/`: the repo tool, from the template; not part of the product, and excluded from
+  the workspace.
