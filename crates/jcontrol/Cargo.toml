@@ -27,6 +27,18 @@ tray-icon = { version = "0.27.0", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 jc-platform-linux.workspace = true
+# M5-5: the Linux tray speaks StatusNotifierItem and dbusmenu over zbus 6 itself, since
+# `tray-icon`'s Linux backend pulls in `ksni` (Unlicense) and `zbus` 5, and the Secret Service
+# store uses `secret-service` 6, as jc-net already does (src/linux/mod.rs says why).
+zbus = { version = "6", default-features = false, features = ["default-rt", "service"] }
+zruntime = { version = "0.2", default-features = false, features = ["runtime", "helper"] }
+secret-service = { version = "6", default-features = false, features = ["crypto-rust", "rt-default"] }
+serde.workspace = true
+thiserror.workspace = true
+
+# The tray's tests serve it over a socket pair, with no bus (src/linux/tray.rs).
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+zbus = { version = "6", default-features = false, features = ["default-rt", "service", "p2p"] }
 
 [lints]
 workspace = true

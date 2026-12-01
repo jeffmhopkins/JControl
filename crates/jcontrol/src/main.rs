@@ -2,6 +2,8 @@
 //!
 //! Docs: CRATE-JCONTROL#overview
 
+#[cfg(target_os = "linux")]
+mod linux;
 mod tray;
 
 /// The settings window and its look.
