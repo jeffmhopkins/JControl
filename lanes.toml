@@ -1,4 +1,4 @@
 # Serial lanes: one line per lane. A PR that changes a lane sets value = base + 1 and holder = its PR number.
 # protocol = { value = 21, holder = 512 }
 protocol = { value = 1, holder = 7, files = ["crates/jc-proto/src/version.rs"], pattern = 'PROTOCOL_VERSION' }
-settings-schema = { value = 1, holder = 7, files = ["crates/jc-core/src/settings/schema.rs"], pattern = 'SETTINGS_SCHEMA' }
+settings-schema = { value = 2, holder = 18, files = ["crates/jc-core/src/settings/schema.rs"], pattern = 'SETTINGS_SCHEMA' }

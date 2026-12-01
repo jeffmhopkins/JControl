@@ -181,13 +181,13 @@ stamp = { hash = "b3:d4967803f8410837", by = "agent:builder-M1-6", note = "Re-re
 stamp = { hash = "b3:298524d300b36b57", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/mod.rs"]
-stamp = { hash = "b3:d13b2d081f2a0b54", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
+stamp = { hash = "b3:74007ae75222c010", by = "agent:builder-M1-6", note = "Re-read after the lane-value push: the settings paragraph (Settings, SETTINGS_SCHEMA in the lane file, SecretStore trait) still holds with SETTINGS_SCHEMA now 2; nothing else in the section changed" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/paths.rs"]
 stamp = { hash = "b3:1b79c1a54617ec2c", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/schema.rs"]
-stamp = { hash = "b3:1f0a9b0ea44b46be", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
+stamp = { hash = "b3:8642582851bc034d", by = "agent:builder-M1-6", note = "Re-read after the lane-value push: the settings paragraph (Settings, SETTINGS_SCHEMA in the lane file, SecretStore trait) still holds with SETTINGS_SCHEMA now 2; nothing else in the section changed" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/secrets.rs"]
 stamp = { hash = "b3:c20ba0450135cfe8", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
