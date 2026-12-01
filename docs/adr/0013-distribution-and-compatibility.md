@@ -2,14 +2,14 @@
 id = "ADR-0013"
 title = "Distribution and compatibility"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0013: Distribution and compatibility
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > JControl ships free and unsigned on GitHub Releases, as alpha then beta, with no

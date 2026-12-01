@@ -2,14 +2,14 @@
 id = "ADR-0010"
 title = "Product scope and platforms"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0010: Product scope and platforms
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > JControl shares input, clipboard and dragged files between paired PCs on one LAN, on Windows

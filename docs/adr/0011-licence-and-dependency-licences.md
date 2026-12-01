@@ -2,14 +2,14 @@
 id = "ADR-0011"
 title = "Licence and dependency licences"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0011: Licence and dependency licences
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > JControl is dual-licensed MIT OR Apache-2.0, and accepts only permissive dependency

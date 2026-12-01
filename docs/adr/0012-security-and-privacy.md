@@ -2,14 +2,14 @@
 id = "ADR-0012"
 title = "Security and privacy"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0012: Security and privacy
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > Nothing leaves the local network, everything between PCs is encrypted, and a PC acts only
