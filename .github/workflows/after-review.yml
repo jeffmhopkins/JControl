@@ -6,13 +6,17 @@
 # Third-party actions are pinned to full commit SHAs, with the release in a trailing comment.
 #
 # A status set with the workflow token starts no workflow, so review-gate.yml dispatches this
-# one with the PR's head SHA once the gate passes. It is dispatched on the default branch, so
-# this file and the status script come from there, never from the PR. The PR's code runs only
-# in a job whose token can't write; a separate job, which runs nothing from the PR, holds
-# `statuses: write` and reports. On a push to main it runs main's own head the same way.
+# one with the PR's head SHA once the gate passes. It is dispatched on the `after-review`
+# branch, which only ever holds main's commits: this file and the status script come from main,
+# never from the PR, and the run's cache scope is that branch's, not main's. PR code in a run
+# can't save a cache entry that main's workflows restore. The `sync` job below moves the branch
+# to each new main head (a fast-forward; the first push creates it).
+# The PR's code runs only in a job whose token can't write, with the setup action taken from
+# the trusted ref; a separate job, which runs nothing from the PR, holds `statuses: write` and
+# reports. On a push to main it runs main's own head the same way.
 #
-# Checks: `test-windows` builds, lints and tests the workspace on the free `windows-latest`
-# runner, so `jc-platform-windows` and the binary compile there (Linux CI can't build them).
+# Checks: `test-windows` lints and tests the workspace on the free `windows-latest` runner, so
+# `jc-platform-windows` and the binary compile there (Linux CI can't build them).
 
 name: after-review
 
@@ -36,6 +40,17 @@ env:
   SHA: ${{ inputs.sha || github.sha }}
 
 jobs:
+  sync:
+    # Runs nothing from a PR: a push to main checks out main.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # moves the after-review branch to main's head
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Move after-review to main's head
+        run: git push origin "$GITHUB_SHA:refs/heads/after-review"
+
   pending:
     runs-on: ubuntu-latest
     permissions:
@@ -43,7 +58,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false   # the default branch, not the PR
+          persist-credentials: false   # the run's own ref (main's commits), not the PR
       - name: Report pending
         env:
           GH_TOKEN: ${{ github.token }}
@@ -61,7 +76,12 @@ jobs:
         with:
           ref: ${{ env.SHA }}
           persist-credentials: false
-      - uses: ./.github/actions/rust-setup
+      # The setup action comes from the run's own ref, not from the PR's checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .trusted
+          persist-credentials: false
+      - uses: ./.trusted/.github/actions/rust-setup
         with:
           cache-name: test-windows
       # Clippy too: the Windows-only crates are linted nowhere else.
@@ -79,7 +99,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false   # the default branch, not the PR
+          persist-credentials: false   # the run's own ref (main's commits), not the PR
       - name: Report the result
         env:
           GH_TOKEN: ${{ github.token }}

@@ -22,7 +22,8 @@
 # ends at the next heading or the first trailer line; the reviewer judges where the link points. A push removes the
 # label: an override counts only for the head it was applied to.
 #
-# After a pass it dispatches after-review.yml on the default branch for the head SHA, once per head.
+# After a pass it dispatches after-review.yml on the `after-review` branch (main's commits only)
+# for the head SHA, once per head.
 # Runs on pull_request_target and issue_comment, so GitHub takes this file from the base branch,
 # and it never checks out PR code. The gate fails closed unless the PR's base is the default
 # branch or a `wave/*` branch: a stacked PR's base is another PR's unreviewed branch, whose
@@ -133,8 +134,9 @@ jobs:
 
             // After a pass, start the expensive jobs on this head (after-review.yml), once per
             // head: a status the workflow posted means it already started for this SHA. It is
-            // dispatched on the default branch, so its file never comes from the PR. Not for
-            // a wave PR or a fork.
+            // dispatched on the `after-review` branch, which holds only main's commits, so its
+            // file never comes from the PR and the PR's code never gets main's cache scope.
+            // Not for a wave PR or a fork.
             if (state === 'success' && !pr.base.ref.startsWith('wave/') && pr.head.repo?.full_name === `${owner}/${repo}`) {
               try {
                 const statuses = await github.paginate(github.rest.repos.listCommitStatusesForRef, { owner, repo, ref: head, per_page: 100 });
@@ -142,7 +144,7 @@ jobs:
                   core.info(`after-review already started for ${head.slice(0, 7)}`);
                 } else {
                   await github.rest.actions.createWorkflowDispatch({
-                    owner, repo, workflow_id: 'after-review.yml', ref: pr.base.repo.default_branch, inputs: { sha: head },
+                    owner, repo, workflow_id: 'after-review.yml', ref: 'after-review', inputs: { sha: head },
                   });
                   core.info(`Dispatched after-review for ${head.slice(0, 7)}`);
                 }

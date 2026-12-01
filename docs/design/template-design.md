@@ -233,8 +233,10 @@ check fails there, and closes it once they pass.
 `scripts/repo progress`.
 
 **`after-review.yml`** runs expensive jobs (other OSes, end to end) on every push to `main`,
-and on a PR once the gate passes: `review-gate.yml` dispatches it on the default branch for
-that head SHA, once per head (not for a wave PR or a fork). Each job posts a commit status
+and on a PR once the gate passes: `review-gate.yml` dispatches it for that head SHA, once
+per head (not for a wave PR or a fork), on the `after-review` branch. That branch only ever
+holds `main`'s commits (the workflow moves it on each push to `main`), so the PR's code never
+runs with `main`'s cache scope. Each job posts a commit status
 under its check name. Its one job, `test-windows`, runs the stack's `lint` and `test`
 on the free `windows-latest` runner; it isn't a required check.
 
