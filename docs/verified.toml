@@ -109,7 +109,7 @@ stamp = { hash = "b3:f36afb59ea855935", by = "agent:builder-M1-5", note = "jc-di
 stamp = { hash = "b3:cbbe8fea42e71b68", by = "agent:builder-M1-1", note = "re-read after merging main (#10): the table now lists nine crates including jc-mcp, and M1-1 creates all nine under crates/; depends_on adds CRATE-JC-MCP#overview, so each row summarizes its package section; earlier: new depends_on on the package docs" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
-stamp = { hash = "b3:b4073e2aecaf31e2", by = "agent:builder-M1-3", note = "Re-read the components table against the jc-net overview change (identity module, now with keyring-core on Windows and secret-service on Linux): jc-net's row (QUIC, identity certificate, fingerprint pinning; never trusts an untold peer) still holds; no new crate or ownership." }
+stamp = { hash = "b3:c52fdfeefaed18ac", by = "agent:builder-M1-4", note = "Re-read after the jc-net overview gained its transport bullet: the jc-net row (QUIC connections, identity certificate, fingerprint pinning; never trusts an untold peer) still matches." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:b3097dd461a870b4", by = "agent:builder-M1-1", note = "re-read after merging main (#10): the table now lists nine crates including jc-mcp, and M1-1 creates all nine under crates/; depends_on adds CRATE-JC-MCP#overview, so each row summarizes its package section; earlier: new depends_on on the package docs" }
@@ -124,7 +124,7 @@ stamp = { hash = "b3:2e2e356c59ae2966", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:a23d88d07c8b1185", by = "agent:builder-M1-1", note = "re-read: the table names exactly the eight crates M1-1 creates under crates/, each now summarizing its docs/crates package section (new depends_on)" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:0de93b7caaf8459c", by = "agent:builder-M1-1", note = "re-read after merging main (#10): the table now lists nine crates including jc-mcp, and M1-1 creates all nine under crates/; depends_on adds CRATE-JC-MCP#overview, so each row summarizes its package section; earlier: new depends_on on the package docs" }
+stamp = { hash = "b3:37c7250cad0d0979", by = "agent:builder-M1-8", note = "Re-read the jcontrol row against CRATE-JCONTROL#overview's new Layout list: tray icon and settings window are still the binary's; nothing moved between crates" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -271,22 +271,37 @@ stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:79e229f465fb68ec", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-NET#overview"."body"]
-stamp = { hash = "b3:b4073e2aecaf31e2", by = "agent:builder-M1-3", note = "Identity bullet for src/identity/: P-256 key and rcgen self-signed cert kept in the OS credential store, malformed entries refused not replaced, id = SHA-256 of the cert DER, short form 8 hex chars + four Okabe-Ito squares from bytes 4..8. This push: the store line now names keyring-core on Windows and secret-service 6 on Linux (store.rs), replacing keyring, whose Linux store pulls unmaintained zbus 5 crates. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:c52fdfeefaed18ac", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-NET#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-net: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/identity/fingerprint.rs"]
-stamp = { hash = "b3:dc6737820c59235c", by = "agent:builder-M1-3", note = "Added the Identity bullet for src/identity/: P-256 key and rcgen self-signed cert kept in the OS credential store via keyring, malformed entries refused not replaced, id = SHA-256 of the cert DER, short form 8 hex chars + four Okabe-Ito squares from bytes 4..8; checked against identity/mod.rs, fingerprint.rs, store.rs. Owns/Never/Depends lines still hold (only jc-proto among workspace crates)." }
+stamp = { hash = "b3:41b8c86f6f2da6e7", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/identity/mod.rs"]
-stamp = { hash = "b3:7c118ad9fa4e0e12", by = "agent:builder-M1-3", note = "Added the Identity bullet for src/identity/: P-256 key and rcgen self-signed cert kept in the OS credential store via keyring, malformed entries refused not replaced, id = SHA-256 of the cert DER, short form 8 hex chars + four Okabe-Ito squares from bytes 4..8; checked against identity/mod.rs, fingerprint.rs, store.rs. Owns/Never/Depends lines still hold (only jc-proto among workspace crates)." }
+stamp = { hash = "b3:4b53af4d261fda72", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/identity/store.rs"]
 stamp = { hash = "b3:db1616fddd23f71f", by = "agent:builder-M1-3", note = "Identity bullet for src/identity/: P-256 key and rcgen self-signed cert kept in the OS credential store, malformed entries refused not replaced, id = SHA-256 of the cert DER, short form 8 hex chars + four Okabe-Ito squares from bytes 4..8. This push: the store line now names keyring-core on Windows and secret-service 6 on Linux (store.rs), replacing keyring, whose Linux store pulls unmaintained zbus 5 crates. Owns/Never/Depends lines still hold." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/lib.rs"]
-stamp = { hash = "b3:f6e9a47ae6d5cb54", by = "agent:builder-M1-3", note = "Added the Identity bullet for src/identity/: P-256 key and rcgen self-signed cert kept in the OS credential store via keyring, malformed entries refused not replaced, id = SHA-256 of the cert DER, short form 8 hex chars + four Okabe-Ito squares from bytes 4..8; checked against identity/mod.rs, fingerprint.rs, store.rs. Owns/Never/Depends lines still hold (only jc-proto among workspace crates)." }
+stamp = { hash = "b3:fcc35226af8ee0b1", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
+
+["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/control.rs"]
+stamp = { hash = "b3:9bb92f33e582aa82", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
+
+["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/lan.rs"]
+stamp = { hash = "b3:d8ccdbe31b90c4a4", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
+
+["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/mod.rs"]
+stamp = { hash = "b3:650c3b7949646554", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
+
+["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/tests.rs"]
+stamp = { hash = "b3:86a19a5c0f5d9b20", by = "agent:builder-M1-4", note = "Re-read after merging main (#25 adds Input and Monitors messages, PROTOCOL_VERSION 3) and adding tests that an unpaired PC's Monitors message is refused on send and closes on receive: the transport bullet's 'pairing messages and nothing else' now holds for real non-pairing variants; identity and fingerprint bullets unchanged." }
+
+["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/verify.rs"]
+stamp = { hash = "b3:104f353dcdb71e66", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
 stamp = { hash = "b3:b3097dd461a870b4", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns adds screen capture and XGetImage per ARCH#components; earlier: cfg(target_os=linux) gating, deps under the linux target table, Docs: line" }
@@ -346,7 +361,7 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:affa46313f3a6445", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-transfer: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:0de93b7caaf8459c", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns adds the agent banner and the jcontrol mcp subcommand; 'every other crate' now includes jc-mcp, matching crates/jcontrol/Cargo.toml; depends_on adds ADR-0015" }
+stamp = { hash = "b3:37c7250cad0d0979", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -355,7 +370,55 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns adds the agent banner and the jcontrol mcp subcommand; 'every other crate' now includes jc-mcp, matching crates/jcontrol/Cargo.toml; depends_on adds ADR-0015" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
-stamp = { hash = "b3:9d719b81a938db28", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
+stamp = { hash = "b3:a43490c4826632b1", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/icon.rs"]
+stamp = { hash = "b3:b9b3f4e2d3c0fbd5", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/menu.rs"]
+stamp = { hash = "b3:240f0fe4510146b0", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/mod.rs"]
+stamp = { hash = "b3:4d4193d1fff06471", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/windows.rs"]
+stamp = { hash = "b3:6d96526a4f2587f1", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
+stamp = { hash = "b3:d1ca3fc7d1687d65", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/link.rs"]
+stamp = { hash = "b3:15a13e5aa6385ad3", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
+stamp = { hash = "b3:fa9c2504b7604139", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/placeholder.rs"]
+stamp = { hash = "b3:9cfca371f15d06af", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/rail.rs"]
+stamp = { hash = "b3:9736f88e69d3e71b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
+stamp = { hash = "b3:83fa0d2deb38d943", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
+stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/fonts.rs"]
+stamp = { hash = "b3:d38868be480f0859", by = "agent:builder-M1-8", note = "Re-read after fonts.rs's doc comment cites ADR-0016: the overview's assets line (Figtree and Geist Mono, OFL-1.1, each with its licence) still holds; Layout list, Owns, Never, Root unchanged" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/icons.rs"]
+stamp = { hash = "b3:3bfdc0b8b86efe8a", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/mod.rs"]
+stamp = { hash = "b3:25cef97de359f76e", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/palette.rs"]
+stamp = { hash = "b3:3693d3f7870553ff", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/widgets.rs"]
+stamp = { hash = "b3:6bdad1e862d32f83", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
 
 ["DESIGN#agents"."body"]
 stamp = { hash = "b3:c36d24429decd671", by = "agent:drift-batch", note = "New depends_on on AGENTS messages, state, lifecycle and ADR-0007; the role table, phases and trigger, stop and budget lines match them" }

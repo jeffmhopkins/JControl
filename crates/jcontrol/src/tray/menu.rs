@@ -1,0 +1,143 @@
+//! The tray menu as data: its lines, the ids of its items and the action each one takes.
+//! Every OS's tray builds its native menu from a [`TrayMenu`], so the menu reads the same on
+//! Windows and Ubuntu.
+
+/// A paired PC as a line of the menu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct TrayPc {
+    /// Its name.
+    pub name: String,
+    /// Its colour, as RGB.
+    pub colour: [u8; 3],
+    /// Whether it is connected.
+    pub connected: bool,
+}
+
+/// What the menu shows.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) struct TrayMenu {
+    /// The paired PCs, in the window's order.
+    pub pcs: Vec<TrayPc>,
+    /// Whether sharing is paused.
+    pub paused: bool,
+}
+
+/// What a click on the tray asks for.
+#[cfg_attr(not(any(windows, test)), expect(dead_code, reason = "M5-5's tray"))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TrayAction {
+    /// Open the settings window: a left click on the icon, or "Settings…".
+    OpenSettings,
+    /// "Pause sharing".
+    TogglePause,
+    /// "Make discoverable".
+    MakeDiscoverable,
+    /// "Quit JControl".
+    Quit,
+}
+
+/// The menu's title line.
+#[cfg(any(windows, test))]
+pub(crate) const TITLE: &str = "JControl";
+/// The id of "Pause sharing".
+#[cfg(any(windows, test))]
+pub(crate) const ID_PAUSE: &str = "jcontrol.pause";
+/// The id of "Make discoverable".
+#[cfg(any(windows, test))]
+pub(crate) const ID_DISCOVERABLE: &str = "jcontrol.discoverable";
+/// The id of "Settings…".
+#[cfg(any(windows, test))]
+pub(crate) const ID_SETTINGS: &str = "jcontrol.settings";
+/// The id of "Quit JControl".
+#[cfg(any(windows, test))]
+pub(crate) const ID_QUIT: &str = "jcontrol.quit";
+/// The prefix of a paired PC's line; the rest is its position.
+#[cfg(any(windows, test))]
+pub(crate) const ID_PC_PREFIX: &str = "jcontrol.pc.";
+
+#[cfg(any(windows, test))]
+impl TrayMenu {
+    /// The line under the title: who sharing reaches.
+    pub(crate) fn status(&self) -> String {
+        if self.paused {
+            return "Sharing paused".to_owned();
+        }
+        let n = self.pcs.iter().filter(|p| p.connected).count();
+        format!("Sharing with {n} PC{}", if n == 1 { "" } else { "s" })
+    }
+
+    /// The tooltip on the icon.
+    pub(crate) fn tooltip(&self) -> String {
+        format!("{TITLE}: {}", self.status())
+    }
+}
+
+#[cfg(any(windows, test))]
+impl TrayPc {
+    /// The PC's menu line.
+    pub(crate) fn label(&self) -> String {
+        let state = if self.connected {
+            "Connected"
+        } else {
+            "Offline"
+        };
+        format!("{}: {state}", self.name)
+    }
+}
+
+/// The action of a menu item, by its id. A PC's line and the title take none.
+#[cfg(any(windows, test))]
+pub(crate) fn action_for(id: &str) -> Option<TrayAction> {
+    match id {
+        ID_PAUSE => Some(TrayAction::TogglePause),
+        ID_DISCOVERABLE => Some(TrayAction::MakeDiscoverable),
+        ID_SETTINGS => Some(TrayAction::OpenSettings),
+        ID_QUIT => Some(TrayAction::Quit),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pc(name: &str, connected: bool) -> TrayPc {
+        TrayPc {
+            name: name.to_owned(),
+            colour: [0, 0, 0],
+            connected,
+        }
+    }
+
+    #[test]
+    fn status_counts_connected_pcs() {
+        let mut m = TrayMenu::default();
+        assert_eq!(m.status(), "Sharing with 0 PCs");
+        m.pcs = vec![pc("Office-PC", true), pc("Ubuntu-Box", false)];
+        assert_eq!(m.status(), "Sharing with 1 PC");
+        m.pcs.push(pc("Den-Laptop", true));
+        assert_eq!(m.status(), "Sharing with 2 PCs");
+        m.paused = true;
+        assert_eq!(m.status(), "Sharing paused");
+        assert_eq!(m.tooltip(), "JControl: Sharing paused");
+    }
+
+    #[test]
+    fn pc_lines_say_whether_they_are_connected() {
+        assert_eq!(pc("Office-PC", true).label(), "Office-PC: Connected");
+        assert_eq!(pc("Ubuntu-Box", false).label(), "Ubuntu-Box: Offline");
+    }
+
+    #[test]
+    fn ids_map_to_actions() {
+        assert_eq!(action_for(ID_SETTINGS), Some(TrayAction::OpenSettings));
+        assert_eq!(action_for(ID_PAUSE), Some(TrayAction::TogglePause));
+        assert_eq!(
+            action_for(ID_DISCOVERABLE),
+            Some(TrayAction::MakeDiscoverable)
+        );
+        assert_eq!(action_for(ID_QUIT), Some(TrayAction::Quit));
+        assert_eq!(action_for(&format!("{ID_PC_PREFIX}0")), None);
+        assert_eq!(action_for("something else"), None);
+    }
+}
