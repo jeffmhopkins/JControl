@@ -277,7 +277,7 @@ stamp = { hash = "b3:a396821b70eee0e0", by = "agent:drift-batch", note = "New de
 stamp = { hash = "b3:fbf887268466cf56", by = "agent:drift-batch", note = "New depends_on ADR-0007; the dry-run list still names the trigger and board checks ADR-0007 relies on; step 1 no longer names an ADR range" }
 
 ["DESIGN#ci"."body"]
-stamp = { hash = "b3:37622a735f48fcc9", by = "agent:builder-M1-10", note = "after-review.yml: no longer dormant; runs test-windows (lint+test on windows-latest) on push to main and on review-gate dispatch; section edited to say so, not required" }
+stamp = { hash = "b3:b80f6c9b8f925b23", by = "agent:builder-M1-10", note = "after-review.yml now runs test-windows (lint+test, windows-latest) on push to main and when review-gate.yml dispatches it after a pass, once per head, not for wave or fork PRs; section edited to say so; not a required check" }
 
 ["DESIGN#ci"."dep:ADR-0004"]
 stamp = { hash = "b3:0c7cd60fc114a801", by = "agent:drift-batch", note = "New CI section covering ci.yml, main-health, progress, after-review, the four composite actions, the node tests and the session hook; each paragraph checked against its file, including the pack-driven stack setup and main-health's main-only check_suite filter" }
@@ -610,7 +610,7 @@ stamp = { hash = "b3:f1874217e7679e9e", by = "agent:reviewer-fix", note = "Added
 stamp = { hash = "b3:fec62da448d7edfe", by = "agent:reviewer-fix", note = "Gate-reading paragraph now opens with the base guard; decide() checks base and defaultBranch first and the decide tests cover stacked, wave and missing bases" }
 
 ["REVIEW#output"."file:.github/workflows/review-gate.yml"]
-stamp = { hash = "b3:9dbdd77a4a992729", by = "agent:reviewer-fix", note = "Gate-reading paragraph now opens with the base guard; decide() checks base and defaultBranch first and the decide tests cover stacked, wave and missing bases" }
+stamp = { hash = "b3:4c221a24d666e375", by = "agent:builder-M1-10", note = "review-gate.yml only gains an after-pass dispatch of after-review.yml outside decide(); marker reading, rounds and the posting rules this section states are unchanged" }
 
 ["REVIEW#tiers"."body"]
 stamp = { hash = "b3:773b624bd2b6917a", by = "agent:reviewer-fix", note = "Card tap bullet now treats ops/decisions as a pointer and requires the coordinator's TAP answer from get_channel_session_id before a tap counts" }
