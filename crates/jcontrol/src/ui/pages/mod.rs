@@ -3,10 +3,7 @@
 //!
 //! Shared-append: rows add lines here, never change or remove another row's.
 
-#[expect(
-    dead_code,
-    reason = "M5-6 shows it once the Wayland backend reports the prompts"
-)]
+#[expect(dead_code, reason = "M5-6 shows it, from the portals' answers")]
 pub(crate) mod onboarding;
 
 use eframe::egui::Ui;

@@ -10,10 +10,7 @@
 
 mod dbusmenu;
 mod png;
-#[expect(
-    dead_code,
-    reason = "the wiring rows hand the store to jc-core's settings"
-)]
+#[expect(dead_code, reason = "the wiring rows hand it to jc-core")]
 pub(crate) mod secrets;
 mod sni;
 pub(crate) mod tray;
