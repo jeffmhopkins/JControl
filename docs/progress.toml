@@ -326,3 +326,67 @@ milestone = "M7"
 title = "User guide and alpha release notes"
 deps = ["M7-1"]
 hardware = false
+
+# M9 (ADR-0015) from the planner's re-plan. Optional: not part of the alpha or beta bar.
+# Starts once M2 works, Windows first; each Linux desktop follows M5 or M6.
+
+[[milestone]]
+id = "M9"
+title = "Agent control over MCP"
+demo = "With MCP off an agent's call is refused; turned on and paired with Claude Desktop on one Windows PC, the agent screenshots the other PC, clicks into Notepad and types there under the banner, moving the real mouse stops it, and the log lists each step."
+
+[[item]]
+id = "M9-1"
+milestone = "M9"
+title = "Agent switches, paired agents in settings, and the 30-day audit log"
+deps = ["M2-7"]
+hardware = false
+
+[[item]]
+id = "M9-2"
+milestone = "M9"
+title = "ScreenCapture trait, relayed agent messages, per-request checks and user override in jc-core"
+deps = ["M1-7", "M2-3", "M9-1"]
+hardware = false
+
+[[item]]
+id = "M9-3"
+milestone = "M9"
+title = "jc-mcp: MCP tools over stdio, user-only local channel, agent keys and pairing"
+deps = ["M9-2"]
+hardware = false
+
+[[item]]
+id = "M9-4"
+milestone = "M9"
+title = "Windows screenshots per monitor"
+deps = ["M9-2"]
+hardware = false
+
+[[item]]
+id = "M9-5"
+milestone = "M9"
+title = "MCP page, agent pairing prompt, banner with Stop, tray dot"
+deps = ["M1-9", "M9-2"]
+hardware = false
+
+[[item]]
+id = "M9-6"
+milestone = "M9"
+title = "Wire agent control into the app; M9 demo on two Windows PCs"
+deps = ["M2-7", "M9-3", "M9-4", "M9-5"]
+hardware = true
+
+[[item]]
+id = "M9-7"
+milestone = "M9"
+title = "Agent control on GNOME Wayland: portal screenshots and the local socket"
+deps = ["M5-6", "M9-6"]
+hardware = true
+
+[[item]]
+id = "M9-8"
+milestone = "M9"
+title = "Agent control on X11 and KDE Plasma Wayland"
+deps = ["M6-3", "M6-4", "M9-7"]
+hardware = true
