@@ -24,7 +24,6 @@ depends_on = ["ADR-0014"]
 - **Never:** trusts a peer it wasn't told to trust.
 - **Depends on:** `jc-proto` only ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
-
 - **Identity** (`src/identity/`): on first run, an ECDSA P-256 key pair and a self-signed
   certificate (`rcgen`), both kept in the OS credential store (`keyring`, R-SEC-001) and loaded
   on every later run. A malformed stored entry is an error, never replaced, since a new
