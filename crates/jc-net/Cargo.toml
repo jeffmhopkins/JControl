@@ -10,6 +10,19 @@ publish.workspace = true
 
 [dependencies]
 jc-proto.workspace = true
+# M1-3 identity: the PC's key pair and certificate and its fingerprint.
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
+ring = "0.17"
+thiserror = "2"
+zeroize = "1.8"
+
+# M1-3 identity: the OS credential store (identity/store.rs says why Linux skips `keyring`).
+[target.'cfg(windows)'.dependencies]
+keyring-core = "1.1"
+windows-native-keyring-store = "1.1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+secret-service = { version = "6", default-features = false, features = ["crypto-rust", "rt-default"] }
 
 [lints]
 workspace = true
