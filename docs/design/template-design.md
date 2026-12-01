@@ -232,8 +232,13 @@ check fails there, and closes it once they pass.
 **`progress.yml`:** on every push to `main`, it rewrites the pinned "Progress" issue from
 `scripts/repo progress`.
 
-**`after-review.yml`** is dormant. Turned on, it runs expensive jobs (other OSes, end to
-end) only after the review gate passes, and posts a commit status under each check name.
+**`after-review.yml`** runs expensive jobs (other OSes, end to end) on every push to `main`,
+and on a PR once the gate passes: `review-gate.yml` dispatches it for that head SHA, once
+per head (not for a wave PR or a fork), on the `after-review` branch. That branch only ever
+holds `main`'s commits (the workflow moves it on each push to `main`), so the PR's code never
+runs with `main`'s cache scope. Each job posts a commit status
+under its check name. Its one job, `test-windows`, runs the stack's `lint` and `test`
+on the free `windows-latest` runner; it isn't a required check.
 
 **`sweep.yml`** (weekly, never fails) rewrites one pinned issue
 ([DOCS › Time-based review](../DOCS.md#ttl)).
