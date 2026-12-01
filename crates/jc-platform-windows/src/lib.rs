@@ -3,8 +3,10 @@
 //! Docs: CRATE-JC-PLATFORM-WINDOWS#overview
 
 #![cfg(windows)]
-#![expect(unsafe_code, reason = "wraps Win32 calls in safe types")]
+#![expect(unsafe_code, reason = "safe wrappers over Win32 calls")]
 
 mod clipboard;
+pub mod inject;
 
 pub use clipboard::WindowsClipboard;
+pub use inject::WindowsInject;

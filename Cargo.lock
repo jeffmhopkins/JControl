@@ -1368,6 +1368,7 @@ name = "jc-platform-windows"
 version = "0.1.0"
 dependencies = [
  "jc-core",
+ "jc-proto",
  "png",
  "windows-sys 0.61.2",
 ]

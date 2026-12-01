@@ -22,11 +22,13 @@ depends_on = ["ADR-0014"]
 
 - **Owns:** input hooks and injection, screen capture, the clipboard and drag on Windows, implementing `jc-core`'s traits.
 - **Never:** holds session state.
-- **Depends on:** `jc-core`, only when building for Windows ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
+- **Depends on:** `jc-core`, `jc-proto`, `windows-sys` and `png`, only when building for Windows ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
 The crate's code compiles only for Windows (`#![cfg(windows)]` at its root, and its dependencies under `[target.'cfg(windows)'.dependencies]`), so on any other OS it builds as an empty crate and `cargo test --workspace` stays green on Linux CI.
 
-The crate declares `unsafe_code` once at its root ([R-RUST-005](../../stacks/rust/RULES.md#R-RUST-005)): it calls the Win32 API through Microsoft's raw `windows-sys` bindings, and wraps each call in a safe type next to it that releases its handle on drop ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
+The crate's root declares `unsafe_code` once ([R-RUST-005](../../stacks/rust/RULES.md#R-RUST-005)): each Win32 call sits behind a safe function next to it ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)); injection's are in `src/inject/sys.rs`, the clipboard's in `src/clipboard/win32.rs`, where each handle is owned by a type that releases it on drop.
 
+- **Injection** (`src/inject/`): `WindowsInject` implements `InputInject` with `SendInput`. An absolute move is normalized across the whole virtual desktop (`MOUSEEVENTF_VIRTUALDESK`), read afresh each move so a monitor change is counted; keys go by scan code with the extended flag from the `E0` prefix, except NumLock and Pause, which go by virtual key. Wrap it in `HeldInput` for [R-INPUT-001](../RULES.md#R-INPUT-001).
+- **The pointer while controlled:** Windows hides the pointer on a PC with no mouse. While a peer is in control and the pointer is found hidden, `WindowsInject` turns on Mouse Keys, which makes Windows draw it, for this sign-in only; when control leaves, or on drop, the user's own Mouse Keys settings come back exactly. A PC whose pointer shows is left alone.
 - **Clipboard** (`src/clipboard/`): `WindowsClipboard` implements `jc-core`'s `Clipboard`. One `jc-clipboard` thread owns a hidden message-only window and makes every clipboard call, so what it writes has an owner window. The clipboard format listener posts it `WM_CLIPBOARDUPDATE` on each change. Text is `CF_UNICODETEXT`. An image is read from the registered `PNG` format when an app offers one, else from `CF_DIBV5` or `CF_DIB` converted to PNG, and written as both `PNG` and `CF_DIBV5`. When the clipboard holds text and an image, text wins. After a write the thread keeps the clipboard's sequence number and drops the change notice carrying it, so a peer's copy is never reported back as the user's.

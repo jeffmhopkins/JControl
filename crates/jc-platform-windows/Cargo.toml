@@ -10,8 +10,19 @@ publish.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 jc-core.workspace = true
-# The clipboard's Win32 calls (ADR-0014): Microsoft's own raw bindings.
-windows-sys.workspace = true
+jc-proto.workspace = true
+# Microsoft's raw Win32 bindings (R-RUST-007: official bindings first), already in the lockfile.
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Threading",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
 # Bitmaps on the clipboard to and from PNG, ClipboardContent's image format.
 png.workspace = true
 
