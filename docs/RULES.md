@@ -477,3 +477,79 @@ applies_to = [".github/workflows/**"]
 A workflow that runs on `pull_request_target`, or with write permissions, builds its tools
 from the base commit and reads the PR head only as data. The default token is read-only,
 and each job asks for only the permissions it uses.
+
+<a id="network"></a>
+## Network and pairing
+<!-- @section
+-->
+
+JControl's own rules for what crosses the network. The decision behind them is
+[ADR-0012](adr/0012-security-and-privacy.md).
+
+<a id="R-NET-001"></a>
+### R-NET-001: Local network only, always encrypted
+<!-- @rule
+status = "active"
+enforced_by = ["review"]
+applies_to = ["crates/**"]
+-->
+The product opens connections only to addresses on the local network, found by discovery or
+remembered from a pairing: an address on a subnet of one of the PC's own network interfaces,
+or in IPv4 `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16` or
+`127.0.0.0/8`, or IPv6 `fc00::/7`, `fe80::/10` or `::1`. It never contacts the internet,
+for any reason. Everything it sends to another PC goes over the mutually authenticated,
+encrypted QUIC connection, except the mDNS advertisement. That carries the PC's name,
+fingerprint and port only while the PC is discoverable; otherwise it carries only a random
+instance name, the port and the hourly pairing tags of
+[ADR-0014](adr/0014-architecture.md).
+
+<a id="R-NET-002"></a>
+### R-NET-002: A wire change bumps the protocol version
+<!-- @rule
+status = "active"
+enforced_by = ["review", "ci:lane-guard"]
+applies_to = ["crates/jc-proto/**"]
+-->
+Any change to a message's meaning or encoding in `jc-proto` bumps `PROTOCOL_VERSION`,
+through the `protocol` serial lane ([serial-lanes runbook](runbooks/serial-lanes.md)), and
+comes with a test that encodes and decodes the changed message.
+
+<a id="R-NET-003"></a>
+### R-NET-003: Nothing is accepted from an unapproved PC
+<!-- @rule
+status = "active"
+enforced_by = ["review"]
+applies_to = ["crates/**"]
+-->
+Input, clipboard data and files are acted on only when they arrive from a PC whose
+certificate fingerprint is in the pairing store. A PC is added to the store only by its
+user's Approve in the prompt, and removed when the pairing is deleted on either side. Each
+of these paths has a test that sends from an unpaired PC and sees it refused.
+
+<a id="input"></a>
+## Input path
+<!-- @section
+-->
+
+Rules that keep shared input feeling local ([PRODUCT › Performance](PRODUCT.md#performance)).
+
+<a id="R-INPUT-001"></a>
+### R-INPUT-001: No stuck keys or buttons
+<!-- @rule
+status = "active"
+enforced_by = ["review"]
+applies_to = ["crates/jc-core/**", "crates/jc-platform-*/**"]
+-->
+Whenever control leaves a PC, or a connection drops, every key and button that PC injected
+and still holds down is released. A test covers the hand-over and the dropped connection.
+
+<a id="R-INPUT-002"></a>
+### R-INPUT-002: The capture thread never waits
+<!-- @rule
+status = "active"
+enforced_by = ["review"]
+applies_to = ["crates/jc-core/**", "crates/jc-platform-*/**"]
+-->
+Code that runs on an input capture thread or in an OS input hook never blocks on the
+network, the disk or a lock another thread can hold. It hands events on through a bounded
+channel and returns.

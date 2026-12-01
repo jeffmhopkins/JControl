@@ -8,7 +8,7 @@ review_every = "180d"
 
 # Contributing
 
-> Outside pull requests are closed until the first release; issues are welcome. Agents make
+> Outside pull requests are closed until the beta release; issues are welcome. Agents make
 > every change, and the review gate lands it.
 
 <a id="closed"></a>
@@ -16,7 +16,7 @@ review_every = "180d"
 <!-- @section
 -->
 
-This repo does not accept outside pull requests until its first release. Issues are
+This repo does not accept outside pull requests until its beta release. Issues are
 welcome: bug reports, with steps to reproduce, and feature requests.
 
 > [!IMPORTANT]

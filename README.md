@@ -6,17 +6,13 @@ status = "active"
 review_every = "90d"
 -->
 
-# `<PROJECT>`
+# JControl
 
-> [!NOTE]
-> **This is the template itself,** not a project. To start your own project from it, follow
-> [Getting started](docs/GETTING-STARTED.md#start). In a project, intake replaces the title
-> and removes this note.
-
-[![CI](https://github.com/jeffmhopkins/template/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![CI](https://github.com/jeffmhopkins/JControl/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
 [![Licence: MIT OR Apache-2.0](https://img.shields.io/badge/licence-MIT%20OR%20Apache--2.0-blue)](LICENSE-MIT)
 
-> `<from intake>`: one sentence on what the product is and who it is for.
+> JControl shares one mouse, keyboard and clipboard across Windows and Linux PCs on your
+> local network, with drag-and-drop file transfer, automatic discovery and quick pairing.
 
 > [!TIP]
 > **Human?** Read [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) first. It explains how
@@ -97,8 +93,9 @@ commits on `main` ([DOCS › Progress](docs/DOCS.md#progress)) and kept in the p
 <!-- @section
 -->
 
-`<from intake>`: the current milestone and what it shows. Outside contributions are closed
-until the first release ([CONTRIBUTING.md](CONTRIBUTING.md)).
+JControl is being designed: the roadmap starts at M1, finding, naming and pairing PCs
+([docs/ROADMAP.md](docs/ROADMAP.md)). Outside contributions are closed until the beta release
+([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 <a id="licence"></a>
 ## Licence
@@ -106,4 +103,4 @@ until the first release ([CONTRIBUTING.md](CONTRIBUTING.md)).
 -->
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
-[MIT license](LICENSE-MIT), at your option, unless intake sets another licence.
+[MIT license](LICENSE-MIT), at your option.

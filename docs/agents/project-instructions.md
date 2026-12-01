@@ -99,11 +99,20 @@ questions and one daily digest. Reply in a thread only when the maintainer wrote
 comment and issue filed against it, and answer each one. A PR is done when CI is green and
 review feedback is handled.
 
-**Budget.** Daily budget: <from intake>, in tokens when the platform shows them, otherwise in
-session-hours, with a cap of <from intake> builder launches a day when neither can be read.
-At 80%, nothing new is launched; at 100%, builders pause (`ops/PAUSE-builders`) until the
-maintainer says to continue, or until the budget day resets at <from intake: a time zone, or
-UTC>, unless the maintainer said stop.
+**Budget.** Daily budget: 24 session-hours, with a cap of 12 builder launches a day when
+session-hours can't be read. At 80%, nothing new is launched; at 100%, builders pause
+(`ops/PAUSE-builders`) until the maintainer says to continue, or until the budget day resets
+at midnight America/New_York, unless the maintainer said stop. Nothing is paid for: CI uses
+only the free GitHub-hosted runners, so at most 6 PRs are out of draft at once and the rest
+wait as drafts, to keep CI from queueing.
+
+**Hardware.** Two-PC tests run on the maintainer's two Windows PCs and Ubuntu PC, once per
+milestone. A PR that needs one may merge before it runs, with a tracking issue. The
+maintainer's machines are also open for early testing: a device session may build and run
+JControl on them whenever a builder needs a real Windows or Ubuntu desktop, rather than
+waiting on CI.
+
+**Flaky tests.** Ops may quarantine a flaky test for up to 24 hours, with a tracking issue.
 
 **Stop and resume.** "Stop" holds until the maintainer says "resume": no session acts, the
 scheduled triggers are disabled, and auto-merge is off on every open PR. After a usage-limit

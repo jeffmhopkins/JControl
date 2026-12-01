@@ -3,6 +3,7 @@
 [template]
 source = "jeffmhopkins/template"   # the template's GitHub repo; equal to this repo's own in the template
 version = "0.1.0"
+commit = "4f2d13c4a9d425a786f3e4f26f50236de3f803a1"   # the template commit this repo's template-owned files match
 
 [stack]
 pack = "rust"              # stacks/<pack>/pack.toml

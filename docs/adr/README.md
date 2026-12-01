@@ -35,4 +35,9 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0007](0007-swarm-operating-model.md) | Swarm operating model at scale | agent | accepted |
 | [ADR-0008](0008-docs-graph-v2.md) | Documentation as a checked graph, v2 | agent | accepted |
 | [ADR-0009](0009-review-gate-v2.md) | Review gate and governance, v2 | maintainer | proposed |
+| [ADR-0010](0010-product-scope-and-platforms.md) | Product scope and platforms | maintainer | accepted |
+| [ADR-0011](0011-licence-and-dependency-licences.md) | Licence and dependency licences | maintainer | accepted |
+| [ADR-0012](0012-security-and-privacy.md) | Security and privacy | maintainer | accepted |
+| [ADR-0013](0013-distribution-and-compatibility.md) | Distribution and compatibility | maintainer | accepted |
+| [ADR-0014](0014-architecture.md) | Architecture: one process per PC over QUIC | agent | accepted |
 <!-- @generated end adr-index -->

@@ -2,75 +2,128 @@
 id = "PRODUCT"
 title = "Product"
 kind = "product"
-status = "draft"
+status = "active"
 review_every = "30d"
 -->
 
 # Product
 
-> What `<PROJECT>` is, who it is for, what it must reach and what it must never do. Intake
-> writes it from the maintainer's answers.
+> What JControl is, who it is for, what it must reach and what it must never do. Intake
+> wrote it from the maintainer's answers.
 
-What `<PROJECT>` is and what it must never do. Intake writes this doc from the maintainer's
-answers ([intake brief](agents/intake.md)). Every part marked ``<from intake>`` is filled
-before the first build row starts.
+What JControl is and what it must never do. Intake wrote this doc from the maintainer's
+answers ([intake brief](agents/intake.md)). Scope and platform changes are maintainer tier
+([ADR-0010](adr/0010-product-scope-and-platforms.md)).
 
 <a id="pitch"></a>
 ## Pitch
 <!-- @section
 -->
 
-`<from intake>`: one sentence on what the product is and who it is for.
+JControl shares one mouse, keyboard and clipboard across Windows and Linux PCs on a local
+network, with drag-and-drop file transfer, automatic discovery and approve-once pairing.
 
 <a id="users"></a>
 ## Users and environment
 <!-- @section
 -->
 
-`<from intake>`: who uses it, on what operating systems and hardware, and in what setting.
+- **Who:** one person with two to four PCs on one desk and one local network. The
+  reference setup is the maintainer's: two Windows PCs and one Ubuntu PC.
+- **Operating systems, in build order:** Windows 10 and 11 (x64), working Windows to Windows
+  first; then Ubuntu's current release on GNOME Wayland; then Linux on X11; then KDE Plasma
+  on Wayland. macOS is out of scope.
+- **Hardware:** ordinary desktop PCs, any number of monitors each, on wired or Wi-Fi LAN.
+  No special hardware.
+- **Setting:** a home or office LAN the user trusts enough to put their PCs on. JControl
+  doesn't assume the LAN is safe: everything it sends is encrypted
+  ([never-rules](#never)).
 
 <a id="demos"></a>
 ## Demos
 <!-- @section
 -->
 
-`<from intake>`: the first demos, one sentence each, such as "a user imports a CSV and sees
-a chart".
+1. **Pair.** The user names each PC. They mark one Windows PC discoverable; the other lists
+   it by name; they press Connect, the first shows "Office-PC wants to connect" and they
+   press Approve. After a reboot of both, they are still paired, until the
+   connection is deleted on either PC.
+2. **Share.** The mouse slides off the right edge of one Windows PC's screen onto the
+   other's and types there; later, the same onto the Ubuntu PC. Text or an image copied on one PC pastes on the other.
+3. **Drop.** A 10 GB file dragged off the screen edge lands in a JControl folder under the
+   other PC's Downloads, at 80% or more of the link's speed, with progress shown.
+
+<a id="pairing"></a>
+## Discovery, naming and pairing
+<!-- @section
+-->
+
+- Every PC has a name the user sets, shown wherever another PC appears: in discovery, in the
+  approve prompt and in the list of paired PCs.
+- A PC is found only while its user has marked it **discoverable**. Marking it discoverable
+  is temporary and turns itself off once a PC pairs, or after a few minutes.
+- Pairing uses **no codes**. A PC that sees a discoverable one asks to connect; the
+  discoverable PC's user approves or declines. The prompt shows the asking PC's name and a
+  short fingerprint to glance at, with nothing to type.
+- A pairing lasts until the user deletes the connection on **either** PC. Deleting it on one
+  side ends it on both: the other side refuses that PC from then on.
 
 <a id="closest"></a>
 ## Closest existing product
 <!-- @section
 -->
 
-`<from intake>`: the nearest existing product, and what is different here.
+- **Mouse without Borders:** the model for the experience, but Windows only.
+- **Deskflow and Input Leap:** Windows and Linux, but no file drag and drop, and setup by
+  host names and server or client roles.
+
+JControl's difference: Windows and Linux together, file drag and drop of any size, and
+discovery with approve-once pairing instead of configuration.
 
 <a id="performance"></a>
 ## Performance bars
 <!-- @section
 -->
 
-`<from intake>`: the bars that hold from the first milestone (latency, frame rate,
-start-up time, memory), each with the hardware it is measured on.
+Measured between two PCs on wired gigabit Ethernet, from the first milestone that ships each
+feature:
+
+- **Input latency** added by JControl, from capture to injection: under 5 ms median and under
+  15 ms at the 99th percentile.
+- **File transfer:** 80% or more of the link's measured speed for a single large file.
+- **Idle cost:** under 1% of one CPU core and under 50 MB of memory per PC.
 
 <a id="out-of-scope"></a>
 ## Out of scope
 <!-- @section
 -->
 
-`<from intake>`: what the product does not do.
+- macOS, mobile devices and remote access over the internet.
+- Screen sharing or remote viewing: each PC keeps its own monitors.
+- Syncing folders, or file transfer other than drag and drop and the clipboard.
+- Typing into Windows' secure desktop (the UAC and sign-in screens), which needs admin
+  rights ([never-rules](#never)).
 
 <a id="never"></a>
 ## Never-rules
 <!-- @section
 -->
 
-`<from intake>`: what the product must never require or do, such as accounts, a cloud
-service, telemetry or a subscription.
+JControl never:
+- requires an account, a cloud service or a subscription;
+- sends anything off the local network, including telemetry, update checks or crash
+  reports ([ADR-0012](adr/0012-security-and-privacy.md));
+- sends anything unencrypted;
+- accepts input, clipboard data or files from a PC the user hasn't approved;
+- needs admin rights for everyday use.
 
 <a id="distribution"></a>
 ## Distribution
 <!-- @section
 -->
 
-`<from intake>`: how it ships (installer, store, package registry or web host), signing,
-and domains.
+JControl is free, forever. It ships through the repo's GitHub Releases: a Windows installer
+and an Ubuntu `.deb`, unsigned, since nothing is paid for. No domain, store or package
+registry. Releases are **alpha** until every feature works across the maintainer's three PCs
+(two Windows, one Ubuntu), then **beta**. Nothing promises compatibility before 1.0; from
+1.0, PCs on the same major version always work together ([ADR-0013](adr/0013-distribution-and-compatibility.md)).
