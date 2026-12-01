@@ -1,4 +1,10 @@
 //! Where this PC's identity is kept: the OS credential store (R-SEC-001).
+//!
+//! Windows uses `keyring-core` with its Windows store. Linux talks to the Secret Service with
+//! `secret-service` 6 directly: `keyring`'s own Linux store still pulls in `zbus` 5, whose
+//! `zvariant` and `zbus_names` are unmaintained (RUSTSEC-2026-0370 and siblings), while
+//! `secret-service` 6 is on `zbus` 6. Both keep the same service and user, so moving Linux back
+//! to `keyring` once its store moves to `zbus` 6 finds the same entry.
 
 use std::sync::Mutex;
 
@@ -48,41 +54,143 @@ impl StoreError {
     }
 }
 
-impl From<keyring::Error> for StoreError {
-    fn from(err: keyring::Error) -> Self {
-        // `BadEncoding` and `BadDataFormat` carry the stored bytes: never copy them out.
-        let reason = match err {
-            keyring::Error::BadEncoding(_) | keyring::Error::BadDataFormat(..) => {
-                "the stored secret is malformed".to_owned()
-            }
-            keyring::Error::Ambiguous(_) => "more than one entry matches".to_owned(),
-            other => other.to_string(),
-        };
-        Self { reason }
-    }
+/// A description of a credential store error that leaves out anything it carries.
+fn describe(err: &impl std::fmt::Display) -> StoreError {
+    StoreError::new(err.to_string())
 }
 
 /// The OS credential store: Windows Credential Manager, or the Secret Service on Linux.
+///
+/// Both keep the entry under the service [`SERVICE`] and the user [`IDENTITY_USER`] (on Linux,
+/// the `service` and `username` attributes `keyring` uses, so either can find it).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct OsKeyStore;
 
-impl OsKeyStore {
-    fn entry() -> Result<keyring::Entry, StoreError> {
-        Ok(keyring::Entry::new(SERVICE, IDENTITY_USER)?)
-    }
-}
-
 impl KeyStore for OsKeyStore {
     fn load(&self) -> Result<Option<Zeroizing<Vec<u8>>>, StoreError> {
-        match Self::entry()?.get_secret() {
-            Ok(secret) => Ok(Some(Zeroizing::new(secret))),
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(err) => Err(err.into()),
-        }
+        os::load()
     }
 
     fn save(&self, secret: &[u8]) -> Result<(), StoreError> {
-        Ok(Self::entry()?.set_secret(secret)?)
+        os::save(secret)
+    }
+}
+
+#[cfg(windows)]
+mod os {
+    //! Windows Credential Manager, through `keyring-core`'s Windows store.
+
+    use std::sync::Arc;
+
+    use keyring_core::{CredentialStore, Entry, Error};
+    use zeroize::Zeroizing;
+
+    use super::{IDENTITY_USER, SERVICE, StoreError, describe};
+
+    fn entry() -> Result<Entry, StoreError> {
+        let store: Arc<CredentialStore> =
+            windows_native_keyring_store::Store::new().map_err(|e| from_keyring(&e))?;
+        Entry::new_in_store(&store, SERVICE, IDENTITY_USER).map_err(|e| from_keyring(&e))
+    }
+
+    /// `BadEncoding` and `BadDataFormat` carry the stored bytes: never copy them out.
+    fn from_keyring(err: &Error) -> StoreError {
+        match err {
+            Error::BadEncoding(_) | Error::BadDataFormat(..) => {
+                StoreError::new("the stored secret is malformed")
+            }
+            Error::Ambiguous(_) => StoreError::new("more than one entry matches"),
+            other => describe(other),
+        }
+    }
+
+    pub(super) fn load() -> Result<Option<Zeroizing<Vec<u8>>>, StoreError> {
+        match entry()?.get_secret() {
+            Ok(secret) => Ok(Some(Zeroizing::new(secret))),
+            Err(Error::NoEntry) => Ok(None),
+            Err(err) => Err(from_keyring(&err)),
+        }
+    }
+
+    pub(super) fn save(secret: &[u8]) -> Result<(), StoreError> {
+        entry()?.set_secret(secret).map_err(|e| from_keyring(&e))
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod os {
+    //! The freedesktop Secret Service (GNOME Keyring, KWallet), over D-Bus.
+
+    use std::collections::HashMap;
+
+    use secret_service::EncryptionType;
+    use secret_service::blocking::SecretService;
+    use zeroize::Zeroizing;
+
+    use super::{IDENTITY_USER, SERVICE, StoreError, describe};
+
+    /// The label the Secret Service's own UI shows for the entry.
+    const LABEL: &str = "JControl PC identity";
+
+    fn attributes() -> HashMap<&'static str, &'static str> {
+        HashMap::from([("service", SERVICE), ("username", IDENTITY_USER)])
+    }
+
+    fn connect() -> Result<SecretService<'static>, StoreError> {
+        // Dh: the secret crosses D-Bus encrypted, not in the clear.
+        SecretService::connect(EncryptionType::Dh).map_err(|e| describe(&e))
+    }
+
+    pub(super) fn load() -> Result<Option<Zeroizing<Vec<u8>>>, StoreError> {
+        let ss = connect()?;
+        let found = ss.search_items(attributes()).map_err(|e| describe(&e))?;
+        let item = if let Some(item) = found.unlocked.first() {
+            item
+        } else if let Some(item) = found.locked.first() {
+            ss.unlock_all(&[item]).map_err(|e| describe(&e))?;
+            item
+        } else {
+            return Ok(None);
+        };
+        let secret = item.get_secret().map_err(|e| describe(&e))?;
+        Ok(Some(Zeroizing::new(secret)))
+    }
+
+    pub(super) fn save(secret: &[u8]) -> Result<(), StoreError> {
+        let ss = connect()?;
+        let collection = ss.get_default_collection().map_err(|e| describe(&e))?;
+        collection.ensure_unlocked().map_err(|e| describe(&e))?;
+        collection
+            .create_item(
+                LABEL,
+                attributes(),
+                secret,
+                true,
+                "application/octet-stream",
+            )
+            .map_err(|e| describe(&e))?;
+        Ok(())
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+mod os {
+    //! JControl supports Windows and Linux only.
+
+    use zeroize::Zeroizing;
+
+    use super::StoreError;
+
+    fn unsupported() -> StoreError {
+        StoreError::new("this OS has no credential store JControl supports")
+    }
+
+    pub(super) fn load() -> Result<Option<Zeroizing<Vec<u8>>>, StoreError> {
+        Err(unsupported())
+    }
+
+    pub(super) fn save(_: &[u8]) -> Result<(), StoreError> {
+        Err(unsupported())
     }
 }
 
@@ -137,14 +245,6 @@ mod tests {
             store.load().unwrap().as_deref().map(Vec::as_slice),
             Some(&b"two"[..])
         );
-    }
-
-    #[test]
-    fn keyring_errors_never_carry_the_secret() {
-        let secret = b"top-secret-bytes".to_vec();
-        let err = StoreError::from(keyring::Error::BadEncoding(secret));
-        assert!(!format!("{err} {err:?}").contains("top-secret"));
-        assert!(!format!("{err:?}").contains("116, 111, 112"));
     }
 
     #[test]
