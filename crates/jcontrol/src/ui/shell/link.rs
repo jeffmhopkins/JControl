@@ -21,10 +21,7 @@ pub(crate) struct PcSummary {
 }
 
 /// What the core tells the window.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the core sends these once wired")
-)]
+#[cfg_attr(not(test), expect(dead_code, reason = "the core sends once wired"))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ShellUpdate {
     /// This PC's own fingerprint.

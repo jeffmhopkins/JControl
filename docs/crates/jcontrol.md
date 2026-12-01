@@ -33,7 +33,7 @@ depends_on = ["ADR-0014", "ADR-0015"]
   - `src/ui/shell/`: the settings window: the icon rail (Paired PCs, This PC, Layout,
     Transfers), the page beside it, and the rule that it opens on Paired PCs once a PC is
     paired, otherwise on This PC. It talks to the core only through the channels in
-    `link.rs`. A page with no row yet shows the shell's placeholder.
+    `link.rs`. A page not built yet shows a placeholder from the shell.
   - `src/ui/pages/`: one module per page; `pages/mod.rs` sends each page to its module.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
     menu, built from one OS-neutral model. Windows uses `tray-icon`; the Linux tray comes

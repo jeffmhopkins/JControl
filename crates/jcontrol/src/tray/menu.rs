@@ -23,10 +23,7 @@ pub(crate) struct TrayMenu {
 }
 
 /// What a click on the tray asks for.
-#[cfg_attr(
-    not(any(windows, test)),
-    expect(dead_code, reason = "the Linux tray is M5-5's")
-)]
+#[cfg_attr(not(any(windows, test)), expect(dead_code, reason = "M5-5's tray"))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum TrayAction {
     /// Open the settings window: a left click on the icon, or "Settings…".
