@@ -3,14 +3,16 @@
 //!
 //! On first run [`Identity::load_or_create`] makes an ECDSA P-256 key pair and a self-signed
 //! certificate (`rcgen`) and keeps both in the OS credential store (R-SEC-001). Every later
-//! run loads them, so the PC's id, its certificate's [`Fingerprint`], stays the same. Peers
-//! pin that fingerprint after Approve; the certificate is never checked against a CA.
+//! run loads them, so the PC's id, its certificate's [`Fingerprint`] (`jc_proto`'s, the one
+//! type for it), stays the same. Peers pin that fingerprint after Approve; the certificate is
+//! never checked against a CA.
 
 mod fingerprint;
 mod store;
 
 pub use fingerprint::{
-    FINGERPRINT_LEN, Fingerprint, ParseFingerprintError, ShortFingerprint, Swatch,
+    FINGERPRINT_LEN, Fingerprint, FingerprintExt, FingerprintHex, ParseFingerprintError,
+    ShortFingerprint, Swatch, fingerprint_of, parse_fingerprint,
 };
 pub use store::{IDENTITY_USER, KeyStore, MemoryKeyStore, OsKeyStore, SERVICE, StoreError};
 
@@ -83,7 +85,7 @@ impl Identity {
         let cert = params.self_signed(&key).map_err(IdentityError::Generate)?;
         let cert_der = cert.der().to_vec();
         Ok(Self {
-            fingerprint: Fingerprint::of_certificate(&cert_der),
+            fingerprint: fingerprint_of(&cert_der),
             cert_der,
             key_der: Zeroizing::new(key.serialize_der()),
         })
@@ -147,7 +149,7 @@ impl Identity {
             ));
         }
         Ok(Self {
-            fingerprint: Fingerprint::of_certificate(cert_der),
+            fingerprint: fingerprint_of(cert_der),
             cert_der: cert_der.to_vec(),
             key_der: Zeroizing::new(key_der.to_vec()),
         })
@@ -171,10 +173,7 @@ mod tests {
         let store = MemoryKeyStore::new();
         let identity = Identity::load_or_create(&store).unwrap();
         assert!(store.load().unwrap().is_some());
-        assert_eq!(
-            identity.fingerprint(),
-            Fingerprint::of_certificate(identity.cert_der())
-        );
+        assert_eq!(identity.fingerprint(), fingerprint_of(identity.cert_der()));
     }
 
     #[test]
@@ -264,7 +263,7 @@ mod tests {
     fn debug_never_shows_the_private_key() {
         let identity = Identity::generate().unwrap();
         let debug = format!("{identity:?}");
-        assert!(debug.contains(&identity.fingerprint().to_string()));
+        assert!(debug.contains(&identity.fingerprint().hex().to_string()));
         let key_hex: String = identity
             .private_key_der()
             .iter()
