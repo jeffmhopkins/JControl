@@ -25,7 +25,12 @@ jc-mcp = { path = "crates/jc-mcp" }
 jc-platform-windows = { path = "crates/jc-platform-windows" }
 jc-platform-linux = { path = "crates/jc-platform-linux" }
 
-# Wire encoding (ADR-0014): serde derives, postcard bytes.
+# Third-party, one line per crate (R-DEP-002 justifies each in its PR).
+mdns-sd = { version = "0.22", default-features = false, features = ["async"] }
+hmac = "0.13"
+sha2 = "0.11"
+getrandom = "0.4"
+thiserror = "2"
 serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
 postcard = { version = "1", default-features = false, features = ["alloc"] }
 

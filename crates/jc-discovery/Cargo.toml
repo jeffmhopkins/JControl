@@ -10,6 +10,11 @@ publish.workspace = true
 
 [dependencies]
 jc-proto.workspace = true
+mdns-sd.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+getrandom.workspace = true
+thiserror.workspace = true
 
 [lints]
 workspace = true
