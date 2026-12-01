@@ -25,4 +25,11 @@ depends_on = ["ADR-0014"]
 - **Depends on:** `jc-proto` only ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
-The crate holds no code yet beyond its root.
+- **Identity** (`src/identity/`): on first run, an ECDSA P-256 key pair and a self-signed
+  certificate (`rcgen`), both kept in the OS credential store (`keyring`, R-SEC-001) and loaded
+  on every later run. A malformed stored entry is an error, never replaced, since a new
+  certificate would change the PC's id. The PC's id is the SHA-256 fingerprint of the
+  certificate's DER. People compare its short form: the first 4 bytes as 8 uppercase hex
+  characters in two groups (`5B20 E7D1`), plus four colour squares from the next 4 bytes, each
+  byte's top three bits picking one of the 8 Okabe-Ito colours, which carry names for screen
+  readers.

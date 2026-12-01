@@ -10,6 +10,12 @@ publish.workspace = true
 
 [dependencies]
 jc-proto.workspace = true
+# M1-3 identity: the PC's key pair and certificate, its fingerprint, the OS credential store.
+keyring = "4.2"
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
+ring = "0.17"
+thiserror = "2"
+zeroize = "1.8"
 
 [lints]
 workspace = true
