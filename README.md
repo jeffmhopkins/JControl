@@ -6,17 +6,13 @@ status = "active"
 review_every = "90d"
 -->
 
-# `<PROJECT>`
+# JControl
 
-> [!NOTE]
-> **This is the template itself,** not a project. To start your own project from it, follow
-> [Getting started](docs/GETTING-STARTED.md#start). In a project, intake replaces the title
-> and removes this note.
-
-[![CI](https://github.com/jeffmhopkins/template/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![CI](https://github.com/jeffmhopkins/JControl/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
 [![Licence: MIT OR Apache-2.0](https://img.shields.io/badge/licence-MIT%20OR%20Apache--2.0-blue)](LICENSE-MIT)
 
-> `<from intake>`: one sentence on what the product is and who it is for.
+> JControl shares one mouse, keyboard and clipboard across Windows and Linux PCs on your
+> local network, with drag-and-drop file transfer, automatic discovery and quick pairing.
 
 > [!TIP]
 > **Human?** Read [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) first. It explains how
