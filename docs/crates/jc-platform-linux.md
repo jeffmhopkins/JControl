@@ -27,4 +27,17 @@ depends_on = ["ADR-0014"]
 
 The crate's code compiles only for Linux (`#![cfg(target_os = "linux")]` at its root, and its dependencies under `[target.'cfg(target_os = "linux")'.dependencies]`), so on any other OS it builds as an empty crate.
 
-The crate holds no code yet beyond its root.
+**X11** is in `src/x11/`, through `x11rb` with no unsafe code. `X11Input` opens one
+connection and hands out `X11Capture` and `X11Inject`, which share it so that one X client
+owns the pointer's visibility. `X11Capture` reads XInput2 raw events on the root window; while
+input is swallowed it grabs the pointer and keyboard, parks the pointer at the centre of its
+monitor and reports each motion as the distance from there, and takes keys from the keyboard
+grab, which carries key repeats. Keys and buttons from the X server's XTest devices were
+injected, so capture doesn't report them. `X11Inject` plays input through XTest, keys by
+evdev key code plus 8 (`src/x11/input/keymap.rs` maps them to and from scan codes), the wheel
+as clicks of buttons 4 to 7, adding up fractions of a notch. The pointer is hidden with
+XFixes only while capture asks and injection doesn't, so the PC the pointer is on always shows
+it; the X server drops a client's hide and its grabs when its connection closes, so no pointer
+stays hidden or grabbed after JControl exits or crashes. `X11Displays` reads the monitors from
+RandR 1.5, named by the model in their EDID or else by their connector, and watches RandR's
+change events.

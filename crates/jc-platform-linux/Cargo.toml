@@ -10,6 +10,8 @@ publish.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 jc-core.workspace = true
+jc-proto.workspace = true
+x11rb.workspace = true
 
 [lints]
 workspace = true
