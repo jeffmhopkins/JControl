@@ -244,7 +244,7 @@ stamp = { hash = "b3:5fce6a95347c7d13", by = "agent:builder-M1-2", note = "Added
 stamp = { hash = "b3:733867803e161951", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/pairing.rs"]
-stamp = { hash = "b3:7de8b5aa3c1dfba1", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }
+stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: PairRequest::fingerprint's doc now says it must match the authenticated certificate's; the overview's 'carry no trust by themselves' line still holds" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
 stamp = { hash = "b3:9c8a0b3c14d09546", by = "agent:builder-M1-2", note = "PROTOCOL_VERSION set to 2 from the protocol lane slot (LANE-HOLD protocol 2 #17); the overview names no value, and the module list still matches the code" }

@@ -32,7 +32,11 @@ impl fmt::Debug for Fingerprint {
 pub struct PairRequest {
     /// The asking PC's name, as its user set it.
     pub name: String,
-    /// The asking PC's certificate fingerprint, shown in the prompt.
+    /// The asking PC's certificate fingerprint, as it claims it.
+    ///
+    /// Not trusted on its own: the receiver checks it against the fingerprint of the
+    /// certificate the connection authenticated, and refuses the request on a mismatch. The
+    /// prompt shows and the store pins that certificate's fingerprint (R-NET-003).
     pub fingerprint: Fingerprint,
 }
 
