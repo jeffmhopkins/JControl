@@ -68,6 +68,15 @@ network, with drag-and-drop file transfer, automatic discovery and approve-once 
 - A pairing lasts until the user deletes the connection on **either** PC. Deleting it on one
   side ends it on both: the other side refuses that PC from then on.
 
+<a id="look"></a>
+## Look and feel
+<!-- @section
+-->
+
+The maintainer decides how every GUI looks: the settings window, the tray menu, the approve
+prompt and the layout editor. Each is shown to them as mockups before it is finalized, and
+the one they pick is built ([project instructions](agents/project-instructions.md)).
+
 <a id="closest"></a>
 ## Closest existing product
 <!-- @section
