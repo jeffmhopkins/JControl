@@ -24,5 +24,18 @@ depends_on = ["ADR-0014", "ADR-0015"]
 - **Never:** holds logic a test needs.
 - **Depends on:** every other crate; each platform crate only on its own OS ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/main.rs`, whose `//! Docs:` line names this section.
-
-The crate holds no code yet beyond its root.
+- **Layout:**
+  - `src/ui/theme/`: direction C, "Friendly", the look every page shares: the light and
+    dark palettes, Figtree and Geist Mono, the rail's line icons, the widgets pages build
+    from (cards, rows, pill buttons, switches, PC avatars, fingerprints), and the per-PC
+    colours. The Appearance setting (System, Light, Dark) picks the theme; System follows
+    the OS.
+  - `src/ui/shell/`: the settings window: the icon rail (Paired PCs, This PC, Layout,
+    Transfers), the page beside it, and the rule that it opens on Paired PCs once a PC is
+    paired, otherwise on This PC. It talks to the core only through the channels in
+    `link.rs`. A page not built yet shows a placeholder from the shell.
+  - `src/ui/pages/`: one module per page; `pages/mod.rs` sends each page to its module.
+  - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
+    menu, built from one OS-neutral model. Windows uses `tray-icon`; the Linux tray comes
+    with the Linux app integration, and until then closing the window quits.
+  - `assets/fonts/`: Figtree and Geist Mono, OFL-1.1, each with its licence.
