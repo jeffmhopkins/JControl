@@ -29,7 +29,8 @@ Changing the settings file's `schema` goes through the `settings-schema` serial 
 
 The settings file and the pairing store are in `src/settings/`: `Settings` loads and saves the
 TOML file, migrating an older `schema` forward and refusing a newer one untouched, and holds
-this PC's name and one entry per paired PC. The `schema` number is `SETTINGS_SCHEMA` in
+this PC's name, one entry per paired PC and the screen layout, from which unpairing drops
+the PC. The `schema` number is `SETTINGS_SCHEMA` in
 `src/settings/schema.rs`, the lane's file. Each pairing's tag secret goes through the
 `SecretStore` trait, since the crate never calls an OS API: the binary hands in the store
 backed by the OS credential store, and tests use `MemorySecretStore`. The platform traits are in `src/platform/`, and the platform crates implement them:
