@@ -84,6 +84,15 @@ and use their mouse and keyboard through MCP ([ADR-0015](adr/0015-agent-control-
 - **Visible and interruptible:** a banner and border show while an agent acts; Stop, a
   shortcut or touching the mouse takes over. Every action goes in a local log.
 
+<a id="look"></a>
+## Look and feel
+<!-- @section
+-->
+
+The maintainer decides how every GUI looks: the settings window, the tray menu, the approve
+prompt and the layout editor. Each is shown to them as mockups before it is finalized, and
+the one they pick is built ([project instructions](agents/project-instructions.md)).
+
 <a id="closest"></a>
 ## Closest existing product
 <!-- @section
