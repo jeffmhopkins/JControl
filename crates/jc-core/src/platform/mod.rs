@@ -1,7 +1,7 @@
 //! The platform traits: what `jc-core` needs from an operating system, which
 //! `jc-platform-windows` and `jc-platform-linux` implement. `jc-core` never calls an OS API
 //! itself; the binary hands it the implementations for its OS, and tests use the in-memory
-//! fakes in [`fake`].
+//! fakes in `fake`, built only for this crate's tests and with the `fakes` feature.
 //!
 //! - [`InputCapture`] reports the local mouse and keyboard, and swallows them and hides the
 //!   local pointer while the pointer is on another PC.
@@ -19,6 +19,7 @@ mod capture;
 mod clipboard;
 mod displays;
 mod dragdrop;
+#[cfg(any(test, feature = "fakes"))]
 pub mod fake;
 mod inject;
 mod sink;

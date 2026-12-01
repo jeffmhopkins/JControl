@@ -44,5 +44,6 @@ and reports changes. A platform hands events on through a `Sink`, a bounded chan
 ([R-INPUT-002](../RULES.md#R-INPUT-002)). `HeldInput` wraps an injector and releases every key
 and button still held, in reverse order, when control leaves
 ([R-INPUT-001](../RULES.md#R-INPUT-001)). `platform::fake` holds in-memory fakes of every
-trait for tests. `ScreenCapture` comes with the agent rows. The rest of the crate holds no
-code yet.
+trait for tests, built only for this crate's tests and with the `fakes` feature, which other
+crates enable in their `[dev-dependencies]`. `ScreenCapture` comes with the agent rows. The
+rest of the crate holds no code yet.

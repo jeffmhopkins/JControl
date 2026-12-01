@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:60896d27f85362c3", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:c1eb3c95509302fd", by = "agent:builder-M2-1", note = "Re-read the table after jc-core overview gained pointer visibility; jc-core row (platform traits) and platform rows still hold; earlier: added the monitor list to the Windows platform row" }
+stamp = { hash = "b3:e7b8093b6ef2a6fe", by = "agent:builder-M2-1", note = "Re-read after the jc-core overview's fakes-feature sentence; the table names no fakes, still holds; earlier: monitor list in the Windows row" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:f36afb59ea855935", by = "agent:builder-M1-5", note = "jc-discovery row (owns mDNS-SD _jcontrol._udp, name+fingerprint only while discoverable, hourly tags otherwise; never connects) still matches the crate overview after M1-5" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:a90795a8b2fb7ea8", by = "agent:drift-batch", note = "Intake outputs gained item 14 (SECURITY.md contact on a private repo); which-repo only says intake owns the product docs until its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:c1eb3c95509302fd", by = "agent:builder-M2-1", note = "Re-read against the platform module after adding pointer visibility (InputCapture::set_pointer_hidden, InputInject::set_pointer_shown, fakes record them); paragraph updated; earlier: traits, Sink, HeldInput and fakes" }
+stamp = { hash = "b3:e7b8093b6ef2a6fe", by = "agent:builder-M2-1", note = "Re-read after gating platform::fake behind cfg(test) and the fakes feature (review N1); paragraph says so; earlier: traits, Sink, HeldInput, pointer visibility" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -196,7 +196,7 @@ stamp = { hash = "b3:f0fb495de2f7145d", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:0a847a7a0539dcb4", by = "agent:builder-M2-1", note = "Re-read against the platform module after adding pointer visibility (InputCapture::set_pointer_hidden, InputInject::set_pointer_shown, fakes record them); paragraph updated; earlier: traits, Sink, HeldInput and fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/mod.rs"]
-stamp = { hash = "b3:4bc4c8943a1c103b", by = "agent:builder-M2-1", note = "Re-read against the platform module after adding pointer visibility (InputCapture::set_pointer_hidden, InputInject::set_pointer_shown, fakes record them); paragraph updated; earlier: traits, Sink, HeldInput and fakes" }
+stamp = { hash = "b3:88fcb76cad3cca76", by = "agent:builder-M2-1", note = "Re-read after gating platform::fake behind cfg(test) and the fakes feature (review N1); paragraph says so; earlier: traits, Sink, HeldInput, pointer visibility" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/sink.rs"]
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
@@ -322,7 +322,7 @@ stamp = { hash = "b3:909bc5f72499c51a", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: PairRequest::fingerprint's doc now says it must match the authenticated certificate's; the overview's 'carry no trust by themselves' line still holds" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:9c8a0b3c14d09546", by = "agent:builder-M1-2", note = "PROTOCOL_VERSION set to 2 from the protocol lane slot (LANE-HOLD protocol 2 #17); the overview names no value, and the module list still matches the code" }
+stamp = { hash = "b3:16a0b2d6f8fc8937", by = "agent:builder-M2-1", note = "Re-read after the lane bump: PROTOCOL_VERSION 2 -> 3 for the new input and monitor messages; the section names no value, so it holds; earlier: added msg::input and msg::layout bullets" }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:a23d88d07c8b1185", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-transfer: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
