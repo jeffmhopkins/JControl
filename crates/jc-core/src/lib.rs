@@ -1,3 +1,5 @@
 //! The pairing store, screen layout, edge crossing, sessions and platform traits.
 //!
 //! Docs: CRATE-JC-CORE#overview
+
+pub mod settings;

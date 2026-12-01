@@ -22,6 +22,8 @@
 # ends at the next heading or the first trailer line; the reviewer judges where the link points. A push removes the
 # label: an override counts only for the head it was applied to.
 #
+# After a pass it dispatches after-review.yml on the `after-review` branch (main's commits only)
+# for the head SHA, once per head.
 # Runs on pull_request_target and issue_comment, so GitHub takes this file from the base branch,
 # and it never checks out PR code. The gate fails closed unless the PR's base is the default
 # branch or a `wave/*` branch: a stacked PR's base is another PR's unreviewed branch, whose
@@ -46,6 +48,7 @@ on:
         type: number
 
 permissions:
+  actions: write          # dispatches after-review.yml once the gate passes; nothing else
   contents: read
   issues: read            # comments and label events
   pull-requests: write    # removes review-override on a push; nothing else
@@ -128,6 +131,27 @@ jobs:
               description: description.slice(0, 140), target_url: runUrl,
             });
             core.info(`${state}: ${description}`);
+
+            // After a pass, start the expensive jobs on this head (after-review.yml), once per
+            // head: a status the workflow posted means it already started for this SHA. It is
+            // dispatched on the `after-review` branch, which holds only main's commits, so its
+            // file never comes from the PR and the PR's code never gets main's cache scope.
+            // Not for a wave PR or a fork.
+            if (state === 'success' && !pr.base.ref.startsWith('wave/') && pr.head.repo?.full_name === `${owner}/${repo}`) {
+              try {
+                const statuses = await github.paginate(github.rest.repos.listCommitStatusesForRef, { owner, repo, ref: head, per_page: 100 });
+                if (statuses.some((s) => s.context === 'test-windows')) {
+                  core.info(`after-review already started for ${head.slice(0, 7)}`);
+                } else {
+                  await github.rest.actions.createWorkflowDispatch({
+                    owner, repo, workflow_id: 'after-review.yml', ref: 'after-review', inputs: { sha: head },
+                  });
+                  core.info(`Dispatched after-review for ${head.slice(0, 7)}`);
+                }
+              } catch (e) {
+                core.warning(`Could not dispatch after-review for ${head.slice(0, 7)}: ${e.message}`);
+              }
+            }
             return;
 
             // BEGIN decide (tested by extracting this block; keep it self-contained)
