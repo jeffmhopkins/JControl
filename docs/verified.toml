@@ -118,7 +118,7 @@ stamp = { hash = "b3:b3097dd461a870b4", by = "agent:builder-M1-1", note = "re-re
 stamp = { hash = "b3:40de006e9366d006", by = "agent:builder-M1-1", note = "re-read after merging main (#10): the table now lists nine crates including jc-mcp, and M1-1 creates all nine under crates/; depends_on adds CRATE-JC-MCP#overview, so each row summarizes its package section; earlier: new depends_on on the package docs" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:a05cb68ad6089136", by = "agent:builder-M1-2", note = "jc-proto row still matches: wire messages, postcard encoding and PROTOCOL_VERSION, no I/O" }
+stamp = { hash = "b3:4d2e477a95a9ed53", by = "agent:builder-M1-2", note = "Re-read after jc-proto's overview gained the Fingerprint line: the jc-proto row (wire messages, encoding, PROTOCOL_VERSION, no I/O) and jc-net's (identity, pinning) still hold" }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:a23d88d07c8b1185", by = "agent:builder-M1-1", note = "re-read: the table names exactly the eight crates M1-1 creates under crates/, each now summarizing its docs/crates package section (new depends_on)" }
@@ -244,7 +244,7 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:c5c411e52b895c42", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:a05cb68ad6089136", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }
+stamp = { hash = "b3:4d2e477a95a9ed53", by = "agent:builder-M1-2", note = "Planner ROW-CHANGED: Fingerprint is the workspace's canonical fingerprint type; added its line and the crate-root re-export in lib.rs; module list otherwise unchanged" }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -253,7 +253,7 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:8aad1c50cc7d0961", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/lib.rs"]
-stamp = { hash = "b3:539f537ed9591750", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }
+stamp = { hash = "b3:0ddd81f859cafac9", by = "agent:builder-M1-2", note = "Planner ROW-CHANGED: Fingerprint is the workspace's canonical fingerprint type; added its line and the crate-root re-export in lib.rs; module list otherwise unchanged" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/hello.rs"]
 stamp = { hash = "b3:5fce6a95347c7d13", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }

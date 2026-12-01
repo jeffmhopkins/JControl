@@ -38,3 +38,5 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   in `Message`, are frozen so any two versions can read them.
 - `msg::pairing`: the request (name, fingerprint), approve, decline and unpair. They carry
   no trust by themselves ([R-NET-003](../RULES.md#R-NET-003)).
+- `Fingerprint`: the 32-byte SHA-256 certificate digest, re-exported at the crate root. It is
+  the one fingerprint type the workspace uses; `jc-net` computes it and owns its display form.

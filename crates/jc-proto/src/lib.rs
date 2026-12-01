@@ -6,4 +6,5 @@ pub mod codec;
 pub mod msg;
 mod version;
 
+pub use msg::{FINGERPRINT_LEN, Fingerprint};
 pub use version::PROTOCOL_VERSION;
