@@ -3,10 +3,7 @@
 //! Docs: CRATE-JC-PLATFORM-WINDOWS#overview
 
 #![cfg(windows)]
-#![expect(
-    unsafe_code,
-    reason = "wraps the Win32 API (windows-sys) behind safe types, R-RUST-005 and R-RUST-007"
-)]
+#![expect(unsafe_code, reason = "wraps Win32 calls in safe types")]
 
 mod clipboard;
 

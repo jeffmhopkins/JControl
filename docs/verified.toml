@@ -304,7 +304,7 @@ stamp = { hash = "b3:aa2e82cfec660c37", by = "agent:builder-M3-2", note = "Rewro
 stamp = { hash = "b3:6b8204a92f753c19", by = "agent:builder-M3-2", note = "Rewrote the code paragraph for the clipboard module (thread, listener, formats, text-over-image order, sequence-number echo guard) and the crate-root unsafe_code expectation; checked each claim against src/clipboard/mod.rs and win32.rs" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/lib.rs"]
-stamp = { hash = "b3:34c5a791dc9feee0", by = "agent:builder-M3-2", note = "Rewrote the code paragraph for the clipboard module (thread, listener, formats, text-over-image order, sequence-number echo guard) and the crate-root unsafe_code expectation; checked each claim against src/clipboard/mod.rs and win32.rs" }
+stamp = { hash = "b3:88a57bc722f0a597", by = "agent:builder-M3-2", note = "Re-read after shortening the crate root's unsafe_code reason to one line; the paragraph on the root expectation and the clipboard module still holds" }
 
 ["CRATE-JC-PROTO#overview"."body"]
 stamp = { hash = "b3:2e2e356c59ae2966", by = "agent:builder-M2-1", note = "Re-read against the new msg::input and msg::layout modules and the two Message variants appended at the end; added bullets for both modules" }
