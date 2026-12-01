@@ -25,6 +25,10 @@ jc-mcp = { path = "crates/jc-mcp" }
 jc-platform-windows = { path = "crates/jc-platform-windows" }
 jc-platform-linux = { path = "crates/jc-platform-linux" }
 
+# Wire encoding (ADR-0014): serde derives, postcard bytes.
+serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
+postcard = { version = "1", default-features = false, features = ["alloc"] }
+
 # The stack's lint table (stacks/rust/README.md#lints). Every crate sets `[lints] workspace = true`.
 [workspace.lints.rust]
 unsafe_code = "deny"                 # R-RUST-005

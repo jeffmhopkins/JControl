@@ -1,0 +1,80 @@
+//! The wire messages, and [`Message`], the envelope every control-stream frame carries.
+//!
+//! Each message family has its own module. A family's row adds its variant to [`Message`]
+//! **at the end**: `postcard` encodes a variant by its position, so a variant in the middle
+//! would change the encoding of every one after it. Any change here bumps
+//! [`PROTOCOL_VERSION`](crate::PROTOCOL_VERSION) (R-NET-002).
+
+mod hello;
+mod pairing;
+
+use serde::{Deserialize, Serialize};
+
+pub use hello::{Hello, HelloRefused, VersionMismatch};
+pub use pairing::{FINGERPRINT_LEN, Fingerprint, PairRequest, Pairing};
+
+/// One message on a connection's control stream.
+///
+/// The first two variants are frozen ([`hello`](self::hello)), so any two versions can
+/// exchange them. Add new variants at the end.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Message {
+    /// The first message each side sends. Frozen at position 0.
+    Hello(Hello),
+    /// The answer to a [`Hello`] whose version isn't spoken. Frozen at position 1.
+    HelloRefused(HelloRefused),
+    /// Pairing request, approve, decline and unpair.
+    Pairing(Pairing),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::codec::{decode_frame, encode, encode_frame};
+
+    #[test]
+    fn every_envelope_round_trips_through_a_frame() {
+        let messages = [
+            Message::Hello(Hello::ours()),
+            Message::HelloRefused(HelloRefused {
+                speaks: 1,
+                received: 2,
+            }),
+            Message::Pairing(Pairing::Request(PairRequest {
+                name: String::from("laptop"),
+                fingerprint: Fingerprint([1; FINGERPRINT_LEN]),
+            })),
+            Message::Pairing(Pairing::Approve),
+            Message::Pairing(Pairing::Decline),
+            Message::Pairing(Pairing::Unpair),
+        ];
+        let mut stream = Vec::new();
+        for message in &messages {
+            stream.extend(encode_frame(message).expect("encodes"));
+        }
+        let mut rest = stream.as_slice();
+        for expected in &messages {
+            let (got, used) = decode_frame::<Message>(rest)
+                .expect("decodes")
+                .expect("whole frame");
+            assert_eq!(&got, expected);
+            rest = &rest[used..];
+        }
+        assert!(rest.is_empty());
+    }
+
+    /// The frozen hello encodings, byte for byte. If this fails, a change broke the one
+    /// exchange every version must be able to read: put it back.
+    #[test]
+    fn the_hello_encodings_are_frozen() {
+        let hello = Message::Hello(Hello {
+            protocol_version: 300,
+        });
+        assert_eq!(encode(&hello).expect("encodes"), [0x00, 0xac, 0x02]);
+        let refused = Message::HelloRefused(HelloRefused {
+            speaks: 1,
+            received: 2,
+        });
+        assert_eq!(encode(&refused).expect("encodes"), [0x01, 0x01, 0x02]);
+    }
+}
