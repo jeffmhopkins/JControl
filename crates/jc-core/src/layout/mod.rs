@@ -438,6 +438,10 @@ impl Layout {
 
     /// The nearest offset to `proposed` at which PC `index` meets another PC and overlaps
     /// none. Ties go to the first candidate found, so the result is deterministic.
+    ///
+    /// Along each touching line the free spots are runs between blockers, so the nearest one
+    /// is the proposed position clamped into the touching range, a range end, or a spot where
+    /// one of its monitors just clears another PC's monitor: every such spot is tried.
     fn snap_index(&self, index: usize, proposed: Offset) -> Option<Offset> {
         let others = self.others(index);
         let mine: Vec<Rect> = self.pcs[index]
@@ -462,13 +466,36 @@ impl Layout {
                 best = Some((distance, offset));
             }
         };
+        // Where one of its monitors just clears another PC's, along each axis.
+        let clear_rows: Vec<i64> = mine
+            .iter()
+            .flat_map(|k| {
+                others
+                    .iter()
+                    .flat_map(|(_, o)| [o.bottom - k.top, o.top - k.bottom])
+            })
+            .collect();
+        let clear_columns: Vec<i64> = mine
+            .iter()
+            .flat_map(|k| {
+                others
+                    .iter()
+                    .flat_map(|(_, o)| [o.right - k.left, o.left - k.right])
+            })
+            .collect();
+        let stops = |p: i64, lo: i64, hi: i64, clear: &[i64]| -> Vec<i64> {
+            let mut stops = vec![p.clamp(lo, hi), lo, hi];
+            stops.extend(clear.iter().copied().filter(|c| (lo..=hi).contains(c)));
+            stops
+        };
         for m in &mine {
             for (_, n) in &others {
                 // Side by side: rows overlap by at least one pixel.
                 let (lo, hi) = (n.top - m.bottom + 1, n.bottom - m.top - 1);
                 if lo <= hi {
+                    let ys = stops(py, lo, hi, &clear_rows);
                     for x in [n.left - m.right, n.right - m.left] {
-                        for y in [py.clamp(lo, hi), lo, hi] {
+                        for &y in &ys {
                             consider(x, y);
                         }
                     }
@@ -476,8 +503,9 @@ impl Layout {
                 // One above the other: columns overlap by at least one pixel.
                 let (lo, hi) = (n.left - m.right + 1, n.right - m.left - 1);
                 if lo <= hi {
+                    let xs = stops(px, lo, hi, &clear_columns);
                     for y in [n.top - m.bottom, n.bottom - m.top] {
-                        for x in [px.clamp(lo, hi), lo, hi] {
+                        for &x in &xs {
                             consider(x, y);
                         }
                     }

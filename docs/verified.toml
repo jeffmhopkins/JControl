@@ -175,7 +175,7 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns now adds agents in the pairing store, the agent switches' checks and the ScreenCapture trait per ARCH#components/#boundaries; depends_on adds ADR-0015; earlier: deps match Cargo.toml, Docs: line" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/mod.rs"]
-stamp = { hash = "b3:0a2abaa014385664", by = "agent:M2-2", note = "Added the layout paragraph (src/layout/: PCs move as units with one offset, monitors at real size, snapping, edges with pixel counts, cross, locate, stored shape); the rest still holds." }
+stamp = { hash = "b3:e724cf1cb91cf9d3", by = "agent:M2-2", note = "Layout paragraph and settings sentence as before; snapping now also tries spots just past a blocking PC (review N1), which the 'nearest edge, overlapping no other PC' wording already describes." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/rect.rs"]
 stamp = { hash = "b3:50ea7ffc9cd95540", by = "agent:M2-2", note = "Added the layout paragraph (src/layout/: PCs move as units with one offset, monitors at real size, snapping, edges with pixel counts, cross, locate, stored shape); the rest still holds." }
@@ -184,7 +184,7 @@ stamp = { hash = "b3:50ea7ffc9cd95540", by = "agent:M2-2", note = "Added the lay
 stamp = { hash = "b3:ca46a0b691d85c3e", by = "agent:M2-2", note = "Added the layout paragraph (src/layout/: PCs move as units with one offset, monitors at real size, snapping, edges with pixel counts, cross, locate, stored shape); the rest still holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/tests.rs"]
-stamp = { hash = "b3:33a92dbfce018450", by = "agent:M2-2", note = "Added the layout paragraph (src/layout/: PCs move as units with one offset, monitors at real size, snapping, edges with pixel counts, cross, locate, stored shape); the rest still holds." }
+stamp = { hash = "b3:49061cab03d29461", by = "agent:M2-2", note = "Layout paragraph and settings sentence as before; snapping now also tries spots just past a blocking PC (review N1), which the 'nearest edge, overlapping no other PC' wording already describes." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/lib.rs"]
 stamp = { hash = "b3:0195c698d0fb9c48", by = "agent:M2-2", note = "Added the layout paragraph (src/layout/: PCs move as units with one offset, monitors at real size, snapping, edges with pixel counts, cross, locate, stored shape); the rest still holds." }

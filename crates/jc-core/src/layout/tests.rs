@@ -160,6 +160,20 @@ fn snapping_never_overlaps_another_pc() {
 }
 
 #[test]
+fn snapping_slides_just_past_a_pc_in_the_way() {
+    // A is a tall 1000x3000 column; B sits against A's right edge at the top; C is dropped
+    // against A's right edge just under where B starts. The clamped spot is taken by B, and
+    // the nearest free spot is just below B, not the far end of A's edge.
+    let mut layout = Layout::new();
+    layout.set_monitors(&fp('a'), monitors(&[monitor(0, 0, 1000, 3000)]));
+    layout.set_monitors(&fp('b'), monitors(&[monitor(0, 0, 1000, 1000)]));
+    assert_eq!(layout.pc(&fp('b')).expect("b").offset(), at(1000, 0));
+    layout.set_monitors(&fp('c'), monitors(&[monitor(0, 0, 1000, 1000)]));
+    let offset = layout.move_pc(&fp('c'), at(1000, 100)).expect("moves");
+    assert_eq!(offset, at(1000, 1000));
+}
+
+#[test]
 fn with_nothing_to_snap_to_a_pc_stays_where_dropped() {
     let mut layout = Layout::new();
     layout.set_monitors(&fp('a'), monitors(&[monitor(0, 0, 1920, 1080)]));
