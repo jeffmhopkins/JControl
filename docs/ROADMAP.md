@@ -32,69 +32,72 @@ Intake's design PR completes it, with `Completes: M0-1`
 <!-- @section
 -->
 
-Discovery on the LAN, user-set PC names, the discoverable switch, the approve prompt, and pairings that survive restarts until either side deletes them, on Windows and Ubuntu. A minimal window and tray icon to drive it.
+Discovery on the LAN, user-set PC names, the discoverable switch, the approve prompt, and pairings that survive restarts until either side deletes them, between two Windows PCs. A minimal settings window and tray icon to drive it.
 
-**Demo:** The Windows PC is marked discoverable, the Ubuntu PC lists it by name, connects, the Windows user approves, and after both reboot they reconnect by themselves; deleting the pairing on Ubuntu ends it on Windows too.
+**Demo:** One Windows PC is marked discoverable, the other lists it by name and connects, the first user approves, and after both reboot they reconnect by themselves; deleting the pairing on one ends it on both.
 
 <a id="m2"></a>
 ## M2: One mouse and keyboard
 <!-- @section
 -->
 
-Capture on Windows and on GNOME Wayland, injection on the other side, screen edges arranged in a layout editor, and the hand-over of the pointer and keyboard at the edge, within the latency bars in [PRODUCT › Performance](PRODUCT.md#performance).
+Capture and injection on Windows, screen edges arranged in a layout editor, and the hand-over of the pointer and keyboard at the edge, within the latency bars in [PRODUCT › Performance](PRODUCT.md#performance).
 
-**Demo:** The mouse slides off the Windows screen onto the Ubuntu screen, types into a text editor there, and slides back.
+**Demo:** The mouse slides off one Windows PC's screen onto the other's, types into Notepad there, and slides back.
 
 <a id="m3"></a>
 ## M3: Shared clipboard
 <!-- @section
 -->
 
-Text and images copied on one paired PC paste on the other, in both directions.
+Text and images copied on one paired Windows PC paste on the other.
 
-**Demo:** A screenshot copied on Windows pastes into an image editor on Ubuntu, and text copied on Ubuntu pastes into Notepad.
+**Demo:** A screenshot copied on one Windows PC pastes into Paint on the other, and text pastes back the other way.
 
 <a id="m4"></a>
 ## M4: Drag and drop files
 <!-- @section
 -->
 
-A drag that leaves the screen edge carries its files to the other PC's `Downloads/JControl` folder, streamed in chunks with progress, cancel and the transfer-speed bar.
+A drag that leaves the screen edge carries its files to the other PC's `Downloads\JControl` folder, streamed in chunks with progress and cancel, at the transfer-speed bar.
 
-**Demo:** A 10 GB file dragged off the Windows screen lands on Ubuntu at 80% or more of the link's speed, with progress shown.
+**Demo:** A 10 GB file dragged off one Windows PC's screen lands on the other at 80% or more of the link's speed, with progress shown.
 
 <a id="m5"></a>
-## M5: More Linux desktops
+## M5: Ubuntu on GNOME Wayland
+<!-- @section
+-->
+
+Everything M1 to M4 delivered, between Windows and Ubuntu's current release on GNOME Wayland, through the portals and libei. The Linux code may be built alongside M1 to M4, but it is tested on the maintainer's Ubuntu PC only once Windows to Windows works (M2).
+
+**Demo:** The M1 to M4 demos pass between a Windows PC and the Ubuntu PC, in both directions.
+
+<a id="m6"></a>
+## M6: More Linux desktops
 <!-- @section
 -->
 
 Linux on X11, then KDE Plasma on Wayland, for everything M1 to M4 delivered.
 
-**Demo:** The M2 to M4 demos pass between Windows and Linux on an X11 session and on KDE Plasma Wayland.
-
-<a id="m6"></a>
-## M6: Alpha release
-<!-- @section
--->
-
-Installers (a Windows installer and an Ubuntu `.deb`), start at sign-in, and release notes,
-published as an alpha on GitHub Releases on the maintainer's word. Alpha releases can start
-as soon as M1 to M3 work; this milestone is the packaging and start-up that make them
-installable.
-
-**Demo:** a fresh Windows PC and a fresh Ubuntu PC install from the release page and pass the
-M1 to M3 demos.
+**Demo:** The M1 to M4 demos pass between Windows and Linux on an X11 session and on KDE Plasma Wayland.
 
 <a id="m7"></a>
-## M7: Beta release
+## M7: Alpha release
 <!-- @section
 -->
 
-Every feature works across the maintainer's three PCs (two Windows, one Ubuntu), and the
-first beta is published. Outside contributions open with it.
+Installers (a Windows installer and an Ubuntu `.deb`), start at sign-in, and release notes, published as an alpha on GitHub Releases on the maintainer's word. An alpha can go out earlier, on the maintainer's word, once Windows to Windows works.
 
-**Demo:** on the maintainer's two Windows PCs and Ubuntu PC, the M1 to M4 demos pass between
-every pair, with the pointer moving across all three screens in one layout.
+**Demo:** A fresh Windows PC and a fresh Ubuntu PC install from the release page and pass the M1 to M4 demos.
+
+<a id="m8"></a>
+## M8: Beta release
+<!-- @section
+-->
+
+Every feature works across the maintainer's three PCs (two Windows, one Ubuntu), and the first beta is published. Outside contributions open with it.
+
+**Demo:** On the maintainer's two Windows PCs and Ubuntu PC, the M1 to M4 demos pass between every pair, with the pointer moving across all three screens in one layout.
 
 <a id="endgame"></a>
 ## What's left

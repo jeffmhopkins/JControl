@@ -29,8 +29,9 @@ are maintainer tier ([ADR-0003](0003-decision-tiers.md)).
   pairing by marking a PC discoverable and approving the PC that asks, with no codes. A
   pairing lasts until it is deleted on either PC. The details are in
   [PRODUCT](../PRODUCT.md).
-- **Platforms, in this order:** Windows 10 and 11 (x64); Ubuntu's current release on GNOME
-  Wayland; Linux on X11; KDE Plasma on Wayland. macOS and mobile are out of scope.
+- **Platforms, in this order:** Windows 10 and 11 (x64), working Windows to Windows first;
+  Ubuntu's current release on GNOME Wayland, whose code may be built alongside but is tested
+  only once Windows to Windows works; Linux on X11; KDE Plasma on Wayland. macOS and mobile are out of scope.
 - **Cost:** free, forever. No paid tier, subscription or paid service.
 - **Releases:** alpha until every feature works across the maintainer's three PCs (two
   Windows, one Ubuntu), then a beta. Outside contributions stay closed until the beta.
@@ -39,7 +40,7 @@ are maintainer tier ([ADR-0003](0003-decision-tiers.md)).
 ## Consequences
 
 ### Positive
-- The first two milestones are testable on the maintainer's own machines.
+- The first four milestones need only the maintainer's two Windows PCs.
 - One person's setup is a concrete bar for "done".
 
 ### Negative

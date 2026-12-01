@@ -30,8 +30,9 @@ network, with drag-and-drop file transfer, automatic discovery and approve-once 
 
 - **Who:** one person with two to four PCs on one desk and one local network. The
   reference setup is the maintainer's: two Windows PCs and one Ubuntu PC.
-- **Operating systems, in build order:** Windows 10 and 11 (x64); Ubuntu's current release
-  on GNOME Wayland; then Linux on X11; then KDE Plasma on Wayland. macOS is out of scope.
+- **Operating systems, in build order:** Windows 10 and 11 (x64), working Windows to Windows
+  first; then Ubuntu's current release on GNOME Wayland; then Linux on X11; then KDE Plasma
+  on Wayland. macOS is out of scope.
 - **Hardware:** ordinary desktop PCs, any number of monitors each, on wired or Wi-Fi LAN.
   No special hardware.
 - **Setting:** a home or office LAN the user trusts enough to put their PCs on. JControl
@@ -43,12 +44,12 @@ network, with drag-and-drop file transfer, automatic discovery and approve-once 
 <!-- @section
 -->
 
-1. **Pair.** The user names each PC. They mark the Windows PC discoverable; the Ubuntu PC
-   lists it by name; they press Connect, the Windows PC shows "Ubuntu-box wants to connect"
-   and they press Approve. After a reboot of both, they are still paired, until the
+1. **Pair.** The user names each PC. They mark one Windows PC discoverable; the other lists
+   it by name; they press Connect, the first shows "Office-PC wants to connect" and they
+   press Approve. After a reboot of both, they are still paired, until the
    connection is deleted on either PC.
-2. **Share.** The mouse slides off the right edge of the Windows screen onto the Ubuntu
-   screen and types there. Text or an image copied on one PC pastes on the other.
+2. **Share.** The mouse slides off the right edge of one Windows PC's screen onto the
+   other's and types there; later, the same onto the Ubuntu PC. Text or an image copied on one PC pastes on the other.
 3. **Drop.** A 10 GB file dragged off the screen edge lands in a JControl folder under the
    other PC's Downloads, at 80% or more of the link's speed, with progress shown.
 
