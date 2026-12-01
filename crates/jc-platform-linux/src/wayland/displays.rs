@@ -23,8 +23,8 @@ use std::thread;
 use std::time::Duration;
 
 use futures_util::StreamExt;
+use jc_core::msg::{Monitor, Monitors, Orientation, Position};
 use jc_core::platform::{Displays, DisplaysChanged, PlatformError, Sink};
-use jc_proto::msg::{Monitor, Monitors, Orientation, Position};
 use zbus::OwnedVariant as OwnedValue;
 
 const DESTINATION: &str = "org.gnome.Mutter.DisplayConfig";

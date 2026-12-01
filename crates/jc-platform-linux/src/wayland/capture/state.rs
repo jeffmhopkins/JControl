@@ -206,7 +206,7 @@ impl State {
 
 #[cfg(test)]
 mod tests {
-    use jc_proto::msg::Position;
+    use jc_core::msg::Position;
 
     use super::*;
 

@@ -4,7 +4,7 @@
 //! as `BTN_*` codes. Keys travel as PC/AT set 1 scan codes ([`ScanCode`]). Evdev codes 1 to
 //! 88 are the set 1 make codes themselves; the rest are listed here.
 
-use jc_proto::msg::{Button, ScanCode};
+use jc_core::msg::{Button, ScanCode};
 
 /// The set 1 scan code of an evdev key code, or `None` for a key with no scan code, which is
 /// then not sent.

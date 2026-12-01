@@ -22,7 +22,7 @@ depends_on = ["ADR-0014"]
 
 - **Owns:** input, screen capture, the clipboard and drag on Linux: portals and libei on Wayland, XInput2, XTest and XGetImage on X11, implementing `jc-core`'s traits.
 - **Never:** holds session state.
-- **Depends on:** `jc-core`, and `jc-proto` for the message types its traits take, only when building for Linux ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
+- **Depends on:** `jc-core` (whose `msg` re-exports the `jc-proto` types its traits take), only when building for Linux ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
 The crate's code compiles only for Linux (`#![cfg(target_os = "linux")]` at its root, and its dependencies under `[target.'cfg(target_os = "linux")'.dependencies]`), so on any other OS it builds as an empty crate.

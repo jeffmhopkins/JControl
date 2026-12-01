@@ -6,8 +6,8 @@
 //! one frame, so each frame's scroll is sent once, from the discrete steps when there are
 //! any.
 
+use jc_core::msg::{ButtonEvent, KeyEvent, PointerMotion, Press, WHEEL_NOTCH, Wheel};
 use jc_core::platform::CapturedEvent;
-use jc_proto::msg::{ButtonEvent, KeyEvent, PointerMotion, Press, WHEEL_NOTCH, Wheel};
 
 use super::keys;
 
@@ -171,7 +171,7 @@ fn whole(value: f64) -> i32 {
 
 #[cfg(test)]
 mod tests {
-    use jc_proto::msg::{Button, ScanCode};
+    use jc_core::msg::{Button, ScanCode};
 
     use super::*;
 

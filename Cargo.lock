@@ -1398,7 +1398,6 @@ dependencies = [
  "ashpd",
  "futures-util",
  "jc-core",
- "jc-proto",
  "reis",
  "tokio",
  "zbus",

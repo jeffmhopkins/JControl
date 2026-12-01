@@ -10,7 +10,6 @@ publish.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 jc-core.workspace = true
-jc-proto.workspace = true
 ashpd.workspace = true
 reis.workspace = true
 zbus.workspace = true
