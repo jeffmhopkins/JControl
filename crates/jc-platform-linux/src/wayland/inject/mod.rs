@@ -65,7 +65,8 @@ impl WaylandInject {
     /// [`InputInject::move_to`]: 1 (the default) when the stage is in physical pixels or
     /// monitors have mixed scales, or the common scale when GNOME lays monitors out in
     /// logical pixels and they all share it. The Wayland displays code reads it from GNOME.
-    pub const fn set_desktop_factor(&mut self, factor: f64) {
+    /// A value that is not a positive number is ignored.
+    pub fn set_desktop_factor(&mut self, factor: f64) {
         self.sender.set_factor(factor);
     }
 }

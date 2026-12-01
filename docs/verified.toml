@@ -286,7 +286,7 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:263f488eff5cee26", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section; lib.rs's Docs line now also lists that section." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/ei.rs"]
-stamp = { hash = "b3:12629c6526195122", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
+stamp = { hash = "b3:aa41126937d26441", by = "agent:builder-M5-2", note = "Re-read after ei.rs dropped two suppressions and set_factor ignores bad values; Owns, Never, Depends on and Root still hold." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/fake_eis.rs"]
 stamp = { hash = "b3:7489129cbc656fc3", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
@@ -295,7 +295,7 @@ stamp = { hash = "b3:7489129cbc656fc3", by = "agent:builder-M5-2", note = "Added
 stamp = { hash = "b3:cfaf291635035c90", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/mod.rs"]
-stamp = { hash = "b3:8cb7c28afb290228", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
+stamp = { hash = "b3:fa998a0adf015ae4", by = "agent:builder-M5-2", note = "Re-read after ei.rs dropped two suppressions and set_factor ignores bad values; Owns, Never, Depends on and Root still hold." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/pointer.rs"]
 stamp = { hash = "b3:5105187eced6f8e3", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
@@ -313,7 +313,7 @@ stamp = { hash = "b3:318af83cd388712e", by = "agent:builder-M5-2", note = "New s
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/ei.rs"]
-stamp = { hash = "b3:12629c6526195122", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
+stamp = { hash = "b3:aa41126937d26441", by = "agent:builder-M5-2", note = "Re-read against ei.rs after set_factor began ignoring non-positive values (default 1 still stated) and the casts lost their suppressions; every bullet still matches." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/fake_eis.rs"]
 stamp = { hash = "b3:7489129cbc656fc3", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
@@ -322,7 +322,7 @@ stamp = { hash = "b3:7489129cbc656fc3", by = "agent:builder-M5-2", note = "New s
 stamp = { hash = "b3:cfaf291635035c90", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/mod.rs"]
-stamp = { hash = "b3:8cb7c28afb290228", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
+stamp = { hash = "b3:fa998a0adf015ae4", by = "agent:builder-M5-2", note = "Re-read against ei.rs after set_factor began ignoring non-positive values (default 1 still stated) and the casts lost their suppressions; every bullet still matches." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/pointer.rs"]
 stamp = { hash = "b3:5105187eced6f8e3", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }

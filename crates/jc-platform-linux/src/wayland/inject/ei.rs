@@ -162,9 +162,12 @@ impl EiSender {
         }
     }
 
-    /// Sets the desktop's scale: desktop pixels per stage pixel, for [`Self::move_to`].
-    pub(super) const fn set_factor(&mut self, factor: f64) {
-        self.factor = factor;
+    /// Sets the desktop's scale: desktop pixels per stage pixel, for absolute moves. A value
+    /// that is not a positive number is ignored, keeping the last good one.
+    pub(super) fn set_factor(&mut self, factor: f64) {
+        if factor.is_finite() && factor > 0.0 {
+            self.factor = factor;
+        }
     }
 
     /// Moves the pointer to the desktop point `at`, through the absolute device whose region
@@ -184,10 +187,7 @@ impl EiSender {
         };
         let index = usable[region].0;
         if let Some(absolute) = &self.devices[index].1.absolute {
-            #[expect(
-                clippy::cast_possible_truncation,
-                reason = "libei carries coordinates as f32; stage pixels fit with room to spare"
-            )]
+            // libei carries f32; stage pixels are far inside its exact range.
             absolute.motion_absolute(x as f32, y as f32);
         }
         self.frame(index)
@@ -419,10 +419,7 @@ impl InputInject for EiSender {
     }
 
     fn motion(&mut self, by: PointerMotion) -> Result<(), PlatformError> {
-        #[expect(
-            clippy::cast_precision_loss,
-            reason = "a pointer movement is far below f32's exact integer range"
-        )]
+        // A pointer movement is far inside f32's exact integer range.
         self.relative(by.dx as f32, by.dy as f32)
     }
 
