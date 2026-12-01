@@ -25,6 +25,13 @@ jc-mcp = { path = "crates/jc-mcp" }
 jc-platform-windows = { path = "crates/jc-platform-windows" }
 jc-platform-linux = { path = "crates/jc-platform-linux" }
 
+# Third-party, one line per crate (R-DEP-002 justifies each in its PR).
+mdns-sd = { version = "0.22", default-features = false, features = ["async"] }
+hmac = "0.13"
+sha2 = "0.11"
+getrandom = "0.4"
+thiserror = "2"
+
 # The stack's lint table (stacks/rust/README.md#lints). Every crate sets `[lints] workspace = true`.
 [workspace.lints.rust]
 unsafe_code = "deny"                 # R-RUST-005
