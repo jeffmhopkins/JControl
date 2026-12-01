@@ -247,7 +247,7 @@ stamp = { hash = "b3:733867803e161951", by = "agent:builder-M1-2", note = "Added
 stamp = { hash = "b3:7de8b5aa3c1dfba1", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:445fb8b67a1fa568", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }
+stamp = { hash = "b3:9c8a0b3c14d09546", by = "agent:builder-M1-2", note = "PROTOCOL_VERSION set to 2 from the protocol lane slot (LANE-HOLD protocol 2 #17); the overview names no value, and the module list still matches the code" }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:a23d88d07c8b1185", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-transfer: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
