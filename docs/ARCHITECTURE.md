@@ -2,17 +2,18 @@
 id = "ARCH"
 title = "Architecture"
 kind = "normative"
-status = "draft"
+status = "active"
 review_every = "90d"
 -->
 
 # Architecture
 
-> How `<PROJECT>` is built: components, boundaries, data model, processes and layout, each
+> How JControl is built: components, boundaries, data model, processes and layout, each
 > summarizing the package sections it depends on.
 
-How `<PROJECT>` is built. Intake writes the skeleton; builders fill each section as the code
-lands. Sections here summarize the package sections they depend on and cover no code
+How JControl is built. Intake wrote the skeleton from
+[ADR-0014](adr/0014-architecture.md); builders fill each section as the code lands. Sections
+here summarize the package sections they depend on and cover no code
 ([DOCS › Sections](DOCS.md#sections)).
 
 > [!IMPORTANT]
@@ -23,32 +24,73 @@ lands. Sections here summarize the package sections they depend on and cover no 
 <!-- @section
 -->
 
-`<from intake>`: the main components, one line each: what it owns and what it never does.
+One Rust workspace. Each crate owns one thing:
+
+| Crate | Owns | Never |
+|---|---|---|
+| `jc-proto` | the wire messages, their encoding and `PROTOCOL_VERSION` | does I/O |
+| `jc-net` | QUIC connections, this PC's identity certificate, fingerprint pinning | trusts a peer it wasn't told to trust |
+| `jc-discovery` | mDNS-SD advertising and browsing (`_jcontrol._udp`) | connects to anything |
+| `jc-transfer` | chunked file streams, progress, cancel, the landing folder | touches input or the clipboard |
+| `jc-core` | the pairing store, the screen layout, edge crossing, sessions with peers, and the platform traits | calls an OS API |
+| `jc-platform-windows` | input hooks and injection, clipboard and drag on Windows | holds session state |
+| `jc-platform-linux` | the same on Linux: portals and libei on Wayland, XInput2 and XTest on X11 | holds session state |
+| `jcontrol` | the binary: tray icon, settings window, wiring the crates together | holds logic a test needs |
 
 <a id="boundaries"></a>
 ## Boundaries
 <!-- @section
 -->
 
-`<from intake>`: which component may depend on which, and the interfaces between them.
+- `jc-proto` depends on no workspace crate. `jc-net`, `jc-discovery` and `jc-transfer` depend
+  only on `jc-proto`.
+- `jc-core` depends on those four, and defines the traits the platforms implement:
+  `InputCapture`, `InputInject`, `Clipboard` and `DragDrop`.
+- Each platform crate depends only on `jc-core`'s traits and its OS bindings, and is built
+  only for its OS.
+- Only `jcontrol` depends on a platform crate. So everything but the platform crates and the
+  binary builds and tests on any OS in CI.
+- A change to a message in `jc-proto` bumps `PROTOCOL_VERSION`, through the `protocol` serial
+  lane ([R-NET-002](RULES.md#R-NET-002)).
 
 <a id="data-model"></a>
 ## Data model
 <!-- @section
 -->
 
-`<from intake>`: the core entities, where they are stored, and how they are versioned.
+- **Identity:** a key pair and self-signed certificate made on first run. The private key
+  lives in the OS credential store ([R-SEC-001](RULES.md#R-SEC-001)): Windows Credential
+  Manager, or the Secret Service on Linux. A PC's id is its certificate's fingerprint.
+- **Settings file:** TOML in the user's config folder (`%APPDATA%\JControl` or
+  `~/.config/jcontrol`), with a `schema` number: this PC's name, the screen layout, and one
+  entry per paired PC (fingerprint, name, place in the layout). A newer `schema` is migrated
+  forward on load, never back. Changing it goes through the `settings-schema` serial lane.
+- **On the wire:** messages from `jc-proto`, encoded with `postcard`. Both sides send their
+  `PROTOCOL_VERSION` when they connect and refuse a version they don't speak, with a message
+  that names both.
 
 <a id="processes"></a>
 ## Process model
 <!-- @section
 -->
 
-`<from intake>`: the processes and threads, what runs where, and how they communicate.
+- One process per PC, running in the user's session, started at sign-in. No service, no
+  admin rights ([PRODUCT › Never-rules](PRODUCT.md#never)).
+- A `tokio` runtime runs networking, discovery and transfers. Input capture runs on its own
+  OS thread (on Windows, the thread with the low-level hooks' message loop), and hands
+  events to the runtime through a bounded channel; nothing on that thread blocks on the
+  network ([R-INPUT-002](RULES.md#R-INPUT-002)).
+- Between two paired PCs: one QUIC connection, with mutual TLS on pinned certificates. One
+  ordered stream carries control and input; each file transfer has its own stream, so a big
+  file never delays a keystroke.
+- The settings window (`egui`) opens from the tray icon and talks to the core through
+  channels, never by locking its state.
 
 <a id="repo-layout"></a>
 ## Repository layout
 <!-- @section
 -->
 
-`<from intake>`: where each component's code lives.
+- `Cargo.toml`: the workspace.
+- `crates/<name>/`: one directory per crate in [Components](#components).
+- `tools/repo/`: the repo tool, from the template; not part of the product.

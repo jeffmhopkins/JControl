@@ -93,8 +93,9 @@ commits on `main` ([DOCS › Progress](docs/DOCS.md#progress)) and kept in the p
 <!-- @section
 -->
 
-`<from intake>`: the current milestone and what it shows. Outside contributions are closed
-until the first release ([CONTRIBUTING.md](CONTRIBUTING.md)).
+JControl is being designed: the roadmap starts at M1, finding, naming and pairing PCs
+([docs/ROADMAP.md](docs/ROADMAP.md)). Outside contributions are closed until the beta release
+([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 <a id="licence"></a>
 ## Licence
@@ -102,4 +103,4 @@ until the first release ([CONTRIBUTING.md](CONTRIBUTING.md)).
 -->
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
-[MIT license](LICENSE-MIT), at your option, unless intake sets another licence.
+[MIT license](LICENSE-MIT), at your option.
