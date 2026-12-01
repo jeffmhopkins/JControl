@@ -8,7 +8,7 @@
 //! the credential store ([`SecretStore`]), never in the file.
 //!
 //! ```toml
-//! schema = 2
+//! schema = 3
 //! name = "Desk"
 //!
 //! [[paired]]

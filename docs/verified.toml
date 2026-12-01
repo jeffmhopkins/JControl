@@ -217,19 +217,19 @@ stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:298524d300b36b57", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/mod.rs"]
-stamp = { hash = "b3:1114786f65b31957", by = "agent:M2-2", note = "Settings paragraph now says the file holds the screen layout and unpairing drops the PC from it, matching settings/mod.rs; layout paragraph unchanged." }
+stamp = { hash = "b3:61c6917265fb40b1", by = "agent:M2-2", note = "Lane-value change: SETTINGS_SCHEMA is 3 (lane settings-schema held by #27); the section names the lane and the file without a number, so it holds; settings and layout paragraphs unchanged." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/paths.rs"]
 stamp = { hash = "b3:1b79c1a54617ec2c", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/schema.rs"]
-stamp = { hash = "b3:8642582851bc034d", by = "agent:builder-M1-6", note = "Re-read after the lane-value push: the settings paragraph (Settings, SETTINGS_SCHEMA in the lane file, SecretStore trait) still holds with SETTINGS_SCHEMA now 2; nothing else in the section changed" }
+stamp = { hash = "b3:9591ee16779cca83", by = "agent:M2-2", note = "Lane-value change: SETTINGS_SCHEMA is 3 (lane settings-schema held by #27); the section names the lane and the file without a number, so it holds; settings and layout paragraphs unchanged." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/secrets.rs"]
 stamp = { hash = "b3:c20ba0450135cfe8", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/tests.rs"]
-stamp = { hash = "b3:e9aab1753b36ec08", by = "agent:M2-2", note = "Settings paragraph now says the file holds the screen layout and unpairing drops the PC from it, matching settings/mod.rs; layout paragraph unchanged." }
+stamp = { hash = "b3:dda71013c23103c8", by = "agent:M2-2", note = "Lane-value change: SETTINGS_SCHEMA is 3 (lane settings-schema held by #27); the section names the lane and the file without a number, so it holds; settings and layout paragraphs unchanged." }
 
 ["CRATE-JC-DISCOVERY#overview"."body"]
 stamp = { hash = "b3:f36afb59ea855935", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }

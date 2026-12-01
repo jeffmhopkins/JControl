@@ -388,3 +388,15 @@ fn a_layout_listing_a_pc_twice_is_refused() {
         Err(InvalidSettings::Toml(_))
     ));
 }
+
+#[test]
+fn a_schema_2_file_without_a_layout_migrates_forward() {
+    let text = format!(
+        "schema = 2\nname = \"Desk\"\n\n[[paired]]\nfingerprint = \"{}\"\nname = \"Laptop\"\n",
+        "a".repeat(64)
+    );
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert_eq!(loaded.migrated_from, Some(2));
+    assert!(loaded.settings.layout.is_empty());
+    assert_eq!(loaded.settings.paired(), &[pc('a', "Laptop")]);
+}
