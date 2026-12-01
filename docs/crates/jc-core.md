@@ -17,10 +17,10 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jc-core/src/**"]
-depends_on = ["ADR-0014"]
+depends_on = ["ADR-0014", "ADR-0015"]
 -->
 
-- **Owns:** the pairing store, the screen layout, edge crossing, sessions with peers, and the platform traits `InputCapture`, `InputInject`, `Clipboard` and `DragDrop`.
+- **Owns:** the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, and the platform traits `InputCapture`, `InputInject`, `ScreenCapture`, `Clipboard` and `DragDrop`.
 - **Never:** calls an OS API.
 - **Depends on:** `jc-proto`, `jc-net`, `jc-discovery` and `jc-transfer` ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.

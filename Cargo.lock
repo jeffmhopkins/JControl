@@ -20,6 +20,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "jc-mcp"
+version = "0.1.0"
+dependencies = [
+ "jc-core",
+ "jc-proto",
+]
+
+[[package]]
 name = "jc-net"
 version = "0.1.0"
 dependencies = [
@@ -57,6 +65,7 @@ version = "0.1.0"
 dependencies = [
  "jc-core",
  "jc-discovery",
+ "jc-mcp",
  "jc-net",
  "jc-platform-linux",
  "jc-platform-windows",

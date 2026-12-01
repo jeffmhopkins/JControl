@@ -14,6 +14,7 @@ jc-net.workspace = true
 jc-discovery.workspace = true
 jc-transfer.workspace = true
 jc-core.workspace = true
+jc-mcp.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 jc-platform-windows.workspace = true

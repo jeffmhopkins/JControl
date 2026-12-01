@@ -20,7 +20,7 @@ covers = ["crates/jc-platform-windows/src/**"]
 depends_on = ["ADR-0014"]
 -->
 
-- **Owns:** input hooks and injection, the clipboard and drag on Windows, implementing `jc-core`'s traits.
+- **Owns:** input hooks and injection, screen capture, the clipboard and drag on Windows, implementing `jc-core`'s traits.
 - **Never:** holds session state.
 - **Depends on:** `jc-core`, only when building for Windows ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.

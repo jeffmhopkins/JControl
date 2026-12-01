@@ -20,7 +20,7 @@ covers = ["crates/jc-platform-linux/src/**"]
 depends_on = ["ADR-0014"]
 -->
 
-- **Owns:** input, the clipboard and drag on Linux: portals and libei on Wayland, XInput2 and XTest on X11, implementing `jc-core`'s traits.
+- **Owns:** input, screen capture, the clipboard and drag on Linux: portals and libei on Wayland, XInput2, XTest and XGetImage on X11, implementing `jc-core`'s traits.
 - **Never:** holds session state.
 - **Depends on:** `jc-core`, only when building for Linux ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.

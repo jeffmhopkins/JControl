@@ -1,0 +1,16 @@
+[package]
+name = "jc-mcp"
+description = "JControl's MCP server: its tools, the user-only local channel, agent pairing requests and the audit log."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+jc-proto.workspace = true
+jc-core.workspace = true
+
+[lints]
+workspace = true

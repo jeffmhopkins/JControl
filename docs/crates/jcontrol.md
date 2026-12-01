@@ -17,10 +17,10 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jcontrol/src/**"]
-depends_on = ["ADR-0014"]
+depends_on = ["ADR-0014", "ADR-0015"]
 -->
 
-- **Owns:** the binary: the tray icon, the settings window, and wiring the crates together.
+- **Owns:** the binary: the tray icon, the settings window, the agent banner, wiring the crates together, and the `jcontrol mcp` subcommand.
 - **Never:** holds logic a test needs.
 - **Depends on:** every other crate; each platform crate only on its own OS ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/main.rs`, whose `//! Docs:` line names this section.

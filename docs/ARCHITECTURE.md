@@ -22,7 +22,7 @@ here summarize the package sections they depend on and cover no code
 <a id="components"></a>
 ## Components
 <!-- @section
-depends_on = ["CRATE-JC-PROTO#overview", "CRATE-JC-NET#overview", "CRATE-JC-DISCOVERY#overview", "CRATE-JC-TRANSFER#overview", "CRATE-JC-CORE#overview", "CRATE-JC-PLATFORM-WINDOWS#overview", "CRATE-JC-PLATFORM-LINUX#overview", "CRATE-JCONTROL#overview"]
+depends_on = ["CRATE-JC-PROTO#overview", "CRATE-JC-NET#overview", "CRATE-JC-DISCOVERY#overview", "CRATE-JC-TRANSFER#overview", "CRATE-JC-CORE#overview", "CRATE-JC-MCP#overview", "CRATE-JC-PLATFORM-WINDOWS#overview", "CRATE-JC-PLATFORM-LINUX#overview", "CRATE-JCONTROL#overview"]
 -->
 
 One Rust workspace. Each crate owns one thing:

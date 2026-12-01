@@ -21,6 +21,7 @@ jc-net = { path = "crates/jc-net" }
 jc-discovery = { path = "crates/jc-discovery" }
 jc-transfer = { path = "crates/jc-transfer" }
 jc-core = { path = "crates/jc-core" }
+jc-mcp = { path = "crates/jc-mcp" }
 jc-platform-windows = { path = "crates/jc-platform-windows" }
 jc-platform-linux = { path = "crates/jc-platform-linux" }
 
