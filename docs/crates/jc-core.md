@@ -45,5 +45,15 @@ and reports changes. A platform hands events on through a `Sink`, a bounded chan
 and button still held, in reverse order, when control leaves
 ([R-INPUT-001](../RULES.md#R-INPUT-001)). `platform::fake` holds in-memory fakes of every
 trait for tests, built only for this crate's tests and with the `fakes` feature, which other
-crates enable in their `[dev-dependencies]`. `ScreenCapture` comes with the agent rows. The
-rest of the crate holds no code yet.
+crates enable in their `[dev-dependencies]`. `ScreenCapture` comes with the agent rows.
+
+The screen layout is in `src/layout/`: `Layout` holds every PC, this one included, as its
+monitors (each at its real size in physical pixels, so portrait monitors stand tall) and one
+offset placing its whole desktop, since each OS owns its own monitors' arrangement and a PC
+moves only as a unit. A dragged PC snaps to the nearest edge of another PC's monitor, meeting
+it along at least one pixel and overlapping no other PC. `edges` lists where monitors of two
+PCs meet, with how many pixels cross; `cross` maps a pointer pushing past an edge onto the
+other PC's desktop, and returns nothing where the pointer stops or the OS moves it between
+its own monitors; `locate` names the monitor under a layout point for the editor's simulated
+pointer. The settings file keeps the layout under `[[layout.pc]]`, in its own serde shape so
+a message change never reshapes the file. The rest of the crate holds no code yet.
