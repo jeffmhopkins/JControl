@@ -31,6 +31,8 @@ hmac = "0.13"
 sha2 = "0.11"
 getrandom = "0.4"
 thiserror = "2"
+serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
+postcard = { version = "1", default-features = false, features = ["alloc"] }
 
 # The stack's lint table (stacks/rust/README.md#lints). Every crate sets `[lints] workspace = true`.
 [workspace.lints.rust]
