@@ -10,6 +10,10 @@ publish.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 jc-core.workspace = true
+# The clipboard's Win32 calls (ADR-0014): Microsoft's own raw bindings.
+windows-sys.workspace = true
+# Bitmaps on the clipboard to and from PNG, ClipboardContent's image format.
+png.workspace = true
 
 [lints]
 workspace = true
