@@ -41,5 +41,5 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0013](0013-distribution-and-compatibility.md) | Distribution and compatibility | maintainer | accepted |
 | [ADR-0014](0014-architecture.md) | Architecture: one process per PC over QUIC | agent | accepted |
 | [ADR-0015](0015-agent-control-over-mcp.md) | Agent control over MCP | maintainer | accepted |
-| [ADR-0016](0016-bundled-font-licences.md) | Bundled font licences | maintainer | proposed |
+| [ADR-0016](0016-bundled-font-licences.md) | Bundled font licences | maintainer | accepted |
 <!-- @generated end adr-index -->

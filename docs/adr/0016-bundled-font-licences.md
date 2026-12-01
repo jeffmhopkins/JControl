@@ -2,14 +2,14 @@
 id = "ADR-0016"
 title = "Bundled font licences"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0016: Bundled font licences
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > Fonts bundled with JControl as assets may be under the SIL Open Font License 1.1. This
