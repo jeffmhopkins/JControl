@@ -15,3 +15,314 @@ milestone = "M0"
 title = "Repo created from the template, bootstrap run, checks green on main"
 deps = []
 hardware = false
+
+# M1 to M7 from the planner's first pass. Rows, owns and order: ops/launch.md.
+# Windows to Windows first (M1 to M4); Linux code builds alongside, tested on hardware after.
+
+[[milestone]]
+id = "M1"
+title = "Find, name and pair"
+demo = "One Windows PC is marked discoverable, the other lists it by name and connects, the first user approves, they reconnect by themselves after both reboot, and deleting the pairing on one ends it on both."
+
+[[item]]
+id = "M1-1"
+milestone = "M1"
+title = "Cargo workspace and crate skeletons with back-references"
+deps = []
+hardware = false
+
+[[item]]
+id = "M1-2"
+milestone = "M1"
+title = "jc-proto: postcard codec, PROTOCOL_VERSION, hello and pairing messages"
+deps = ["M1-1"]
+hardware = false
+
+[[item]]
+id = "M1-3"
+milestone = "M1"
+title = "jc-net identity: key pair, self-signed certificate, fingerprint, OS credential store"
+deps = ["M1-1"]
+hardware = false
+
+[[item]]
+id = "M1-4"
+milestone = "M1"
+title = "jc-net QUIC transport: mutual TLS, fingerprint pinning, version handshake"
+deps = ["M1-2", "M1-3"]
+hardware = false
+
+[[item]]
+id = "M1-5"
+milestone = "M1"
+title = "jc-discovery: mDNS-SD advertise and browse, discoverable mode, hourly pairing tags"
+deps = ["M1-1"]
+hardware = false
+
+[[item]]
+id = "M1-6"
+milestone = "M1"
+title = "jc-core settings file and pairing store, with schema and migration"
+deps = ["M1-1"]
+hardware = false
+
+[[item]]
+id = "M1-7"
+milestone = "M1"
+title = "jc-core pairing flow, peer sessions, reconnect and unpair on both sides"
+deps = ["M1-4", "M1-5", "M1-6"]
+hardware = false
+
+[[item]]
+id = "M1-8"
+milestone = "M1"
+title = "jcontrol shell: tray icon and settings window in the approved look"
+deps = ["M1-1"]
+hardware = false
+
+[[item]]
+id = "M1-9"
+milestone = "M1"
+title = "Pairing GUI: This PC, Paired PCs and the approve prompt, wired to the core"
+deps = ["M1-7", "M1-8"]
+hardware = true
+
+[[item]]
+id = "M1-10"
+milestone = "M1"
+title = "CI: Windows build and test job"
+deps = ["M1-1"]
+hardware = false
+
+[[milestone]]
+id = "M2"
+title = "One mouse and keyboard"
+demo = "The mouse slides off one Windows PC's screen onto the other's, types into Notepad there, and slides back."
+
+[[item]]
+id = "M2-1"
+milestone = "M2"
+title = "Input and layout messages, and the platform traits in jc-core"
+deps = ["M1-2"]
+hardware = false
+
+[[item]]
+id = "M2-2"
+milestone = "M2"
+title = "jc-core screen layout: monitors to scale, PCs as units, snapping, crossing edges"
+deps = ["M1-6", "M2-1"]
+hardware = false
+
+[[item]]
+id = "M2-3"
+milestone = "M2"
+title = "jc-core edge crossing and input forwarding, with a latency bench"
+deps = ["M1-7", "M2-2"]
+hardware = false
+
+[[item]]
+id = "M2-4"
+milestone = "M2"
+title = "Windows input capture (low-level hooks) and monitor enumeration"
+deps = ["M2-1"]
+hardware = false
+
+[[item]]
+id = "M2-5"
+milestone = "M2"
+title = "Windows input injection (SendInput)"
+deps = ["M2-1"]
+hardware = false
+
+[[item]]
+id = "M2-6"
+milestone = "M2"
+title = "Layout editor GUI in the approved look"
+deps = ["M1-8", "M2-2"]
+hardware = false
+
+[[item]]
+id = "M2-7"
+milestone = "M2"
+title = "Wire Windows input into the app; latency and idle bars on two Windows PCs"
+deps = ["M1-9", "M2-3", "M2-4", "M2-5", "M2-6"]
+hardware = true
+
+[[milestone]]
+id = "M3"
+title = "Shared clipboard"
+demo = "A screenshot copied on one Windows PC pastes into Paint on the other, and text pastes back the other way."
+
+[[item]]
+id = "M3-1"
+milestone = "M3"
+title = "Clipboard messages and jc-core clipboard sync"
+deps = ["M1-7", "M2-1"]
+hardware = false
+
+[[item]]
+id = "M3-2"
+milestone = "M3"
+title = "Windows clipboard: listener, text and images"
+deps = ["M2-1"]
+hardware = false
+
+[[item]]
+id = "M3-3"
+milestone = "M3"
+title = "Wire the Windows clipboard into the app"
+deps = ["M2-7", "M3-1", "M3-2"]
+hardware = true
+
+[[milestone]]
+id = "M4"
+title = "Drag and drop files"
+demo = "A 10 GB file dragged off one Windows PC's screen lands on the other at 80% or more of the link's speed, with progress shown."
+
+[[item]]
+id = "M4-1"
+milestone = "M4"
+title = "jc-transfer: chunked streams, progress, cancel, landing folder, throughput bench"
+deps = ["M1-4"]
+hardware = false
+
+[[item]]
+id = "M4-2"
+milestone = "M4"
+title = "Drag at the screen edge: jc-core logic and Windows OLE drag"
+deps = ["M2-3", "M2-4", "M4-1"]
+hardware = false
+
+[[item]]
+id = "M4-3"
+milestone = "M4"
+title = "Transfers page and tray progress ring, with Cancel"
+deps = ["M1-8", "M4-1"]
+hardware = false
+
+[[item]]
+id = "M4-4"
+milestone = "M4"
+title = "Wire file drag into the app; 10 GB at the speed bar on two Windows PCs"
+deps = ["M2-7", "M4-2", "M4-3"]
+hardware = true
+
+[[milestone]]
+id = "M5"
+title = "Ubuntu on GNOME Wayland"
+demo = "The M1 to M4 demos pass between a Windows PC and the Ubuntu PC, in both directions."
+
+[[item]]
+id = "M5-1"
+milestone = "M5"
+title = "Linux Wayland capture: InputCapture portal and libei, monitor enumeration"
+deps = ["M2-1"]
+hardware = false
+
+[[item]]
+id = "M5-2"
+milestone = "M5"
+title = "Linux Wayland injection: RemoteDesktop portal and libei"
+deps = ["M2-1"]
+hardware = false
+
+[[item]]
+id = "M5-3"
+milestone = "M5"
+title = "Linux Wayland clipboard through the portal"
+deps = ["M2-1", "M5-2"]
+hardware = false
+
+[[item]]
+id = "M5-4"
+milestone = "M5"
+title = "Linux Wayland drag at the screen edge"
+deps = ["M4-2", "M5-1"]
+hardware = false
+
+[[item]]
+id = "M5-5"
+milestone = "M5"
+title = "Linux app integration: tray, Secret Service, portal onboarding page"
+deps = ["M1-8"]
+hardware = false
+
+[[item]]
+id = "M5-6"
+milestone = "M5"
+title = "Wire Linux into the app; M1 to M4 demos between Windows and Ubuntu"
+deps = ["M3-3", "M4-4", "M5-1", "M5-2", "M5-3", "M5-4", "M5-5"]
+hardware = true
+
+[[milestone]]
+id = "M6"
+title = "More Linux desktops"
+demo = "The M1 to M4 demos pass between Windows and Linux on an X11 session and on KDE Plasma Wayland."
+
+[[item]]
+id = "M6-1"
+milestone = "M6"
+title = "X11 input: XInput2 capture, XTest injection, RandR monitors"
+deps = ["M2-1"]
+hardware = false
+
+[[item]]
+id = "M6-2"
+milestone = "M6"
+title = "X11 clipboard and XDND drag at the edge"
+deps = ["M4-2", "M6-1"]
+hardware = false
+
+[[item]]
+id = "M6-3"
+milestone = "M6"
+title = "Wire X11 into the app; M1 to M4 demos between Windows and X11"
+deps = ["M5-6", "M6-1", "M6-2"]
+hardware = true
+
+[[item]]
+id = "M6-4"
+milestone = "M6"
+title = "KDE Plasma Wayland: portal differences; M1 to M4 demos between Windows and KDE"
+deps = ["M5-6"]
+hardware = true
+
+[[milestone]]
+id = "M7"
+title = "Alpha release"
+demo = "A fresh Windows PC and a fresh Ubuntu PC install from the release page and pass the M1 to M4 demos."
+
+[[item]]
+id = "M7-1"
+milestone = "M7"
+title = "Start at sign-in on Windows and Linux, with a setting"
+deps = ["M1-9"]
+hardware = false
+
+[[item]]
+id = "M7-2"
+milestone = "M7"
+title = "Windows installer: per user, no admin, unsigned"
+deps = ["M2-7"]
+hardware = false
+
+[[item]]
+id = "M7-3"
+milestone = "M7"
+title = "Ubuntu .deb with desktop entry and autostart"
+deps = ["M5-5"]
+hardware = false
+
+[[item]]
+id = "M7-4"
+milestone = "M7"
+title = "Release workflow: installer and .deb into a draft GitHub release"
+deps = ["M7-2", "M7-3"]
+hardware = true
+
+[[item]]
+id = "M7-5"
+milestone = "M7"
+title = "User guide and alpha release notes"
+deps = ["M7-1"]
+hardware = false
