@@ -114,6 +114,9 @@ stamp = { hash = "b3:c52fdfeefaed18ac", by = "agent:builder-M1-4", note = "Re-re
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:b3097dd461a870b4", by = "agent:builder-M1-1", note = "re-read after merging main (#10): the table now lists nine crates including jc-mcp, and M1-1 creates all nine under crates/; depends_on adds CRATE-JC-MCP#overview, so each row summarizes its package section; earlier: new depends_on on the package docs" }
 
+["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
+stamp = { hash = "b3:f45481b9232bf020", by = "agent:builder-M3-2", note = "This branch: the jc-platform-windows row covers the clipboard, no session state. After merging #31 (capture, monitor list) the row still lists hooks, injection, clipboard and the monitor list, all now in the crate; nothing to change" }
+
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:2e2e356c59ae2966", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
 
@@ -309,6 +312,9 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/lib.rs"]
 stamp = { hash = "b3:fabdde86d8d5a619", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
+["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
+stamp = { hash = "b3:f45481b9232bf020", by = "agent:builder-M3-2", note = "This branch: the clipboard bullet, where its Win32 wrappers live, png under Depends on. The merge of #31 added capture, pointer-hiding and monitor bullets; kept them, clipboard bullet after them, and checked lib.rs exports all four types under one unsafe_code expectation" }
+
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
@@ -353,6 +359,9 @@ stamp = { hash = "b3:0b9c7182a0158019", by = "agent:builder-M2-5", note = "Re-re
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/translate.rs"]
 stamp = { hash = "b3:a8ca43f0b448d988", by = "agent:builder-M2-5", note = "Re-read against the new inject module: deps now jc-core, jc-proto, windows-sys (Windows only); added the unsafe declaration, SendInput injection and the Mouse Keys pointer rule" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/lib.rs"]
+stamp = { hash = "b3:38a7ae5c3132613b", by = "agent:builder-M3-2", note = "This branch: the clipboard bullet, where its Win32 wrappers live, png under Depends on. The merge of #31 added capture, pointer-hiding and monitor bullets; kept them, clipboard bullet after them, and checked lib.rs exports all four types under one unsafe_code expectation" }
 
 ["CRATE-JC-PROTO#overview"."body"]
 stamp = { hash = "b3:2e2e356c59ae2966", by = "agent:builder-M2-1", note = "Re-read against the new msg::input and msg::layout modules and the two Message variants appended at the end; added bullets for both modules" }
