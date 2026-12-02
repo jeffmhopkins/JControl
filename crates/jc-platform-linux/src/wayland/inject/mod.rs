@@ -2,7 +2,7 @@
 //! pointer and the keyboard (ADR-0014).
 //!
 //! [`RemoteDesktopPortal::start`] asks the user once and keeps the portal's restore token in
-//! a [`RestoreToken`] file, so later starts don't ask. [`WaylandInject::connect`] then speaks
+//! the OS credential store through [`RestoreToken`], so later starts don't ask. [`WaylandInject::connect`] then speaks
 //! libei on the socket the portal hands over, and implements [`InputInject`].
 //!
 //! GNOME draws the pointer for a libei pointer like a real mouse: its first motion shows the
@@ -25,7 +25,7 @@ use jc_core::msg::{ButtonEvent, KeyEvent, PointerMotion, Position, Wheel};
 use jc_core::platform::{InputInject, PlatformError};
 
 pub use portal::RemoteDesktopPortal;
-pub use token::RestoreToken;
+pub use token::{RESTORE_TOKEN_ACCOUNT, RestoreToken};
 
 /// How long [`WaylandInject::connect`] waits for GNOME's devices.
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);

@@ -352,19 +352,19 @@ stamp = { hash = "b3:7489129cbc656fc3", by = "agent:builder-M5-2", note = "Added
 stamp = { hash = "b3:dd5f7d389195014b", by = "agent:builder-M5-2", note = "This branch added wayland::inject with ashpd/reis. The merge brought M5-1's capture and displays and the jc_core::msg re-export: Depends on now keeps main's jc-core-only wording plus ashpd/reis, the module list gains wayland::inject, and inject now imports jc_core::msg instead of jc-proto." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/mod.rs"]
-stamp = { hash = "b3:1832aeef305e790a", by = "agent:builder-M5-2", note = "This branch added wayland::inject with ashpd/reis. The merge brought M5-1's capture and displays and the jc_core::msg re-export: Depends on now keeps main's jc-core-only wording plus ashpd/reis, the module list gains wayland::inject, and inject now imports jc_core::msg instead of jc-proto." }
+stamp = { hash = "b3:a5802e548d028948", by = "agent:builder-M5-2", note = "Round 1 B1: the restore token moved from a file to jc-core's SecretStore; Owns, Never, Depends on (jc-core, ashpd, reis) and the module list still hold." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/pointer.rs"]
 stamp = { hash = "b3:f01cb262b8b1a387", by = "agent:builder-M5-2", note = "This branch added wayland::inject with ashpd/reis. The merge brought M5-1's capture and displays and the jc_core::msg re-export: Depends on now keeps main's jc-core-only wording plus ashpd/reis, the module list gains wayland::inject, and inject now imports jc_core::msg instead of jc-proto." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/portal.rs"]
-stamp = { hash = "b3:4d3abd036dbba0b3", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
+stamp = { hash = "b3:76054ee399773225", by = "agent:builder-M5-2", note = "Round 1 B1: the restore token moved from a file to jc-core's SecretStore; Owns, Never, Depends on (jc-core, ashpd, reis) and the module list still hold." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/token.rs"]
-stamp = { hash = "b3:9052bb95c043eb4f", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
+stamp = { hash = "b3:93789fa28d15a198", by = "agent:builder-M5-2", note = "Round 1 B1: the restore token moved from a file to jc-core's SecretStore; Owns, Never, Depends on (jc-core, ashpd, reis) and the module list still hold." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."body"]
-stamp = { hash = "b3:a156b5389c826691", by = "agent:builder-M5-2", note = "Bullets checked against portal.rs, ei.rs, pointer.rs and keys.rs as before. The merge only switched imports to jc_core::msg and brought StageMap, which the Coordinates bullet now names as the factor's source." }
+stamp = { hash = "b3:6705c1ad6bf6f00c", by = "agent:builder-M5-2", note = "Session bullet rewritten for B1: token in the credential store under remote-desktop-token, unreadable counts as none; checked against token.rs and portal.rs. Other bullets unchanged and still match ei.rs, pointer.rs and keys.rs." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
@@ -379,16 +379,16 @@ stamp = { hash = "b3:7489129cbc656fc3", by = "agent:builder-M5-2", note = "New s
 stamp = { hash = "b3:dd5f7d389195014b", by = "agent:builder-M5-2", note = "Bullets checked against portal.rs, ei.rs, pointer.rs and keys.rs as before. The merge only switched imports to jc_core::msg and brought StageMap, which the Coordinates bullet now names as the factor's source." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/mod.rs"]
-stamp = { hash = "b3:1832aeef305e790a", by = "agent:builder-M5-2", note = "Bullets checked against portal.rs, ei.rs, pointer.rs and keys.rs as before. The merge only switched imports to jc_core::msg and brought StageMap, which the Coordinates bullet now names as the factor's source." }
+stamp = { hash = "b3:a5802e548d028948", by = "agent:builder-M5-2", note = "Session bullet rewritten for B1: token in the credential store under remote-desktop-token, unreadable counts as none; checked against token.rs and portal.rs. Other bullets unchanged and still match ei.rs, pointer.rs and keys.rs." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/pointer.rs"]
 stamp = { hash = "b3:f01cb262b8b1a387", by = "agent:builder-M5-2", note = "Bullets checked against portal.rs, ei.rs, pointer.rs and keys.rs as before. The merge only switched imports to jc_core::msg and brought StageMap, which the Coordinates bullet now names as the factor's source." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/portal.rs"]
-stamp = { hash = "b3:4d3abd036dbba0b3", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
+stamp = { hash = "b3:76054ee399773225", by = "agent:builder-M5-2", note = "Session bullet rewritten for B1: token in the credential store under remote-desktop-token, unreadable counts as none; checked against token.rs and portal.rs. Other bullets unchanged and still match ei.rs, pointer.rs and keys.rs." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/token.rs"]
-stamp = { hash = "b3:9052bb95c043eb4f", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
+stamp = { hash = "b3:93789fa28d15a198", by = "agent:builder-M5-2", note = "Session bullet rewritten for B1: token in the credential store under remote-desktop-token, unreadable counts as none; checked against token.rs and portal.rs. Other bullets unchanged and still match ei.rs, pointer.rs and keys.rs." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
 stamp = { hash = "b3:f45481b9232bf020", by = "agent:builder-M3-2", note = "This branch: the clipboard bullet, where its Win32 wrappers live, png under Depends on. The merge of #31 added capture, pointer-hiding and monitor bullets; kept them, clipboard bullet after them, and checked lib.rs exports all four types under one unsafe_code expectation" }

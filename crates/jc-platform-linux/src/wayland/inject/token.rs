@@ -1,180 +1,120 @@
-//! [`RestoreToken`]: where the RemoteDesktop portal's restore token is kept between runs, so
-//! the portal asks the user once rather than at every start.
+//! [`RestoreToken`]: the RemoteDesktop portal's restore token, kept in the OS credential store
+//! between runs so the portal asks the user once rather than at every start.
+//!
+//! The token lets whoever holds it restore a remote control session without the portal's
+//! prompt, so it is a secret (R-SEC-001): it lives in the credential store the binary hands
+//! in, under [`RESTORE_TOKEN_ACCOUNT`], and never in a file, a log or an error message.
 
-use std::{
-    ffi::OsString,
-    fs,
-    io::{self, Write},
-    os::unix::fs::{DirBuilderExt, OpenOptionsExt},
-    path::{Path, PathBuf},
+use jc_core::{
+    platform::PlatformError,
+    settings::{SecretStore, SecretStoreError},
 };
 
-use jc_core::platform::PlatformError;
+/// The credential store account that holds the token.
+pub const RESTORE_TOKEN_ACCOUNT: &str = "remote-desktop-token";
 
-/// The token's file name in JControl's state folder.
-const FILE_NAME: &str = "remote-desktop-token";
-
-/// A file holding the portal's restore token.
-///
-/// The token lets this user's session skip the portal's prompt, so the file is readable by
-/// its owner only. It holds nothing else: no key, and nothing a peer sent.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RestoreToken {
-    path: PathBuf,
+/// The portal's restore token in a credential store: the Secret Service in the app, a
+/// `MemorySecretStore` in tests.
+#[derive(Clone, Copy)]
+pub struct RestoreToken<'a> {
+    store: &'a (dyn SecretStore + Sync),
 }
 
-impl RestoreToken {
-    /// The token kept at `path`.
-    pub fn at(path: impl Into<PathBuf>) -> Self {
-        Self { path: path.into() }
+impl std::fmt::Debug for RestoreToken<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("RestoreToken")
     }
+}
 
-    /// The token in JControl's state folder: `$XDG_STATE_HOME/jcontrol`, or
-    /// `~/.local/state/jcontrol` when that is unset. `None` when neither variable is set to an
-    /// absolute path.
-    #[must_use]
-    pub fn in_state_folder() -> Option<Self> {
-        state_folder(std::env::var_os("XDG_STATE_HOME"), std::env::var_os("HOME"))
-            .map(|folder| Self::at(folder.join("jcontrol").join(FILE_NAME)))
-    }
-
-    /// The file's path.
-    #[must_use]
-    pub fn path(&self) -> &Path {
-        &self.path
+impl<'a> RestoreToken<'a> {
+    /// The token kept in `store`.
+    pub fn new(store: &'a (dyn SecretStore + Sync)) -> Self {
+        Self { store }
     }
 
     /// The saved token, or `None` when there is none or it can't be read: the portal then
     /// asks again, which is the safe way to fail.
     #[must_use]
     pub fn load(&self) -> Option<String> {
-        let token = fs::read_to_string(&self.path).ok()?;
+        let bytes = self.store.get(RESTORE_TOKEN_ACCOUNT).ok()??;
+        let token = String::from_utf8(bytes).ok()?;
         let token = token.trim();
         (!token.is_empty()).then(|| token.to_owned())
     }
 
-    /// Saves `token` in place of any earlier one, creating the folder if needed. The file is
-    /// written beside the old one and renamed over it, so a crash leaves one or the other.
+    /// Saves `token` in place of any earlier one.
     ///
     /// # Errors
-    /// [`PlatformError::Os`] when the folder or the file can't be written.
+    /// [`PlatformError::Os`] when the store can't be written. The error never holds the token.
     pub fn save(&self, token: &str) -> Result<(), PlatformError> {
-        self.write(token).map_err(|error| PlatformError::Os {
-            op: "saving the remote desktop restore token",
-            message: error.to_string(),
-        })
+        self.store
+            .set(RESTORE_TOKEN_ACCOUNT, token.as_bytes())
+            .map_err(store_error("saving the remote desktop restore token"))
     }
 
-    fn write(&self, token: &str) -> io::Result<()> {
-        if let Some(folder) = self.path.parent() {
-            fs::DirBuilder::new()
-                .recursive(true)
-                .mode(0o700)
-                .create(folder)?;
-        }
-        let mut temp = self.path.clone().into_os_string();
-        temp.push(".tmp");
-        let temp = PathBuf::from(temp);
-        let mut file = fs::OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(true)
-            .mode(0o600)
-            .open(&temp)?;
-        file.write_all(token.as_bytes())?;
-        file.sync_all()?;
-        fs::rename(&temp, &self.path)
-    }
-
-    /// Forgets the token, so the portal asks again at the next start. A missing file is not
-    /// an error.
+    /// Forgets the token, so the portal asks again at the next start. Forgetting a token that
+    /// isn't there succeeds.
     ///
     /// # Errors
-    /// [`PlatformError::Os`] when the file exists and can't be removed.
+    /// [`PlatformError::Os`] when the store can't be written.
     pub fn clear(&self) -> Result<(), PlatformError> {
-        match fs::remove_file(&self.path) {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => Err(PlatformError::Os {
-                op: "removing the remote desktop restore token",
-                message: error.to_string(),
-            }),
-            _ => Ok(()),
-        }
+        self.store
+            .delete(RESTORE_TOKEN_ACCOUNT)
+            .map_err(store_error("removing the remote desktop restore token"))
     }
 }
 
-/// The XDG state folder from the two variables, ignoring relative paths as the XDG base
-/// directory specification says to.
-fn state_folder(xdg_state_home: Option<OsString>, home: Option<OsString>) -> Option<PathBuf> {
-    let absolute = |value: OsString| Some(PathBuf::from(value)).filter(|p| p.is_absolute());
-    xdg_state_home.and_then(absolute).or_else(|| {
-        home.and_then(absolute)
-            .map(|home| home.join(".local/state"))
-    })
+/// The store's errors name the account and the store's failure, never the secret.
+fn store_error(op: &'static str) -> impl Fn(SecretStoreError) -> PlatformError {
+    move |error| PlatformError::Os {
+        op,
+        message: error.to_string(),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::os::unix::fs::PermissionsExt;
+    use jc_core::settings::MemorySecretStore;
 
     use super::*;
 
     #[test]
-    fn a_saved_token_loads_back_and_only_its_owner_can_read_it() {
-        let folder = tempfile::tempdir().expect("temp folder");
-        let token = RestoreToken::at(folder.path().join("jcontrol").join(FILE_NAME));
+    fn a_saved_token_loads_back_from_the_credential_store() {
+        let store = MemorySecretStore::new();
+        let token = RestoreToken::new(&store);
         assert_eq!(token.load(), None);
 
         token.save("abc-123").expect("saves");
         assert_eq!(token.load().as_deref(), Some("abc-123"));
-        let mode = fs::metadata(token.path())
-            .expect("file")
-            .permissions()
-            .mode();
-        assert_eq!(mode & 0o777, 0o600);
-        let parent = token.path().parent().expect("parent");
-        let mode = fs::metadata(parent).expect("folder").permissions().mode();
-        assert_eq!(mode & 0o777, 0o700);
+        assert_eq!(
+            store.get(RESTORE_TOKEN_ACCOUNT).expect("reads"),
+            Some(b"abc-123".to_vec())
+        );
 
         token.save("def-456").expect("replaces");
         assert_eq!(token.load().as_deref(), Some("def-456"));
-        let entries = fs::read_dir(parent).expect("folder").count();
-        assert_eq!(entries, 1, "no temporary file is left behind");
+        assert_eq!(store.len(), 1);
     }
 
     #[test]
-    fn a_blank_file_holds_no_token() {
-        let folder = tempfile::tempdir().expect("temp folder");
-        let token = RestoreToken::at(folder.path().join(FILE_NAME));
-        fs::write(token.path(), " \n").expect("writes");
+    fn a_blank_or_garbled_entry_holds_no_token() {
+        let store = MemorySecretStore::new();
+        let token = RestoreToken::new(&store);
+        store.set(RESTORE_TOKEN_ACCOUNT, b" \n").expect("writes");
+        assert_eq!(token.load(), None);
+        store
+            .set(RESTORE_TOKEN_ACCOUNT, &[0xFF, 0xFE])
+            .expect("writes");
         assert_eq!(token.load(), None);
     }
 
     #[test]
     fn clearing_forgets_the_token_and_is_fine_twice() {
-        let folder = tempfile::tempdir().expect("temp folder");
-        let token = RestoreToken::at(folder.path().join(FILE_NAME));
+        let store = MemorySecretStore::new();
+        let token = RestoreToken::new(&store);
         token.save("abc").expect("saves");
         token.clear().expect("clears");
         assert_eq!(token.load(), None);
         token.clear().expect("nothing to clear");
-    }
-
-    #[test]
-    fn the_state_folder_follows_xdg() {
-        let some = |s: &str| Some(OsString::from(s));
-        assert_eq!(
-            state_folder(some("/state"), some("/home/me")),
-            Some(PathBuf::from("/state"))
-        );
-        assert_eq!(
-            state_folder(None, some("/home/me")),
-            Some(PathBuf::from("/home/me/.local/state"))
-        );
-        assert_eq!(
-            state_folder(some("relative"), some("/home/me")),
-            Some(PathBuf::from("/home/me/.local/state"))
-        );
-        assert_eq!(state_folder(None, some("relative")), None);
-        assert_eq!(state_folder(None, None), None);
     }
 }

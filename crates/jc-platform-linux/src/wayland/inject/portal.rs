@@ -30,7 +30,7 @@ pub struct RemoteDesktopPortal {
 impl RemoteDesktopPortal {
     /// Starts a session for the keyboard and the pointer, and connects to its libei socket.
     ///
-    /// With a token saved in `token`, the portal starts without asking; otherwise it asks the
+    /// With a token saved in `token`'s credential store, the portal starts without asking; otherwise it asks the
     /// user once, and the new token it returns is saved for next time. The token is kept until
     /// the user revokes it, so the portal asks again only then. Runs on the caller's tokio
     /// runtime.
@@ -40,7 +40,7 @@ impl RemoteDesktopPortal {
     /// - [`PlatformError::Unsupported`] when there is no RemoteDesktop portal, or it is too old
     ///   to hand over libei.
     /// - [`PlatformError::Os`] on any other portal or D-Bus failure.
-    pub async fn start(token: &RestoreToken) -> Result<Self, PlatformError> {
+    pub async fn start(token: RestoreToken<'_>) -> Result<Self, PlatformError> {
         let proxy = RemoteDesktop::new().await.map_err(portal_error)?;
         if proxy.version() < EIS_VERSION {
             return Err(PlatformError::Unsupported(
