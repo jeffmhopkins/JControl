@@ -5,7 +5,7 @@
 //! laid out from that set; the rest come from a table, which follows the kernel's
 //! `atkbd` translation.
 
-use jc_proto::msg::{Button, ScanCode};
+use jc_core::msg::{Button, ScanCode};
 
 /// The evdev code for `key`, or `None` for a key Linux has no code for.
 pub(super) fn evdev_key(key: ScanCode) -> Option<u32> {

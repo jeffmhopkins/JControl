@@ -4,7 +4,9 @@
 
 #![cfg(target_os = "linux")]
 
-/// GNOME Wayland: the portals, with libei for input.
+/// GNOME on Wayland: the portals and libei.
 pub mod wayland {
+    pub mod capture;
+    pub mod displays;
     pub mod inject;
 }

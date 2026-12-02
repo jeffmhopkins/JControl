@@ -21,8 +21,8 @@ mod token;
 
 use std::time::Duration;
 
+use jc_core::msg::{ButtonEvent, KeyEvent, PointerMotion, Position, Wheel};
 use jc_core::platform::{InputInject, PlatformError};
-use jc_proto::msg::{ButtonEvent, KeyEvent, PointerMotion, Position, Wheel};
 
 pub use portal::RemoteDesktopPortal;
 pub use token::RestoreToken;

@@ -25,11 +25,14 @@ depends_on = ["ADR-0014", "ADR-0015"]
 - **Depends on:** `jc-proto`, `jc-net`, `jc-discovery` and `jc-transfer` ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
+`jc_core::msg` re-exports `jc-proto`'s messages, so a platform crate takes the types the traits use from `jc-core` alone.
+
 Changing the settings file's `schema` goes through the `settings-schema` serial lane.
 
 The settings file and the pairing store are in `src/settings/`: `Settings` loads and saves the
 TOML file, migrating an older `schema` forward and refusing a newer one untouched, and holds
-this PC's name and one entry per paired PC. The `schema` number is `SETTINGS_SCHEMA` in
+this PC's name, one entry per paired PC and the screen layout, from which unpairing drops
+the PC. The `schema` number is `SETTINGS_SCHEMA` in
 `src/settings/schema.rs`, the lane's file. Each pairing's tag secret goes through the
 `SecretStore` trait, since the crate never calls an OS API: the binary hands in the store
 backed by the OS credential store, and tests use `MemorySecretStore`. The platform traits are in `src/platform/`, and the platform crates implement them:
@@ -45,5 +48,15 @@ and reports changes. A platform hands events on through a `Sink`, a bounded chan
 and button still held, in reverse order, when control leaves
 ([R-INPUT-001](../RULES.md#R-INPUT-001)). `platform::fake` holds in-memory fakes of every
 trait for tests, built only for this crate's tests and with the `fakes` feature, which other
-crates enable in their `[dev-dependencies]`. `ScreenCapture` comes with the agent rows. The
-rest of the crate holds no code yet.
+crates enable in their `[dev-dependencies]`. `ScreenCapture` comes with the agent rows.
+
+The screen layout is in `src/layout/`: `Layout` holds every PC, this one included, as its
+monitors (each at its real size in physical pixels, so portrait monitors stand tall) and one
+offset placing its whole desktop, since each OS owns its own monitors' arrangement and a PC
+moves only as a unit. A dragged PC snaps to the nearest edge of another PC's monitor, meeting
+it along at least one pixel and overlapping no other PC. `edges` lists where monitors of two
+PCs meet, with how many pixels cross; `cross` maps a pointer pushing past an edge onto the
+other PC's desktop, and returns nothing where the pointer stops or the OS moves it between
+its own monitors; `locate` names the monitor under a layout point for the editor's simulated
+pointer. The settings file keeps the layout under `[[layout.pc]]`, in its own serde shape so
+a message change never reshapes the file. The rest of the crate holds no code yet.

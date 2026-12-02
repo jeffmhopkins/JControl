@@ -2,7 +2,7 @@
 //! a desktop position lands in the compositor's regions, and how wheel turns become the whole
 //! notches GNOME acts on.
 
-use jc_proto::msg::{Position, WHEEL_NOTCH, Wheel};
+use jc_core::msg::{Position, WHEEL_NOTCH, Wheel};
 
 /// One region of an absolute pointer device, in the compositor's stage coordinates: the
 /// logical pixels of GNOME's layout, or its physical ones when the layout mode is physical.

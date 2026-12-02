@@ -10,8 +10,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+use jc_core::msg::{ButtonEvent, KeyEvent, PointerMotion, Position, Press, Wheel};
 use jc_core::platform::{InputInject, PlatformError};
-use jc_proto::msg::{ButtonEvent, KeyEvent, PointerMotion, Position, Press, Wheel};
 use reis::{
     PendingRequestResult,
     ei::{self, button::ButtonState, handshake::ContextType, keyboard::KeyState},
@@ -532,8 +532,8 @@ fn os(op: &'static str) -> impl Fn(io::Error) -> PlatformError {
 
 #[cfg(test)]
 mod tests {
+    use jc_core::msg::{Button, ScanCode};
     use jc_core::platform::HeldInput;
-    use jc_proto::msg::{Button, ScanCode};
 
     use super::super::fake_eis::{Command, FakeEis, Seen};
     use super::*;

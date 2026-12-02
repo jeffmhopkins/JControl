@@ -2,18 +2,24 @@
 //!
 //! Settings are TOML in the user's config folder ([`settings_path`]), with a `schema` number
 //! ([`SETTINGS_SCHEMA`]). A file at an older schema is migrated forward on load, never back;
-//! one at a newer schema is refused and left as it is. The file holds this PC's name and one
-//! entry per paired PC: its fingerprint, name and last address. Each pairing's tag secret is
-//! kept in the credential store ([`SecretStore`]), never in the file.
+//! one at a newer schema is refused and left as it is. The file holds this PC's name, one
+//! entry per paired PC (its fingerprint, name and last address) and the screen layout
+//! ([`Layout`], where each PC sits, this one included). Each pairing's tag secret is kept in
+//! the credential store ([`SecretStore`]), never in the file.
 //!
 //! ```toml
-//! schema = 2
+//! schema = 3
 //! name = "Desk"
 //!
 //! [[paired]]
 //! fingerprint = "<64 hex digits>"
 //! name = "Laptop"
 //! last_address = "192.168.1.20:47100"
+//!
+//! [[layout.pc]]
+//! fingerprint = "<64 hex digits>"
+//! x = 1920
+//! y = 0
 //! ```
 
 mod migrate;
@@ -29,6 +35,8 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
+
+use crate::layout::Layout;
 
 pub use paths::{SETTINGS_FILE, config_dir, settings_path};
 pub use schema::SETTINGS_SCHEMA;
@@ -117,6 +125,9 @@ pub struct Settings {
     /// One entry per paired PC, each fingerprint at most once.
     #[serde(default)]
     paired: Vec<PairedPc>,
+    /// Where each PC's monitors sit, this PC's included. A PC leaves it when it is unpaired.
+    #[serde(default, skip_serializing_if = "Layout::is_empty")]
+    pub layout: Layout,
 }
 
 /// Settings read from a file or text.
@@ -228,6 +239,7 @@ impl Settings {
         Self {
             name: name.into(),
             paired: Vec::new(),
+            layout: Layout::new(),
         }
     }
 
@@ -351,7 +363,7 @@ impl Settings {
     }
 
     /// Unpairs the PC with this fingerprint: deletes its tag secret from `store`, then removes
-    /// its entry, and returns it.
+    /// its entry and its place in the layout, and returns the entry.
     ///
     /// # Errors
     /// [`PairingError::NotPaired`] when it isn't paired, or a store failure; either way the
@@ -367,6 +379,7 @@ impl Settings {
             .position(|pc| &pc.fingerprint == fingerprint)
             .ok_or_else(|| PairingError::NotPaired(fingerprint.clone()))?;
         store.delete(&tag_secret_account(fingerprint))?;
+        self.layout.remove(fingerprint);
         Ok(self.paired.remove(index))
     }
 

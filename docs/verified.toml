@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:60896d27f85362c3", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:e7b8093b6ef2a6fe", by = "agent:builder-M2-1", note = "Re-read after the jc-core overview's fakes-feature sentence; the table names no fakes, still holds; earlier: monitor list in the Windows row" }
+stamp = { hash = "b3:bf86e53809067ada", by = "agent:builder-M5-1", note = "Re-read the components table after the jc-platform-linux overview now names only jc-core as its dependency, with the Wayland capture and displays modules; its row still holds and the boundary in ARCH#boundaries is kept as written" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:f36afb59ea855935", by = "agent:builder-M1-5", note = "jc-discovery row (owns mDNS-SD _jcontrol._udp, name+fingerprint only while discoverable, hourly tags otherwise; never connects) still matches the crate overview after M1-5" }
@@ -111,11 +111,8 @@ stamp = { hash = "b3:cbbe8fea42e71b68", by = "agent:builder-M1-1", note = "re-re
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:c52fdfeefaed18ac", by = "agent:builder-M1-4", note = "Re-read after the jc-net overview gained its transport bullet: the jc-net row (QUIC connections, identity certificate, fingerprint pinning; never trusts an untold peer) still matches." }
 
-["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:89f021fa1ffda973", by = "agent:builder-M5-2", note = "Stale only through the jc-platform-linux overview dep; its jc-platform-linux row (portals and libei on Wayland, never holds session state) still matches the new injection code." }
-
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:40de006e9366d006", by = "agent:builder-M1-1", note = "re-read after merging main (#10): the table now lists nine crates including jc-mcp, and M1-1 creates all nine under crates/; depends_on adds CRATE-JC-MCP#overview, so each row summarizes its package section; earlier: new depends_on on the package docs" }
+stamp = { hash = "b3:f45481b9232bf020", by = "agent:builder-M3-2", note = "This branch: the jc-platform-windows row covers the clipboard, no session state. After merging #31 (capture, monitor list) the row still lists hooks, injection, clipboard and the monitor list, all now in the crate; nothing to change" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:2e2e356c59ae2966", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
@@ -166,7 +163,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:a90795a8b2fb7ea8", by = "agent:drift-batch", note = "Intake outputs gained item 14 (SECURITY.md contact on a private repo); which-repo only says intake owns the product docs until its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:e7b8093b6ef2a6fe", by = "agent:builder-M2-1", note = "Re-read after gating platform::fake behind cfg(test) and the fakes feature (review N1); paragraph says so; earlier: traits, Sink, HeldInput, pointer visibility" }
+stamp = { hash = "b3:bf86e53809067ada", by = "agent:builder-M5-1", note = "Re-read after adding pub use jc_proto::msg to lib.rs for the platform boundary (review B1 on #33): added a sentence on jc_core::msg; the rest, including the layout model merged from main, still holds" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -174,8 +171,20 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 ["CRATE-JC-CORE#overview"."dep:ADR-0015"]
 stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns now adds agents in the pairing store, the agent switches' checks and the ScreenCapture trait per ARCH#components/#boundaries; depends_on adds ADR-0015; earlier: deps match Cargo.toml, Docs: line" }
 
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/mod.rs"]
+stamp = { hash = "b3:e724cf1cb91cf9d3", by = "agent:M2-2", note = "Layout paragraph and settings sentence as before; snapping now also tries spots just past a blocking PC (review N1), which the 'nearest edge, overlapping no other PC' wording already describes." }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/rect.rs"]
+stamp = { hash = "b3:50ea7ffc9cd95540", by = "agent:M2-2", note = "Added the layout paragraph (src/layout/: PCs move as units with one offset, monitors at real size, snapping, edges with pixel counts, cross, locate, stored shape); the rest still holds." }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/stored.rs"]
+stamp = { hash = "b3:ca46a0b691d85c3e", by = "agent:M2-2", note = "Added the layout paragraph (src/layout/: PCs move as units with one offset, monitors at real size, snapping, edges with pixel counts, cross, locate, stored shape); the rest still holds." }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/tests.rs"]
+stamp = { hash = "b3:49061cab03d29461", by = "agent:M2-2", note = "Layout paragraph and settings sentence as before; snapping now also tries spots just past a blocking PC (review N1), which the 'nearest edge, overlapping no other PC' wording already describes." }
+
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/lib.rs"]
-stamp = { hash = "b3:12d9ebf1b59b1e30", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
+stamp = { hash = "b3:206efa70a6ba6e84", by = "agent:builder-M5-1", note = "Re-read after adding pub use jc_proto::msg to lib.rs for the platform boundary (review B1 on #33): added a sentence on jc_core::msg; the rest, including the layout model merged from main, still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/capture.rs"]
 stamp = { hash = "b3:f652c8e5e82d95be", by = "agent:builder-M2-1", note = "Re-read against the platform module after adding pointer visibility (InputCapture::set_pointer_hidden, InputInject::set_pointer_shown, fakes record them); paragraph updated; earlier: traits, Sink, HeldInput and fakes" }
@@ -205,19 +214,19 @@ stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:298524d300b36b57", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/mod.rs"]
-stamp = { hash = "b3:74007ae75222c010", by = "agent:builder-M1-6", note = "Re-read after the lane-value push: the settings paragraph (Settings, SETTINGS_SCHEMA in the lane file, SecretStore trait) still holds with SETTINGS_SCHEMA now 2; nothing else in the section changed" }
+stamp = { hash = "b3:61c6917265fb40b1", by = "agent:M2-2", note = "Lane-value change: SETTINGS_SCHEMA is 3 (lane settings-schema held by #27); the section names the lane and the file without a number, so it holds; settings and layout paragraphs unchanged." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/paths.rs"]
 stamp = { hash = "b3:1b79c1a54617ec2c", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/schema.rs"]
-stamp = { hash = "b3:8642582851bc034d", by = "agent:builder-M1-6", note = "Re-read after the lane-value push: the settings paragraph (Settings, SETTINGS_SCHEMA in the lane file, SecretStore trait) still holds with SETTINGS_SCHEMA now 2; nothing else in the section changed" }
+stamp = { hash = "b3:9591ee16779cca83", by = "agent:M2-2", note = "Lane-value change: SETTINGS_SCHEMA is 3 (lane settings-schema held by #27); the section names the lane and the file without a number, so it holds; settings and layout paragraphs unchanged." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/secrets.rs"]
 stamp = { hash = "b3:c20ba0450135cfe8", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/tests.rs"]
-stamp = { hash = "b3:a82d375803158a61", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
+stamp = { hash = "b3:dda71013c23103c8", by = "agent:M2-2", note = "Lane-value change: SETTINGS_SCHEMA is 3 (lane settings-schema held by #27); the section names the lane and the file without a number, so it holds; settings and layout paragraphs unchanged." }
 
 ["CRATE-JC-DISCOVERY#overview"."body"]
 stamp = { hash = "b3:f36afb59ea855935", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
@@ -291,14 +300,29 @@ stamp = { hash = "b3:86a19a5c0f5d9b20", by = "agent:builder-M1-4", note = "Re-re
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/verify.rs"]
 stamp = { hash = "b3:104f353dcdb71e66", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
-["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:89f021fa1ffda973", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
-
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
-["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/lib.rs"]
-stamp = { hash = "b3:263f488eff5cee26", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section; lib.rs's Docs line now also lists that section." }
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/barriers.rs"]
+stamp = { hash = "b3:4a20c982b477646d", by = "agent:builder-M5-1", note = "Re-read against the new wayland::capture and wayland::displays modules: added the module list, the PointerAt-on-activation, 250 ms release and show-wins behaviour, the StageMap rule, and jc-proto as a dependency for the trait types" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/keys.rs"]
+stamp = { hash = "b3:65daa7775ee47849", by = "agent:builder-M5-1", note = "Re-read after switching the crate's jc_proto::msg imports to jc_core::msg and dropping its jc-proto dependency (review B1): Depends-on line now names jc-core only; the module list, capture behaviour (PointerAt on activation, 250 ms release, show wins) and StageMap rule still hold" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/mod.rs"]
+stamp = { hash = "b3:f8798a0841b92bb0", by = "agent:builder-M5-1", note = "Re-read against the new wayland::capture and wayland::displays modules: added the module list, the PointerAt-on-activation, 250 ms release and show-wins behaviour, the StageMap rule, and jc-proto as a dependency for the trait types" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/portal.rs"]
+stamp = { hash = "b3:16574a284045f20f", by = "agent:builder-M5-1", note = "Re-read against the new wayland::capture and wayland::displays modules: added the module list, the PointerAt-on-activation, 250 ms release and show-wins behaviour, the StageMap rule, and jc-proto as a dependency for the trait types" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/state.rs"]
+stamp = { hash = "b3:f19f71ac14cf5731", by = "agent:builder-M5-1", note = "Re-read after switching the crate's jc_proto::msg imports to jc_core::msg and dropping its jc-proto dependency (review B1): Depends-on line now names jc-core only; the module list, capture behaviour (PointerAt on activation, 250 ms release, show wins) and StageMap rule still hold" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/translate.rs"]
+stamp = { hash = "b3:e18d0390339728b4", by = "agent:builder-M5-1", note = "Re-read after switching the crate's jc_proto::msg imports to jc_core::msg and dropping its jc-proto dependency (review B1): Depends-on line now names jc-core only; the module list, capture behaviour (PointerAt on activation, 250 ms release, show wins) and StageMap rule still hold" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/displays.rs"]
+stamp = { hash = "b3:65243f9b51a97c82", by = "agent:builder-M5-1", note = "Re-read after switching the crate's jc_proto::msg imports to jc_core::msg and dropping its jc-proto dependency (review B1): Depends-on line now names jc-core only; the module list, capture behaviour (PointerAt on activation, 250 ms release, show wins) and StageMap rule still hold" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/ei.rs"]
 stamp = { hash = "b3:aa41126937d26441", by = "agent:builder-M5-2", note = "Re-read after ei.rs dropped two suppressions and set_factor ignores bad values; Owns, Never, Depends on and Root still hold." }
@@ -320,9 +344,6 @@ stamp = { hash = "b3:4d3abd036dbba0b3", by = "agent:builder-M5-2", note = "Added
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/token.rs"]
 stamp = { hash = "b3:9052bb95c043eb4f", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
-
-["CRATE-JC-PLATFORM-LINUX#wayland-inject"."body"]
-stamp = { hash = "b3:318af83cd388712e", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
@@ -349,13 +370,55 @@ stamp = { hash = "b3:4d3abd036dbba0b3", by = "agent:builder-M5-2", note = "New s
 stamp = { hash = "b3:9052bb95c043eb4f", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:40de006e9366d006", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns adds screen capture per ARCH#components; earlier: cfg(windows) gating, deps under the windows target table, Docs: line" }
+stamp = { hash = "b3:f45481b9232bf020", by = "agent:builder-M3-2", note = "This branch: the clipboard bullet, where its Win32 wrappers live, png under Depends on. The merge of #31 added capture, pointer-hiding and monitor bullets; kept them, clipboard bullet after them, and checked lib.rs exports all four types under one unsafe_code expectation" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/hooks.rs"]
+stamp = { hash = "b3:bb69abf6d14342ec", by = "agent:builder-M2-4", note = "Re-read after adding settling of moves computed before a park or return: parking at the primary centre, motion relative to it and the pointer put back on return all still hold as written" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/mod.rs"]
+stamp = { hash = "b3:7cbbd70df63caab1", by = "agent:builder-M2-4", note = "Rewrote for M2-4: capture hook thread, pointer hiding by a 1x1 topmost window (crash-safe), monitor enumeration; dependencies now jc-proto and windows-sys; unsafe declared at the crate root" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/route.rs"]
+stamp = { hash = "b3:fe7dd32d77e7dff7", by = "agent:builder-M2-4", note = "Re-read after adding settling of moves computed before a park or return: parking at the primary centre, motion relative to it and the pointer put back on return all still hold as written" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/thread.rs"]
+stamp = { hash = "b3:4b5e3f4da9e1e8bf", by = "agent:builder-M2-4", note = "Rewrote for M2-4: capture hook thread, pointer hiding by a 1x1 topmost window (crash-safe), monitor enumeration; dependencies now jc-proto and windows-sys; unsafe declared at the crate root" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/clipboard/convert.rs"]
+stamp = { hash = "b3:1182bdb8141766c9", by = "agent:builder-M3-2", note = "Rewrote the code paragraph for the clipboard module (thread, listener, formats, text-over-image order, sequence-number echo guard) and the crate-root unsafe_code expectation; checked each claim against src/clipboard/mod.rs and win32.rs" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/clipboard/mod.rs"]
+stamp = { hash = "b3:2aec1ae74a631800", by = "agent:builder-M3-2", note = "Rewrote the code paragraph for the clipboard module (thread, listener, formats, text-over-image order, sequence-number echo guard) and the crate-root unsafe_code expectation; checked each claim against src/clipboard/mod.rs and win32.rs" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/clipboard/tests.rs"]
+stamp = { hash = "b3:aa2e82cfec660c37", by = "agent:builder-M3-2", note = "Rewrote the code paragraph for the clipboard module (thread, listener, formats, text-over-image order, sequence-number echo guard) and the crate-root unsafe_code expectation; checked each claim against src/clipboard/mod.rs and win32.rs" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/clipboard/win32.rs"]
+stamp = { hash = "b3:6b8204a92f753c19", by = "agent:builder-M3-2", note = "Rewrote the code paragraph for the clipboard module (thread, listener, formats, text-over-image order, sequence-number echo guard) and the crate-root unsafe_code expectation; checked each claim against src/clipboard/mod.rs and win32.rs" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/displays.rs"]
+stamp = { hash = "b3:ce0ab489c861c083", by = "agent:builder-M2-4", note = "Rewrote for M2-4: capture hook thread, pointer hiding by a 1x1 topmost window (crash-safe), monitor enumeration; dependencies now jc-proto and windows-sys; unsafe declared at the crate root" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/desktop.rs"]
+stamp = { hash = "b3:1f050e6e78c67522", by = "agent:builder-M2-5", note = "Re-read against the new inject module: deps now jc-core, jc-proto, windows-sys (Windows only); added the unsafe declaration, SendInput injection and the Mouse Keys pointer rule" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/mod.rs"]
+stamp = { hash = "b3:3817decdda76b302", by = "agent:builder-M2-5", note = "Re-read against the new inject module: deps now jc-core, jc-proto, windows-sys (Windows only); added the unsafe declaration, SendInput injection and the Mouse Keys pointer rule" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/pointer.rs"]
+stamp = { hash = "b3:b43fd38fccf68fff", by = "agent:builder-M2-5", note = "Re-read against the new inject module: deps now jc-core, jc-proto, windows-sys (Windows only); added the unsafe declaration, SendInput injection and the Mouse Keys pointer rule" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/sys.rs"]
+stamp = { hash = "b3:0b9c7182a0158019", by = "agent:builder-M2-5", note = "Re-read against the new inject module: deps now jc-core, jc-proto, windows-sys (Windows only); added the unsafe declaration, SendInput injection and the Mouse Keys pointer rule" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/translate.rs"]
+stamp = { hash = "b3:a8ca43f0b448d988", by = "agent:builder-M2-5", note = "Re-read against the new inject module: deps now jc-core, jc-proto, windows-sys (Windows only); added the unsafe declaration, SendInput injection and the Mouse Keys pointer rule" }
+
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/lib.rs"]
-stamp = { hash = "b3:c5c411e52b895c42", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
+stamp = { hash = "b3:38a7ae5c3132613b", by = "agent:builder-M3-2", note = "This branch: the clipboard bullet, where its Win32 wrappers live, png under Depends on. The merge of #31 added capture, pointer-hiding and monitor bullets; kept them, clipboard bullet after them, and checked lib.rs exports all four types under one unsafe_code expectation" }
 
 ["CRATE-JC-PROTO#overview"."body"]
 stamp = { hash = "b3:2e2e356c59ae2966", by = "agent:builder-M2-1", note = "Re-read against the new msg::input and msg::layout modules and the two Message variants appended at the end; added bullets for both modules" }

@@ -1396,11 +1396,13 @@ name = "jc-platform-linux"
 version = "0.1.0"
 dependencies = [
  "ashpd",
+ "futures-util",
  "jc-core",
- "jc-proto",
  "reis",
  "rustix 1.1.6",
  "tempfile",
+ "tokio",
+ "zbus",
 ]
 
 [[package]]
@@ -1408,6 +1410,9 @@ name = "jc-platform-windows"
 version = "0.1.0"
 dependencies = [
  "jc-core",
+ "jc-proto",
+ "png",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2667,8 +2672,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4b967ec6489a42067a20724f11987bb96178ea796873cbe1afd25fb93ee6f85f"
 dependencies = [
  "enumflags2",
+ "futures-util",
  "log",
  "rustix 1.1.6",
+ "tokio",
 ]
 
 [[package]]

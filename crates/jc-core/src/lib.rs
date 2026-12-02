@@ -2,5 +2,10 @@
 //!
 //! Docs: CRATE-JC-CORE#overview
 
+pub mod layout;
 pub mod platform;
 pub mod settings;
+
+/// The `jc-proto` messages, among them the types the platform traits take, so that a
+/// platform crate depends only on `jc-core` (ARCHITECTURE › Boundaries).
+pub use jc_proto::msg;
