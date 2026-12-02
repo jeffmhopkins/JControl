@@ -112,7 +112,7 @@ stamp = { hash = "b3:cbbe8fea42e71b68", by = "agent:builder-M1-1", note = "re-re
 stamp = { hash = "b3:c52fdfeefaed18ac", by = "agent:builder-M1-4", note = "Re-read after the jc-net overview gained its transport bullet: the jc-net row (QUIC connections, identity certificate, fingerprint pinning; never trusts an untold peer) still matches." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:a34ec992a6680a3b", by = "agent:builder-M6-1", note = "Re-read the jc-platform-linux row: XInput2 and XTest on X11 is what the new x11 module does; no session state held. Still holds." }
+stamp = { hash = "b3:798aaf845d248fc2", by = "agent:builder-M6-1", note = "Re-read the jc-platform-linux row after the overview's X11 paragraph changed (two connections) and main's merge: XInput2 and XTest on X11, no session state; still holds." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:fc7aa34cb19fc5de", by = "agent:builder-M2-4", note = "Re-read after merging M2-5: jc-platform-windows's row (hooks and injection, capture, clipboard, drag, monitor list; never session state) still holds with both capture and injection in the crate" }
@@ -304,7 +304,7 @@ stamp = { hash = "b3:86a19a5c0f5d9b20", by = "agent:builder-M1-4", note = "Re-re
 stamp = { hash = "b3:104f353dcdb71e66", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:a34ec992a6680a3b", by = "agent:builder-M6-1", note = "Re-read against the X11 input change: added the X11 paragraph (X11Input sharing one connection, XInput2 raw capture with grab and park while swallowed, XTest injection with the scan-code map, XFixes hide only while capture asks and injection doesn't, RandR 1.5 monitors); Owns/Never/Depends still hold." }
+stamp = { hash = "b3:798aaf845d248fc2", by = "agent:builder-M6-1", note = "Re-read after review round 1's N1/N2 and merging main (#27, #29, #31; none touch this crate): the X11 paragraph now says capture has its own X connection for events, grabs and pointer queries, and visibility goes through the injection connection; matches mod.rs and capture.rs. Depends-on line still pending B1 (#33)." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -316,7 +316,7 @@ stamp = { hash = "b3:0c2560f6bb68f7f8", by = "agent:builder-M6-1", note = "Re-re
 stamp = { hash = "b3:0c63316e086e8086", by = "agent:builder-M6-1", note = "Re-read against the X11 input change: added the X11 paragraph (X11Input sharing one connection, XInput2 raw capture with grab and park while swallowed, XTest injection with the scan-code map, XFixes hide only while capture asks and injection doesn't, RandR 1.5 monitors); Owns/Never/Depends still hold." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/input/capture.rs"]
-stamp = { hash = "b3:2549dc359248acad", by = "agent:builder-M6-1", note = "Re-read against the X11 input change: added the X11 paragraph (X11Input sharing one connection, XInput2 raw capture with grab and park while swallowed, XTest injection with the scan-code map, XFixes hide only while capture asks and injection doesn't, RandR 1.5 monitors); Owns/Never/Depends still hold." }
+stamp = { hash = "b3:4cd51fce8b9527ac", by = "agent:builder-M6-1", note = "Re-read after review round 1's N1/N2 and merging main (#27, #29, #31; none touch this crate): the X11 paragraph now says capture has its own X connection for events, grabs and pointer queries, and visibility goes through the injection connection; matches mod.rs and capture.rs. Depends-on line still pending B1 (#33)." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/input/cursor.rs"]
 stamp = { hash = "b3:33446c7fc842e804", by = "agent:builder-M6-1", note = "Re-read against the X11 input change: added the X11 paragraph (X11Input sharing one connection, XInput2 raw capture with grab and park while swallowed, XTest injection with the scan-code map, XFixes hide only while capture asks and injection doesn't, RandR 1.5 monitors); Owns/Never/Depends still hold." }
@@ -328,7 +328,7 @@ stamp = { hash = "b3:3540a29083438e04", by = "agent:builder-M6-1", note = "Re-re
 stamp = { hash = "b3:00978381e978ff31", by = "agent:builder-M6-1", note = "Re-read against the X11 input change: added the X11 paragraph (X11Input sharing one connection, XInput2 raw capture with grab and park while swallowed, XTest injection with the scan-code map, XFixes hide only while capture asks and injection doesn't, RandR 1.5 monitors); Owns/Never/Depends still hold." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/input/mod.rs"]
-stamp = { hash = "b3:e611d310ea891904", by = "agent:builder-M6-1", note = "Re-read against the X11 input change: added the X11 paragraph (X11Input sharing one connection, XInput2 raw capture with grab and park while swallowed, XTest injection with the scan-code map, XFixes hide only while capture asks and injection doesn't, RandR 1.5 monitors); Owns/Never/Depends still hold." }
+stamp = { hash = "b3:6ace9971c0f722bd", by = "agent:builder-M6-1", note = "Re-read after review round 1's N1/N2 and merging main (#27, #29, #31; none touch this crate): the X11 paragraph now says capture has its own X connection for events, grabs and pointer queries, and visibility goes through the injection connection; matches mod.rs and capture.rs. Depends-on line still pending B1 (#33)." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/input/thread.rs"]
 stamp = { hash = "b3:10648741f43a5b23", by = "agent:builder-M6-1", note = "Re-read against the X11 input change: added the X11 paragraph (X11Input sharing one connection, XInput2 raw capture with grab and park while swallowed, XTest injection with the scan-code map, XFixes hide only while capture asks and injection doesn't, RandR 1.5 monitors); Owns/Never/Depends still hold." }
