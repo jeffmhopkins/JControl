@@ -53,7 +53,7 @@ derive the pairing's tag secret from the TLS session (`tag_secret_of`), so no se
 crosses the wire, and the pairing connection becomes the session. `reconnect` reaches a
 paired PC at its last address, then at any advertised address whose tag is its, with the
 transport checking the pin either way; when two PCs reach each other at once, both keep the
-connection opened by the greater fingerprint. `unpair` deletes the pairing and sends
+connection opened by the greater fingerprint, and a closed session is always replaced. `unpair` deletes the pairing and sends
 `Unpair`, and the other PC deletes it too and refuses this one from then on. Sessions pass
 every other message on as `Event::Received`. The platform traits are in `src/platform/`, and the platform crates implement them:
 `InputCapture` reports the local mouse and keyboard, and swallows them and hides the local

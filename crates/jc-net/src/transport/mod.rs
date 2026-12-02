@@ -634,6 +634,12 @@ impl Connection {
         self.inner.quinn.close(CLOSE_DONE, b"");
     }
 
+    /// Whether the connection has closed, from either side.
+    #[must_use]
+    pub fn is_closed(&self) -> bool {
+        self.inner.quinn.close_reason().is_some()
+    }
+
     /// Waits for the connection to close, from either side, and says why.
     pub async fn closed(&self) -> ConnectionError {
         self.inner.quinn.closed().await

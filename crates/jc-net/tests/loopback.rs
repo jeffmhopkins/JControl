@@ -369,7 +369,10 @@ async fn a_hello_is_never_sent_after_the_handshake() {
 #[tokio::test]
 async fn closing_tells_the_other_side() {
     let (_client, _server, to_server, to_client) = connected().await;
+    assert!(!to_server.is_closed() && !to_client.is_closed());
     to_server.close();
+    assert!(to_server.is_closed());
     assert!(closed_with(&to_client.closed().await, CLOSE_DONE));
+    assert!(to_client.is_closed());
     assert!(to_client.recv().await.is_err());
 }

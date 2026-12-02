@@ -463,7 +463,8 @@ impl Peers {
     /// Opens a session on a connection to a paired PC, replacing any other with it.
     ///
     /// When two PCs reach each other at once they hold two connections; both keep the one
-    /// opened by the PC with the greater fingerprint, so they keep the same one.
+    /// opened by the PC with the greater fingerprint, so they keep the same one. A session
+    /// already closed, such as one to a PC that restarted, is always replaced.
     fn add_session(&self, connection: Connection) {
         let peer = connection.peer();
         let address = connection.remote_address();
@@ -475,6 +476,7 @@ impl Peers {
         let replaced = {
             let mut state = self.state();
             if let Some(old) = state.sessions.get(&peer)
+                && !old.connection.is_closed()
                 && opener(&old.connection).0 > opener(&connection).0
             {
                 drop(state);
