@@ -16,6 +16,9 @@ jc-transfer.workspace = true
 serde = { version = "1.0.229", features = ["derive"] }
 toml = "1.2.3"
 thiserror = "2.0.21"
+# M1-7 sessions: the pairing flow and peer sessions run on the tokio runtime jc-net already
+# uses (spawned tasks, channels, timeouts).
+tokio = { version = "1", default-features = false, features = ["sync", "rt", "time", "macros"] }
 
 [features]
 # The in-memory fakes of the platform traits (`platform::fake`), for other crates' tests:
@@ -24,6 +27,8 @@ fakes = []
 
 [dev-dependencies]
 tempfile = "3.27.0"
+# M1-7 two-peer loopback tests.
+tokio = { version = "1", default-features = false, features = ["rt", "macros", "time", "test-util"] }
 
 [lints]
 workspace = true

@@ -27,12 +27,10 @@ mod paths;
 pub mod schema;
 mod secrets;
 
-use std::fmt;
 use std::fs;
 use std::io::{self, Write as _};
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
-use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 
@@ -45,70 +43,46 @@ pub use secrets::{
     TagSecret, tag_secret_account,
 };
 
-/// A PC's id: the SHA-256 fingerprint of its identity certificate, as 64 lowercase hex digits.
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "String")]
-pub struct Fingerprint(String);
+/// A PC's id: the SHA-256 fingerprint of its identity certificate. `jc_proto`'s, the one type
+/// for it; the settings file writes it as 64 lowercase hex digits ([`fingerprint_hex`]).
+pub use jc_proto::Fingerprint;
 
-impl Fingerprint {
-    /// The number of hex digits in a fingerprint.
-    pub const HEX_LEN: usize = 64;
+/// The settings file's text form of a [`Fingerprint`]: 64 hex digits, written lowercase and
+/// read in either case. Use it as `#[serde(with = "fingerprint_hex")]`.
+pub mod fingerprint_hex {
+    use jc_net::identity::{FingerprintExt as _, parse_fingerprint};
+    use serde::{Deserialize as _, Deserializer, Serializer, de::Error as _};
 
-    /// The fingerprint as 64 lowercase hex digits.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.0
+    use super::Fingerprint;
+
+    /// Writes `fingerprint` as 64 lowercase hex digits.
+    ///
+    /// # Errors
+    /// When the serializer fails.
+    pub fn serialize<S: Serializer>(fingerprint: &Fingerprint, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(&fingerprint.hex())
+    }
+
+    /// Reads 64 hex digits, in either case.
+    ///
+    /// # Errors
+    /// When the text isn't 64 hex digits.
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Fingerprint, D::Error> {
+        let text = String::deserialize(d)?;
+        parse_fingerprint(&text).map_err(D::Error::custom)
     }
 }
 
-impl FromStr for Fingerprint {
-    type Err = InvalidFingerprint;
-
-    /// Parses 64 hex digits, in either case.
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
-        if text.len() == Self::HEX_LEN && text.bytes().all(|b| b.is_ascii_hexdigit()) {
-            Ok(Self(text.to_ascii_lowercase()))
-        } else {
-            Err(InvalidFingerprint)
-        }
-    }
+/// A fingerprint as 64 lowercase hex digits, for messages.
+pub(crate) fn hex(fingerprint: &Fingerprint) -> jc_net::identity::FingerprintHex {
+    jc_net::identity::FingerprintExt::hex(fingerprint)
 }
-
-impl TryFrom<String> for Fingerprint {
-    type Error = InvalidFingerprint;
-
-    fn try_from(text: String) -> Result<Self, Self::Error> {
-        text.parse()
-    }
-}
-
-impl From<Fingerprint> for String {
-    fn from(fingerprint: Fingerprint) -> Self {
-        fingerprint.0
-    }
-}
-
-impl fmt::Display for Fingerprint {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl fmt::Debug for Fingerprint {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Fingerprint({})", self.0)
-    }
-}
-
-/// A fingerprint that isn't 64 hex digits.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("a fingerprint is {} hex digits", Fingerprint::HEX_LEN)]
-pub struct InvalidFingerprint;
 
 /// A PC this one is paired with.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PairedPc {
     /// The PC's id, pinned at pairing.
+    #[serde(with = "fingerprint_hex")]
     pub fingerprint: Fingerprint,
     /// The name the PC gave itself, as last seen.
     pub name: String,
@@ -170,7 +144,7 @@ pub enum InvalidSettings {
         reason: &'static str,
     },
     /// The same PC is listed twice.
-    #[error("PC {0} is listed twice")]
+    #[error("PC {} is listed twice", hex(.0))]
     DuplicatePairing(Fingerprint),
 }
 
@@ -219,13 +193,13 @@ pub enum SettingsError {
 #[non_exhaustive]
 pub enum PairingError {
     /// No PC with this fingerprint is paired.
-    #[error("PC {0} is not paired")]
+    #[error("PC {} is not paired", hex(.0))]
     NotPaired(Fingerprint),
     /// The PC is paired but the credential store has no tag secret for it.
-    #[error("no tag secret is stored for PC {0}")]
+    #[error("no tag secret is stored for PC {}", hex(.0))]
     NoSecret(Fingerprint),
     /// The credential store holds something other than a tag secret for the PC.
-    #[error("the stored tag secret for PC {0} has the wrong length")]
+    #[error("the stored tag secret for PC {} has the wrong length", hex(.0))]
     BadSecret(Fingerprint),
     /// The credential store failed.
     #[error("credential store failure")]
@@ -377,7 +351,7 @@ impl Settings {
             .paired
             .iter()
             .position(|pc| &pc.fingerprint == fingerprint)
-            .ok_or_else(|| PairingError::NotPaired(fingerprint.clone()))?;
+            .ok_or_else(|| PairingError::NotPaired(*fingerprint))?;
         store.delete(&tag_secret_account(fingerprint))?;
         self.layout.remove(fingerprint);
         Ok(self.paired.remove(index))
@@ -393,14 +367,14 @@ impl Settings {
         store: &dyn SecretStore,
     ) -> Result<TagSecret, PairingError> {
         if self.paired_pc(fingerprint).is_none() {
-            return Err(PairingError::NotPaired(fingerprint.clone()));
+            return Err(PairingError::NotPaired(*fingerprint));
         }
         let bytes = store
             .get(&tag_secret_account(fingerprint))?
-            .ok_or_else(|| PairingError::NoSecret(fingerprint.clone()))?;
+            .ok_or_else(|| PairingError::NoSecret(*fingerprint))?;
         let bytes: [u8; TAG_SECRET_LEN] = bytes
             .try_into()
-            .map_err(|_| PairingError::BadSecret(fingerprint.clone()))?;
+            .map_err(|_| PairingError::BadSecret(*fingerprint))?;
         Ok(TagSecret::from_bytes(bytes))
     }
 
@@ -434,7 +408,7 @@ impl Settings {
         self.paired
             .iter_mut()
             .find(|pc| &pc.fingerprint == fingerprint)
-            .ok_or_else(|| PairingError::NotPaired(fingerprint.clone()))
+            .ok_or_else(|| PairingError::NotPaired(*fingerprint))
     }
 
     fn check_unique(&self) -> Result<(), InvalidSettings> {
@@ -443,7 +417,7 @@ impl Settings {
                 .iter()
                 .any(|p| p.fingerprint == pc.fingerprint)
             {
-                return Err(InvalidSettings::DuplicatePairing(pc.fingerprint.clone()));
+                return Err(InvalidSettings::DuplicatePairing(pc.fingerprint));
             }
         }
         Ok(())
