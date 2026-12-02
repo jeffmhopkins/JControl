@@ -23,6 +23,12 @@
 //! closes the connection on it, and no transfer stream opens. Pins are checked at each of
 //! these, not just at the handshake, so Approve opens a connection up and Unpair shuts it.
 //!
+//! Which pairing messages an unpinned peer may send depends on who opened the connection
+//! ([`Connection::opened`]): on one it opened to this PC, only a request to pair means
+//! anything; an Approve or Decline counts only on a connection this PC opened with
+//! [`Endpoint::connect_to_pair`]. The transport passes every pairing message on, and core
+//! applies that rule.
+//!
 //! [`HelloRefused`]: jc_proto::msg::HelloRefused
 
 mod control;
@@ -114,6 +120,21 @@ pub enum TransportError {
     /// The peer broke the protocol.
     #[error("the other PC broke the protocol: {0}")]
     Protocol(&'static str),
+    /// Keying material couldn't be exported from the connection's TLS session.
+    #[error("could not export keying material from the TLS session")]
+    KeyingMaterial,
+}
+
+/// Who opened a [`Connection`], and how.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Opened {
+    /// This PC opened it with [`Endpoint::connect`], to a paired PC.
+    ToPaired,
+    /// This PC opened it with [`Endpoint::connect_to_pair`], to ask a discoverable PC to pair.
+    /// The only kind of connection on which an unpinned peer's Approve or Decline counts.
+    ToPair,
+    /// The other PC opened it, and this one accepted it ([`Endpoint::accept`]).
+    ByPeer,
 }
 
 /// This PC's QUIC endpoint: listens for other PCs and connects to them.
@@ -251,7 +272,7 @@ impl Endpoint {
         addr: SocketAddr,
         peer: Fingerprint,
     ) -> Result<Connection, TransportError> {
-        self.connect_with_hello(addr, peer, true, Hello::ours())
+        self.connect_with_hello(addr, peer, Opened::ToPaired, Hello::ours())
             .await
     }
 
@@ -268,7 +289,7 @@ impl Endpoint {
         addr: SocketAddr,
         advertised: Fingerprint,
     ) -> Result<Connection, TransportError> {
-        self.connect_with_hello(addr, advertised, false, Hello::ours())
+        self.connect_with_hello(addr, advertised, Opened::ToPair, Hello::ours())
             .await
     }
 
@@ -276,13 +297,13 @@ impl Endpoint {
         &self,
         addr: SocketAddr,
         expected: Fingerprint,
-        require_pinned: bool,
+        opened: Opened,
         ours: Hello,
     ) -> Result<Connection, TransportError> {
         self.check_local(addr)?;
         let verifier = ExpectedServer {
             expected,
-            require_pinned,
+            require_pinned: opened == Opened::ToPaired,
             pins: Arc::clone(&self.pins),
             provider: Arc::clone(&self.provider),
         };
@@ -307,7 +328,8 @@ impl Endpoint {
             check_hello(first, ours, &mut send).await
         };
         let outcome = handshake.await;
-        Connection::finish_handshake(conn, peer, Arc::clone(&self.pins), send, recv, outcome)
+        let control = (send, recv);
+        Connection::finish_handshake(conn, peer, opened, Arc::clone(&self.pins), control, outcome)
     }
 
     /// Waits for the next PC to connect. Returns `None` once the endpoint is closed.
@@ -381,7 +403,8 @@ impl Incoming {
             Ok(outcome)
         };
         let outcome = handshake.await;
-        Connection::finish_handshake(conn, peer, endpoint.pins, send, recv, outcome)
+        let control = (send, recv);
+        Connection::finish_handshake(conn, peer, Opened::ByPeer, endpoint.pins, control, outcome)
     }
 }
 
@@ -424,6 +447,7 @@ pub struct Connection {
 struct Inner {
     quinn: quinn::Connection,
     peer: Fingerprint,
+    opened: Opened,
     pins: Arc<dyn Pins>,
     send: Mutex<ControlSend>,
     recv: Mutex<ControlRecv>,
@@ -444,9 +468,9 @@ impl Connection {
     fn finish_handshake(
         quinn: quinn::Connection,
         peer: Fingerprint,
+        opened: Opened,
         pins: Arc<dyn Pins>,
-        send: ControlSend,
-        recv: ControlRecv,
+        (send, recv): (ControlSend, ControlRecv),
         outcome: Result<HelloOutcome, TransportError>,
     ) -> Result<Self, TransportError> {
         match outcome {
@@ -454,6 +478,7 @@ impl Connection {
                 inner: Arc::new(Inner {
                     quinn,
                     peer,
+                    opened,
                     pins,
                     send: Mutex::new(send),
                     recv: Mutex::new(recv),
@@ -480,6 +505,32 @@ impl Connection {
     #[must_use]
     pub fn remote_address(&self) -> SocketAddr {
         self.inner.quinn.remote_address()
+    }
+
+    /// Who opened the connection. An unpinned peer's Approve or Decline counts only on
+    /// [`Opened::ToPair`].
+    #[must_use]
+    pub fn opened(&self) -> Opened {
+        self.inner.opened
+    }
+
+    /// Fills `out` with keying material exported from the connection's TLS session (RFC
+    /// 8446 § 7.5) under `label` and `context`. Both PCs get the same bytes, and nobody else
+    /// can compute them, so two PCs can agree a secret without sending it.
+    ///
+    /// # Errors
+    ///
+    /// [`TransportError::KeyingMaterial`] if TLS can't export that much.
+    pub fn export_keying_material(
+        &self,
+        out: &mut [u8],
+        label: &[u8],
+        context: &[u8],
+    ) -> Result<(), TransportError> {
+        self.inner
+            .quinn
+            .export_keying_material(out, label, context)
+            .map_err(|_| TransportError::KeyingMaterial)
     }
 
     /// Whether the other PC is pinned now. Until it is, the connection carries pairing
@@ -515,6 +566,12 @@ impl Connection {
     }
 
     /// Receives the next message on the control stream.
+    ///
+    /// While the other PC isn't pinned, only pairing messages come through, and every kind
+    /// does: the caller decides what one means. A request counts only on a connection the
+    /// other PC opened, and an Approve or Decline only on one this PC opened with
+    /// [`Endpoint::connect_to_pair`] ([`Connection::opened`]); otherwise a stranger could
+    /// approve its own request.
     ///
     /// # Errors
     ///

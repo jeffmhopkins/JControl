@@ -35,6 +35,7 @@ pub(super) struct LayoutFile {
 /// One `[[layout.pc]]`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct PcEntry {
+    #[serde(with = "crate::settings::fingerprint_hex")]
     fingerprint: Fingerprint,
     x: i32,
     y: i32,
@@ -124,7 +125,7 @@ impl From<Layout> for LayoutFile {
                 .pcs
                 .iter()
                 .map(|pc| PcEntry {
-                    fingerprint: pc.fingerprint.clone(),
+                    fingerprint: pc.fingerprint,
                     x: pc.offset.x,
                     y: pc.offset.y,
                     monitors: pc.monitors.iter().map(MonitorEntry::from).collect(),

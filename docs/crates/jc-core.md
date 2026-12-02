@@ -33,7 +33,29 @@ this PC's name, one entry per paired PC and the screen layout, from which unpair
 the PC. The `schema` number is `SETTINGS_SCHEMA` in
 `src/settings/schema.rs`, the lane's file. Each pairing's tag secret goes through the
 `SecretStore` trait, since the crate never calls an OS API: the binary hands in the store
-backed by the OS credential store, and tests use `MemorySecretStore`. The platform traits are in `src/platform/`, and the platform crates implement them:
+backed by the OS credential store, and tests use `MemorySecretStore`. Fingerprints and tag
+secrets are `jc_proto::Fingerprint` and `jc_proto::TagSecret`; the file keeps a fingerprint
+as 64 lowercase hex digits (`settings::fingerprint_hex`) and the credential store files a
+secret under `pairing-tag:<hex>`.
+
+The pairing flow and peer sessions are in `src/pairing/` and `src/session/`.
+`PairingStore` holds the settings and the secret store behind one lock, saves on every
+change, and is the transport's `Pins`, so a deleted pairing is refused at once, open
+connections included. `Peers` runs on the endpoint: `set_discoverable` opens the
+discoverable window and turns pairing requests on, and `tick` shuts it once its time is up
+(it also shuts when a PC pairs); `ask_to_pair` connects to a discoverable PC with
+`connect_to_pair`, sends this PC's name and fingerprint, and waits; the discoverable PC turns
+a request into an `Event::PairRequest` prompt, which the GUI answers with `answer`. Only a
+request counts from an unpinned PC, on a connection it opened, with the fingerprint its
+connection proved, while this PC is discoverable; an Approve or Decline counts only on a
+connection this PC opened to pair (issue #28). On Approve each side pins the other and both
+derive the pairing's tag secret from the TLS session (`tag_secret_of`), so no secret or code
+crosses the wire, and the pairing connection becomes the session. `reconnect` reaches a
+paired PC at its last address, then at any advertised address whose tag is its, with the
+transport checking the pin either way; when two PCs reach each other at once, both keep the
+connection opened by the greater fingerprint. `unpair` deletes the pairing and sends
+`Unpair`, and the other PC deletes it too and refuses this one from then on. Sessions pass
+every other message on as `Event::Received`. The platform traits are in `src/platform/`, and the platform crates implement them:
 `InputCapture` reports the local mouse and keyboard, and swallows them and hides the local
 pointer while the pointer is on another PC; `InputInject` plays a peer's input and keeps the
 pointer shown while a peer controls this PC, so the pointer is never hidden on the PC it
@@ -57,4 +79,4 @@ PCs meet, with how many pixels cross; `cross` maps a pointer pushing past an edg
 other PC's desktop, and returns nothing where the pointer stops or the OS moves it between
 its own monitors; `locate` names the monitor under a layout point for the editor's simulated
 pointer. The settings file keeps the layout under `[[layout.pc]]`, in its own serde shape so
-a message change never reshapes the file. The rest of the crate holds no code yet.
+a message change never reshapes the file. Edge crossing holds no code yet.

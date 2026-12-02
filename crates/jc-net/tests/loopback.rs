@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use jc_net::identity::{Fingerprint, Identity};
 use jc_net::transport::{
-    CLOSE_DONE, CLOSE_UNPAIRED, Connection, ConnectionError, Endpoint, PinSet, TransportError,
-    VarInt,
+    CLOSE_DONE, CLOSE_UNPAIRED, Connection, ConnectionError, Endpoint, Opened, PinSet,
+    TransportError, VarInt,
 };
 use jc_proto::msg::{Hello, Message, Monitors, PairRequest, Pairing};
 
@@ -252,6 +252,41 @@ async fn a_pairing_request_gets_through_and_nothing_else_does() {
             Err(TransportError::Unpaired(_))
         ));
     }
+}
+
+#[tokio::test]
+async fn each_side_knows_who_opened_the_connection() {
+    let (_client, _server, to_server, to_client) = connected().await;
+    assert_eq!(to_server.opened(), Opened::ToPaired);
+    assert_eq!(to_client.opened(), Opened::ByPeer);
+
+    let (asker, discoverable) = (Pc::new(), Pc::new());
+    discoverable.endpoint.set_accepting_pairing(true);
+    let accepted = discoverable.accept_one();
+    let to_discoverable = asker
+        .endpoint
+        .connect_to_pair(discoverable.addr(), discoverable.id())
+        .await
+        .unwrap();
+    let to_asker = accepted.await.unwrap().unwrap();
+    assert_eq!(to_discoverable.opened(), Opened::ToPair);
+    assert_eq!(to_asker.opened(), Opened::ByPeer);
+}
+
+#[tokio::test]
+async fn both_sides_export_the_same_keying_material_and_other_connections_differ() {
+    let (_client, _server, to_server, to_client) = connected().await;
+    let export = |conn: &Connection, label: &[u8]| {
+        let mut out = [0; 32];
+        conn.export_keying_material(&mut out, label, b"").unwrap();
+        out
+    };
+    let ours = export(&to_server, b"EXPORTER-test");
+    assert_eq!(ours, export(&to_client, b"EXPORTER-test"));
+    assert_ne!(ours, export(&to_server, b"EXPORTER-other"));
+
+    let (_client, _server, again, _) = connected().await;
+    assert_ne!(ours, export(&again, b"EXPORTER-test"));
 }
 
 #[tokio::test]

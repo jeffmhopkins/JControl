@@ -1,0 +1,251 @@
+//! The pairing store as the rest of the program uses it: the settings' paired PCs and their
+//! tag secrets behind one lock, saved on every change, and the pins the transport trusts.
+//!
+//! A PC enters the store only through [`PairingStore::pair`], which
+//! [`Peers`](crate::session::Peers) calls on the user's Approve (or, on the asking PC, on the
+//! other PC's Approve on a connection it opened to pair), and leaves it through
+//! [`PairingStore::unpair`], on the user's delete or the other PC's Unpair (R-NET-003). The
+//! transport reads the same store as its [`Pins`], so a removed pairing is refused at once,
+//! on open connections too.
+//!
+//! Each pairing's [`TagSecret`] is never sent: both PCs derive it from the TLS session they
+//! paired over ([`tag_secret_of`]), so only those two hold it.
+
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
+
+use jc_discovery::advert::{Advert, Found};
+use jc_discovery::tag::Hour;
+use jc_net::transport::{Connection, Pins, TransportError};
+use jc_proto::{TAG_SECRET_LEN, TagSecret};
+
+use crate::settings::{Fingerprint, PairedPc, PairingError, SecretStore, Settings, SettingsError};
+
+/// The TLS exporter label the pairing's tag secret is derived under (RFC 8446 § 7.5).
+pub const TAG_SECRET_LABEL: &[u8] = b"EXPORTER-jcontrol-pairing-tag-secret";
+
+/// The tag secret two PCs agree when they pair: keying material exported from the TLS session
+/// of the connection they paired over. Both ends get the same bytes; nobody else can.
+///
+/// # Errors
+///
+/// [`TransportError::KeyingMaterial`] if TLS can't export it.
+pub fn tag_secret_of(connection: &Connection) -> Result<TagSecret, TransportError> {
+    let mut bytes = [0; TAG_SECRET_LEN];
+    connection.export_keying_material(&mut bytes, TAG_SECRET_LABEL, b"")?;
+    Ok(TagSecret::from_bytes(bytes))
+}
+
+/// Why the pairing store couldn't change.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum StoreError {
+    /// The pairing, or its secret, couldn't be changed.
+    #[error(transparent)]
+    Pairing(#[from] PairingError),
+    /// The change was made in memory, but the settings file couldn't be saved.
+    #[error(transparent)]
+    Save(#[from] SettingsError),
+}
+
+/// The settings and the credential store, shared by the transport and the pairing flow.
+pub struct PairingStore {
+    settings: RwLock<Settings>,
+    secrets: Arc<dyn SecretStore + Send + Sync>,
+    path: Option<PathBuf>,
+}
+
+impl std::fmt::Debug for PairingStore {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PairingStore")
+            .field("paired", &self.read().paired().len())
+            .field("path", &self.path)
+            .finish_non_exhaustive()
+    }
+}
+
+impl PairingStore {
+    /// A store over `settings`, keeping tag secrets in `secrets`. With a `path`, every change
+    /// is saved there ([`Settings::save`]); without one, changes stay in memory.
+    #[must_use]
+    pub fn new(
+        settings: Settings,
+        secrets: Arc<dyn SecretStore + Send + Sync>,
+        path: Option<PathBuf>,
+    ) -> Self {
+        Self {
+            settings: RwLock::new(settings),
+            secrets,
+            path,
+        }
+    }
+
+    fn read(&self) -> RwLockReadGuard<'_, Settings> {
+        self.settings.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn write(&self) -> RwLockWriteGuard<'_, Settings> {
+        self.settings
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn save(&self, settings: &Settings) -> Result<(), StoreError> {
+        if let Some(path) = &self.path {
+            settings.save(path)?;
+        }
+        Ok(())
+    }
+
+    /// A copy of the settings as they stand.
+    #[must_use]
+    pub fn settings(&self) -> Settings {
+        self.read().clone()
+    }
+
+    /// This PC's name.
+    #[must_use]
+    pub fn name(&self) -> String {
+        self.read().name.clone()
+    }
+
+    /// The paired PCs, in the order they were paired.
+    #[must_use]
+    pub fn paired(&self) -> Vec<PairedPc> {
+        self.read().paired().to_vec()
+    }
+
+    /// The paired PC with this fingerprint.
+    #[must_use]
+    pub fn paired_pc(&self, fingerprint: &Fingerprint) -> Option<PairedPc> {
+        self.read().paired_pc(fingerprint).cloned()
+    }
+
+    /// Pairs with `pc`, keeping `secret` in the credential store, and saves.
+    ///
+    /// # Errors
+    ///
+    /// [`StoreError::Pairing`] if the credential store fails, leaving nothing changed;
+    /// [`StoreError::Save`] if the file can't be written, though the pairing holds in memory.
+    pub fn pair(&self, pc: PairedPc, secret: &TagSecret) -> Result<(), StoreError> {
+        let mut settings = self.write();
+        settings.pair(pc, secret, self.secrets.as_ref())?;
+        self.save(&settings)
+    }
+
+    /// Deletes the pairing with `fingerprint` and its secret, and saves. The transport refuses
+    /// the PC from this moment.
+    ///
+    /// # Errors
+    ///
+    /// As [`PairingStore::pair`]; [`PairingError::NotPaired`] if it isn't paired.
+    pub fn unpair(&self, fingerprint: &Fingerprint) -> Result<PairedPc, StoreError> {
+        let mut settings = self.write();
+        let removed = settings.unpair(fingerprint, self.secrets.as_ref())?;
+        self.save(&settings)?;
+        Ok(removed)
+    }
+
+    /// Records where a paired PC was reached, and saves if that changed it.
+    ///
+    /// # Errors
+    ///
+    /// As [`PairingStore::pair`]; [`PairingError::NotPaired`] if it isn't paired.
+    pub fn set_last_address(
+        &self,
+        fingerprint: &Fingerprint,
+        address: SocketAddr,
+    ) -> Result<(), StoreError> {
+        let mut settings = self.write();
+        let unchanged = settings
+            .paired_pc(fingerprint)
+            .is_some_and(|pc| pc.last_address == Some(address));
+        if unchanged {
+            return Ok(());
+        }
+        settings.set_last_address(fingerprint, address)?;
+        self.save(&settings)
+    }
+
+    /// The tag secret shared with a paired PC.
+    ///
+    /// # Errors
+    ///
+    /// When it isn't paired, or the credential store has no valid secret for it.
+    pub fn tag_secret(&self, fingerprint: &Fingerprint) -> Result<TagSecret, PairingError> {
+        self.read().tag_secret(fingerprint, self.secrets.as_ref())
+    }
+
+    /// The paired PCs whose tag a found advertisement carries, for `hour` or an adjacent
+    /// one. A pairing whose secret can't be read is skipped.
+    #[must_use]
+    pub fn recognise(&self, found: &Found, hour: Hour) -> Vec<Fingerprint> {
+        let known: Vec<(Fingerprint, TagSecret)> = self
+            .paired()
+            .into_iter()
+            .filter_map(|pc| {
+                let secret = self.tag_secret(&pc.fingerprint).ok()?;
+                Some((pc.fingerprint, secret))
+            })
+            .collect();
+        found
+            .sighting
+            .recognise(known.iter().map(|(fp, secret)| (*fp, secret)), hour)
+    }
+
+    /// What this PC advertises for `hour`: its name and fingerprint while `discoverable`,
+    /// otherwise one tag per pairing whose secret can be read (ADR-0014 › Discovery).
+    #[must_use]
+    pub fn advert(
+        &self,
+        fingerprint: Fingerprint,
+        port: u16,
+        discoverable: bool,
+        hour: Hour,
+    ) -> Advert {
+        if discoverable {
+            return Advert::Discoverable {
+                name: self.name(),
+                fingerprint,
+                port,
+            };
+        }
+        let secrets: Vec<TagSecret> = self
+            .paired()
+            .iter()
+            .filter_map(|pc| self.tag_secret(&pc.fingerprint).ok())
+            .collect();
+        Advert::private(port, &secrets, hour)
+    }
+}
+
+impl Pins for PairingStore {
+    fn is_pinned(&self, fingerprint: &Fingerprint) -> bool {
+        self.read().paired_pc(fingerprint).is_some()
+    }
+}
+
+/// A PC asking to pair, for the user to approve or decline ([`Peers::answer`]).
+///
+/// [`Peers::answer`]: crate::session::Peers::answer
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Prompt {
+    /// Names this prompt in the answer.
+    pub id: PromptId,
+    /// The asking PC's name, as its user set it.
+    pub name: String,
+    /// The asking PC's fingerprint: the one its connection authenticated, which its request
+    /// had to match. The prompt shows its short form (`jc_net`'s `FingerprintExt::short`).
+    pub fingerprint: Fingerprint,
+    /// Where it asks from.
+    pub address: SocketAddr,
+}
+
+/// A [`Prompt`]'s id, unique for the life of the [`Peers`](crate::session::Peers) that made
+/// it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct PromptId(pub(crate) u64);
+
+#[cfg(test)]
+mod tests;

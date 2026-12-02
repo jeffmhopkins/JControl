@@ -56,7 +56,7 @@ async fn a_newer_client_is_refused_and_both_sides_name_both_versions() {
         .connect_with_hello(
             server.local_addr().unwrap(),
             server.fingerprint(),
-            true,
+            Opened::ToPaired,
             NEWER,
         )
         .await;
