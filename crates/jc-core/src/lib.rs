@@ -2,5 +2,6 @@
 //!
 //! Docs: CRATE-JC-CORE#overview
 
+pub mod layout;
 pub mod platform;
 pub mod settings;
