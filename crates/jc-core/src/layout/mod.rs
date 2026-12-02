@@ -159,10 +159,14 @@ impl PlacedPc {
 #[non_exhaustive]
 pub enum LayoutError {
     /// The PC isn't in the layout.
-    #[error("PC {0} is not in the layout")]
+    #[error("PC {} is not in the layout", crate::settings::hex(.0))]
     UnknownPc(Fingerprint),
     /// The PC would cover a monitor of another PC.
-    #[error("PC {pc} would overlap PC {other}")]
+    #[error(
+        "PC {} would overlap PC {}",
+        crate::settings::hex(pc),
+        crate::settings::hex(other)
+    )]
     Overlap {
         /// The PC being placed.
         pc: Fingerprint,
@@ -170,7 +174,7 @@ pub enum LayoutError {
         other: Fingerprint,
     },
     /// The same PC is listed twice in the settings file.
-    #[error("PC {0} is listed twice in the layout")]
+    #[error("PC {} is listed twice in the layout", crate::settings::hex(.0))]
     DuplicatePc(Fingerprint),
 }
 
@@ -230,7 +234,7 @@ impl Layout {
             index
         } else {
             let pc = PlacedPc {
-                fingerprint: fingerprint.clone(),
+                fingerprint: *fingerprint,
                 offset: Offset::default(),
                 monitors: monitors.0,
             };
@@ -261,7 +265,7 @@ impl Layout {
     ) -> Result<Option<Offset>, LayoutError> {
         let index = self
             .index(fingerprint)
-            .ok_or_else(|| LayoutError::UnknownPc(fingerprint.clone()))?;
+            .ok_or(LayoutError::UnknownPc(*fingerprint))?;
         Ok(self.snap_index(index, proposed))
     }
 
@@ -279,14 +283,14 @@ impl Layout {
     ) -> Result<Offset, LayoutError> {
         let index = self
             .index(fingerprint)
-            .ok_or_else(|| LayoutError::UnknownPc(fingerprint.clone()))?;
+            .ok_or(LayoutError::UnknownPc(*fingerprint))?;
         let offset = match self.snap_index(index, proposed) {
             Some(offset) => offset,
             None => {
                 if let Some(other) = self.overlapped_by(index, proposed) {
                     return Err(LayoutError::Overlap {
-                        pc: fingerprint.clone(),
-                        other: self.pcs[other].fingerprint.clone(),
+                        pc: *fingerprint,
+                        other: self.pcs[other].fingerprint,
                     });
                 }
                 proposed
@@ -308,11 +312,11 @@ impl Layout {
                         if let Some(touch) = ra.touch(&rb) {
                             edges.push(Edge {
                                 from: MonitorRef {
-                                    pc: pc_a.fingerprint.clone(),
+                                    pc: pc_a.fingerprint,
                                     index: i,
                                 },
                                 to: MonitorRef {
-                                    pc: pc_b.fingerprint.clone(),
+                                    pc: pc_b.fingerprint,
                                     index: j,
                                 },
                                 side: touch.side,
@@ -335,7 +339,7 @@ impl Layout {
             pc.rects()
                 .position(|r| r.contains(x, y))
                 .map(|index| MonitorRef {
-                    pc: pc.fingerprint.clone(),
+                    pc: pc.fingerprint,
                     index,
                 })
         })

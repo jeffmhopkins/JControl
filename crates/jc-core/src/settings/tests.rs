@@ -1,11 +1,8 @@
 use super::*;
 
 fn fp(digit: char) -> Fingerprint {
-    digit
-        .to_string()
-        .repeat(Fingerprint::HEX_LEN)
-        .parse()
-        .expect("test fingerprint")
+    let nibble = u8::try_from(digit.to_digit(16).expect("a hex digit")).expect("small");
+    Fingerprint([nibble << 4 | nibble; 32])
 }
 
 fn pc(digit: char, name: &str) -> PairedPc {
@@ -35,11 +32,26 @@ impl SecretStore for BrokenStore {
 
 #[test]
 fn fingerprints_are_64_hex_digits_stored_lowercase() {
-    let upper = "AB".repeat(32);
-    let parsed: Fingerprint = upper.parse().expect("parses");
-    assert_eq!(parsed.as_str(), "ab".repeat(32));
+    let entry = |fingerprint: &str| {
+        format!(
+            "schema = {SETTINGS_SCHEMA}\nname = \"Desk\"\n[[paired]]\nfingerprint = \"{fingerprint}\"\nname = \"Laptop\"\n"
+        )
+    };
+    let loaded = Settings::from_toml(&entry(&"AB".repeat(32))).expect("parses");
+    assert_eq!(
+        loaded.settings.paired()[0].fingerprint,
+        Fingerprint([0xab; 32])
+    );
+    let text = loaded.settings.to_toml().expect("encodes");
+    assert!(text.contains(&"ab".repeat(32)), "{text}");
     for bad in ["", "ab", &"g".repeat(64), &"a".repeat(63), &"a".repeat(65)] {
-        assert_eq!(bad.parse::<Fingerprint>(), Err(InvalidFingerprint), "{bad}");
+        assert!(
+            matches!(
+                Settings::from_toml(&entry(bad)),
+                Err(InvalidSettings::Toml(_))
+            ),
+            "{bad}"
+        );
     }
 }
 

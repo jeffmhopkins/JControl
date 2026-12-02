@@ -15,14 +15,18 @@ pub struct Network {
 
 impl Network {
     /// The network `addr/prefix`, or `None` if `prefix` is longer than the address (32 bits
-    /// for IPv4, 128 for IPv6).
+    /// for IPv4, 128 for IPv6) or is 0.
+    ///
+    /// A `/0` network matches every address, so an interface whose route is the whole
+    /// internet, such as a default route or a full-tunnel VPN, would make everything count as
+    /// local; it is refused rather than passed to [`is_local`] (R-NET-001).
     #[must_use]
     pub const fn new(addr: IpAddr, prefix: u8) -> Option<Self> {
         let bits = match addr {
             IpAddr::V4(_) => 32,
             IpAddr::V6(_) => 128,
         };
-        if prefix > bits {
+        if prefix == 0 || prefix > bits {
             None
         } else {
             Some(Self { addr, prefix })
@@ -130,8 +134,16 @@ mod tests {
     fn prefix_bounds() {
         assert!(Network::new(ip("10.0.0.0"), 33).is_none());
         assert!(Network::new(ip("::"), 129).is_none());
-        let all = Network::new(ip("0.0.0.0"), 0).unwrap();
-        assert!(all.contains(ip("8.8.8.8")));
+        assert!(
+            Network::new(ip("0.0.0.0"), 0).is_none(),
+            "a /0 network is refused"
+        );
+        assert!(
+            Network::new(ip("::"), 0).is_none(),
+            "a /0 network is refused"
+        );
+        let widest = Network::new(ip("0.0.0.0"), 1).unwrap();
+        assert!(widest.contains(ip("8.8.8.8")));
         let one = Network::new(ip("10.0.0.1"), 32).unwrap();
         assert!(one.contains(ip("10.0.0.1")));
         assert!(!one.contains(ip("10.0.0.2")));

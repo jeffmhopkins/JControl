@@ -100,16 +100,16 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:60896d27f85362c3", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:bf86e53809067ada", by = "agent:builder-M5-1", note = "Re-read the components table after the jc-platform-linux overview now names only jc-core as its dependency, with the Wayland capture and displays modules; its row still holds and the boundary in ARCH#boundaries is kept as written" }
+stamp = { hash = "b3:588edc3bbfb41d43", by = "agent:builder-M1-7", note = "Re-read the table: jc-core and jc-net still own and never do what it says after this branch's pairing/session work and Connection::is_closed; the merge brought #33 (GNOME Wayland capture and monitors, jc_core::msg re-export), which match the jc-platform-linux and jc-core rows" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
-stamp = { hash = "b3:f36afb59ea855935", by = "agent:builder-M1-5", note = "jc-discovery row (owns mDNS-SD _jcontrol._udp, name+fingerprint only while discoverable, hourly tags otherwise; never connects) still matches the crate overview after M1-5" }
+stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
 ["ARCH#components"."dep:CRATE-JC-MCP#overview"]
 stamp = { hash = "b3:cbbe8fea42e71b68", by = "agent:builder-M1-1", note = "re-read after merging main (#10): the table now lists nine crates including jc-mcp, and M1-1 creates all nine under crates/; depends_on adds CRATE-JC-MCP#overview, so each row summarizes its package section; earlier: new depends_on on the package docs" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
-stamp = { hash = "b3:c52fdfeefaed18ac", by = "agent:builder-M1-4", note = "Re-read after the jc-net overview gained its transport bullet: the jc-net row (QUIC connections, identity certificate, fingerprint pinning; never trusts an untold peer) still matches." }
+stamp = { hash = "b3:88fc051f08e33980", by = "agent:builder-M1-7", note = "Re-read the table: jc-core and jc-net still own and never do what it says after the pairing/session work and Connection::is_closed; the merge brought #30/#31 (Windows clipboard, capture, monitors), which match the jc-platform-windows row" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:ca83b26c3889e10b", by = "agent:builder-M5-1", note = "Re-read the components table after the jc-platform-linux overview now names only jc-core as its dependency, with the Wayland capture and displays modules; its row still holds and the boundary in ARCH#boundaries is kept as written" }
@@ -118,7 +118,7 @@ stamp = { hash = "b3:ca83b26c3889e10b", by = "agent:builder-M5-1", note = "Re-re
 stamp = { hash = "b3:f45481b9232bf020", by = "agent:builder-M3-2", note = "This branch: the jc-platform-windows row covers the clipboard, no session state. After merging #31 (capture, monitor list) the row still lists hooks, injection, clipboard and the monitor list, all now in the crate; nothing to change" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:2e2e356c59ae2966", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
+stamp = { hash = "b3:a5d010a36e6a0355", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:a23d88d07c8b1185", by = "agent:builder-M1-1", note = "re-read: the table names exactly the eight crates M1-1 creates under crates/, each now summarizing its docs/crates package section (new depends_on)" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:a90795a8b2fb7ea8", by = "agent:drift-batch", note = "Intake outputs gained item 14 (SECURITY.md contact on a private repo); which-repo only says intake owns the product docs until its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:bf86e53809067ada", by = "agent:builder-M5-1", note = "Re-read after adding pub use jc_proto::msg to lib.rs for the platform boundary (review B1 on #33): added a sentence on jc_core::msg; the rest, including the layout model merged from main, still holds" }
+stamp = { hash = "b3:588edc3bbfb41d43", by = "agent:builder-M1-7", note = "Re-read the merged section: this branch's pairing flow paragraph (pairing/, session/, tie-break replacing a closed session) and the Fingerprint/TagSecret hex forms still hold; the merge (#33) added the jc_core::msg re-export line, which matches lib.rs" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -175,19 +175,25 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns now adds agents in the pairing store, the agent switches' checks and the ScreenCapture trait per ARCH#components/#boundaries; depends_on adds ADR-0015; earlier: deps match Cargo.toml, Docs: line" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/mod.rs"]
-stamp = { hash = "b3:e724cf1cb91cf9d3", by = "agent:M2-2", note = "Layout paragraph and settings sentence as before; snapping now also tries spots just past a blocking PC (review N1), which the 'nearest edge, overlapping no other PC' wording already describes." }
+stamp = { hash = "b3:5e3635110660afd1", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/rect.rs"]
 stamp = { hash = "b3:50ea7ffc9cd95540", by = "agent:M2-2", note = "Added the layout paragraph (src/layout/: PCs move as units with one offset, monitors at real size, snapping, edges with pixel counts, cross, locate, stored shape); the rest still holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/stored.rs"]
-stamp = { hash = "b3:ca46a0b691d85c3e", by = "agent:M2-2", note = "Added the layout paragraph (src/layout/: PCs move as units with one offset, monitors at real size, snapping, edges with pixel counts, cross, locate, stored shape); the rest still holds." }
+stamp = { hash = "b3:1521089682d08e70", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/tests.rs"]
-stamp = { hash = "b3:49061cab03d29461", by = "agent:M2-2", note = "Layout paragraph and settings sentence as before; snapping now also tries spots just past a blocking PC (review N1), which the 'nearest edge, overlapping no other PC' wording already describes." }
+stamp = { hash = "b3:edcd1f4bf9dd56c0", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/lib.rs"]
-stamp = { hash = "b3:206efa70a6ba6e84", by = "agent:builder-M5-1", note = "Re-read after adding pub use jc_proto::msg to lib.rs for the platform boundary (review B1 on #33): added a sentence on jc_core::msg; the rest, including the layout model merged from main, still holds" }
+stamp = { hash = "b3:753626b9938c86c8", by = "agent:builder-M1-7", note = "Re-read the merged section: this branch's pairing flow paragraph (pairing/, session/, tie-break replacing a closed session) and the Fingerprint/TagSecret hex forms still hold; the merge (#33) added the jc_core::msg re-export line, which matches lib.rs" }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/mod.rs"]
+stamp = { hash = "b3:12f7284cd494af4c", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/tests.rs"]
+stamp = { hash = "b3:ad3682bf3f3efcda", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/capture.rs"]
 stamp = { hash = "b3:f652c8e5e82d95be", by = "agent:builder-M2-1", note = "Re-read against the platform module after adding pointer visibility (InputCapture::set_pointer_hidden, InputInject::set_pointer_shown, fakes record them); paragraph updated; earlier: traits, Sink, HeldInput and fakes" }
@@ -213,11 +219,14 @@ stamp = { hash = "b3:88fcb76cad3cca76", by = "agent:builder-M2-1", note = "Re-re
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/sink.rs"]
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
 
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/mod.rs"]
+stamp = { hash = "b3:805b42b83450e225", by = "agent:builder-M1-7", note = "Re-read after the session tie-break change: a closed session is always replaced, now said; the pairing flow paragraph otherwise holds" }
+
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/migrate.rs"]
 stamp = { hash = "b3:298524d300b36b57", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/mod.rs"]
-stamp = { hash = "b3:61c6917265fb40b1", by = "agent:M2-2", note = "Lane-value change: SETTINGS_SCHEMA is 3 (lane settings-schema held by #27); the section names the lane and the file without a number, so it holds; settings and layout paragraphs unchanged." }
+stamp = { hash = "b3:5808c735980ff507", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/paths.rs"]
 stamp = { hash = "b3:1b79c1a54617ec2c", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
@@ -226,19 +235,19 @@ stamp = { hash = "b3:1b79c1a54617ec2c", by = "agent:builder-M1-6", note = "Re-re
 stamp = { hash = "b3:9591ee16779cca83", by = "agent:M2-2", note = "Lane-value change: SETTINGS_SCHEMA is 3 (lane settings-schema held by #27); the section names the lane and the file without a number, so it holds; settings and layout paragraphs unchanged." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/secrets.rs"]
-stamp = { hash = "b3:c20ba0450135cfe8", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
+stamp = { hash = "b3:4e86804c439ca29e", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/tests.rs"]
-stamp = { hash = "b3:dda71013c23103c8", by = "agent:M2-2", note = "Lane-value change: SETTINGS_SCHEMA is 3 (lane settings-schema held by #27); the section names the lane and the file without a number, so it holds; settings and layout paragraphs unchanged." }
+stamp = { hash = "b3:603490c71ff39fa5", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
 
 ["CRATE-JC-DISCOVERY#overview"."body"]
-stamp = { hash = "b3:f36afb59ea855935", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
+stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read against tag.rs/advert.rs: PairingSecret and the Fingerprint alias are gone, tags now come from jc_proto::TagSecret via PairingTag::of/is_from; TXT format and tag HMAC unchanged" }
 
 ["CRATE-JC-DISCOVERY#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-discovery: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-DISCOVERY#overview"."file:crates/jc-discovery/src/advert.rs"]
-stamp = { hash = "b3:54b9a02cccbe9317", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
+stamp = { hash = "b3:4f3680b571fd0db1", by = "agent:builder-M1-7", note = "Re-read against tag.rs/advert.rs: PairingSecret and the Fingerprint alias are gone, tags now come from jc_proto::TagSecret via PairingTag::of/is_from; TXT format and tag HMAC unchanged" }
 
 ["CRATE-JC-DISCOVERY#overview"."file:crates/jc-discovery/src/error.rs"]
 stamp = { hash = "b3:38793e54bb665ab8", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
@@ -253,7 +262,7 @@ stamp = { hash = "b3:12e1196f9282ec08", by = "agent:builder-M1-5", note = "Rewro
 stamp = { hash = "b3:a80dd33dc838e56b", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
 ["CRATE-JC-DISCOVERY#overview"."file:crates/jc-discovery/src/tag.rs"]
-stamp = { hash = "b3:a58e478d20c3d47d", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
+stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-read against tag.rs/advert.rs: PairingSecret and the Fingerprint alias are gone, tags now come from jc_proto::TagSecret via PairingTag::of/is_from; TXT format and tag HMAC unchanged" }
 
 ["CRATE-JC-DISCOVERY#overview"."file:crates/jc-discovery/src/window.rs"]
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
@@ -271,7 +280,7 @@ stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:79e229f465fb68ec", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-NET#overview"."body"]
-stamp = { hash = "b3:c52fdfeefaed18ac", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
+stamp = { hash = "b3:88fc051f08e33980", by = "agent:builder-M1-7", note = "Re-read after adding Connection::is_closed: the transport paragraph now names it next to Opened; the rest still holds" }
 
 ["CRATE-JC-NET#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-net: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -292,13 +301,13 @@ stamp = { hash = "b3:fcc35226af8ee0b1", by = "agent:builder-M1-4", note = "Re-re
 stamp = { hash = "b3:9bb92f33e582aa82", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/lan.rs"]
-stamp = { hash = "b3:d8ccdbe31b90c4a4", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
+stamp = { hash = "b3:3dbbf00bf4661896", by = "agent:builder-M1-7", note = "Re-read against transport/mod.rs and lan.rs: added the /0 refusal, Connection::opened (Opened) and export_keying_material; the rest of the transport description still holds" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/mod.rs"]
-stamp = { hash = "b3:650c3b7949646554", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
+stamp = { hash = "b3:578dde7ec12ddc0a", by = "agent:builder-M1-7", note = "Re-read after adding Connection::is_closed: the transport paragraph now names it next to Opened; the rest still holds" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/tests.rs"]
-stamp = { hash = "b3:86a19a5c0f5d9b20", by = "agent:builder-M1-4", note = "Re-read after merging main (#25 adds Input and Monitors messages, PROTOCOL_VERSION 3) and adding tests that an unpaired PC's Monitors message is refused on send and closes on receive: the transport bullet's 'pairing messages and nothing else' now holds for real non-pairing variants; identity and fingerprint bullets unchanged." }
+stamp = { hash = "b3:cd159944e5cdd7f7", by = "agent:builder-M1-7", note = "Re-read against transport/mod.rs and lan.rs: added the /0 refusal, Connection::opened (Opened) and export_keying_material; the rest of the transport description still holds" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/verify.rs"]
 stamp = { hash = "b3:104f353dcdb71e66", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
@@ -385,7 +394,7 @@ stamp = { hash = "b3:a8ca43f0b448d988", by = "agent:builder-M2-5", note = "Re-re
 stamp = { hash = "b3:38a7ae5c3132613b", by = "agent:builder-M3-2", note = "This branch: the clipboard bullet, where its Win32 wrappers live, png under Depends on. The merge of #31 added capture, pointer-hiding and monitor bullets; kept them, clipboard bullet after them, and checked lib.rs exports all four types under one unsafe_code expectation" }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:2e2e356c59ae2966", by = "agent:builder-M2-1", note = "Re-read against the new msg::input and msg::layout modules and the two Message variants appended at the end; added bullets for both modules" }
+stamp = { hash = "b3:a5d010a36e6a0355", by = "agent:builder-M1-7", note = "Re-read against the new src/ids.rs: added the ids bullet (Fingerprint, TagSecret as the shared types, TagSecret never on the wire); no message or PROTOCOL_VERSION change" }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -393,8 +402,11 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/codec.rs"]
 stamp = { hash = "b3:8aad1c50cc7d0961", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }
 
+["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/ids.rs"]
+stamp = { hash = "b3:4d675dbcb4135332", by = "agent:builder-M1-7", note = "Re-read against the new src/ids.rs: added the ids bullet (Fingerprint, TagSecret as the shared types, TagSecret never on the wire); no message or PROTOCOL_VERSION change" }
+
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/lib.rs"]
-stamp = { hash = "b3:0ddd81f859cafac9", by = "agent:builder-M1-2", note = "Planner ROW-CHANGED: Fingerprint is the workspace's canonical fingerprint type; added its line and the crate-root re-export in lib.rs; module list otherwise unchanged" }
+stamp = { hash = "b3:bb1f0111271a7f93", by = "agent:builder-M1-7", note = "Re-read against the new src/ids.rs: added the ids bullet (Fingerprint, TagSecret as the shared types, TagSecret never on the wire); no message or PROTOCOL_VERSION change" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/hello.rs"]
 stamp = { hash = "b3:5fce6a95347c7d13", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }

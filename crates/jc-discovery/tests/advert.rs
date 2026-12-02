@@ -6,10 +6,11 @@ use jc_discovery::advert::{
 };
 use jc_discovery::error::Error;
 use jc_discovery::service::Event;
-use jc_discovery::tag::{Hour, PairingSecret};
+use jc_discovery::tag::Hour;
+use jc_proto::{Fingerprint, TagSecret};
 use mdns_sd::ServiceEvent;
 
-const FP: [u8; 32] = [0xab; 32];
+const FP: Fingerprint = Fingerprint([0xab; 32]);
 const NOW: Hour = Hour(500_000);
 
 fn identity() -> Identity {
@@ -55,7 +56,10 @@ fn discoverable_round_trips_name_fingerprint_and_port() {
 
 #[test]
 fn private_carries_no_name_or_fingerprint() {
-    let secrets = [PairingSecret::new([1; 32]), PairingSecret::new([2; 32])];
+    let secrets = [
+        TagSecret::from_bytes([1; 32]),
+        TagSecret::from_bytes([2; 32]),
+    ];
     let advert = Advert::private(47_001, &secrets, NOW);
     let txt = txt_text(&advert);
     assert!(!txt.contains("n="), "{txt}");
@@ -89,12 +93,12 @@ fn random_identities_differ() {
 
 #[test]
 fn a_paired_pc_recognises_its_peer_and_no_other() {
-    let ours = PairingSecret::new([1; 32]);
-    let theirs_with_someone_else = PairingSecret::new([2; 32]);
+    let ours = TagSecret::from_bytes([1; 32]);
+    let theirs_with_someone_else = TagSecret::from_bytes([2; 32]);
     let advert = Advert::private(9, [&theirs_with_someone_else, &ours], NOW);
     let found = resolve(&advert);
 
-    let unrelated = PairingSecret::new([3; 32]);
+    let unrelated = TagSecret::from_bytes([3; 32]);
     let known = [("peer-a", &ours), ("peer-b", &unrelated)];
     assert_eq!(found.sighting.recognise(known, NOW), vec!["peer-a"]);
     // An hour of clock skew either way still matches; two hours do not.
@@ -107,7 +111,7 @@ fn a_paired_pc_recognises_its_peer_and_no_other() {
 
 #[test]
 fn a_discoverable_sighting_recognises_no_one() {
-    let secret = PairingSecret::new([1; 32]);
+    let secret = TagSecret::from_bytes([1; 32]);
     let found = resolve(&Advert::Discoverable {
         name: "X".to_owned(),
         fingerprint: FP,
@@ -132,7 +136,7 @@ fn limits_are_enforced() {
     assert!(matches!(empty.txt(), Err(Error::NameLength { len: 0 })));
 
     let secrets: Vec<_> = (0..=MAX_TAGS)
-        .map(|i| PairingSecret::new([u8::try_from(i).unwrap(); 32]))
+        .map(|i| TagSecret::from_bytes([u8::try_from(i).unwrap(); 32]))
         .collect();
     let many = Advert::private(1, &secrets, NOW);
     assert!(matches!(many.txt(), Err(Error::TooManyTags { .. })));
