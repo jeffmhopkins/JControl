@@ -1,11 +1,8 @@
 use super::*;
 
 fn fp(digit: char) -> Fingerprint {
-    digit
-        .to_string()
-        .repeat(Fingerprint::HEX_LEN)
-        .parse()
-        .expect("test fingerprint")
+    let nibble = u8::try_from(digit.to_digit(16).expect("a hex digit")).expect("small");
+    Fingerprint([nibble << 4 | nibble; 32])
 }
 
 fn pc(digit: char, name: &str) -> PairedPc {
@@ -35,11 +32,26 @@ impl SecretStore for BrokenStore {
 
 #[test]
 fn fingerprints_are_64_hex_digits_stored_lowercase() {
-    let upper = "AB".repeat(32);
-    let parsed: Fingerprint = upper.parse().expect("parses");
-    assert_eq!(parsed.as_str(), "ab".repeat(32));
+    let entry = |fingerprint: &str| {
+        format!(
+            "schema = {SETTINGS_SCHEMA}\nname = \"Desk\"\n[[paired]]\nfingerprint = \"{fingerprint}\"\nname = \"Laptop\"\n"
+        )
+    };
+    let loaded = Settings::from_toml(&entry(&"AB".repeat(32))).expect("parses");
+    assert_eq!(
+        loaded.settings.paired()[0].fingerprint,
+        Fingerprint([0xab; 32])
+    );
+    let text = loaded.settings.to_toml().expect("encodes");
+    assert!(text.contains(&"ab".repeat(32)), "{text}");
     for bad in ["", "ab", &"g".repeat(64), &"a".repeat(63), &"a".repeat(65)] {
-        assert_eq!(bad.parse::<Fingerprint>(), Err(InvalidFingerprint), "{bad}");
+        assert!(
+            matches!(
+                Settings::from_toml(&entry(bad)),
+                Err(InvalidSettings::Toml(_))
+            ),
+            "{bad}"
+        );
     }
 }
 
@@ -317,4 +329,86 @@ fn error_messages_carry_no_secret() {
     let shown = format!("{err} {err:?}");
     assert!(!shown.contains("90"), "{shown}"); // 0x5a as decimal
     assert!(!shown.to_lowercase().contains("5a"), "{shown}");
+}
+
+fn one_monitor() -> jc_proto::msg::Monitors {
+    jc_proto::msg::Monitors(vec![jc_proto::msg::Monitor {
+        name: "Panel".to_owned(),
+        origin: jc_proto::msg::Position { x: 0, y: 0 },
+        width: 1920,
+        height: 1080,
+        orientation: jc_proto::msg::Orientation::Landscape,
+        primary: true,
+    }])
+}
+
+#[test]
+fn the_layout_round_trips_through_the_file() {
+    let store = MemorySecretStore::new();
+    let mut settings = Settings::new("Desk");
+    settings
+        .pair(pc('a', "Laptop"), &SECRET, &store)
+        .expect("pairs");
+    settings.layout.set_monitors(&fp('d'), one_monitor());
+    settings.layout.set_monitors(&fp('a'), one_monitor());
+
+    let text = settings.to_toml().expect("encodes");
+    assert!(text.contains("[[layout.pc]]"), "{text}");
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert_eq!(loaded.settings, settings);
+    assert_eq!(loaded.settings.layout.pcs().len(), 2);
+}
+
+#[test]
+fn a_file_without_a_layout_loads_an_empty_one_and_writes_none() {
+    let text = format!("schema = {SETTINGS_SCHEMA}\nname = \"Desk\"\n");
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert!(loaded.settings.layout.is_empty());
+    assert!(
+        !loaded
+            .settings
+            .to_toml()
+            .expect("encodes")
+            .contains("layout")
+    );
+}
+
+#[test]
+fn unpairing_drops_the_pc_from_the_layout() {
+    let store = MemorySecretStore::new();
+    let mut settings = Settings::new("Desk");
+    settings
+        .pair(pc('a', "Laptop"), &SECRET, &store)
+        .expect("pairs");
+    settings.layout.set_monitors(&fp('d'), one_monitor());
+    settings.layout.set_monitors(&fp('a'), one_monitor());
+
+    settings.unpair(&fp('a'), &store).expect("unpairs");
+    assert!(settings.layout.pc(&fp('a')).is_none());
+    assert!(settings.layout.pc(&fp('d')).is_some());
+}
+
+#[test]
+fn a_layout_listing_a_pc_twice_is_refused() {
+    let one = format!(
+        "[[layout.pc]]\nfingerprint = \"{}\"\nx = 0\ny = 0\n",
+        "a".repeat(64)
+    );
+    let text = format!("schema = {SETTINGS_SCHEMA}\nname = \"Desk\"\n\n{one}{one}");
+    assert!(matches!(
+        Settings::from_toml(&text),
+        Err(InvalidSettings::Toml(_))
+    ));
+}
+
+#[test]
+fn a_schema_2_file_without_a_layout_migrates_forward() {
+    let text = format!(
+        "schema = 2\nname = \"Desk\"\n\n[[paired]]\nfingerprint = \"{}\"\nname = \"Laptop\"\n",
+        "a".repeat(64)
+    );
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert_eq!(loaded.migrated_from, Some(2));
+    assert!(loaded.settings.layout.is_empty());
+    assert_eq!(loaded.settings.paired(), &[pc('a', "Laptop")]);
 }

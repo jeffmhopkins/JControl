@@ -48,5 +48,8 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   again whenever it changes. Each `Monitor` has the name its user sees, its origin on the
   desktop, its width and height as turned, its `Orientation` and whether it is primary;
   `Monitor::resolution` gives the panel's own resolution.
-- `Fingerprint`: the 32-byte SHA-256 certificate digest, re-exported at the crate root. It is
-  the one fingerprint type the workspace uses; `jc-net` computes it and owns its display form.
+- `ids`: the canonical ids every crate shares, re-exported at the crate root.
+  `Fingerprint` is the 32-byte SHA-256 certificate digest (defined in `msg::pairing`, which
+  carries it); `jc-net` computes it and owns its display form. `TagSecret` is a pairing's
+  32-byte discovery-tag secret; it is never a message, and its `Debug` form never shows the
+  bytes. The workspace uses these two types and no others for them.

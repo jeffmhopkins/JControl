@@ -6,47 +6,23 @@
 //! or error messages (R-SEC-001).
 
 use std::collections::HashMap;
-use std::fmt;
 use std::sync::{Mutex, PoisonError};
+
+use jc_net::identity::FingerprintExt as _;
 
 use super::Fingerprint;
 
 /// The service name every JControl entry in the credential store is filed under.
 pub const CREDENTIAL_SERVICE: &str = "jcontrol";
 
-/// The length of a pairing's tag secret, in bytes.
-pub const TAG_SECRET_LEN: usize = 32;
-
-/// The secret two paired PCs share to make and recognise each other's hourly discovery tags.
-///
-/// Its `Debug` output never shows the bytes.
-#[derive(Clone, PartialEq, Eq)]
-pub struct TagSecret([u8; TAG_SECRET_LEN]);
-
-impl TagSecret {
-    /// Wraps secret bytes, made at pairing time from a cryptographic random source.
-    #[must_use]
-    pub const fn from_bytes(bytes: [u8; TAG_SECRET_LEN]) -> Self {
-        Self(bytes)
-    }
-
-    /// The secret's bytes.
-    #[must_use]
-    pub const fn as_bytes(&self) -> &[u8; TAG_SECRET_LEN] {
-        &self.0
-    }
-}
-
-impl fmt::Debug for TagSecret {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("TagSecret(..)")
-    }
-}
+/// The secret two paired PCs share to make and recognise each other's hourly discovery tags:
+/// `jc_proto`'s, the one type for it. Its `Debug` output never shows the bytes.
+pub use jc_proto::{TAG_SECRET_LEN, TagSecret};
 
 /// The credential store account that holds a pairing's tag secret.
 #[must_use]
 pub fn tag_secret_account(fingerprint: &Fingerprint) -> String {
-    format!("pairing-tag:{fingerprint}")
+    format!("pairing-tag:{}", fingerprint.hex())
 }
 
 /// A credential store failure. It never carries secret bytes.
@@ -141,11 +117,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn debug_never_shows_the_bytes() {
-        let secret = TagSecret::from_bytes([0xab; TAG_SECRET_LEN]);
-        let shown = format!("{secret:?}");
-        assert_eq!(shown, "TagSecret(..)");
-        assert!(!shown.to_lowercase().contains("ab"));
+    fn the_account_names_the_pc_by_lowercase_hex() {
+        let account = tag_secret_account(&Fingerprint([0xab; 32]));
+        assert_eq!(account, format!("pairing-tag:{}", "ab".repeat(32)));
     }
 
     #[test]
