@@ -15,10 +15,10 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-use jc_core::platform::{CapturedEvent, InputCapture, PlatformError, Sink};
-use jc_proto::msg::{
+use jc_core::msg::{
     ButtonEvent, KeyEvent, Monitor, PointerMotion, Position, Press, WHEEL_NOTCH, Wheel,
 };
+use jc_core::platform::{CapturedEvent, InputCapture, PlatformError, Sink};
 use x11rb::connection::Connection;
 use x11rb::protocol::Event;
 use x11rb::protocol::xinput::{self, XIEventMask};
@@ -453,7 +453,7 @@ fn half(length: u32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jc_proto::msg::{Button, Orientation, ScanCode};
+    use jc_core::msg::{Button, Orientation, ScanCode};
 
     const MOUSE: u16 = 10;
     const XTEST: u16 = 4;

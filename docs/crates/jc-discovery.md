@@ -32,7 +32,8 @@ Its modules:
 
 - `tag`: the hourly pairing tag, the first 8 bytes of
   `HMAC-SHA256(secret, "jcontrol/discovery/tag/v1" || hour)`, with `hour` the whole hours
-  since the Unix epoch. A browser accepts the tag of the current hour or either neighbour,
+  since the Unix epoch and `secret` the pairing's `jc_proto::TagSecret`
+  (`PairingTag::of`, `PairingTag::is_from`). Fingerprints are `jc_proto::Fingerprint`. A browser accepts the tag of the current hour or either neighbour,
   for clock skew.
 - `advert`: the two advertisement forms and the TXT record (`v`, then `n` and `fp` while
   discoverable, or `t0`, `t1`, … otherwise), under a random instance and host name drawn

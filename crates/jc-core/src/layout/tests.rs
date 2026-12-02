@@ -3,11 +3,8 @@ use jc_proto::msg::Orientation;
 use super::*;
 
 fn fp(digit: char) -> Fingerprint {
-    digit
-        .to_string()
-        .repeat(Fingerprint::HEX_LEN)
-        .parse()
-        .expect("test fingerprint")
+    let nibble = u8::try_from(digit.to_digit(16).expect("a hex digit")).expect("small");
+    Fingerprint([nibble << 4 | nibble; 32])
 }
 
 fn monitor(x: i32, y: i32, width: u32, height: u32) -> Monitor {

@@ -7,8 +7,8 @@
 
 use std::sync::Arc;
 
+use jc_core::msg::{Monitor, Monitors, Orientation, Position};
 use jc_core::platform::{Displays, DisplaysChanged, PlatformError, Sink};
-use jc_proto::msg::{Monitor, Monitors, Orientation, Position};
 use x11rb::CURRENT_TIME;
 use x11rb::connection::Connection;
 use x11rb::protocol::Event;

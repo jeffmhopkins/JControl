@@ -6,9 +6,11 @@
 #![expect(unsafe_code, reason = "safe wrappers over Win32 calls")]
 
 mod capture;
+mod clipboard;
 mod displays;
 pub mod inject;
 
 pub use capture::WindowsCapture;
+pub use clipboard::WindowsClipboard;
 pub use displays::WindowsDisplays;
 pub use inject::WindowsInject;

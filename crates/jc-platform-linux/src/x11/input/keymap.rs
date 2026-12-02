@@ -5,7 +5,7 @@
 //! code. For the main block, `1` (Esc) to `0x53` (keypad `.`) and F11 and F12, the scan code and
 //! the evdev code are the same number; the table below covers the `E0` keys and the rest.
 
-use jc_proto::msg::{Button, ScanCode};
+use jc_core::msg::{Button, ScanCode};
 
 /// X11 numbers a key by its evdev key code plus this.
 const EVDEV_OFFSET: u16 = 8;

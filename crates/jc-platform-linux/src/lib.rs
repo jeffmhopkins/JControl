@@ -4,9 +4,14 @@
 
 #![cfg(target_os = "linux")]
 
-pub mod x11 {
-    //! X11: XInput2 capture, XTest injection and RandR monitors, through `x11rb`.
+/// GNOME on Wayland: the portals and libei.
+pub mod wayland {
+    pub mod capture;
+    pub mod displays;
+}
 
+/// X11: XInput2 capture, XTest injection and RandR monitors, through `x11rb`.
+pub mod x11 {
     pub mod displays;
     pub mod input;
 }

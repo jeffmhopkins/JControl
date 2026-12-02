@@ -22,23 +22,16 @@ depends_on = ["ADR-0014"]
 
 - **Owns:** input, screen capture, the clipboard and drag on Linux: portals and libei on Wayland, XInput2, XTest and XGetImage on X11, implementing `jc-core`'s traits.
 - **Never:** holds session state.
-- **Depends on:** `jc-core`, only when building for Linux ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
+- **Depends on:** `jc-core` (whose `msg` re-exports the `jc-proto` types its traits take), only when building for Linux ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
 The crate's code compiles only for Linux (`#![cfg(target_os = "linux")]` at its root, and its dependencies under `[target.'cfg(target_os = "linux")'.dependencies]`), so on any other OS it builds as an empty crate.
 
-**X11** is in `src/x11/`, through `x11rb` with no unsafe code. `X11Input` opens two
-connections, one for capture's events, grabs and pointer queries and one for injection, and
-hands out `X11Capture` and `X11Inject`; both set the pointer's visibility through the
-injection connection, so that one X client owns it. `X11Capture` reads XInput2 raw events on the root window; while
-input is swallowed it grabs the pointer and keyboard, parks the pointer at the centre of its
-monitor and reports each motion as the distance from there, and takes keys from the keyboard
-grab, which carries key repeats. Keys and buttons from the X server's XTest devices were
-injected, so capture doesn't report them. `X11Inject` plays input through XTest, keys by
-evdev key code plus 8 (`src/x11/input/keymap.rs` maps them to and from scan codes), the wheel
-as clicks of buttons 4 to 7, adding up fractions of a notch. The pointer is hidden with
-XFixes only while capture asks and injection doesn't, so the PC the pointer is on always shows
-it; the X server drops a client's hide and its grabs when its connection closes, so no pointer
-stays hidden or grabbed after JControl exits or crashes. `X11Displays` reads the monitors from
-RandR 1.5, named by the model in their EDID or else by their connector, and watches RandR's
-change events.
+Its modules, by desktop:
+
+- **`wayland`** (GNOME on Wayland):
+  - `wayland::capture`: `PortalCapture`, the `InputCapture` trait through the InputCapture portal, with pointer barriers on the desktop's outside edges (or only its crossing edges, once the runtime sets them), and libei for the captured events. The compositor captures when the pointer pushes against a barrier, reported as `PointerAt`; an activation the runtime doesn't swallow within 250 ms is released. The local pointer is hidden only while a capture is kept for a pointer on another PC; a request to show it releases the capture, and if JControl exits or crashes the portal session closes and the compositor shows the pointer again.
+  - `wayland::displays`: `GnomeDisplays`, the `Displays` trait from Mutter's display settings (`org.gnome.Mutter.DisplayConfig`), and `StageMap`, the one desktop-wide factor between the compositor's stage coordinates and JControl's desktop coordinates: 1 in Mutter's physical layout mode or with mixed scales, the shared scale when every monitor has the same one.
+- **`x11`** (Xorg), through `x11rb` with no unsafe code:
+  - `x11::input`: `X11Input` opens two connections, one for capture's events, grabs and pointer queries and one for injection, and hands out `X11Capture` and `X11Inject`; both set the pointer's visibility through the injection connection, so that one X client owns it. `X11Capture` reads XInput2 raw events on the root window; while input is swallowed it grabs the pointer and keyboard, parks the pointer at the centre of its monitor, reports each motion as the distance from there, and takes keys from the keyboard grab, which carries key repeats. Keys and buttons from the X server's XTest devices were injected, so capture doesn't report them. `X11Inject` plays input through XTest: keys by evdev key code plus 8 (`keymap.rs` maps them to and from scan codes), the wheel as clicks of buttons 4 to 7, adding up fractions of a notch. The pointer is hidden with XFixes only while capture asks and injection doesn't, so the PC the pointer is on always shows it; the X server drops a client's hide and its grabs when its connection closes, so no pointer stays hidden or grabbed after JControl exits or crashes.
+  - `x11::displays`: `X11Displays`, the `Displays` trait from RandR 1.5, each monitor named by the model in its EDID or else by its connector, and RandR's change events.

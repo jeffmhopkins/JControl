@@ -20,7 +20,9 @@ use std::net::IpAddr;
 use mdns_sd::{ResolvedService, ServiceInfo, TxtProperties};
 
 use crate::error::{Error, Result};
-use crate::tag::{Hour, PairingSecret, PairingTag};
+use jc_proto::{Fingerprint, TagSecret};
+
+use crate::tag::{Hour, PairingTag};
 
 /// The DNS-SD service type JControl advertises and browses.
 pub const SERVICE_TYPE: &str = "_jcontrol._udp.local.";
@@ -34,16 +36,10 @@ pub const MAX_NAME_LEN: usize = 200;
 /// The most tags one advertisement carries, which keeps it within one mDNS packet.
 pub const MAX_TAGS: usize = 64;
 
-/// Length of a certificate fingerprint: SHA-256 of the PC's certificate.
-pub const FINGERPRINT_LEN: usize = 32;
-
 const KEY_VERSION: &str = "v";
 const KEY_NAME: &str = "n";
 const KEY_FINGERPRINT: &str = "fp";
 const TAG_KEY_PREFIX: char = 't';
-
-/// A certificate fingerprint as discovery carries it.
-pub type Fingerprint = [u8; FINGERPRINT_LEN];
 
 /// What this PC advertises.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,12 +67,15 @@ impl Advert {
     #[must_use]
     pub fn private<'a>(
         port: u16,
-        secrets: impl IntoIterator<Item = &'a PairingSecret>,
+        secrets: impl IntoIterator<Item = &'a TagSecret>,
         hour: Hour,
     ) -> Self {
         Self::Private {
             port,
-            tags: secrets.into_iter().map(|s| s.tag(hour)).collect(),
+            tags: secrets
+                .into_iter()
+                .map(|s| PairingTag::of(s, hour))
+                .collect(),
         }
     }
 
@@ -103,7 +102,10 @@ impl Advert {
                     return Err(Error::NameLength { len: name.len() });
                 }
                 txt.push((KEY_NAME.to_owned(), name.clone()));
-                txt.push((KEY_FINGERPRINT.to_owned(), crate::hex::encode(fingerprint)));
+                txt.push((
+                    KEY_FINGERPRINT.to_owned(),
+                    crate::hex::encode(&fingerprint.0),
+                ));
             }
             Self::Private { tags, .. } => {
                 if tags.len() > MAX_TAGS {
@@ -215,7 +217,9 @@ impl Sighting {
             if name.is_empty() || name.len() > MAX_NAME_LEN {
                 return None;
             }
-            let fingerprint = crate::hex::decode_array(txt.get_property_val_str(KEY_FINGERPRINT)?)?;
+            let fingerprint = Fingerprint(crate::hex::decode_array(
+                txt.get_property_val_str(KEY_FINGERPRINT)?,
+            )?);
             return Some(Self::Discoverable {
                 name: name.to_owned(),
                 fingerprint,
@@ -232,7 +236,7 @@ impl Sighting {
     /// Always empty for a discoverable sighting, which carries no tags.
     pub fn recognise<'a, P>(
         &self,
-        known: impl IntoIterator<Item = (P, &'a PairingSecret)>,
+        known: impl IntoIterator<Item = (P, &'a TagSecret)>,
         hour: Hour,
     ) -> Vec<P> {
         let Self::Private { tags } = self else {
@@ -240,7 +244,7 @@ impl Sighting {
         };
         known
             .into_iter()
-            .filter(|(_, secret)| tags.iter().any(|tag| secret.recognises(tag, hour)))
+            .filter(|(_, secret)| tags.iter().any(|tag| tag.is_from(secret, hour)))
             .map(|(peer, _)| peer)
             .collect()
     }

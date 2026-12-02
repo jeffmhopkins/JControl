@@ -7,8 +7,8 @@
 
 use std::sync::Arc;
 
+use jc_core::msg::{ButtonEvent, KeyEvent, PointerMotion, Position, Press, WHEEL_NOTCH, Wheel};
 use jc_core::platform::{InputInject, PlatformError};
-use jc_proto::msg::{ButtonEvent, KeyEvent, PointerMotion, Position, Press, WHEEL_NOTCH, Wheel};
 use x11rb::NONE;
 use x11rb::connection::Connection;
 use x11rb::protocol::xproto::{
