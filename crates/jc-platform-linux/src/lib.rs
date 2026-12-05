@@ -9,6 +9,7 @@ pub mod wayland {
     pub mod capture;
     pub mod clipboard;
     pub mod displays;
+    pub mod drag;
     pub mod inject;
 }
 
