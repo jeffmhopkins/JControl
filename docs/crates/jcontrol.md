@@ -40,6 +40,12 @@ depends_on = ["ADR-0014", "ADR-0015"]
   - `src/ui/pages/`: one module per page; `pages/mod.rs` sends each page to its module.
     `onboarding.rs` is the first-start page on a Wayland desktop, explaining GNOME's two
     portal prompts (input capture, then remote desktop) before the user asks for each.
+  - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
+    colour, a drag that moves a whole PC and snaps on drop through `jc_core::layout`, the
+    crossing edges drawn bold and listed with their pixels, and the simulated pointer. It
+    keeps its state in the window's memory: the core hands it the layout with `set` and
+    takes a layout the user changed with `take_edited`. Until a monitor is known it shows
+    the shell's placeholder.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
     menu, built from one OS-neutral model. Windows uses `tray-icon`; Linux uses
     `src/linux/`. Where there is no tray area, closing the window quits.
