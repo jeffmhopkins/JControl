@@ -130,7 +130,12 @@ The release of that button while away answers `Dropped`, and `send_dropped` star
 transfer per file to the PC the pointer is on, each on a stream of its own through
 `OpenTransfer` (a session's `Connection`), with a `TransferControl` for the Transfers page; a
 folder is not sent. Escape while away, or the pointer coming home before the release, sends
-nothing, so a drag that comes back leaves nothing on the other PC.
+nothing, so a drag that comes back leaves nothing on the other PC. `InputForwarding::with_drag` runs a
+`FileDrag` inside the forwarding: each local event reaches it after the crossing has worked
+out its effects and before they run, every other step tells it where the pointer is, and the
+files it drops go out on a channel for the app to send. The platform's look runs within the
+step, which waits for it, so a reader that blocks is wrapped by the app to keep the runtime's
+other tasks going.
 
 The shared clipboard is in `src/clipboard/`: `ClipboardSync` holds its rules and no I/O. A
 local copy goes to the active peer, which the app sets as control moves; a copy made with no

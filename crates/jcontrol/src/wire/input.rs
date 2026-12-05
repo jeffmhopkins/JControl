@@ -5,6 +5,9 @@
 //!   [`jc_core::session::input::spawn`], which sends input on each peer's control stream.
 //!   [`InputWire::event`] passes it every session event that concerns input: a session
 //!   opening or closing, a pairing deleted, an input message.
+//! - **File drag.** Given this OS's drag reader, the forwarding runs `jc-core`'s file drag
+//!   beside the crossing, and hands the files dropped on a peer to the transfer wiring
+//!   ([`crate::wire::transfer`], M4-4).
 //! - **Monitors.** This PC's monitor list goes to each peer when its session opens, and to
 //!   every connected peer when the display settings change. A peer's list replaces its last
 //!   one, once it is [checked](checked): at most [`MAX_MONITORS`], each with a usable size
@@ -19,10 +22,11 @@ use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::time::Duration;
 
+use jc_core::drag::Dropped;
 use jc_core::layout::Layout;
 use jc_core::msg::{Message, Monitor, Monitors};
 use jc_core::platform::{
-    Displays, DisplaysChanged, InputCapture, InputInject, PlatformError, sink,
+    Displays, DisplaysChanged, DragDrop, InputCapture, InputInject, PlatformError, sink,
 };
 use jc_core::session::input::{self, InputForwarding, InputHandle, InputLink};
 use jc_core::session::{Event, Peers};
@@ -206,9 +210,12 @@ impl InputWire {
     }
 }
 
-/// Starts input sharing on this OS's backend and `peers`, or says why it is off. Pairing
-/// runs either way.
-pub(crate) fn start_os(peers: &Peers) -> Option<InputWire> {
+/// The file drag the forwarding runs: this OS's drag reader, and where the dropped files go.
+pub(crate) type DragWire = (Box<dyn DragDrop>, UnboundedSender<Dropped>);
+
+/// Starts input sharing on this OS's backend and `peers`, with `drag` if this desktop can
+/// read one, or says why it is off. Pairing runs either way.
+pub(crate) fn start_os(peers: &Peers, drag: Option<DragWire>) -> Option<InputWire> {
     let backend = match crate::platform::input() {
         Ok(backend) => backend,
         Err(e) => {
@@ -222,6 +229,7 @@ pub(crate) fn start_os(peers: &Peers) -> Option<InputWire> {
         backend.inject,
         backend.displays,
         peers.clone(),
+        drag,
     ) {
         Ok(wire) => Some(wire),
         Err(e) => {
@@ -231,8 +239,9 @@ pub(crate) fn start_os(peers: &Peers) -> Option<InputWire> {
     }
 }
 
-/// Starts the forwarding of the PC `me` on `capture` and `inject`, and the monitor task on
-/// `displays`, sending through `link`. Must be called inside a tokio runtime.
+/// Starts the forwarding of the PC `me` on `capture` and `inject`, with the file `drag` if
+/// given, and the monitor task on `displays`, sending through `link`. Must be called inside a
+/// tokio runtime.
 ///
 /// # Errors
 ///
@@ -244,6 +253,7 @@ pub(crate) fn start<C, I, D, L>(
     inject: I,
     mut displays: D,
     link: L,
+    drag: Option<DragWire>,
 ) -> Result<InputWire, PlatformError>
 where
     C: InputCapture + 'static,
@@ -258,7 +268,10 @@ where
         Monitors(Vec::new())
     });
     let book = MonitorBook::new(me, local);
-    let forwarding = InputForwarding::new(me, book.layout(), capture, inject);
+    let mut forwarding = InputForwarding::new(me, book.layout(), capture, inject);
+    if let Some((platform, drops)) = drag {
+        forwarding = forwarding.with_drag(platform, drops);
+    }
     let (handle, task) = input::spawn(forwarding, link.clone())?;
     // The capture's own state, returned when it stops, is dropped on the runtime: on Windows
     // that puts back any Mouse Keys change the injector made.
@@ -513,6 +526,7 @@ mod tests {
                 from: me,
                 sent: net.clone(),
             },
+            None,
         )
         .expect("starts");
         Pc {

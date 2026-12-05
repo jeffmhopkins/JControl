@@ -33,6 +33,7 @@ use jc_discovery::service::{self, Browser, Discovery};
 use jc_discovery::tag::Hour;
 use jc_net::identity::{FingerprintExt as _, Identity, IdentityError, OsKeyStore, Swatch};
 use jc_net::transport::{Endpoint, TransportError, is_local};
+use jc_transfer::Landing;
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio::task::JoinHandle;
 
@@ -41,6 +42,7 @@ use crate::ui::shell::link::{
     ShownFingerprint, Updates,
 };
 use crate::wire::input::InputWire;
+use crate::wire::transfer::TransferWire;
 
 /// How often the core checks the discoverable window, the hour and the reconnects.
 const TICK: Duration = Duration::from_secs(1);
@@ -105,7 +107,21 @@ fn run(link: CoreLink) -> Result<(), StartError> {
         )?;
         let (peers, events) = Peers::start(endpoint, store);
         // M2-7: input sharing reads the same sessions; it runs beside pairing, or is off.
-        let input = crate::wire::input::start_os(&peers);
+        // M4-4: files dragged off an edge go from the forwarding to the transfer wiring,
+        // which also lands the files peers send and feeds the Transfers page.
+        let (drops, dropped) = mpsc::unbounded_channel();
+        let drag = crate::wire::transfer::drag_os().map(|reader| (reader, drops));
+        let input = crate::wire::input::start_os(&peers, drag);
+        let shown = updates.clone();
+        let transfers = crate::wire::transfer::start(
+            peers.clone(),
+            Landing::in_downloads(),
+            move |folder, transfers| {
+                // A window that closed doesn't need telling.
+                let _ = shown.send(ShellUpdate::Transfers { folder, transfers });
+            },
+            Some(dropped),
+        );
         let discovery = match Discovery::new() {
             Ok(d) => Some(d),
             Err(e) => {
@@ -113,7 +129,7 @@ fn run(link: CoreLink) -> Result<(), StartError> {
                 None
             }
         };
-        Core::new(peers, updates, discovery, input)
+        Core::new(peers, updates, discovery, input, Some(transfers))
             .run(events, commands)
             .await;
         Ok(())
@@ -340,6 +356,8 @@ struct Core {
     discovery: Option<Discovery>,
     /// Input sharing (M2-7), which every session event is passed to; `None` while it is off.
     input: Option<InputWire>,
+    /// File transfers (M4-4), which every session event is passed to as well.
+    transfers: Option<TransferWire>,
     /// Every JControl service heard, by its DNS-SD full name.
     found: HashMap<String, Found>,
     /// The window's prompt numbers for [`Peers`]' prompt ids.
@@ -360,6 +378,7 @@ impl Core {
         updates: Updates,
         discovery: Option<Discovery>,
         input: Option<InputWire>,
+        transfers: Option<TransferWire>,
     ) -> Self {
         let (done_tx, done_rx) = mpsc::unbounded_channel();
         Self {
@@ -367,6 +386,7 @@ impl Core {
             updates,
             discovery,
             input,
+            transfers,
             found: HashMap::new(),
             prompts: HashMap::new(),
             next_prompt: 0,
@@ -417,6 +437,10 @@ impl Core {
         // The peers learn the pointer came home before their sessions close.
         if let Some(input) = self.input.take() {
             input.stop().await;
+        }
+        // The peers delete the files they were still receiving.
+        if let Some(transfers) = self.transfers.take() {
+            transfers.stop().await;
         }
         self.peers.close();
     }
@@ -469,6 +493,11 @@ impl Core {
                     }
                 });
             }
+            ShellCommand::Transfer(action) => {
+                if let Some(transfers) = &self.transfers {
+                    transfers.action(action);
+                }
+            }
             // The other wiring rows answer these.
             ShellCommand::SetPaused(_)
             | ShellCommand::SetAppearance(_)
@@ -504,6 +533,9 @@ impl Core {
     fn event(&mut self, event: Event) {
         if let Some(input) = &self.input {
             input.event(&event);
+        }
+        if let Some(transfers) = &self.transfers {
+            transfers.event(&event);
         }
         match event {
             Event::PairRequest(prompt) => {
@@ -950,7 +982,7 @@ mod tests {
             let port = peers.local_addr().expect("address").port();
             let (shell, core_link) = link::pair();
             let CoreLink { updates, commands } = core_link;
-            let mut core = Core::new(peers, updates, None, None);
+            let mut core = Core::new(peers, updates, None, None, None);
             for f in heard {
                 core.found.insert(f.fullname.clone(), f);
             }

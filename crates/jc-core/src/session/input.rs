@@ -12,6 +12,11 @@
 //! [`Sink`](crate::platform::Sink) through a thread of their own (the capture thread itself
 //! never waits, R-INPUT-002), the sessions' events through an [`InputHandle`], and every
 //! message goes out on the peer's control stream through an [`InputLink`], such as [`Peers`].
+//!
+//! Given a [`DragDrop`] ([`InputForwarding::with_drag`]), it also runs this PC's [`FileDrag`]
+//! beside the crossing: each local event goes to the drag after the crossing has worked out
+//! its effects and before they are carried out, so a drag leaving this PC ends before the
+//! crossing releases its button, and files dropped on a peer go out on a channel of their own.
 
 use std::future::Future;
 use std::time::Duration;
@@ -22,8 +27,11 @@ use tokio::task::JoinHandle;
 
 use super::{Event, Peers};
 use crate::crossing::{Crossing, Effect, Holder, Visibility};
+use crate::drag::{Dropped, FileDrag};
 use crate::layout::Layout;
-use crate::platform::{CapturedEvent, HeldInput, InputCapture, InputInject, PlatformError, sink};
+use crate::platform::{
+    CapturedEvent, DragDrop, HeldInput, InputCapture, InputInject, PlatformError, sink,
+};
 use crate::settings::Fingerprint;
 
 /// How many local input events may wait for the forwarding task before the capture drops
@@ -53,6 +61,33 @@ pub struct InputForwarding<C, I> {
     applied: Applied,
     effects: Vec<Effect>,
     last_error: Option<PlatformError>,
+    drag: Option<Drag>,
+}
+
+/// The file drag beside the crossing, and where the files it drops go.
+#[derive(Debug)]
+struct Drag {
+    files: FileDrag<DynDrag>,
+    drops: mpsc::UnboundedSender<Dropped>,
+}
+
+/// The platform's drag reader, whichever it is.
+struct DynDrag(Box<dyn DragDrop>);
+
+impl core::fmt::Debug for DynDrag {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("DynDrag")
+    }
+}
+
+impl DragDrop for DynDrag {
+    fn dragged_files(&mut self) -> Result<Option<Vec<std::path::PathBuf>>, PlatformError> {
+        self.0.dragged_files()
+    }
+
+    fn end_drag(&mut self) -> Result<(), PlatformError> {
+        self.0.end_drag()
+    }
 }
 
 impl<C: InputCapture, I: InputInject> InputForwarding<C, I> {
@@ -66,7 +101,25 @@ impl<C: InputCapture, I: InputInject> InputForwarding<C, I> {
             applied: Applied::default(),
             effects: Vec::new(),
             last_error: None,
+            drag: None,
         }
+    }
+
+    /// Runs a file drag beside the crossing, reading the local drag through `platform`, and
+    /// sends the files dropped on a peer to `drops`. The platform is called within the
+    /// forwarding's step, which waits for it: a reader that blocks (on Windows a look takes
+    /// up to 150 ms) should be wrapped so it doesn't hold up the runtime's other tasks.
+    #[must_use]
+    pub fn with_drag(
+        mut self,
+        platform: Box<dyn DragDrop>,
+        drops: mpsc::UnboundedSender<Dropped>,
+    ) -> Self {
+        self.drag = Some(Drag {
+            files: FileDrag::new(DynDrag(platform)),
+            drops,
+        });
+        self
     }
 
     /// Starts the local capture, handing its events to `sink`, and puts the pointer
@@ -116,7 +169,18 @@ impl<C: InputCapture, I: InputInject> InputForwarding<C, I> {
     /// The local mouse or keyboard did something.
     pub fn captured(&mut self, event: CapturedEvent, out: &mut Vec<Outgoing>) {
         let mut effects = std::mem::take(&mut self.effects);
+        let before = self.crossing.holder();
         self.crossing.captured(event, &mut effects);
+        if let Some(drag) = &mut self.drag {
+            // Before the effects: a drag leaving ends here before its button is released.
+            if let Some(dropped) = drag.files.captured(event, before, self.crossing.holder()) {
+                // A wiring that stopped listening has nothing left to send it with.
+                let _ = drag.drops.send(dropped);
+            }
+            if let Some(error) = drag.files.take_error() {
+                self.last_error = Some(error);
+            }
+        }
         self.carry_out(&mut effects, out);
         self.effects = effects;
     }
@@ -231,6 +295,10 @@ impl<C: InputCapture, I: InputInject> InputForwarding<C, I> {
     /// Carries out `effects` in order, on the platform or into `out`, then tries again any
     /// visibility still not in place.
     fn carry_out(&mut self, effects: &mut Vec<Effect>, out: &mut Vec<Outgoing>) {
+        // Every step ends here: a drag carried away ends once the pointer isn't away.
+        if let Some(drag) = &mut self.drag {
+            drag.files.moved(self.crossing.holder());
+        }
         for effect in effects.drain(..) {
             let result = match effect {
                 Effect::Send { to, input } => {
@@ -895,6 +963,63 @@ mod tests {
         net.drain(1);
         assert_eq!(net.pcs[B].forwarding.holder(), Holder::Here);
         assert!(!net.pcs[B].shown);
+    }
+
+    #[test]
+    fn a_drag_carried_across_drops_its_files_on_the_peer_at_the_release() {
+        use crate::platform::fake::FakeDragDrop;
+
+        let mut net = Net::new(&['a', 'b']);
+        let fake = FakeDragDrop::default();
+        let (drops, mut dropped) = mpsc::unbounded_channel();
+        let forwarding = std::mem::replace(
+            &mut net.pcs[A].forwarding,
+            InputForwarding::new(
+                fp('a'),
+                layout(),
+                FakeCapture::default(),
+                FakeInject::default(),
+            ),
+        );
+        net.pcs[A].forwarding = forwarding.with_drag(Box::new(fake.clone()), drops);
+        let left = |press| {
+            CapturedEvent::Button(ButtonEvent {
+                button: Button::Left,
+                press,
+            })
+        };
+
+        net.captured(A, left(Press::Down));
+        let files = vec![std::path::PathBuf::from("C:/Users/me/report.pdf")];
+        fake.user_drags(Some(files.clone()));
+        a_crosses_to_b(&mut net);
+        net.drain(1);
+        assert_eq!(fake.ended(), 1, "the drag ended on A as it left");
+        assert!(
+            dropped.try_recv().is_err(),
+            "nothing sent before the release"
+        );
+
+        net.captured(A, left(Press::Up));
+        assert_eq!(
+            dropped.try_recv().ok(),
+            Some(Dropped {
+                to: fp('b'),
+                files: files.clone(),
+            })
+        );
+
+        // A drag carried away and brought home without a release drops nothing.
+        net.pcs[A].forwarding.come_home_now(&mut Vec::new());
+        net.drain(1);
+        net.captured(A, left(Press::Down));
+        fake.user_drags(Some(files));
+        a_crosses_to_b(&mut net);
+        net.drain(1);
+        assert_eq!(fake.ended(), 2);
+        net.pcs[A].forwarding.come_home_now(&mut Vec::new());
+        net.captured(A, left(Press::Up));
+        assert!(dropped.try_recv().is_err());
     }
 
     /// The in-memory link [`spawn`] sends through: each message goes to the receiving PC's

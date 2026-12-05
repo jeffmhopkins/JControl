@@ -28,6 +28,8 @@ thiserror.workspace = true
 # M2-7: the input wiring's tests run on jc-core's in-memory platform fakes.
 [dev-dependencies]
 jc-core = { workspace = true, features = ["fakes"] }
+# M4-4: the transfer wiring's tests land files in scratch folders.
+tempfile = "3.27.0"
 
 [target.'cfg(windows)'.dependencies]
 jc-platform-windows.workspace = true

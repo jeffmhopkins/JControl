@@ -24,7 +24,7 @@ use crate::ui::pages::{self, onboarding};
 use crate::ui::prompt;
 use crate::ui::theme::{self, Palette, palette::LIGHT};
 
-use link::{ShellCommand, ShellLink};
+use link::{ShellCommand, ShellLink, ShellUpdate};
 use state::{ShellState, WindowEffect};
 
 /// The window's title.
@@ -112,12 +112,20 @@ impl eframe::App for Shell {
     /// it.
     fn logic(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         while let Ok(update) = self.link.updates.try_recv() {
+            // The Transfers page keeps its list in the window's memory, with the tray ring.
+            if let ShellUpdate::Transfers { folder, transfers } = update {
+                pages::transfers::set(ctx, folder, transfers);
+                continue;
+            }
             let before = self.state.appearance;
             let effect = self.state.apply(update);
             if self.state.appearance != before {
                 theme::apply(ctx, self.state.appearance);
             }
             self.act(ctx, effect);
+        }
+        for action in pages::transfers::take_actions(ctx) {
+            self.send(Some(ShellCommand::Transfer(action)));
         }
         while let Ok(action) = self.tray_actions.try_recv() {
             let (effect, command) = self.state.on_tray(action);

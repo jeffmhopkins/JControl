@@ -72,8 +72,9 @@ depends_on = ["ADR-0014", "ADR-0015"]
     starts, and every credential store call runs on a thread of its own with no tokio
     runtime current, since zbus would otherwise build the Secret Service connection on the
     runtime whose thread is blocked in the call; the runtime has two workers, so sessions
-    keep running while the core waits on the store. It starts `input.rs` beside `Peers`,
-    passes it every session event, and stops it before closing the sessions.
+    keep running while the core waits on the store. It starts `input.rs` and
+    `transfer.rs` beside `Peers`, passes them every session event, and stops them before
+    closing the sessions.
     `input.rs` runs `jc-core`'s input forwarding on the OS backend, and keeps the monitor
     lists: this PC's goes to each peer when its session opens and to every connected peer
     when the display settings change; a peer's list is checked (at most 16 monitors, each
@@ -83,6 +84,16 @@ depends_on = ["ADR-0014", "ADR-0015"]
     between them with nothing more sent; the saved layout and the Layout page's edits
     aren't wired to it yet. If no backend is wired for the desktop, or capture
     can't start, input sharing is off and pairing still runs.
+    `transfer.rs` sends and receives files. The forwarding hands it the files a drag
+    dropped on a peer, and it sends each on its own stream of that peer's session; while a
+    session is open it accepts the peer's transfer streams and lands each file in
+    `Downloads/JControl` with no prompt. Every transfer is one row on the Transfers page,
+    sent as a whole list when one starts or ends and every 250 ms while any runs; Cancel
+    stops it on both PCs, Retry sends a cancelled or failed file again, Show in folder opens
+    its folder (on Windows with the file selected), and Change folder isn't wired yet. On
+    Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
+    the sessions move to the runtime's other worker while the forwarding waits; Linux has
+    no drag reader until its desktop rows.
   - `src/platform.rs`: which backend of `jc-core`'s platform traits this build hands the
     core, each boxed so the wiring takes one type: `jc-platform-windows` on Windows; none
     yet on Linux, where input sharing is off until its wiring rows land.
