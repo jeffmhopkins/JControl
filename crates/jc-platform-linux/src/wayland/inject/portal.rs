@@ -2,6 +2,7 @@
 //! on GNOME Wayland, and the libei socket it hands over.
 
 use std::os::{fd::OwnedFd, unix::net::UnixStream};
+use std::sync::Arc;
 
 use ashpd::desktop::{
     PersistMode, ResponseError, Session,
@@ -22,13 +23,17 @@ const EIS_VERSION: u32 = 2;
 pub struct RemoteDesktopPortal {
     // Held for the session's life, never read.
     _proxy: RemoteDesktop,
-    _session: Session<RemoteDesktop>,
+    // Shared with the clipboard, which uses the same session.
+    session: Arc<Session<RemoteDesktop>>,
+    clipboard: bool,
     socket: Option<UnixStream>,
     token_error: Option<PlatformError>,
 }
 
 impl RemoteDesktopPortal {
-    /// Starts a session for the keyboard and the pointer, and connects to its libei socket.
+    /// Starts a session for the keyboard, the pointer and the clipboard, and connects to its
+    /// libei socket. The clipboard is optional: without a Clipboard portal, or if the user
+    /// doesn't allow it, the session starts without one.
     ///
     /// With a token saved in `token`'s credential store, the portal starts without asking; otherwise it asks the
     /// user once, and the new token it returns is saved for next time. The token is kept until
@@ -65,6 +70,8 @@ impl RemoteDesktopPortal {
             .map_err(portal_error)?
             .response()
             .map_err(portal_error)?;
+        // The clipboard must be asked for before the session starts.
+        let clipboard_requested = crate::wayland::clipboard::request(&session).await;
         let started = proxy
             .start(
                 &session,
@@ -93,7 +100,8 @@ impl RemoteDesktopPortal {
             .map_err(portal_error)?;
         Ok(Self {
             _proxy: proxy,
-            _session: session,
+            session: Arc::new(session),
+            clipboard: clipboard_requested && started.is_clipboard_enabled(),
             socket: Some(UnixStream::from(socket)),
             token_error,
         })
@@ -104,6 +112,11 @@ impl RemoteDesktopPortal {
     #[must_use]
     pub const fn token_error(&self) -> Option<&PlatformError> {
         self.token_error.as_ref()
+    }
+
+    /// The session, for the clipboard, when the user allowed it.
+    pub(crate) fn clipboard_session(&self) -> Option<Arc<Session<RemoteDesktop>>> {
+        self.clipboard.then(|| Arc::clone(&self.session))
     }
 
     /// The libei socket, once.

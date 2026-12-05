@@ -10,7 +10,7 @@ publish.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 jc-core.workspace = true
-ashpd = { workspace = true, features = ["remote_desktop", "screencast"] }   # remote_desktop needs screencast to build
+ashpd = { workspace = true, features = ["remote_desktop", "screencast", "clipboard"] }   # remote_desktop needs screencast to build
 reis.workspace = true
 zbus.workspace = true
 tokio.workspace = true
