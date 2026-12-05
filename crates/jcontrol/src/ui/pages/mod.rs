@@ -3,6 +3,8 @@
 //!
 //! Shared-append: rows add lines here, never change or remove another row's.
 
+pub(crate) mod layout;
+
 use eframe::egui::Ui;
 
 use crate::ui::shell::state::ShellState;
@@ -10,6 +12,9 @@ use crate::ui::theme::Palette;
 
 /// Draws `state.page` if a page row has filled it in; `false` leaves it to the placeholder.
 pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
+    if state.page == crate::ui::shell::state::Page::Layout {
+        return layout::show(ui, pal, state);
+    }
     let _ = (ui, pal, &state);
     // Page rows add their pages above this line, each as
     // `if state.page == Page::ThisPc { return this_pc::show(ui, pal, state); }`.
