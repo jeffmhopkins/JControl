@@ -1,0 +1,176 @@
+; JControl's Windows installer (M7-2), built with NSIS 3 by build.sh next to this file.
+;
+; A per-user install with no admin prompt and no wizard (ADR-0013: unsigned, from GitHub
+; Releases). It installs to %LOCALAPPDATA%\Programs\JControl, adds a Start menu entry and an
+; entry under Settings > Apps that uninstalls it, then starts JControl, whose own window is
+; what the user sees. The installer and the uninstaller show nothing of their own: the only
+; window the installer can open is the plain Windows message box below, when a running
+; JControl can't be replaced. In that case the uninstaller exits with code 2 and keeps
+; everything. Windows Settings asks before it runs the uninstaller.
+;
+; Defines, passed by build.sh:
+;   VERSION     the workspace version, such as 0.1.0 (shown under Settings > Apps)
+;   VI_VERSION  the same as four numbers, such as 0.1.0.0 (the file's version resource)
+;   BINARY      the release jcontrol.exe to install
+;   LICENCES    the folder holding LICENSE-MIT, LICENSE-APACHE and the fonts' OFL texts
+;   OUTFILE     where to write the installer
+;
+; Switches: /NOLAUNCH installs without starting JControl (for scripts and CI).
+;
+; Uninstalling removes the program, its Start menu entry, its Apps entry and the sign-in
+; entry M7-1 writes (HKCU Run, value "JControl", and Task Manager's StartupApproved record of
+; it). It keeps the settings in
+; %APPDATA%\JControl and the pairing secrets in Credential Manager, so a reinstall or an
+; upgrade keeps this PC's pairings.
+;
+; Licences: only NSIS's zlib stub and its nsExec and System plugins (System for GetSize) go
+; into the installer, all under the zlib licence, which ADR-0011 allows. No bzip2 or LZMA
+; code is linked in.
+
+Unicode true
+Target amd64-unicode
+SetCompressor /SOLID zlib
+ManifestDPIAware true
+RequestExecutionLevel user
+
+!macro Require name
+  !ifndef ${name}
+    !error "${name} is not defined: build this with build.sh."
+  !endif
+!macroend
+!insertmacro Require VERSION
+!insertmacro Require VI_VERSION
+!insertmacro Require BINARY
+!insertmacro Require LICENCES
+!insertmacro Require OUTFILE
+
+!include LogicLib.nsh
+!include FileFunc.nsh
+
+!define APP "JControl"
+!define EXE "jcontrol.exe"
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
+!define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
+!define APPROVED_KEY "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+
+Name "${APP}"
+OutFile "${OUTFILE}"
+InstallDir "$LOCALAPPDATA\Programs\${APP}"
+SilentInstall silent
+SilentUnInstall silent
+
+VIProductVersion "${VI_VERSION}"
+VIFileVersion "${VI_VERSION}"
+VIAddVersionKey "ProductName" "${APP}"
+VIAddVersionKey "ProductVersion" "${VERSION}"
+VIAddVersionKey "FileVersion" "${VERSION}"
+VIAddVersionKey "FileDescription" "${APP} ${VERSION} installer"
+VIAddVersionKey "LegalCopyright" "MIT OR Apache-2.0"
+
+; Ends every running JControl of this user, then waits until its program file can be
+; replaced. Leaves $0 at 0 when it can, 1 when it still can't after about five seconds.
+!macro CloseJControl un
+  Function ${un}CloseJControl
+    ReadEnvStr $1 USERNAME
+    nsExec::Exec 'taskkill /F /IM ${EXE} /FI "USERNAME eq $1"'
+    Pop $2
+    StrCpy $0 1
+    StrCpy $2 0
+    ${Do}
+      ${IfNot} ${FileExists} "$INSTDIR\${EXE}"
+        StrCpy $0 0
+        ${Break}
+      ${EndIf}
+      ClearErrors
+      Delete "$INSTDIR\${EXE}"
+      ${IfNot} ${Errors}
+        StrCpy $0 0
+        ${Break}
+      ${EndIf}
+      IntOp $2 $2 + 1
+      ${If} $2 >= 20
+        ${Break}
+      ${EndIf}
+      Sleep 250
+    ${Loop}
+  FunctionEnd
+!macroend
+!insertmacro CloseJControl ""
+!insertmacro CloseJControl "un."
+
+; No /SD on the box: SilentInstall makes every run silent, and /SD would skip it. A
+; scripted run (/NOLAUNCH) gets only the exit code, so nothing waits on a click.
+Function StillRunning
+  ${GetParameters} $1
+  ClearErrors
+  ${GetOptions} $1 "/NOLAUNCH" $2
+  ${If} ${Errors}
+    MessageBox MB_OK|MB_ICONSTOP "JControl is still running, so it couldn't be replaced. Quit JControl from its tray menu, then run this installer again."
+  ${EndIf}
+  SetErrorLevel 2
+  Quit
+FunctionEnd
+
+Section "Install"
+  SetShellVarContext current
+  Call CloseJControl
+  ${If} $0 != 0
+    Call StillRunning
+  ${EndIf}
+
+  SetOutPath "$INSTDIR"
+  File "/oname=${EXE}" "${BINARY}"
+  SetOutPath "$INSTDIR\licences"
+  File "${LICENCES}\LICENSE-MIT"
+  File "${LICENCES}\LICENSE-APACHE"
+  File "${LICENCES}\OFL-Figtree.txt"
+  File "${LICENCES}\OFL-GeistMono.txt"
+  SetOutPath "$INSTDIR"
+  WriteUninstaller "$INSTDIR\uninstall.exe"
+
+  CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
+
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${APP}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\${EXE}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "QuietUninstallString" '"$INSTDIR\uninstall.exe"'
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "URLInfoAbout" "https://github.com/jeffmhopkins/JControl"
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
+  ${GetSize} "$INSTDIR" "/S=0K" $1 $2 $3
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "EstimatedSize" $1
+
+  ${GetParameters} $1
+  ClearErrors
+  ${GetOptions} $1 "/NOLAUNCH" $2
+  ${If} ${Errors}
+    Exec '"$INSTDIR\${EXE}"'
+  ${EndIf}
+SectionEnd
+
+Section "Uninstall"
+  SetShellVarContext current
+  Call un.CloseJControl
+  ; A JControl that won't close keeps everything, the Apps entry included, so the user can
+  ; quit it and uninstall again.
+  ${If} $0 != 0
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+
+  Delete "$INSTDIR\${EXE}"
+  Delete "$INSTDIR\licences\LICENSE-MIT"
+  Delete "$INSTDIR\licences\LICENSE-APACHE"
+  Delete "$INSTDIR\licences\OFL-Figtree.txt"
+  Delete "$INSTDIR\licences\OFL-GeistMono.txt"
+  RMDir "$INSTDIR\licences"
+  Delete "$INSTDIR\uninstall.exe"
+  RMDir "$INSTDIR"
+
+  Delete "$SMPROGRAMS\${APP}.lnk"
+  DeleteRegValue HKCU "${RUN_KEY}" "${APP}"
+  DeleteRegValue HKCU "${APPROVED_KEY}" "${APP}"
+  DeleteRegKey HKCU "${UNINSTALL_KEY}"
+SectionEnd
