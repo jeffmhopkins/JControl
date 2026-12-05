@@ -134,9 +134,11 @@ installs besides the binary:
 
 - `jcontrol.desktop` → `/usr/share/applications/`: the launcher entry. Its name matches the
   window's Wayland app id, `jcontrol`, so the dock shows the right icon.
-- `jcontrol-autostart.desktop` → `/etc/xdg/autostart/jcontrol.desktop`: starts JControl at
-  every user's sign-in. A user turns it off in GNOME's Startup Applications, which writes
-  their own copy under `~/.config/autostart/`.
+- `jcontrol-autostart.desktop` → `/etc/xdg/autostart/jcontrol.desktop`: starts
+  `jcontrol --autostart` at every user's sign-in, the same command as the per-user entry
+  `src/autostart/` writes. The two share a file name, so the user's
+  `~/.config/autostart/jcontrol.desktop` wins: once This PC's switch turns start at sign-in
+  off, that entry's `Hidden=true` hides the system one too.
 - `jcontrol.svg` → `/usr/share/icons/hicolor/scalable/apps/`: the window icon drawn as a
   vector, the same geometry and accent as `app_icon` in `src/tray/icon.rs`.
 - `copyright` → `/usr/share/doc/jcontrol/copyright`: JControl's dual licence and the

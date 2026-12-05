@@ -784,7 +784,7 @@ stamp = { hash = "b3:d0e45e3c479d57d9", by = "agent:builder-M3-3", note = "Edite
 stamp = { hash = "b3:ed295b993d9129ec", by = "agent:builder-M3-3", note = "Edited: wire/ now names clipboard.rs (sync thread, Enter/Leave both ways through the watched input link, paced 8 ms per frame, newer copy replaces), pairing starts and stops it beside input.rs, platform.rs lists the Windows clipboard; re-read input.rs and pairing.rs paragraphs against the start_os(link) change" }
 
 ["CRATE-JCONTROL#package"."body"]
-stamp = { hash = "b3:028974e9485408c1", by = "agent:builder-M7-3", note = "New section: packaging/linux files and their install paths match the built .deb (dpkg-deb -c), depends list matches the binary's dlopen'd libraries, recommends and licence notices as in Cargo.toml" }
+stamp = { hash = "b3:968d14cc2ab9ecb5", by = "agent:builder-M7-3", note = "Earlier: packaging/linux files and install paths match the built .deb, depends match the binary's dlopen'd libraries. Now: after merging main (#67 added src/autostart/), the system autostart runs jcontrol --autostart like the per-user entry, and the per-user file of the same name overrides it; checked against autostart/linux.rs" }
 
 ["CRATE-JCONTROL#package"."dep:ADR-0013"]
 stamp = { hash = "b3:073f4b9b23a04b08", by = "agent:builder-M7-3", note = "New section: packaging/linux files and their install paths match the built .deb (dpkg-deb -c), depends list matches the binary's dlopen'd libraries, recommends and licence notices as in Cargo.toml" }
@@ -796,7 +796,7 @@ stamp = { hash = "b3:483494aa6886aca2", by = "agent:builder-M7-3", note = "New s
 stamp = { hash = "b3:9bfe0d25d50d607e", by = "agent:builder-M7-3", note = "New section: packaging/linux files and their install paths match the built .deb (dpkg-deb -c), depends list matches the binary's dlopen'd libraries, recommends and licence notices as in Cargo.toml" }
 
 ["CRATE-JCONTROL#package"."file:packaging/linux/jcontrol-autostart.desktop"]
-stamp = { hash = "b3:99e9cd997e269265", by = "agent:builder-M7-3", note = "New section: packaging/linux files and their install paths match the built .deb (dpkg-deb -c), depends list matches the binary's dlopen'd libraries, recommends and licence notices as in Cargo.toml" }
+stamp = { hash = "b3:a59245f69ba9737e", by = "agent:builder-M7-3", note = "Earlier: packaging/linux files and install paths match the built .deb, depends match the binary's dlopen'd libraries. Now: after merging main (#67 added src/autostart/), the system autostart runs jcontrol --autostart like the per-user entry, and the per-user file of the same name overrides it; checked against autostart/linux.rs" }
 
 ["CRATE-JCONTROL#package"."file:packaging/linux/jcontrol.desktop"]
 stamp = { hash = "b3:c2f52b602e10bd20", by = "agent:builder-M7-3", note = "New section: packaging/linux files and their install paths match the built .deb (dpkg-deb -c), depends list matches the binary's dlopen'd libraries, recommends and licence notices as in Cargo.toml" }
