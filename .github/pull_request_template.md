@@ -25,7 +25,8 @@
 
 <!-- Trailers. The squash commit's message is this description, so they land on the base branch.
      Completes / Part-of: keep the one that applies, with the roadmap item id from docs/progress.toml; delete both if none applies.
-     Claude-Session: always kept, naming the session that wrote the PR. review-gate fails a commit without it. -->
+     Claude-Session: always kept, naming the session that wrote the PR. review-gate fails a commit without it.
+     Every line of this block must be `Key: value`. Put `Closes #<issue>` lines in their own paragraph above it. -->
 Completes: <id>
 Part-of: <id>
 Claude-Session: <your session URL>
