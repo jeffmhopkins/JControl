@@ -23,7 +23,10 @@ pub(crate) struct TrayMenu {
 }
 
 /// What a click on the tray asks for.
-#[cfg_attr(not(any(windows, test)), expect(dead_code, reason = "M5-5's tray"))]
+#[cfg_attr(
+    not(any(windows, target_os = "linux", test)),
+    expect(dead_code, reason = "no tray on this OS")
+)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum TrayAction {
     /// Open the settings window: a left click on the icon, or "Settings…".
@@ -37,25 +40,25 @@ pub(crate) enum TrayAction {
 }
 
 /// The menu's title line.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 pub(crate) const TITLE: &str = "JControl";
 /// The id of "Pause sharing".
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 pub(crate) const ID_PAUSE: &str = "jcontrol.pause";
 /// The id of "Make discoverable".
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 pub(crate) const ID_DISCOVERABLE: &str = "jcontrol.discoverable";
 /// The id of "Settings…".
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 pub(crate) const ID_SETTINGS: &str = "jcontrol.settings";
 /// The id of "Quit JControl".
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 pub(crate) const ID_QUIT: &str = "jcontrol.quit";
 /// The prefix of a paired PC's line; the rest is its position.
 #[cfg(any(windows, test))]
 pub(crate) const ID_PC_PREFIX: &str = "jcontrol.pc.";
 
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 impl TrayMenu {
     /// The line under the title: who sharing reaches.
     pub(crate) fn status(&self) -> String {
@@ -72,7 +75,7 @@ impl TrayMenu {
     }
 }
 
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 impl TrayPc {
     /// The PC's menu line.
     pub(crate) fn label(&self) -> String {
@@ -86,7 +89,7 @@ impl TrayPc {
 }
 
 /// The action of a menu item, by its id. A PC's line and the title take none.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 pub(crate) fn action_for(id: &str) -> Option<TrayAction> {
     match id {
         ID_PAUSE => Some(TrayAction::TogglePause),

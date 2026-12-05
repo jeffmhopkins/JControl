@@ -3,6 +3,8 @@
 //!
 //! Shared-append: rows add lines here, never change or remove another row's.
 
+pub(crate) mod onboarding;
+
 use eframe::egui::Ui;
 
 use crate::ui::shell::state::ShellState;
