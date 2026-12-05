@@ -120,6 +120,12 @@ pub(crate) fn set(on: bool) -> Result<(), AutostartError> {
     write_marker(&marker_path()?)
 }
 
+/// Whether this run was started by the sign-in entry, which passes [`AUTOSTART_ARG`]: the
+/// window then starts hidden in the tray.
+pub(crate) fn started_at_sign_in() -> bool {
+    std::env::args_os().skip(1).any(|a| a == AUTOSTART_ARG)
+}
+
 /// Applies the default, on, the first time JControl runs for this user. Run once at start.
 ///
 /// # Errors
