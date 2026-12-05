@@ -123,6 +123,9 @@ stamp = { hash = "b3:4c23d077d9729f18", by = "agent:builder-M3-1", note = "Re-re
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
+["ARCH#components"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:fd174e5586bc7282", by = "agent:builder-M4-4", note = "Earlier: crate ownership unchanged by the drag in the forwarding and transfer.rs. Merge brought M7-1's autostart into jcontrol's overview; the table's one-line ownership for jcontrol still holds." }
+
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
 
@@ -648,6 +651,9 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
+["CRATE-JCONTROL#overview"."body"]
+stamp = { hash = "b3:fd174e5586bc7282", by = "agent:builder-M4-4", note = "Earlier: pairing.rs starts and stops transfer.rs beside input.rs; transfer.rs paragraph (send, accept and land, page list, Cancel/Retry/Show in folder, block_in_place look). Merge brought M7-1's autostart and This PC switch text; re-read, it sits beside the M4-4 text without overlap and both still hold." }
+
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
@@ -734,6 +740,9 @@ stamp = { hash = "b3:b7d87bbf7f6a9236", by = "agent:builder-M1-9", note = "Re-re
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/link.rs"]
 stamp = { hash = "b3:c94155186a88b767", by = "agent:builder-M4-4", note = "Re-read against the M4-4 wiring: pairing.rs now starts and stops transfer.rs beside input.rs; added transfer.rs (send dropped files, accept and land, page list every 250 ms, Cancel/Retry/Show in folder, Change folder not wired, block_in_place look on Windows). Shell and Transfers page text still holds: the shell hands ShellUpdate::Transfers to the page's set and sends take_actions back." }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
+stamp = { hash = "b3:fad9c107bdce67a6", by = "agent:builder-M4-4", note = "Earlier: pairing.rs starts and stops transfer.rs beside input.rs; transfer.rs paragraph (send, accept and land, page list, Cancel/Retry/Show in folder, block_in_place look). Merge brought M7-1's autostart and This PC switch text; re-read, it sits beside the M4-4 text without overlap and both still hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/placeholder.rs"]
 stamp = { hash = "b3:d5d9d922e896cf0e", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
