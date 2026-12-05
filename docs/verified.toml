@@ -123,6 +123,9 @@ stamp = { hash = "b3:4c23d077d9729f18", by = "agent:builder-M3-1", note = "Re-re
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
+["ARCH#components"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:4bbe1c6f4df81b4e", by = "agent:builder-M3-3", note = "Earlier: jcontrol still only wires crates, the clipboard wiring uses jc-core's ClipboardSync and jc-platform-windows' clipboard. Merge brought autostart (#67) and the X11 clipboard and drag in jc-platform-linux (#65); both fit their crates' Owns rows, table holds" }
+
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
 
@@ -647,6 +650,9 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
+
+["CRATE-JCONTROL#overview"."body"]
+stamp = { hash = "b3:4bbe1c6f4df81b4e", by = "agent:builder-M3-3", note = "Earlier: wire/ names clipboard.rs (sync thread, Enter/Leave both ways via the watched input link, 8 ms pacing, newer copy replaces), pairing starts and stops it, platform.rs lists the Windows clipboard. Merge brought #67's src/autostart/ paragraph and the main.rs start-at-sign-in hook; kept both, re-read the platform.rs and autostart bullets against the merged tree" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
