@@ -19,6 +19,10 @@ pub enum CapturedEvent {
     Wheel(Wheel),
     /// A key went down or up.
     Key(KeyEvent),
+    /// Input is no longer swallowed, though nobody asked for that: the system ended it by
+    /// itself, as a Wayland compositor ends a capture it was keeping. The local pointer is
+    /// shown and local again, so the pointer is this PC's again.
+    CaptureLost,
 }
 
 /// Reports the local mouse and keyboard, and swallows them while the pointer is on another
@@ -38,7 +42,9 @@ pub trait InputCapture: Send {
 
     /// While `swallow` is true, local input reaches no local app, the local pointer stays
     /// put, and motion is reported as [`CapturedEvent::Motion`]. While false, input works
-    /// locally as usual and the pointer is reported as [`CapturedEvent::PointerAt`].
+    /// locally as usual and the pointer is reported as [`CapturedEvent::PointerAt`]. A
+    /// capture that stops swallowing by itself, or can't swallow when asked, reports
+    /// [`CapturedEvent::CaptureLost`] and is no longer swallowing.
     ///
     /// # Errors
     /// [`PlatformError::NotRunning`] before [`InputCapture::start`], or
