@@ -258,6 +258,7 @@ where
     // The layout as it starts: saved, since the monitors may have changed while JControl was
     // off, and shown.
     task.store.save_layout(task.book.layout());
+    crate::platform::layout_changed(&task.me, task.book.layout());
     task.show();
     let monitors = tokio::spawn(task.run(notes_rx, local_rx));
     Ok(InputWire {
@@ -351,9 +352,10 @@ impl<D: Displays, L: MonitorLink, A: ArrangementLink, S: LayoutStore> MonitorTas
         }
     }
 
-    /// Hands the new layout to the forwarding, saves it and shows it.
+    /// Hands the new layout to the forwarding and the backend, saves it and shows it.
     fn changed(&self) {
         self.handle.set_layout(self.book.layout().clone());
+        crate::platform::layout_changed(&self.me, self.book.layout());
         self.store.save_layout(self.book.layout());
         self.show();
     }

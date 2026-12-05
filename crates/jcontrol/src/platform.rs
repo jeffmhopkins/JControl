@@ -6,14 +6,18 @@
 //!
 //! - **Windows:** `jc-platform-windows`: low-level hooks, `SendInput`, the display settings
 //!   and the clipboard.
-//! - **Linux:** not wired yet (ROADMAP › M5, M6); input and clipboard sharing are off and
+//! - **Linux, Wayland:** `jc-platform-linux`'s GNOME backends through the portals, started
+//!   as the first-start page asks ([`crate::wire::linux`], M5-6).
+//! - **Linux, X11:** not wired yet (ROADMAP › M6); input and clipboard sharing are off and
 //!   pairing still runs.
 
+use jc_core::layout::Layout;
 use jc_core::msg::{ButtonEvent, KeyEvent, Monitors, PointerMotion, Position, Wheel};
 use jc_core::platform::{
     CapturedEvent, Clipboard, ClipboardChanged, ClipboardContent, Displays, DisplaysChanged,
     InputCapture, InputInject, PlatformError, Sink,
 };
+use jc_core::settings::Fingerprint;
 
 /// The local mouse and keyboard, from whichever backend runs.
 pub(crate) struct Capture(Box<dyn InputCapture>);
@@ -36,10 +40,6 @@ pub(crate) struct Input {
 
 impl Input {
     /// Boxes one backend's three halves.
-    #[cfg_attr(
-        not(any(windows, test)),
-        expect(dead_code, reason = "no Linux backend is wired yet (M5-6, M6-3)")
-    )]
     pub(crate) fn new(
         capture: impl InputCapture + 'static,
         inject: impl InputInject + 'static,
@@ -68,7 +68,11 @@ pub(crate) fn input() -> Result<Input, PlatformError> {
             WindowsDisplays::new(),
         ))
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        linux_input(crate::wire::linux::Session::current())
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         Err(PlatformError::Unsupported(
             "input sharing on this desktop, which isn't wired yet",
@@ -76,15 +80,48 @@ pub(crate) fn input() -> Result<Input, PlatformError> {
     }
 }
 
+/// The input backend for a Linux `session`: GNOME's portals on Wayland; X11 isn't wired
+/// yet (M6-3).
+#[cfg(target_os = "linux")]
+fn linux_input(session: crate::wire::linux::Session) -> Result<Input, PlatformError> {
+    match session {
+        crate::wire::linux::Session::Wayland => crate::wire::linux::input(),
+        crate::wire::linux::Session::Other => Err(PlatformError::Unsupported(
+            "input sharing on X11, which isn't wired yet",
+        )),
+    }
+}
+
+/// The clipboard for a Linux `session`, as [`linux_input`].
+#[cfg(target_os = "linux")]
+fn linux_clipboard(session: crate::wire::linux::Session) -> Result<OsClipboard, PlatformError> {
+    match session {
+        crate::wire::linux::Session::Wayland => {
+            Ok(OsClipboard::new(crate::wire::linux::clipboard()))
+        }
+        crate::wire::linux::Session::Other => Err(PlatformError::Unsupported(
+            "clipboard sharing on X11, which isn't wired yet",
+        )),
+    }
+}
+
+/// Tells the backend the layout the PC `me` is in, as it changes: on GNOME Wayland the
+/// capture puts its barriers only where the pointer crosses to another PC. Other backends
+/// see every edge themselves and need nothing.
+#[cfg_attr(
+    not(target_os = "linux"),
+    expect(unused_variables, reason = "only the Wayland capture needs the layout")
+)]
+pub(crate) fn layout_changed(me: &Fingerprint, layout: &Layout) {
+    #[cfg(target_os = "linux")]
+    crate::wire::linux::set_layout(me, layout);
+}
+
 /// This PC's clipboard, from whichever backend runs (M3-3).
 pub(crate) struct OsClipboard(Box<dyn Clipboard>);
 
 impl OsClipboard {
     /// Boxes one backend's clipboard.
-    #[cfg_attr(
-        not(any(windows, test)),
-        expect(dead_code, reason = "no Linux backend is wired yet (M5-6, M6-3)")
-    )]
     pub(crate) fn new(clipboard: impl Clipboard + 'static) -> Self {
         Self(Box::new(clipboard))
     }
@@ -103,7 +140,11 @@ pub(crate) fn clipboard() -> Result<OsClipboard, PlatformError> {
             jc_platform_windows::WindowsClipboard::new()?,
         ))
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        linux_clipboard(crate::wire::linux::Session::current())
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         Err(PlatformError::Unsupported(
             "clipboard sharing on this desktop, which isn't wired yet",
@@ -250,10 +291,23 @@ mod tests {
         assert_eq!(fake.content(), Some(png));
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     #[test]
-    fn no_backend_is_wired_off_windows_yet() {
-        assert!(matches!(input(), Err(PlatformError::Unsupported(_))));
-        assert!(matches!(clipboard(), Err(PlatformError::Unsupported(_))));
+    fn x11_has_no_backend_wired_yet() {
+        use crate::wire::linux::Session;
+        assert!(matches!(
+            linux_input(Session::Other),
+            Err(PlatformError::Unsupported(_))
+        ));
+        assert!(matches!(
+            linux_clipboard(Session::Other),
+            Err(PlatformError::Unsupported(_))
+        ));
+    }
+
+    #[test]
+    fn a_layout_before_any_backend_starts_changes_nothing() {
+        // No Wayland backend exists in tests, so this must neither start one nor fail.
+        layout_changed(&Fingerprint([1; 32]), &Layout::new());
     }
 }

@@ -41,7 +41,10 @@ pub(crate) enum Answer {
     /// The user allowed it.
     Allowed,
     /// The user denied or cancelled it.
-    #[cfg_attr(not(test), expect(dead_code, reason = "the backend reports it"))]
+    #[cfg_attr(
+        not(any(test, target_os = "linux")),
+        expect(dead_code, reason = "only the Linux portal wiring (M5-6) reports it")
+    )]
     Denied,
 }
 

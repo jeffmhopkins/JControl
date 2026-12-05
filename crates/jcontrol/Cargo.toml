@@ -55,6 +55,10 @@ zbus = { version = "6", default-features = false, features = ["default-rt", "ser
 zruntime = { version = "0.2", default-features = false, features = ["runtime", "helper"] }
 secret-service = { version = "6", default-features = false, features = ["crypto-rust", "rt-default"] }
 serde.workspace = true
+# M5-6: the Wayland wiring opens `ashpd`'s session-bus connection off any tokio runtime, so
+# zbus drives it for the life of the process (src/wire/linux.rs says why). Already in the
+# tree through jc-platform-linux, with the same features.
+ashpd = { workspace = true, features = ["remote_desktop", "screencast"] }
 
 # The tray's tests serve it over a socket pair, with no bus (src/linux/tray.rs).
 [target.'cfg(target_os = "linux")'.dev-dependencies]
