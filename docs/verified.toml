@@ -124,7 +124,7 @@ stamp = { hash = "b3:bc0ce635c12afdb6", by = "agent:builder-M2-9", note = "Re-re
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:c3ec7ab6dcfddfef", by = "agent:builder-M2-9", note = "Re-read the components table: jc-proto still holds the messages, jc-core the screen layout, jcontrol the wiring; the arrangement adds no crate or boundary; still holds" }
+stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read the components table after the jcontrol overview gained the revision cap sentence: no crate or boundary changes; still holds" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -1483,35 +1483,35 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:1f36e06376705b5b", by = "agent:builder-M7-5", note = "Checked against ui/pages/onboarding.rs: button labels, the two portal cards' wording (capture input/Allow; Remote Desktop/Allow remote interaction/Share), Set up later banner, Ask again, Continue anyway and the AppIndicators note" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:c3ec7ab6dcfddfef", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring, which is all this change touches in the jcontrol overview; still holds" }
+stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring; the jcontrol overview change (a cap on adopted revision numbers) doesn't touch it; still holds" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:c3ec7ab6dcfddfef", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
+stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read: dragging moves a PC, saved and shared, kept after a restart, fingerprint order only before the first move; the revision cap added to the jcontrol overview is invisible to users; still holds" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:c3ec7ab6dcfddfef", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring, which is all this change touches in the jcontrol overview; still holds" }
+stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring; the jcontrol overview change (a cap on adopted revision numbers) doesn't touch it; still holds" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:c3ec7ab6dcfddfef", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring, which is all this change touches in the jcontrol overview; still holds" }
+stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring; the jcontrol overview change (a cap on adopted revision numbers) doesn't touch it; still holds" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:eb2a2de3f5ad6f27", by = "agent:builder-M7-5", note = "Checked against autostart/mod.rs: on by default on first run, marker keeps the user's choice, switch on This PC" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:c3ec7ab6dcfddfef", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring, which is all this change touches in the jcontrol overview; still holds" }
+stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring; the jcontrol overview change (a cap on adopted revision numbers) doesn't touch it; still holds" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:d9789fd9c6c4fed1", by = "agent:ops", note = "Re-read against #73's overview change: Files bullet matches transfer.rs (drop on peer, lands in Downloads/JControl with no prompt, tray ring and Transfers page with Cancel, Retry, Show in folder); edited to add that Linux has no drag reader yet, so only a Windows PC can send files in this alpha" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:c3ec7ab6dcfddfef", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring, which is all this change touches in the jcontrol overview; still holds" }
+stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring; the jcontrol overview change (a cap on adopted revision numbers) doesn't touch it; still holds" }
 
