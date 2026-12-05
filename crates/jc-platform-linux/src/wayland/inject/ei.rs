@@ -28,6 +28,9 @@ use super::{
     pointer::{Notches, Region, to_stage},
 };
 
+/// evdev's `KEY_ESC`.
+const KEY_ESC: u32 = 1;
+
 /// The client name GNOME shows for the connection.
 const CLIENT_NAME: &str = "JControl";
 
@@ -398,6 +401,12 @@ impl EiSender {
         }
     }
 
+    /// Presses and releases Escape, which cancels a drag in progress.
+    pub(super) fn tap_escape(&mut self) -> Result<(), PlatformError> {
+        self.key_code(KEY_ESC, true)?;
+        self.key_code(KEY_ESC, false)
+    }
+
     /// Releases every key, then every button, still held, each newest first.
     fn release_held(&mut self) {
         for code in std::mem::take(&mut self.held_keys).into_iter().rev() {
@@ -595,6 +604,16 @@ mod tests {
         assert_eq!(fake.next(), Seen::Motion(0.0, 0.0));
         sender.set_pointer_shown(false).expect("hands back");
         fake.assert_quiet();
+    }
+
+    #[test]
+    fn cancelling_a_drag_taps_escape_and_holds_nothing() {
+        let (fake, mut sender) = connected();
+        sender.tap_escape().expect("taps");
+        assert_eq!(fake.next(), Seen::Key(1, true));
+        assert_eq!(fake.next(), Seen::Key(1, false));
+        drop(sender);
+        assert_eq!(fake.next(), Seen::Disconnect);
     }
 
     #[test]
