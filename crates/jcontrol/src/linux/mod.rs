@@ -10,7 +10,6 @@
 
 mod dbusmenu;
 mod png;
-#[expect(dead_code, reason = "the wiring rows hand it to jc-core")]
 pub(crate) mod secrets;
 mod sni;
 pub(crate) mod tray;

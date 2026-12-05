@@ -4,8 +4,10 @@
 
 use std::sync::mpsc::{self, Receiver, SendError, Sender};
 use std::sync::{Arc, OnceLock};
+use std::time::Duration;
 
 use eframe::egui::Context;
+use jc_core::settings::Fingerprint;
 
 use crate::ui::pages::onboarding::{Answer, Prompt};
 use crate::ui::theme::Appearance;
@@ -25,16 +27,56 @@ pub(crate) struct ShownFingerprint {
 /// One paired PC, as the window shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PcSummary {
+    /// Its full fingerprint, which names it in commands.
+    pub id: Fingerprint,
     /// The name the PC gave itself.
     pub name: String,
     /// Its fingerprint.
     pub fingerprint: ShownFingerprint,
     /// Whether the encrypted link to it is up.
     pub connected: bool,
+    /// Where it was last reached, if it ever was.
+    pub address: Option<String>,
+}
+
+/// A discoverable PC on this network that isn't paired, under This PC's Nearby PCs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct NearbyPc {
+    /// The fingerprint it advertised, which names it in [`ShellCommand::Connect`].
+    pub id: Fingerprint,
+    /// The name it advertised.
+    pub name: String,
+    /// Its fingerprint, as shown.
+    pub fingerprint: ShownFingerprint,
+}
+
+/// A PC asking to pair with this one: the approve prompt.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PairPrompt {
+    /// Names the prompt in [`ShellCommand::Answer`].
+    pub prompt: u64,
+    /// The asking PC's fingerprint, which picks its colour.
+    pub id: Fingerprint,
+    /// The name it gave.
+    pub name: String,
+    /// Its address, as shown under the name.
+    pub address: String,
+    /// Its fingerprint, as shown.
+    pub fingerprint: ShownFingerprint,
+}
+
+/// How asking a nearby PC to pair ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum AskOutcome {
+    /// Its user approved: the PCs are paired.
+    Paired,
+    /// Its user declined.
+    Declined,
+    /// It couldn't be reached, or the pairing couldn't be stored; the text says which.
+    Failed(String),
 }
 
 /// What the core tells the window.
-#[cfg_attr(not(test), expect(dead_code, reason = "the core sends once wired"))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ShellUpdate {
     /// This PC's own fingerprint.
@@ -42,14 +84,40 @@ pub(crate) enum ShellUpdate {
         /// This PC's fingerprint.
         fingerprint: ShownFingerprint,
     },
+    /// This PC's name, as saved.
+    Name(String),
     /// Every paired PC, replacing the last list.
     Pairings(Vec<PcSummary>),
+    /// The discoverable window: how long it has left, or `None` when it is shut.
+    Discoverable(Option<Duration>),
+    /// The discoverable PCs on this network, replacing the last list.
+    Nearby(Vec<NearbyPc>),
+    /// Asking the nearby PC `id` to pair ended.
+    Asked {
+        /// The PC that was asked.
+        id: Fingerprint,
+        /// How it ended.
+        outcome: AskOutcome,
+    },
+    /// A PC asks to pair: show the approve prompt.
+    Prompt(PairPrompt),
+    /// The asking PC went away, or the prompt was answered elsewhere: take it down.
+    PromptWithdrawn(u64),
     /// Whether sharing is paused.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the input wiring row sends it"))]
     Paused(bool),
     /// The saved Appearance setting.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "the row that saves Appearance sends it")
+    )]
     Appearance(Appearance),
     /// Where the Wayland portal prompts stand. Only a Wayland session sends it, and the
     /// first one opens the first-start page while a prompt is not yet allowed.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "the Linux portal wiring row sends it")
+    )]
     Portals {
         /// The InputCapture prompt.
         capture: Answer,
@@ -59,12 +127,29 @@ pub(crate) enum ShellUpdate {
 }
 
 /// What the window asks of the core.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ShellCommand {
     /// Pause or resume sharing.
     SetPaused(bool),
     /// Make this PC discoverable.
     MakeDiscoverable,
+    /// Open or shut the discoverable window: This PC's switch.
+    SetDiscoverable(bool),
+    /// Rename this PC.
+    SetName(String),
+    /// Ask the nearby PC with this fingerprint to pair.
+    Connect(Fingerprint),
+    /// Stop waiting for the PC asked last.
+    CancelConnect,
+    /// Answer an approve prompt.
+    Answer {
+        /// The prompt, as [`PairPrompt::prompt`] named it.
+        prompt: u64,
+        /// Approve, or decline.
+        approve: bool,
+    },
+    /// Delete the pairing with this PC, here and on it.
+    Unpair(Fingerprint),
     /// Save the Appearance setting.
     SetAppearance(Appearance),
     /// Show this portal prompt now; the user pressed the first-start page's button.
@@ -84,23 +169,36 @@ pub(crate) struct ShellLink {
 }
 
 /// The core's end of the link.
-#[cfg_attr(not(test), expect(dead_code, reason = "the core reads it once wired"))]
 pub(crate) struct CoreLink {
-    updates: Sender<ShellUpdate>,
+    /// Updates to the window.
+    pub updates: Updates,
     /// Commands from the window.
     pub commands: Receiver<ShellCommand>,
+}
+
+/// Sends updates to the window. Clones send to the same window.
+#[derive(Clone)]
+pub(crate) struct Updates {
+    tx: Sender<ShellUpdate>,
     waker: Arc<OnceLock<Context>>,
 }
 
-#[cfg_attr(not(test), expect(dead_code, reason = "the core sends once wired"))]
-impl CoreLink {
+impl Updates {
     /// Sends an update and wakes the window, even while it is hidden.
     pub(crate) fn send(&self, update: ShellUpdate) -> Result<(), SendError<ShellUpdate>> {
-        self.updates.send(update)?;
+        self.tx.send(update)?;
         if let Some(ctx) = self.waker.get() {
             ctx.request_repaint();
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+impl CoreLink {
+    /// Sends an update and wakes the window.
+    pub(crate) fn send(&self, update: ShellUpdate) -> Result<(), SendError<ShellUpdate>> {
+        self.updates.send(update)
     }
 }
 
@@ -116,9 +214,8 @@ pub(crate) fn pair() -> (ShellLink, CoreLink) {
             waker: Arc::clone(&waker),
         },
         CoreLink {
-            updates: up_tx,
+            updates: Updates { tx: up_tx, waker },
             commands: cmd_rx,
-            waker,
         },
     )
 }
