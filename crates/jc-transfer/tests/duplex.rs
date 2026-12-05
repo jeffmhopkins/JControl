@@ -284,3 +284,62 @@ async fn an_unreadable_file_is_an_error_before_anything_is_sent() {
     .await;
     assert!(matches!(sent, Err(TransferError::File(_))));
 }
+
+#[tokio::test]
+async fn a_frame_after_the_offered_size_fails_and_leaves_nothing() {
+    let out = tempfile::tempdir().expect("scratch folder");
+    let landing = Landing::new(out.path());
+    let frames = vec![
+        offer("exact.bin", 2),
+        TransferFrame::Chunk(Chunk(b"ok".to_vec())),
+        TransferFrame::Chunk(Chunk(b"more".to_vec())),
+    ];
+    let (landed, replies) = hand_sender(frames, &landing).await;
+    assert!(
+        matches!(landed, Err(TransferError::Protocol(_))),
+        "{landed:?}"
+    );
+    assert_eq!(
+        replies,
+        [
+            TransferReply::Accept,
+            TransferReply::Failed(Failure::Protocol)
+        ]
+    );
+    assert!(names_in(out.path()).is_empty());
+}
+
+/// A receiver that accepts and then stops reading can't hold a cancel up.
+#[tokio::test]
+async fn the_sender_cancels_while_the_receiver_has_stopped_reading() {
+    let (_src, path, _) = source("big.bin", 64 * MAX_CHUNK_LEN);
+    let ((a_read, a_write), (mut b_read, mut b_write)) = stream();
+    let control = TransferControl::new();
+    let canceller = control.clone();
+    let progress = control.watch_progress();
+    let stalled_receiver = async move {
+        // Read the offer, accept, then read nothing more.
+        let mut header = [0_u8; 4];
+        b_read.read_exact(&mut header).await.expect("header");
+        let mut body = vec![0; u32::from_le_bytes(header) as usize];
+        b_read.read_exact(&mut body).await.expect("offer");
+        let accept = encode_frame(&TransferReply::Accept).expect("encodes");
+        b_write.write_all(&accept).await.expect("accepts");
+        // The first chunk is bigger than the stream's buffer, so by now the sender is stuck
+        // writing it.
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        assert_eq!(progress.borrow().done, 0, "the first chunk can't have gone");
+        canceller.cancel();
+        // Keep both halves open, so only the cancel can end the send.
+        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+        drop((b_read, b_write));
+    };
+    let sent = tokio::select! {
+        sent = send_file(a_write, a_read, &path, &control) => sent,
+        () = stalled_receiver => panic!("the sender never noticed the cancel"),
+    };
+    assert!(
+        matches!(sent, Err(TransferError::Cancelled(Side::Local))),
+        "{sent:?}"
+    );
+}

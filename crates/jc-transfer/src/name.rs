@@ -15,7 +15,7 @@ pub(crate) const PART_SUFFIX: &str = ".jcpart";
 
 /// Windows device names, which name a device rather than a file in any folder, with or
 /// without an extension.
-const RESERVED: [&str; 4] = ["CON", "PRN", "AUX", "NUL"];
+const RESERVED: [&str; 6] = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"];
 
 /// Makes the name a sender offered safe to create in the landing folder.
 ///
@@ -29,7 +29,10 @@ pub fn safe_name(offered: &str) -> Option<String> {
     let replaced: String = last
         .chars()
         .map(|c| {
-            if c.is_control() || matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*') {
+            if c.is_control()
+                || is_bidi_control(c)
+                || matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*')
+            {
                 '_'
             } else {
                 c
@@ -49,6 +52,12 @@ pub fn safe_name(offered: &str) -> Option<String> {
     Some(fit(&name, ""))
 }
 
+/// Whether `c` changes the direction text is shown in, which could make a name show a false
+/// extension (`invoice\u{202E}fdp.exe` shows as `invoiceexe.pdf`).
+const fn is_bidi_control(c: char) -> bool {
+    matches!(c, '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+}
+
 /// Whether `name`'s part before its first dot is a Windows device name.
 fn is_reserved(name: &str) -> bool {
     let stem = name
@@ -62,8 +71,8 @@ fn is_reserved(name: &str) -> bool {
     let upper = stem.to_ascii_uppercase();
     for prefix in ["COM", "LPT"] {
         if let Some(digit) = upper.strip_prefix(prefix)
-            && digit.len() == 1
-            && digit.bytes().all(|b| b.is_ascii_digit())
+            && (matches!(digit, "¹" | "²" | "³")
+                || (digit.len() == 1 && digit.bytes().all(|b| b.is_ascii_digit())))
         {
             return true;
         }
@@ -150,6 +159,15 @@ mod tests {
             Some("a_b_c_d_e_f_g_h")
         );
         assert_eq!(safe_name("tab\there\n").as_deref(), Some("tab_here_"));
+    }
+
+    #[test]
+    fn direction_controls_are_replaced() {
+        assert_eq!(
+            safe_name("invoice\u{202E}fdp.exe").as_deref(),
+            Some("invoice_fdp.exe")
+        );
+        assert_eq!(safe_name("a\u{200F}b\u{2066}c").as_deref(), Some("a_b_c"));
     }
 
     #[test]

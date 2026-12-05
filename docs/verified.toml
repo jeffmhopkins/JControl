@@ -121,7 +121,7 @@ stamp = { hash = "b3:7a30eec7ec8d090a", by = "agent:builder-M2-8", note = "Re-re
 stamp = { hash = "b3:bd01a46571221a23", by = "agent:builder-M4-1", note = "re-read after the M4-1 crate docs changed: jc-transfer still owns chunked streams, progress, cancel and the landing folder and touches no input or clipboard; jc-proto row unchanged by the new transfer frames" }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
-stamp = { hash = "b3:b7f40fa090700f98", by = "agent:builder-M4-1", note = "re-read after the M4-1 crate docs changed: jc-transfer still owns chunked streams, progress, cancel and the landing folder and touches no input or clipboard; jc-proto row unchanged by the new transfer frames" }
+stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
 stamp = { hash = "b3:8c8afe0fe8c3d0f6", by = "agent:builder-M5-5", note = "Re-read: the jcontrol row (tray icon, settings window, wiring) still holds after the overview's shell bullet gained the first-start page; no crate boundary changed." }
@@ -502,7 +502,7 @@ stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added
 stamp = { hash = "b3:16a0b2d6f8fc8937", by = "agent:builder-M2-1", note = "Re-read after the lane bump: PROTOCOL_VERSION 2 -> 3 for the new input and monitor messages; the section names no value, so it holds; earlier: added msg::input and msg::layout bullets" }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
-stamp = { hash = "b3:b7f40fa090700f98", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
+stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JC-TRANSFER#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-transfer: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -520,13 +520,13 @@ stamp = { hash = "b3:5361050ed6b70f9d", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:f5782fb4628f0317", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
 
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/name.rs"]
-stamp = { hash = "b3:c8027986868bbab4", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
+stamp = { hash = "b3:fde90e704dca364c", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/receive.rs"]
-stamp = { hash = "b3:0b6b0d2b0b16c5fa", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
+stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
-stamp = { hash = "b3:62ed0be1d0ffb8a4", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
+stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
 stamp = { hash = "b3:8c8afe0fe8c3d0f6", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }

@@ -16,6 +16,9 @@ use crate::{Side, TransferControl, TransferError};
 /// Chunks read ahead of the network, so the disk and the network work at once.
 const READ_AHEAD: usize = 8;
 
+/// How long a Cancel frame may wait for a receiver that has stopped reading.
+const CANCEL_GRACE: Duration = Duration::from_secs(1);
+
 /// How long to wait for the receiver to say why, after a write to it failed.
 const REPLY_GRACE: Duration = Duration::from_secs(5);
 
@@ -24,12 +27,14 @@ const REPLY_GRACE: Duration = Duration::from_secs(5);
 /// `recv`). Returns once the receiver says the file has landed.
 ///
 /// Reports progress on `control` as chunks go out, and stops when `control` is cancelled,
-/// telling the receiver, which deletes what it wrote. A cancel after the last chunk has gone
+/// even while waiting on a receiver that stopped reading. The receiver is told, by a Cancel
+/// frame or by the stream ending mid-frame, and deletes what it wrote. A cancel after the last chunk has gone
 /// has no effect.
 ///
 /// # Errors
 ///
-/// [`TransferError::File`] if the file can't be read, or changed length while being sent;
+/// [`TransferError::File`] if the file can't be read, or got shorter while being sent (only
+/// the length it had at the start is sent, so a file that grows is sent as it began);
 /// [`TransferError::Refused`] or [`TransferError::PeerFailed`] if the receiver refused or
 /// couldn't finish; [`TransferError::Cancelled`] on a cancel from either side; and a stream,
 /// codec or protocol error if the stream broke.
@@ -66,11 +71,7 @@ where
 
     tokio::select! {
         biased;
-        () = control.cancelled() => {
-            out.send(&TransferFrame::Cancel).await?;
-            let _ = out.finish().await;
-            return Err(TransferError::Cancelled(Side::Local));
-        }
+        () = control.cancelled() => return Err(cancel(&mut out).await),
         reply = replies.next::<TransferReply>() => match reply? {
             Some(TransferReply::Accept) => {}
             Some(TransferReply::Refuse(why)) => return Err(TransferError::Refused(why)),
@@ -103,18 +104,15 @@ where
     let mut reply = pin!(next_reply(replies));
     let mut sent = 0_u64;
     while sent < size {
-        if control.is_cancelled() {
-            out.send(&TransferFrame::Cancel).await?;
-            let _ = out.finish().await;
-            return Err(TransferError::Cancelled(Side::Local));
-        }
         let chunk = tokio::select! {
             biased;
             got = &mut reply => return Err(early_reply(got)),
+            () = control.cancelled() => return Err(cancel(out).await),
             chunk = ready.recv() => match chunk {
                 Some(Ok(chunk)) => chunk,
                 Some(Err(e)) => {
-                    out.send(&TransferFrame::Cancel).await?;
+                    // The receiver sees a cancel and deletes what it wrote.
+                    let _ = cancel(out).await;
                     return Err(TransferError::File(e));
                 }
                 None => return Err(TransferError::Protocol("the file reader stopped")),
@@ -124,6 +122,13 @@ where
         tokio::select! {
             biased;
             got = &mut reply => return Err(early_reply(got)),
+            () = control.cancelled() => {
+                // A peer that stopped reading can hold this write forever. The frame is cut
+                // short, so no Cancel can follow it: ending the stream mid-frame tells the
+                // receiver the transfer ended early, and it deletes what it wrote.
+                let _ = tokio::time::timeout(CANCEL_GRACE, out.finish()).await;
+                return Err(TransferError::Cancelled(Side::Local));
+            }
             written = out.send_chunk(&chunk) => {
                 if let Err(e) = written {
                     // The receiver may have stopped reading to say why: prefer its reason.
@@ -142,6 +147,15 @@ where
         Some(TransferReply::Done) => Ok(()),
         got => Err(early_reply(Ok(got))),
     }
+}
+
+/// Tells the receiver the sender cancelled, and ends the stream. A receiver that has stopped
+/// reading gets [`CANCEL_GRACE`] to take the Cancel frame; after that the stream ends without
+/// it, mid-frame if need be, which the receiver reads as an early end.
+async fn cancel<W: AsyncWrite + Unpin>(out: &mut FrameWriter<W>) -> TransferError {
+    let _ = tokio::time::timeout(CANCEL_GRACE, out.send(&TransferFrame::Cancel)).await;
+    let _ = tokio::time::timeout(CANCEL_GRACE, out.finish()).await;
+    TransferError::Cancelled(Side::Local)
 }
 
 /// Reads one reply, for a future that lives across the whole transfer.

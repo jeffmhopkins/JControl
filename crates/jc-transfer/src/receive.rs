@@ -165,31 +165,45 @@ where
             .ok_or(TransferError::Protocol("the part file was already taken"))?;
         let (chunks, queue) = mpsc::channel(WRITE_AHEAD);
         let writer = tokio::task::spawn_blocking(move || write_chunks(file, queue));
+        // Every early return drops `chunks`, which ends the writer thread's queue: that, not
+        // an abort, stops it (a blocking task can't be aborted).
         let mut received = 0_u64;
+        let mut writer_failed = false;
         while received < size {
             let body = tokio::select! {
                 biased;
                 () = control.cancelled() => Err(TransferError::Cancelled(Side::Local)),
                 body = self.frames.next_body() => body,
             };
-            let (body, data) = match body.and_then(read_chunk) {
-                Ok(chunk) => chunk,
-                Err(e) => {
-                    writer.abort();
-                    return Err(e);
-                }
-            };
+            let (body, data) = body.and_then(read_chunk)?;
             let len = data.len() as u64;
             received = received.saturating_add(len);
             if received > size {
-                writer.abort();
                 return Err(TransferError::Protocol("more bytes than offered"));
             }
-            if chunks.send((body, data)).await.is_err() {
+            let queued = tokio::select! {
+                biased;
+                () = control.cancelled() => return Err(TransferError::Cancelled(Side::Local)),
+                queued = chunks.send((body, data)) => queued,
+            };
+            if queued.is_err() {
                 // The writer stopped on an error; its result says which.
+                writer_failed = true;
                 break;
             }
             control.set_done(received);
+        }
+        if !writer_failed {
+            // After the last byte the sender ends the stream: anything else is a sender that
+            // sends more, or other, than it offered.
+            let end = tokio::select! {
+                biased;
+                () = control.cancelled() => return Err(TransferError::Cancelled(Side::Local)),
+                end = self.frames.next_body() => end?,
+            };
+            if end.is_some() {
+                return Err(TransferError::Protocol("frames after the offered size"));
+            }
         }
         drop(chunks);
         match writer.await {
