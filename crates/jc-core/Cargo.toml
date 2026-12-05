@@ -32,3 +32,9 @@ tokio = { version = "1", default-features = false, features = ["rt", "macros", "
 
 [lints]
 workspace = true
+
+# M2-3: the input latency bench, against PRODUCT › Performance bars. A plain `main`, so no
+# bench framework is needed.
+[[bench]]
+name = "latency"
+harness = false
