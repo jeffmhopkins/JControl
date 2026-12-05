@@ -1,13 +1,16 @@
 //! This PC: how other PCs see this one (its name and fingerprint), the Appearance setting,
 //! the Discoverable switch, and the discoverable PCs nearby with Connect, as in the approved
-//! mockup's "Pair: discover and connect" screen (design/gui-decisions.md).
+//! mockup's "Pair: discover and connect" screen (design/gui-decisions.md). M7-1 adds the
+//! Start at sign-in switch.
 
 use std::time::{Duration, Instant};
 
 use eframe::egui::{
-    Align, CornerRadius, Frame, Label, Layout, Margin, RichText, Spinner, Stroke, TextEdit, Ui,
+    Align, CornerRadius, Frame, Id, Label, Layout, Margin, RichText, Spinner, Stroke, TextEdit, Ui,
     vec2,
 };
+
+use crate::autostart::{self, AutostartError};
 
 use crate::ui::pages::onboarding;
 use crate::ui::shell::link::ShownFingerprint;
@@ -48,6 +51,9 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
         }
         appearance_row(ui, pal, state);
         row_separator(ui, pal);
+        if sign_in_row(ui, pal) {
+            row_separator(ui, pal);
+        }
         discoverable_row(ui, pal, state, now);
     });
     ui.add_space(8.0);
@@ -115,6 +121,60 @@ fn appearance_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState) {
             }
         },
     );
+}
+
+/// The Start at sign-in switch, as the OS entry has it. The entry is the setting, so the row
+/// reads it once into the window's memory and writes it when flipped. Returns `false`, and
+/// draws nothing, on an OS without an entry.
+fn sign_in_row(ui: &mut Ui, pal: &Palette) -> bool {
+    let id = Id::unique("jcontrol.this_pc.sign_in");
+    let mut shown: SignIn = ui
+        .ctx()
+        .data_mut(|d| d.get_temp(id))
+        .unwrap_or_else(|| SignIn::read(autostart::is_on()));
+    if shown == SignIn::Unsupported {
+        ui.ctx().data_mut(|d| d.insert_temp(id, shown));
+        return false;
+    }
+    let mut on = matches!(shown, SignIn::Known(true) | SignIn::Failed(true, _));
+    let sub = match &shown {
+        SignIn::Failed(_, why) => format!("Couldn't change it: {why}"),
+        _ => "Start JControl when you sign in to this PC".to_owned(),
+    };
+    let mut flipped = false;
+    row(ui, pal, "Start at sign-in", &sub, |ui| {
+        flipped = switch(ui, pal, &mut on).changed();
+    });
+    if flipped {
+        shown = match autostart::set(on) {
+            Ok(()) => SignIn::Known(on),
+            // Show what the entry holds now, with why it didn't change.
+            Err(e) => SignIn::Failed(autostart::is_on().unwrap_or(!on), e.to_string()),
+        };
+    }
+    ui.ctx().data_mut(|d| d.insert_temp(id, shown));
+    true
+}
+
+/// What the Start at sign-in row shows.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum SignIn {
+    /// The entry is on or off.
+    Known(bool),
+    /// The entry is on or off, and the last read or change failed for this reason.
+    Failed(bool, String),
+    /// This OS has no entry: the row isn't drawn.
+    Unsupported,
+}
+
+impl SignIn {
+    fn read(result: Result<bool, AutostartError>) -> Self {
+        match result {
+            Ok(on) => SignIn::Known(on),
+            Err(AutostartError::Unsupported) => SignIn::Unsupported,
+            Err(e) => SignIn::Failed(false, e.to_string()),
+        }
+    }
 }
 
 fn discoverable_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState, now: Instant) {
@@ -283,6 +343,19 @@ fn inline_fingerprint(ui: &mut Ui, pal: &Palette, fp: ShownFingerprint) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_sign_in_row_hides_only_where_there_is_no_entry() {
+        assert_eq!(SignIn::read(Ok(true)), SignIn::Known(true));
+        assert_eq!(
+            SignIn::read(Err(AutostartError::Unsupported)),
+            SignIn::Unsupported
+        );
+        assert!(matches!(
+            SignIn::read(Err(AutostartError::NoConfigDir)),
+            SignIn::Failed(false, _)
+        ));
+    }
 
     #[test]
     fn the_countdown_rounds_up() {

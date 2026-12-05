@@ -35,6 +35,8 @@ const MIN_SIZE: [f32; 2] = [620.0, 420.0];
 
 /// Runs the window on this thread until the user quits.
 pub(crate) fn run(link: ShellLink) -> eframe::Result {
+    // Started at sign-in: stay in the tray; `Shell::new` shows the window if no tray came up.
+    let hidden = crate::autostart::started_at_sign_in();
     let accent = LIGHT.accent;
     let icon = app_icon(64, [accent.r(), accent.g(), accent.b()]);
     let options = eframe::NativeOptions {
@@ -43,6 +45,7 @@ pub(crate) fn run(link: ShellLink) -> eframe::Result {
             .with_app_id("jcontrol")
             .with_inner_size(SIZE)
             .with_min_inner_size(MIN_SIZE)
+            .with_visible(!hidden)
             .with_icon(IconData {
                 rgba: icon.pixels,
                 width: icon.size,
@@ -53,7 +56,7 @@ pub(crate) fn run(link: ShellLink) -> eframe::Result {
     eframe::run_native(
         TITLE,
         options,
-        Box::new(|cc| Ok(Box::new(Shell::new(&cc.egui_ctx, link)))),
+        Box::new(move |cc| Ok(Box::new(Shell::new(&cc.egui_ctx, link, hidden)))),
     )
 }
 
@@ -66,7 +69,7 @@ struct Shell {
 }
 
 impl Shell {
-    fn new(ctx: &Context, link: ShellLink) -> Self {
+    fn new(ctx: &Context, link: ShellLink, hidden: bool) -> Self {
         theme::install(ctx);
         let state = ShellState::default();
         theme::apply(ctx, state.appearance);
@@ -74,6 +77,10 @@ impl Shell {
         let (tx, rx): (Sender<TrayAction>, Receiver<TrayAction>) = mpsc::channel();
         let dark = ctx.system_theme() == Some(Theme::Dark);
         let tray = tray::start(ctx, tx, &state.tray_menu(), dark);
+        if hidden && tray.is_none() {
+            // No tray to open it from: a hidden window would leave JControl unreachable.
+            ctx.send_viewport_cmd(ViewportCommand::Visible(true));
+        }
         Shell {
             state,
             link,

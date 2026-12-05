@@ -42,8 +42,8 @@ depends_on = ["ADR-0014", "ADR-0015"]
   - `src/ui/pages/`: one module per page; `pages/mod.rs` sends each page to its module.
     `onboarding.rs` is the first-start page on a Wayland desktop, explaining GNOME's two
     portal prompts (input capture, then remote desktop) before the user asks for each.
-    `this_pc.rs` holds the name, fingerprint, Appearance and the Discoverable switch with
-    its countdown, then the discoverable PCs nearby with Connect and the wait for the other
+    `this_pc.rs` holds the name, fingerprint, Appearance, the Start at sign-in switch and
+    the Discoverable switch with its countdown, then the discoverable PCs nearby with Connect and the wait for the other
     PC's answer. `paired.rs` shows every pairing expanded, with its status, address and
     fingerprint, "Arrange in layout", and Remove behind a confirm.
   - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
@@ -86,6 +86,15 @@ depends_on = ["ADR-0014", "ADR-0015"]
   - `src/platform.rs`: which backend of `jc-core`'s platform traits this build hands the
     core, each boxed so the wiring takes one type: `jc-platform-windows` on Windows; none
     yet on Linux, where input sharing is off until its wiring rows land.
+  - `src/autostart/`: Start at sign-in, per user and with no admin rights: the value
+    `JControl` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` on Windows,
+    through `windows-registry`, and `jcontrol.desktop` in the XDG autostart folder on Linux.
+    The entry is the setting, and runs the program with `--autostart`, so the shell starts
+    the window hidden in the tray, showing it only when no tray icon came up. It is on by default:
+    `main.rs` applies the default once at start, and a marker file in the config folder keeps
+    a later run from turning it back on after the user turned it off. Off on Linux keeps the
+    file with `Hidden=true`, so it also hides a system-wide autostart file of the same name;
+    on Windows a Task Manager "Disabled" reads as off, and turning the switch on clears it.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
     menu, built from one OS-neutral model. Windows uses `tray-icon`; Linux uses
     `src/linux/`. Where there is no tray area, closing the window quits. While a transfer
