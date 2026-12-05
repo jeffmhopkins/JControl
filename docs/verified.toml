@@ -124,7 +124,7 @@ stamp = { hash = "b3:bd01a46571221a23", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:430830188ea38cc3", by = "agent:builder-M2-6", note = "Re-read against M2-6: the jcontrol row still holds; layout editing goes through jc_core::layout. The merge of #34 (Linux tray, Secret Service store, first-start page) stays within the binary's row" }
+stamp = { hash = "b3:63024ce41ecc2269", by = "agent:builder-M4-3", note = "Re-read the components table: the jcontrol row (tray icon, settings window, wiring) still holds with the Transfers page and tray ring added to its overview; no crate's ownership changed" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -559,7 +559,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:430830188ea38cc3", by = "agent:builder-M2-6", note = "Re-read against M2-6: the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited) still holds. Merge of #34 added the onboarding page, the Linux tray and src/linux/; kept both sides' lines and pages/mod.rs now declares layout and onboarding" }
+stamp = { hash = "b3:63024ce41ecc2269", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -580,10 +580,10 @@ stamp = { hash = "b3:9834212c74b4229a", by = "agent:builder-M5-5", note = "Re-re
 stamp = { hash = "b3:710e0ab349fcc5c8", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/sni.rs"]
-stamp = { hash = "b3:5624449cdc4eedc5", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:879fe6225a1407f8", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/tray.rs"]
-stamp = { hash = "b3:3bab8f2397a7f6b5", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:2ec8009c5f8815bb", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
 stamp = { hash = "b3:102d80f385e98328", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
@@ -595,10 +595,13 @@ stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-re
 stamp = { hash = "b3:8e21d39d532e463e", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/mod.rs"]
-stamp = { hash = "b3:258297ef20200fe0", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:a7599bd0a4a64753", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/progress.rs"]
+stamp = { hash = "b3:de2c951fa73aa4cb", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/windows.rs"]
-stamp = { hash = "b3:6d96526a4f2587f1", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+stamp = { hash = "b3:a246062e3437d1d0", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/canvas.rs"]
 stamp = { hash = "b3:cfe5102fe273d8f5", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
@@ -613,10 +616,13 @@ stamp = { hash = "b3:f181b99768c92412", by = "agent:builder-M2-6", note = "Re-re
 stamp = { hash = "b3:1da0c076c5de8bbc", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
-stamp = { hash = "b3:f3971415ed0f12b5", by = "agent:builder-M2-6", note = "Re-read against M2-6: the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited) still holds. Merge of #34 added the onboarding page, the Linux tray and src/linux/; kept both sides' lines and pages/mod.rs now declares layout and onboarding" }
+stamp = { hash = "b3:b46a2e0bcf5c7dd9", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/onboarding.rs"]
 stamp = { hash = "b3:d22c8e2e7a45358a", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/transfers.rs"]
+stamp = { hash = "b3:82a8c0bdc8513cf3", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/link.rs"]
 stamp = { hash = "b3:89cd18274e53470a", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }

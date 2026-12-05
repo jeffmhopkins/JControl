@@ -5,6 +5,7 @@
 
 pub(crate) mod layout;
 pub(crate) mod onboarding;
+pub(crate) mod transfers;
 
 use eframe::egui::Ui;
 
@@ -15,6 +16,9 @@ use crate::ui::theme::Palette;
 pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
     if state.page == crate::ui::shell::state::Page::Layout {
         return layout::show(ui, pal, state);
+    }
+    if state.page == crate::ui::shell::state::Page::Transfers {
+        return transfers::show(ui, pal, state);
     }
     let _ = (ui, pal, &state);
     // Page rows add their pages above this line, each as
