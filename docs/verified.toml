@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:60896d27f85362c3", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:99ea7ecdaffa9306", by = "agent:builder-M1-11", note = "Re-read the components table after the jc-core overview gained pairing-robustness detail (M1-11): jc-core and jc-discovery ownership rows unchanged and still accurate." }
+stamp = { hash = "b3:c5fbfdd0d02c23e3", by = "agent:builder-M2-3", note = "Re-read the table after the jc-core overview gained edge crossing and input forwarding (M2-3): the jc-core row already lists edge crossing and still never calls an OS API; the merge of main brought #52 (Wayland clipboard portal), which the jc-platform-linux row's portals already cover" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
