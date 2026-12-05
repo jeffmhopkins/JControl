@@ -354,3 +354,98 @@ fn monitors_default_to_none_and_primary_to_false() {
     assert_eq!(m.orientation, Orientation::PortraitFlipped);
     assert!(!m.primary);
 }
+
+fn revision(number: u64, editor: char) -> Revision {
+    Revision {
+        number,
+        editor: fp(editor).0,
+    }
+}
+
+#[test]
+fn the_revision_round_trips_and_a_file_without_it_has_none() {
+    let mut layout = two_pcs();
+    layout.set_revision(Some(revision(4, 'b')));
+    let wrapper = Wrapper { layout };
+    let text = toml::to_string(&wrapper).expect("encodes");
+    assert!(text.contains("revision = 4"), "{text}");
+    assert!(
+        text.contains(&format!("editor = \"{}\"", "b".repeat(64))),
+        "{text}"
+    );
+    let back: Wrapper = toml::from_str(&text).expect("decodes");
+    assert_eq!(back, wrapper);
+
+    let plain = Wrapper { layout: two_pcs() };
+    let text = toml::to_string(&plain).expect("encodes");
+    assert!(!text.contains("revision"), "{text}");
+    assert_eq!(
+        toml::from_str::<Wrapper>(&text)
+            .expect("decodes")
+            .layout
+            .revision(),
+        None
+    );
+}
+
+fn lists() -> Vec<(Fingerprint, Monitors)> {
+    vec![
+        (fp('b'), monitors(&[monitor(0, 0, 2560, 1440)])),
+        (fp('a'), monitors(&[monitor(0, 0, 1920, 1080)])),
+    ]
+}
+
+#[test]
+fn with_no_arrangement_pcs_go_left_to_right_by_fingerprint() {
+    let layout = Layout::arranged(None, &[(fp('b'), at(-5000, 0))], lists());
+    assert_eq!(layout.pc(&fp('a')).expect("a").offset(), at(0, 0));
+    assert_eq!(layout.pc(&fp('b')).expect("b").offset(), at(1920, 0));
+    assert_eq!(layout.revision(), None);
+    assert_eq!(
+        layout.arrangement(),
+        None,
+        "nothing to share before an edit"
+    );
+}
+
+#[test]
+fn an_arrangement_puts_each_pc_where_the_user_left_it() {
+    // B above A: B's bottom edge meets A's top edge.
+    let places = [(fp('a'), at(0, 0)), (fp('b'), at(-320, -1440))];
+    let layout = Layout::arranged(Some(revision(1, 'a')), &places, lists());
+    assert_eq!(layout.pc(&fp('b')).expect("b").offset(), at(-320, -1440));
+    let edges = layout.edges();
+    assert_eq!(edges.len(), 1);
+    assert_eq!(edges[0].side, Side::Top);
+    let shared = layout.arrangement().expect("an arrangement");
+    assert_eq!(shared.revision, revision(1, 'a'));
+    assert_eq!(shared.places.len(), 2);
+}
+
+#[test]
+fn a_pc_the_arrangement_does_not_place_goes_beside_the_rest() {
+    let places = [(fp('a'), at(0, 0)), (fp('b'), at(-2560, 0))];
+    let mut all = lists();
+    all.push((fp('c'), monitors(&[monitor(0, 0, 1920, 1080)])));
+    let layout = Layout::arranged(Some(revision(2, 'b')), &places, all);
+    assert_eq!(layout.pc(&fp('b')).expect("b").offset(), at(-2560, 0));
+    assert_eq!(layout.pc(&fp('c')).expect("c").offset(), at(1920, 0));
+}
+
+#[test]
+fn an_arranged_pc_whose_monitors_changed_snaps_from_its_place() {
+    // B was arranged right of a 1920-wide A; A's monitor is now 2560 wide, so B would overlap.
+    let places = [(fp('a'), at(0, 0)), (fp('b'), at(1920, 0))];
+    let lists = vec![
+        (fp('a'), monitors(&[monitor(0, 0, 2560, 1440)])),
+        (fp('b'), monitors(&[monitor(0, 0, 1920, 1080)])),
+    ];
+    let layout = Layout::arranged(Some(revision(1, 'a')), &places, lists.clone());
+    assert_eq!(layout.pc(&fp('b')).expect("b").offset(), at(2560, 0));
+    // Built again from the same inputs, in any order, it comes out the same.
+    let reversed: Vec<_> = lists.into_iter().rev().collect();
+    assert_eq!(
+        Layout::arranged(Some(revision(1, 'a')), &places, reversed),
+        layout
+    );
+}

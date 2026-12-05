@@ -124,6 +124,11 @@ impl eframe::App for Shell {
                 pages::transfers::set(ctx, folder, transfers);
                 continue;
             }
+            // So does the Layout page, with a drag that may be under way.
+            if let ShellUpdate::Layout { layout, pcs } = update {
+                pages::layout::set(ctx, layout, pcs);
+                continue;
+            }
             let before = self.state.appearance;
             let effect = self.state.apply(update);
             if self.state.appearance != before {
@@ -133,6 +138,9 @@ impl eframe::App for Shell {
         }
         for action in pages::transfers::take_actions(ctx) {
             self.send(Some(ShellCommand::Transfer(action)));
+        }
+        if let Some(layout) = pages::layout::take_edited(ctx) {
+            self.send(Some(ShellCommand::Layout(layout)));
         }
         while let Ok(action) = self.tray_actions.try_recv() {
             let (effect, command) = self.state.on_tray(action);

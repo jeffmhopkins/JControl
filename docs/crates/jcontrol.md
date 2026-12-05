@@ -49,9 +49,10 @@ depends_on = ["ADR-0014", "ADR-0015"]
   - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
     colour, a drag that moves a whole PC and snaps on drop through `jc_core::layout`, the
     crossing edges drawn bold and listed with their pixels, and the simulated pointer. It
-    keeps its state in the window's memory: the core hands it the layout with `set` and
-    takes a layout the user changed with `take_edited`. Until a monitor is known it shows
-    the shell's placeholder.
+    keeps its state in the window's memory: the shell hands it the core's
+    `ShellUpdate::Layout` with `set`, and sends a layout the user changed, from
+    `take_edited`, back as `ShellCommand::Layout`. Until a monitor is known it shows the
+    shell's placeholder.
   - `src/ui/pages/transfers.rs`: the Transfers page: the landing folder, and every
     transfer with its PC's colour, a progress bar with speed and time left while it runs,
     and Cancel (Show in folder once done, Retry for a cancelled or failed send). Transfers
@@ -79,11 +80,18 @@ depends_on = ["ADR-0014", "ADR-0015"]
     lists: this PC's goes to each peer when its session opens and to every connected peer
     when the display settings change; a peer's list is checked (at most 16 monitors, each
     with a usable size and position, names cut to 64 bytes) before it enters the layout. A
-    deleted pairing takes its PC out; a closed session keeps its monitors. Every PC builds
-    the layout from the same lists in fingerprint order, so two PCs agree on the edge
-    between them with nothing more sent; the saved layout and the Layout page's edits
-    aren't wired to it yet. If no backend is wired for the desktop, or capture
-    can't start, input sharing is off and pairing still runs.
+    deleted pairing takes its PC out; a closed session keeps its monitors. Its monitor task
+    keeps `layout.rs`'s `LayoutBook`: the lists, the arrangement and the layout built from
+    them. A drop on the Layout page numbers a new revision and goes to every connected
+    peer; a peer's arrangement is taken only when its revision is newer, then passed on to
+    the other peers, and each PC sends its own when a session opens, so PCs edited apart
+    agree once they meet. Places of PCs that aren't paired are ignored, and so is a revision
+    numbered past 2^48, so a peer can't push the number where later edits can't beat it. Each new layout goes
+    to the forwarding, the settings file (with the peers' monitors, so an offline PC is
+    still drawn) and the page. Until the user first moves a PC, and for a PC the
+    arrangement doesn't place yet, PCs go left to right by fingerprint. If no backend is
+    wired for the desktop, or capture can't start, input sharing is off, and with it the
+    Layout page, and pairing still runs.
     `clipboard.rs` runs `jc-core`'s clipboard sync on the OS clipboard, on a thread of its
     own since an image's conversion can take a while. A copy goes to the PC this mouse
     drives, or to the PC driving this one: it follows `Enter` and `Leave` both ways,

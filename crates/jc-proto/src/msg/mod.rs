@@ -23,6 +23,7 @@ pub use input::{
     Button, ButtonEvent, Input, KeyEvent, PointerMotion, Position, Press, ScanCode, WHEEL_NOTCH,
     Wheel,
 };
+pub use layout::{Arrangement, Place, Revision};
 pub use layout::{Monitor, Monitors, Orientation};
 pub use pairing::{FINGERPRINT_LEN, Fingerprint, PairRequest, Pairing};
 pub use transfer::{
@@ -48,6 +49,8 @@ pub enum Message {
     Monitors(Monitors),
     /// A copy from the sender's clipboard, in chunks.
     Clipboard(Clipboard),
+    /// Where every PC the sender knows sits, as the user last arranged them.
+    Arrangement(Arrangement),
 }
 
 #[cfg(test)]
@@ -92,6 +95,17 @@ mod tests {
                 id: 1,
                 bytes: vec![0x89, b'P', b'N', b'G'],
             })),
+            Message::Arrangement(Arrangement {
+                revision: Revision {
+                    number: 2,
+                    editor: [9; FINGERPRINT_LEN],
+                },
+                places: vec![Place {
+                    pc: Fingerprint([9; FINGERPRINT_LEN]),
+                    x: -2560,
+                    y: 0,
+                }],
+            }),
         ];
         let mut stream = Vec::new();
         for message in &messages {
