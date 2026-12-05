@@ -127,3 +127,14 @@ transfer per file to the PC the pointer is on, each on a stream of its own throu
 `OpenTransfer` (a session's `Connection`), with a `TransferControl` for the Transfers page; a
 folder is not sent. Escape while away, or the pointer coming home before the release, sends
 nothing, so a drag that comes back leaves nothing on the other PC.
+
+The shared clipboard is in `src/clipboard/`: `ClipboardSync` holds its rules and no I/O. A
+local copy goes to the active peer, which the app sets as control moves; a copy made with no
+active peer waits and goes once one is active, and each peer gets a copy once. A copy over
+`MAX_CLIPBOARD_LEN` isn't sent. Incoming chunks are gathered per peer and applied to the
+clipboard once whole, only from a PC in the pairing store
+([R-NET-003](../RULES.md#R-NET-003)); text must be UTF-8 and an image a PNG. It never echoes:
+a peer's copy cancels a waiting local one, and a reported change that is the copy just applied
+isn't sent. `Outgoing::send` sends a copy's messages one frame at a time on the peer's
+session; input waits behind chunks already buffered on that ordered stream, so the wiring
+paces a large copy. A chunk over `CLIPBOARD_CHUNK_LEN` drops the copy.

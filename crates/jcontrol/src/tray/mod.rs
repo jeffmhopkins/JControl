@@ -8,6 +8,7 @@
 
 pub(crate) mod icon;
 pub(crate) mod menu;
+pub(crate) mod progress;
 #[cfg(windows)]
 mod windows;
 

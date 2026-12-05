@@ -2,6 +2,7 @@
 //!
 //! Docs: CRATE-JC-CORE#overview
 
+pub mod clipboard;
 pub mod crossing;
 pub mod drag;
 pub mod layout;
