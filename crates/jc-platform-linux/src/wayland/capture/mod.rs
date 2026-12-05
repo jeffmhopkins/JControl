@@ -11,6 +11,11 @@
 //! How capture, swallowing and the pointer's visibility work together on GNOME is in
 //! [`state`]: the pointer is hidden only while a capture is kept for a pointer on another PC,
 //! and the compositor shows it again by itself if JControl exits or crashes.
+//!
+//! A drag carried onto another PC loses its button release to the capture, so the app it
+//! started in would keep dragging after the pointer comes home. Once such a capture ends,
+//! the [`DragCanceller`] set with [`PortalCapture::set_drag_canceller`] taps Escape into the
+//! local session, as `WaylandInject::cancel_drag` does, and the drag is cancelled.
 
 pub mod barriers;
 pub mod keys;
@@ -30,12 +35,19 @@ pub use barriers::{Edge, Side};
 /// capture thread.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// Taps Escape into the local session, to cancel a drag the capture left live. It runs on
+/// the capture thread, so it must not wait (R-INPUT-002): hand the tap to the thread that
+/// owns the injector.
+pub type DragCanceller = Box<dyn FnMut() + Send>;
+
 /// A command for the capture thread.
 enum Command {
     /// One of the trait's calls, for the state machine.
     Input(state::Input),
     /// A new sink for the events.
     Sink(Sink<CapturedEvent>),
+    /// What cancels a drag left live, or nothing.
+    DragCanceller(Option<DragCanceller>),
     /// Barriers only on these edges, or on every outside edge for `None`.
     Edges(Option<Vec<Edge>>, mpsc::Sender<Result<(), PlatformError>>),
     /// Release any capture, close the session and end the thread.
@@ -59,6 +71,9 @@ impl std::fmt::Debug for Command {
         match self {
             Self::Input(input) => write!(f, "Input({input:?})"),
             Self::Sink(_) => f.write_str("Sink"),
+            Self::DragCanceller(canceller) => {
+                write!(f, "DragCanceller({})", canceller.is_some())
+            }
             Self::Edges(edges, _) => write!(f, "Edges({edges:?})"),
             Self::Stop(_) => f.write_str("Stop"),
         }
@@ -94,6 +109,21 @@ impl PortalCapture {
         answer
             .recv_timeout(ANSWER_TIMEOUT)
             .map_err(|_| PlatformError::NotRunning)?
+    }
+}
+
+impl PortalCapture {
+    /// Sets what taps Escape after a capture that swallowed a drag's button release ends
+    /// ([module docs](self)), or `None` for nothing. Without one, such a drag stays live in
+    /// its app until the next click.
+    ///
+    /// # Errors
+    /// [`PlatformError::NotRunning`] before [`InputCapture::start`].
+    pub fn set_drag_canceller(
+        &mut self,
+        canceller: Option<DragCanceller>,
+    ) -> Result<(), PlatformError> {
+        self.send(Command::DragCanceller(canceller))
     }
 }
 
@@ -169,6 +199,10 @@ mod tests {
         );
         assert_eq!(
             capture.set_crossing_edges(None),
+            Err(PlatformError::NotRunning)
+        );
+        assert_eq!(
+            capture.set_drag_canceller(Some(Box::new(|| {}))),
             Err(PlatformError::NotRunning)
         );
         assert_eq!(capture.stop(), Ok(()));

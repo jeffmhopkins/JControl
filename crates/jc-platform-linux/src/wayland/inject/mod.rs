@@ -69,6 +69,17 @@ impl WaylandInject {
     pub fn set_desktop_factor(&mut self, factor: f64) {
         self.sender.set_factor(factor);
     }
+
+    /// Taps Escape, which makes GNOME cancel a drag in progress. Capture calls for it after
+    /// a capture that swallowed a drag's button release ends
+    /// (`capture::PortalCapture::set_drag_canceller`), so the drag doesn't stay live in its
+    /// app.
+    ///
+    /// # Errors
+    /// As [`InputInject::key`].
+    pub fn cancel_drag(&mut self) -> Result<(), PlatformError> {
+        self.sender.tap_escape()
+    }
 }
 
 impl InputInject for WaylandInject {
