@@ -42,8 +42,8 @@ depends_on = ["ADR-0014", "ADR-0015"]
   - `src/ui/pages/`: one module per page; `pages/mod.rs` sends each page to its module.
     `onboarding.rs` is the first-start page on a Wayland desktop, explaining GNOME's two
     portal prompts (input capture, then remote desktop) before the user asks for each.
-    `this_pc.rs` holds the name, fingerprint, Appearance and the Discoverable switch with
-    its countdown, then the discoverable PCs nearby with Connect and the wait for the other
+    `this_pc.rs` holds the name, fingerprint, Appearance, the Start at sign-in switch and
+    the Discoverable switch with its countdown, then the discoverable PCs nearby with Connect and the wait for the other
     PC's answer. `paired.rs` shows every pairing expanded, with its status, address and
     fingerprint, "Arrange in layout", and Remove behind a confirm.
   - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
@@ -73,6 +73,14 @@ depends_on = ["ADR-0014", "ADR-0015"]
     runtime current, since zbus would otherwise build the Secret Service connection on the
     runtime whose thread is blocked in the call; the runtime has two workers, so sessions
     keep running while the core waits on the store.
+  - `src/autostart/`: Start at sign-in, per user and with no admin rights: the value
+    `JControl` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` on Windows,
+    through `windows-registry`, and `jcontrol.desktop` in the XDG autostart folder on Linux.
+    The entry is the setting, and runs the program with `--autostart`. It is on by default:
+    `main.rs` applies the default once at start, and a marker file in the config folder keeps
+    a later run from turning it back on after the user turned it off. Off on Linux keeps the
+    file with `Hidden=true`, so it also hides a system-wide autostart file of the same name;
+    on Windows a Task Manager "Disabled" reads as off, and turning the switch on clears it.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
     menu, built from one OS-neutral model. Windows uses `tray-icon`; Linux uses
     `src/linux/`. Where there is no tray area, closing the window quits. While a transfer
