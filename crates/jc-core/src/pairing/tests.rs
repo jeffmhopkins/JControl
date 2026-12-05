@@ -4,7 +4,7 @@ use jc_discovery::advert::Sighting;
 use jc_discovery::tag::PairingTag;
 
 use super::*;
-use crate::settings::MemorySecretStore;
+use crate::settings::{MemorySecretStore, tag_secret_account};
 
 const HOUR: Hour = Hour(500_000);
 
@@ -116,4 +116,58 @@ fn a_tag_is_recognised_only_by_its_pairing() {
     assert_eq!(store.recognise(&theirs, HOUR), vec![fp(1)]);
     let stranger = found_with(vec![PairingTag::of(&TagSecret::from_bytes([5; 32]), HOUR)]);
     assert!(store.recognise(&stranger, HOUR).is_empty());
+}
+
+/// A store whose every save fails: its file would go under a path that is a file.
+fn unsavable(
+    settings: Settings,
+    secrets: Arc<MemorySecretStore>,
+) -> (PairingStore, tempfile::TempDir) {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let blocker = dir.path().join("not-a-dir");
+    std::fs::write(&blocker, b"").expect("blocker");
+    let store = PairingStore::new(settings, secrets, Some(blocker.join("settings.toml")));
+    (store, dir)
+}
+
+/// Issue #42 N1: a pairing that can't be saved is undone, so the PC isn't left pinned in
+/// memory after the asker was told no.
+#[test]
+fn a_pairing_that_cant_be_saved_is_undone() {
+    let secrets = Arc::new(MemorySecretStore::new());
+    let (store, _dir) = unsavable(Settings::new("Desk"), secrets.clone());
+    let failed = store.pair(pc(1, "Laptop"), &TagSecret::from_bytes([9; 32]));
+    assert!(matches!(failed, Err(StoreError::Save(_))), "{failed:?}");
+    assert!(!store.is_pinned(&fp(1)));
+    assert!(store.paired().is_empty());
+    assert!(matches!(
+        store.tag_secret(&fp(1)),
+        Err(PairingError::NotPaired(_))
+    ));
+    assert_eq!(
+        secrets.get(&tag_secret_account(&fp(1))).expect("reads"),
+        None,
+        "its secret went too"
+    );
+}
+
+#[test]
+fn re_pairing_that_cant_be_saved_keeps_the_old_pairing() {
+    let secrets = Arc::new(MemorySecretStore::new());
+    let old_secret = TagSecret::from_bytes([3; 32]);
+    let mut settings = Settings::new("Desk");
+    settings
+        .pair(pc(1, "Laptop"), &old_secret, secrets.as_ref())
+        .expect("pairs");
+    let (store, _dir) = unsavable(settings, secrets);
+    let failed = store.pair(pc(1, "Renamed"), &TagSecret::from_bytes([9; 32]));
+    assert!(matches!(failed, Err(StoreError::Save(_))), "{failed:?}");
+    assert_eq!(
+        store.paired_pc(&fp(1)).map(|p| p.name),
+        Some(String::from("Laptop"))
+    );
+    assert_eq!(
+        store.tag_secret(&fp(1)).expect("secret").as_bytes(),
+        old_secret.as_bytes()
+    );
 }

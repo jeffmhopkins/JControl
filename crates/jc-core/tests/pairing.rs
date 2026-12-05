@@ -5,11 +5,12 @@
 
 use std::collections::HashSet;
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use jc_core::pairing::{PairingStore, Prompt};
-use jc_core::session::{AskError, Event, Peers, ReconnectError};
+use jc_core::session::{AskError, Event, MAX_OPEN_PROMPTS, Peers, ReconnectError};
 use jc_core::settings::{Fingerprint, MemorySecretStore, PairedPc, Settings};
 use jc_discovery::advert::{Advert, Found, Sighting};
 use jc_discovery::tag::Hour;
@@ -43,7 +44,31 @@ impl Pc {
 
     /// Starts a PC with this identity and these settings, as at program start.
     fn start(identity: Identity, settings: Settings, secrets: Arc<MemorySecretStore>) -> Self {
-        let store = Arc::new(PairingStore::new(settings, secrets.clone(), None));
+        Self::start_saving(identity, settings, secrets, None)
+    }
+
+    /// A PC whose settings file can never be written: it goes under a path that is a file.
+    /// Keep the directory alive as long as the PC.
+    fn unsavable(name: &str) -> (Self, tempfile::TempDir) {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let blocker = dir.path().join("not-a-dir");
+        std::fs::write(&blocker, b"").expect("blocker");
+        let pc = Self::start_saving(
+            Identity::generate().expect("identity"),
+            Settings::new(name),
+            Arc::new(MemorySecretStore::new()),
+            Some(blocker.join("settings.toml")),
+        );
+        (pc, dir)
+    }
+
+    fn start_saving(
+        identity: Identity,
+        settings: Settings,
+        secrets: Arc<MemorySecretStore>,
+        path: Option<PathBuf>,
+    ) -> Self {
+        let store = Arc::new(PairingStore::new(settings, secrets.clone(), path));
         let endpoint = Endpoint::bind(
             "127.0.0.1:0".parse().expect("address"),
             &identity,
@@ -147,6 +172,20 @@ async fn paired() -> (Pc, Pc) {
         .wait_for(|e| matches!(e, Event::Connected { .. }))
         .await;
     (asker, discoverable)
+}
+
+/// A stranger's connection to `to`, with a valid request sent on it.
+async fn request_from(stranger: &Endpoint, to: &Pc) -> Connection {
+    let connection = stranger
+        .connect_to_pair(to.addr(), to.id())
+        .await
+        .expect("connects while discoverable");
+    let request = Message::Pairing(Pairing::Request(PairRequest {
+        name: String::from("Laptop"),
+        fingerprint: stranger.fingerprint(),
+    }));
+    connection.send(&request).await.expect("sends");
+    connection
 }
 
 async fn closed(connection: &Connection) {
@@ -512,4 +551,118 @@ async fn a_paired_pc_sending_on_a_session_after_being_unpaired_is_cut_off() {
             .iter()
             .any(|e| matches!(e, Event::Received { .. }))
     );
+}
+
+/// Issue #42 N1: the approving PC can't save, so it keeps nothing and tells the asker no.
+#[tokio::test]
+async fn an_approval_that_cant_be_saved_declines_and_pins_nothing() {
+    let (mut discoverable, _dir) = Pc::unsavable("Office-PC");
+    let asker = Pc::new("Laptop");
+    discoverable.peers.set_discoverable(true, Instant::now());
+    let asked = asker.ask(&discoverable);
+    let prompt = discoverable.prompt().await;
+    discoverable.peers.answer(prompt.id, true).expect("answers");
+    assert!(matches!(
+        asked.await.expect("task"),
+        Err(AskError::Declined)
+    ));
+    assert!(!discoverable.is_pinned(&asker) && !asker.is_pinned(&discoverable));
+    assert!(
+        !discoverable
+            .drain()
+            .iter()
+            .any(|e| matches!(e, Event::Paired(_))),
+        "nothing paired"
+    );
+}
+
+/// Issue #42, related: the asking PC can't save after the other approved, so it tells the
+/// approving PC to unpair, and neither keeps a half pairing.
+#[tokio::test]
+async fn an_asker_that_cant_save_has_the_approver_unpair_too() {
+    let mut discoverable = Pc::new("Office-PC");
+    let (asker, _dir) = Pc::unsavable("Laptop");
+    discoverable.peers.set_discoverable(true, Instant::now());
+    let asked = asker.ask(&discoverable);
+    let prompt = discoverable.prompt().await;
+    discoverable.peers.answer(prompt.id, true).expect("answers");
+    let result = asked.await.expect("task");
+    assert!(matches!(result, Err(AskError::Store(_))), "{result:?}");
+    assert!(!asker.is_pinned(&discoverable));
+    let told = discoverable
+        .wait_for(|e| matches!(e, Event::Unpaired(_)))
+        .await;
+    assert_eq!(told, Event::Unpaired(asker.id()));
+    assert!(!discoverable.is_pinned(&asker));
+}
+
+/// Issue #42 N2: one open prompt per asking PC; a second request from it is refused.
+#[tokio::test]
+async fn a_pc_with_a_prompt_open_cant_open_another() {
+    let mut discoverable = Pc::new("Office-PC");
+    discoverable.peers.set_discoverable(true, Instant::now());
+    let stranger = stranger();
+    let _first = request_from(&stranger, &discoverable).await;
+    let prompt = discoverable.prompt().await;
+    let second = request_from(&stranger, &discoverable).await;
+    closed(&second).await;
+    assert!(
+        !discoverable
+            .drain()
+            .iter()
+            .any(|e| matches!(e, Event::PairRequest(_))),
+        "no second prompt"
+    );
+    discoverable
+        .peers
+        .answer(prompt.id, false)
+        .expect("the first is still open");
+}
+
+/// Issue #42 N2: at most MAX_OPEN_PROMPTS prompts at once, whoever asks.
+#[tokio::test]
+async fn open_prompts_are_capped() {
+    let mut discoverable = Pc::new("Office-PC");
+    discoverable.peers.set_discoverable(true, Instant::now());
+    let strangers: Vec<Endpoint> = (0..MAX_OPEN_PROMPTS).map(|_| stranger()).collect();
+    let mut open = Vec::new();
+    let mut prompts = Vec::new();
+    for s in &strangers {
+        open.push(request_from(s, &discoverable).await);
+        prompts.push(discoverable.prompt().await);
+    }
+    let one_too_many = stranger();
+    let refused = request_from(&one_too_many, &discoverable).await;
+    closed(&refused).await;
+    assert!(
+        !discoverable
+            .drain()
+            .iter()
+            .any(|e| matches!(e, Event::PairRequest(_))),
+        "no prompt past the cap"
+    );
+
+    // Once one is answered, there is room again.
+    discoverable
+        .peers
+        .answer(prompts[0].id, false)
+        .expect("answers");
+    closed(&open[0]).await;
+    let _later = request_from(&one_too_many, &discoverable).await;
+    let prompt = discoverable.prompt().await;
+    assert_eq!(prompt.fingerprint, one_too_many.fingerprint());
+}
+
+/// Issue #42 N3: discoverability is checked when the request arrives, so a prompt answered
+/// after the window shut still pairs.
+#[tokio::test]
+async fn a_prompt_approved_after_the_window_shut_still_pairs() {
+    let (mut discoverable, asker) = (Pc::new("Office-PC"), Pc::new("Laptop"));
+    discoverable.peers.set_discoverable(true, Instant::now());
+    let asked = asker.ask(&discoverable);
+    let prompt = discoverable.prompt().await;
+    discoverable.peers.set_discoverable(false, Instant::now());
+    discoverable.peers.answer(prompt.id, true).expect("answers");
+    asked.await.expect("task").expect("paired");
+    assert!(discoverable.is_pinned(&asker) && asker.is_pinned(&discoverable));
 }
