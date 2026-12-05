@@ -41,6 +41,18 @@ impl FakeCapture {
             .is_some_and(|sink| sink.push(event))
     }
 
+    /// Ends swallowing by itself and reports [`CapturedEvent::CaptureLost`], as when a
+    /// Wayland compositor ends a kept capture. Returns `false` when capture isn't running or
+    /// the sink dropped the report.
+    pub fn lose(&self) -> bool {
+        let mut state = lock(&self.0);
+        state.swallowing = false;
+        state
+            .sink
+            .as_ref()
+            .is_some_and(|sink| sink.push(CapturedEvent::CaptureLost))
+    }
+
     /// Whether capture is running.
     #[must_use]
     pub fn is_running(&self) -> bool {
@@ -338,6 +350,22 @@ mod tests {
         assert_eq!(
             received.try_iter().collect::<Vec<_>>(),
             [event, CapturedEvent::Motion(PointerMotion { dx: 4, dy: 0 })]
+        );
+    }
+
+    #[test]
+    fn a_lost_capture_stops_swallowing_and_says_so() {
+        let fake = FakeCapture::default();
+        let mut capture: Box<dyn InputCapture> = Box::new(fake.clone());
+        assert!(!fake.lose());
+        let (events, received) = sink(8);
+        capture.start(events).expect("starts");
+        capture.set_swallow(true).expect("swallows");
+        assert!(fake.lose());
+        assert!(!fake.is_swallowing());
+        assert_eq!(
+            received.try_iter().collect::<Vec<_>>(),
+            [CapturedEvent::CaptureLost]
         );
     }
 

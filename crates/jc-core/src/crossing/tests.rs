@@ -526,3 +526,60 @@ fn coming_home_now_tells_the_peer_either_way() {
         ]
     );
 }
+
+#[test]
+fn a_lost_capture_brings_the_pointer_home_and_tells_the_peer() {
+    // Issue #37: the compositor ended the capture while A was away at B.
+    let mut a = pc('a', &['b']);
+    cross_a_to_b(&mut a);
+    captured(&mut a, CapturedEvent::Key(key(SHIFT, Press::Down)));
+    assert_eq!(
+        captured(&mut a, CapturedEvent::CaptureLost),
+        [
+            Effect::Send {
+                to: fp('b'),
+                input: Input::Leave(pos(0, 0)),
+            },
+            Effect::ApplyVisibility,
+            Effect::MoveTo(pos(1919, 500)),
+        ]
+    );
+    assert_eq!(a.holder(), Holder::Here);
+    assert_eq!(a.visibility(), Visibility::default());
+    // B, told, stops being controlled and releases what A pressed there.
+    let mut b = pc('b', &['a']);
+    received(&mut b, 'a', Input::Enter(pos(0, 500)));
+    assert_eq!(
+        received(&mut b, 'a', Input::Leave(pos(0, 0))),
+        [Effect::ReleaseInjected, Effect::ApplyVisibility]
+    );
+    assert_eq!(b.holder(), Holder::Here);
+    // A key held while away was released at B, so its Up goes nowhere.
+    assert!(captured(&mut a, CapturedEvent::Key(key(SHIFT, Press::Up))).is_empty());
+    // The pointer's echo, then a new push against the edge, cross again as usual.
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(1919, 500))).is_empty());
+    assert_eq!(
+        captured(&mut a, CapturedEvent::PointerAt(pos(1925, 500))).last(),
+        Some(&Effect::Send {
+            to: fp('b'),
+            input: Input::Enter(pos(0, 500)),
+        })
+    );
+}
+
+#[test]
+fn a_lost_capture_while_home_or_controlled_changes_nothing() {
+    let mut a = pc('a', &['b']);
+    assert!(captured(&mut a, CapturedEvent::CaptureLost).is_empty());
+    assert_eq!(a.holder(), Holder::Here);
+    let mut b = pc('b', &['a']);
+    received(&mut b, 'a', Input::Enter(pos(0, 500)));
+    assert!(captured(&mut b, CapturedEvent::CaptureLost).is_empty());
+    assert_eq!(
+        b.holder(),
+        Holder::Controlled {
+            by: fp('a'),
+            at: pos(0, 500),
+        }
+    );
+}

@@ -63,7 +63,8 @@ connection opened by the greater fingerprint, and a closed session is always rep
 `Unpair`, and the other PC deletes it too and refuses this one from then on. Sessions pass
 every other message on as `Event::Received`. The platform traits are in `src/platform/`, and the platform crates implement them:
 `InputCapture` reports the local mouse and keyboard, and swallows them and hides the local
-pointer while the pointer is on another PC; `InputInject` plays a peer's input and keeps the
+pointer while the pointer is on another PC, reporting `CaptureLost` when the system ends the
+swallowing by itself; `InputInject` plays a peer's input and keeps the
 pointer shown while a peer controls this PC, so the pointer is never hidden on the PC it
 is on; `Clipboard` reads and writes text and PNG
 images and reports the user's copies, never its own writes; `DragDrop` names the files being
@@ -73,7 +74,7 @@ and reports changes. A platform hands events on through a `Sink`, a bounded chan
 ([R-INPUT-002](../RULES.md#R-INPUT-002)). `HeldInput` wraps an injector and releases every key
 and button still held, in reverse order, when control leaves
 ([R-INPUT-001](../RULES.md#R-INPUT-001)). `platform::fake` holds in-memory fakes of every
-trait for tests, built only for this crate's tests and with the `fakes` feature, which other
+trait for tests (`FakeCapture::lose` plays a lost capture), built only for this crate's tests and with the `fakes` feature, which other
 crates enable in their `[dev-dependencies]`. `ScreenCapture` comes with the agent rows.
 
 The screen layout is in `src/layout/`: `Layout` holds every PC, this one included, as its
@@ -101,7 +102,9 @@ the layout: home, onto a third connected PC, or, if it lands nowhere, home where
 `Leave` from the PC controlling this one means it took its pointer back. An `Enter` always
 wins, so two PCs crossing into each other at once both end at home. A session that closes or
 is replaced resets what this PC had with that peer: away, the pointer comes home; controlled,
-everything injected is released ([R-INPUT-001](../RULES.md#R-INPUT-001)). Pointer visibility
+everything injected is released ([R-INPUT-001](../RULES.md#R-INPUT-001)). A `CaptureLost`
+while away means the local pointer is already local again, so the peer gets `Leave` and the
+pointer comes home where it left (issue #37). Pointer visibility
 (`Visibility`) is each PC's own, from its `Holder` alone: hidden only while away, forced shown
 while controlled, the OS's own rule while at home; no message hides or shows a pointer. Moves
 this PC injected are remembered so their echo from the capture never counts as a push at an
