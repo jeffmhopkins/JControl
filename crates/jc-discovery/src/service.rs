@@ -70,7 +70,9 @@ impl Discovery {
     ///
     /// # Errors
     /// As [`Advert::service_info`] and [`Identity::random`], or [`Error::Mdns`] when the
-    /// daemon refuses. On an error, nothing is advertised.
+    /// daemon refuses. If the old advertisement can't be withdrawn, it stays advertised and
+    /// tracked, so a later call withdraws it; if `advert` can't be registered, nothing is
+    /// advertised.
     pub fn advertise(&mut self, advert: &Advert) -> Result<()> {
         let identity = Identity::random()?;
         let info = advert.service_info(&identity)?;
@@ -86,19 +88,21 @@ impl Discovery {
     /// Stops advertising. Does nothing when nothing is advertised.
     ///
     /// # Errors
-    /// [`Error::Mdns`] when the daemon refuses.
+    /// [`Error::Mdns`] when the daemon refuses. The advertisement then stays tracked, so a
+    /// later call (or the drop) tries again.
     pub fn withdraw(&mut self) -> Result<()> {
-        if let Some(identity) = self.current.take() {
+        let daemon = &self.daemon;
+        withdraw_from(&mut self.current, |fullname| {
             // The returned channel reports when the goodbye packets went out; nothing here
             // waits for that.
-            self.daemon
-                .unregister(&identity.fullname())
+            daemon
+                .unregister(fullname)
+                .map(drop)
                 .map_err(|source| Error::Mdns {
                     op: "unregister",
                     source,
-                })?;
-        }
-        Ok(())
+                })
+        })
     }
 
     /// The full name of this PC's own advertisement, so a browser can skip it.
@@ -137,6 +141,19 @@ impl Drop for Discovery {
         let _ = self.withdraw();
         let _ = self.daemon.shutdown();
     }
+}
+
+/// Unregisters `current`'s advertisement, and forgets it only once that worked: an
+/// advertisement the daemon kept is never left with nothing tracking it.
+fn withdraw_from(
+    current: &mut Option<Identity>,
+    unregister: impl FnOnce(&str) -> Result<()>,
+) -> Result<()> {
+    if let Some(identity) = current.as_ref() {
+        unregister(&identity.fullname())?;
+        *current = None;
+    }
+    Ok(())
 }
 
 /// A stream of [`Event`]s for `_jcontrol._udp`. It ends when the daemon stops.
@@ -178,5 +195,41 @@ impl Browser {
                 return Some(event);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn refused() -> Error {
+        Error::Mdns {
+            op: "unregister",
+            source: mdns_sd::Error::Msg(String::from("daemon gone")),
+        }
+    }
+
+    #[test]
+    fn a_failed_unregister_keeps_the_advert_tracked() {
+        let identity = Identity::from_bytes([1, 2, 3, 4, 5, 6, 7, 8]);
+        let mut current = Some(identity.clone());
+        let failed = withdraw_from(&mut current, |_| Err(refused()));
+        assert!(failed.is_err());
+        assert_eq!(current, Some(identity.clone()), "still tracked, to retry");
+
+        let mut asked = None;
+        withdraw_from(&mut current, |name| {
+            asked = Some(name.to_owned());
+            Ok(())
+        })
+        .expect("withdraws");
+        assert_eq!(asked, Some(identity.fullname()));
+        assert_eq!(current, None);
+    }
+
+    #[test]
+    fn withdrawing_nothing_asks_the_daemon_nothing() {
+        let mut current = None;
+        withdraw_from(&mut current, |_| panic!("nothing to unregister")).expect("no-op");
     }
 }

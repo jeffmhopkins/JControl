@@ -122,16 +122,39 @@ impl PairingStore {
         self.read().paired_pc(fingerprint).cloned()
     }
 
-    /// Pairs with `pc`, keeping `secret` in the credential store, and saves.
+    /// Pairs with `pc`, keeping `secret` in the credential store, and saves. All or nothing:
+    /// if the pairing can't be saved, it is undone, so what this PC trusts never differs from
+    /// what it would trust after a restart, and the caller can answer no.
     ///
     /// # Errors
     ///
-    /// [`StoreError::Pairing`] if the credential store fails, leaving nothing changed;
-    /// [`StoreError::Save`] if the file can't be written, though the pairing holds in memory.
+    /// [`StoreError::Pairing`] if the credential store fails; [`StoreError::Save`] if the file
+    /// can't be written. Either way the pairing is as it was before: a PC that wasn't paired
+    /// isn't pinned, and one that was keeps its entry and, where it could be read, its secret.
     pub fn pair(&self, pc: PairedPc, secret: &TagSecret) -> Result<(), StoreError> {
         let mut settings = self.write();
+        let fingerprint = pc.fingerprint;
+        let before = settings.clone();
+        let previous = settings.paired_pc(&fingerprint).cloned().map(|old| {
+            let old_secret = settings.tag_secret(&fingerprint, self.secrets.as_ref());
+            (old, old_secret)
+        });
         settings.pair(pc, secret, self.secrets.as_ref())?;
-        self.save(&settings)
+        if let Err(e) = self.save(&settings) {
+            // Best effort on the credential store: the entry itself is always restored.
+            match previous {
+                None => {
+                    let _ = settings.unpair(&fingerprint, self.secrets.as_ref());
+                }
+                Some((old, Ok(old_secret))) => {
+                    let _ = settings.pair(old, &old_secret, self.secrets.as_ref());
+                }
+                Some((_, Err(_))) => {}
+            }
+            *settings = before;
+            return Err(e);
+        }
+        Ok(())
     }
 
     /// Deletes the pairing with `fingerprint` and its secret, and saves. The transport refuses
