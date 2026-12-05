@@ -367,3 +367,15 @@ async fn dropped_files_land_on_the_peer_and_a_folder_is_skipped() {
     landed.sort();
     assert_eq!(landed, ["one.bin", "two.txt"]);
 }
+
+#[test]
+fn a_lost_capture_while_away_drops_nothing() {
+    let mut a = Pc::new();
+    assert_eq!(a.button(Button::Left, Press::Down), None);
+    a.fake.user_drags(Some(files()));
+    a.cross_to_b();
+    assert_eq!(a.local(CapturedEvent::CaptureLost).1, None);
+    assert_eq!(a.crossing.holder(), Holder::Here);
+    assert_eq!(a.drag.carried(), None);
+    assert_eq!(a.button(Button::Left, Press::Up), None);
+}
