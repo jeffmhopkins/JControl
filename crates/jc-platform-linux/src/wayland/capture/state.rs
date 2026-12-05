@@ -16,6 +16,12 @@
 //!   ([`Input::Hide`]`(false)`) during a capture releases the capture, so the pointer shows:
 //!   showing always wins. When JControl exits or crashes, its D-Bus connection closes, the
 //!   portal ends the session and the compositor shows the pointer again by itself.
+//! - **Swallowing needs a capture.** When the compositor ends a kept capture by itself
+//!   ([`Input::Deactivated`] or [`Input::Disabled`]), or the runtime asks to swallow when no
+//!   capture is running (its answer came after [`DECIDE_WITHIN`]), the pointer is local
+//!   again: swallowing ends and [`CapturedEvent::CaptureLost`] tells the runtime, so it
+//!   takes the pointer home. A later push against a barrier is a new activation, never a
+//!   capture kept silently.
 
 use std::time::{Duration, Instant};
 
@@ -41,9 +47,10 @@ pub enum Input {
         /// Where the pointer is, on the stage.
         at: Option<(f64, f64)>,
     },
-    /// The portal ended a capture by itself.
+    /// A capture ended without JControl releasing it: the portal deactivated it, or JControl
+    /// disabled the session to move the barriers.
     Deactivated {
-        /// Which one.
+        /// Which one; `None` for whichever is running.
         id: Option<u32>,
     },
     /// The portal disabled the session: no capture starts until it is enabled again.
@@ -139,16 +146,33 @@ impl State {
             .collect()
     }
 
+    /// The compositor ended the capture: if it was kept, swallowing ends with it and the
+    /// runtime is told.
+    fn lost(&mut self) -> Vec<Action> {
+        self.active = None;
+        if std::mem::take(&mut self.swallow) {
+            vec![Action::Push(CapturedEvent::CaptureLost)]
+        } else {
+            Vec::new()
+        }
+    }
+
     /// Takes `input` at `now` and returns what to do.
     pub fn handle(&mut self, input: Input, now: Instant) -> Vec<Action> {
         match input {
-            Input::Swallow(true) => {
-                self.swallow = true;
-                if let Some(active) = &mut self.active {
+            Input::Swallow(true) => match &mut self.active {
+                Some(active) => {
+                    self.swallow = true;
                     active.deciding_until = None;
+                    Vec::new()
                 }
-                Vec::new()
-            }
+                // Nothing to keep: the capture was released or ended before the answer came,
+                // and the pointer is local.
+                None => {
+                    self.swallow = false;
+                    vec![Action::Push(CapturedEvent::CaptureLost)]
+                }
+            },
             Input::Swallow(false) => {
                 self.swallow = false;
                 self.release()
@@ -164,14 +188,6 @@ impl State {
                 }
             }
             Input::Activated { id, at } => {
-                if self.swallow && self.active.is_none() {
-                    // Already swallowing: a capture that came back, kept as it is.
-                    self.active = Some(Active {
-                        id,
-                        deciding_until: None,
-                    });
-                    return Vec::new();
-                }
                 self.active = Some(Active {
                     id,
                     deciding_until: Some(now + DECIDE_WITHIN),
@@ -185,13 +201,15 @@ impl State {
                     .active
                     .is_some_and(|active| id.is_none() || active.id == id)
                 {
-                    self.active = None;
+                    self.lost()
+                } else {
+                    Vec::new()
                 }
-                Vec::new()
             }
             Input::Disabled => {
-                self.active = None;
-                vec![Action::Enable]
+                let mut actions = self.lost();
+                actions.push(Action::Enable);
+                actions
             }
             Input::Tick(at) => match self.active {
                 Some(Active {
@@ -337,13 +355,71 @@ mod tests {
         s.handle(activated(5, 0.0, 0.0), now);
         s.handle(Input::Swallow(true), now);
         // Another capture's end changes nothing.
-        s.handle(Input::Deactivated { id: Some(4) }, now);
+        assert!(s.handle(Input::Deactivated { id: Some(4) }, now).is_empty());
         assert!(s.capturing());
-        s.handle(Input::Deactivated { id: Some(5) }, now);
+        assert_eq!(
+            s.handle(Input::Deactivated { id: Some(5) }, now),
+            [Action::Push(CapturedEvent::CaptureLost)]
+        );
         assert!(!s.capturing());
         assert!(!s.pointer_hidden());
-        // Nothing left to release when the pointer returns.
+        // Nothing left to release when the runtime takes the pointer home.
         assert!(s.handle(Input::Swallow(false), now).is_empty());
+        assert!(s.handle(Input::Hide(false), now).is_empty());
+    }
+
+    #[test]
+    fn a_lost_capture_is_never_kept_again_silently() {
+        // Issue #37: after the compositor ended a kept capture, the next push against the
+        // barrier was kept with no report, and control jumped back to the other PC.
+        let mut s = State::new(StageMap::IDENTITY);
+        let now = Instant::now();
+        s.handle(activated(5, 1919.0, 10.0), now);
+        s.handle(Input::Swallow(true), now);
+        s.handle(Input::Hide(true), now);
+        assert_eq!(
+            s.handle(Input::Deactivated { id: Some(5) }, now),
+            [Action::Push(CapturedEvent::CaptureLost)]
+        );
+        // The next push is a new activation: reported, and released unless swallowed.
+        assert_eq!(
+            s.handle(activated(6, 1919.0, 20.0), now),
+            [Action::Push(CapturedEvent::PointerAt(Position {
+                x: 1919,
+                y: 20
+            }))]
+        );
+        assert_eq!(s.deadline(), Some(now + DECIDE_WITHIN));
+        assert!(!s.pointer_hidden());
+        assert_eq!(
+            s.handle(Input::Tick(now + DECIDE_WITHIN), now),
+            [Action::Release { id: Some(6) }]
+        );
+    }
+
+    #[test]
+    fn a_capture_ended_by_disabling_the_session_is_lost() {
+        let mut s = State::new(StageMap::IDENTITY);
+        let now = Instant::now();
+        s.handle(activated(7, 0.0, 0.0), now);
+        s.handle(Input::Swallow(true), now);
+        // JControl's own disable, to move the barriers: whichever capture is running.
+        assert_eq!(
+            s.handle(Input::Deactivated { id: None }, now),
+            [Action::Push(CapturedEvent::CaptureLost)]
+        );
+        assert!(!s.capturing());
+        // The signal that may follow changes nothing.
+        assert!(s.handle(Input::Deactivated { id: Some(7) }, now).is_empty());
+    }
+
+    #[test]
+    fn a_capture_ended_before_it_was_kept_reports_nothing() {
+        let mut s = State::new(StageMap::IDENTITY);
+        let now = Instant::now();
+        s.handle(activated(8, 0.0, 0.0), now);
+        assert!(s.handle(Input::Deactivated { id: Some(8) }, now).is_empty());
+        assert!(!s.capturing());
     }
 
     #[test]
@@ -353,6 +429,21 @@ mod tests {
         s.handle(activated(6, 0.0, 0.0), now);
         assert_eq!(s.handle(Input::Disabled, now), [Action::Enable]);
         assert!(!s.capturing());
+    }
+
+    #[test]
+    fn a_kept_capture_the_compositor_disables_is_lost() {
+        let mut s = State::new(StageMap::IDENTITY);
+        let now = Instant::now();
+        s.handle(activated(6, 0.0, 0.0), now);
+        s.handle(Input::Swallow(true), now);
+        s.handle(Input::Hide(true), now);
+        assert_eq!(
+            s.handle(Input::Disabled, now),
+            [Action::Push(CapturedEvent::CaptureLost), Action::Enable]
+        );
+        assert!(!s.capturing());
+        assert!(!s.pointer_hidden());
     }
 
     #[test]
@@ -369,13 +460,26 @@ mod tests {
     }
 
     #[test]
-    fn a_capture_while_already_swallowing_is_kept_without_a_new_report() {
+    fn swallowing_with_no_capture_running_is_lost_at_once() {
         let mut s = State::new(StageMap::IDENTITY);
         let now = Instant::now();
-        s.handle(Input::Swallow(true), now);
-        assert!(s.handle(activated(9, 0.0, 0.0), now).is_empty());
-        assert!(s.pointer_hidden());
-        assert_eq!(s.deadline(), None);
+        // The answer came after the activation was released.
+        s.handle(activated(9, 1919.0, 0.0), now);
+        s.handle(Input::Tick(now + DECIDE_WITHIN), now);
+        assert_eq!(
+            s.handle(Input::Swallow(true), now),
+            [Action::Push(CapturedEvent::CaptureLost)]
+        );
+        assert!(!s.pointer_hidden());
+        // So the next push against the barrier is reported, not kept silently.
+        assert_eq!(
+            s.handle(activated(10, 1919.0, 0.0), now),
+            [Action::Push(CapturedEvent::PointerAt(Position {
+                x: 1919,
+                y: 0
+            }))]
+        );
+        assert_eq!(s.deadline(), Some(now + DECIDE_WITHIN));
     }
 
     #[test]
