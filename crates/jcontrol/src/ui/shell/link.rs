@@ -7,6 +7,7 @@ use std::sync::{Arc, OnceLock};
 
 use eframe::egui::Context;
 
+use crate::ui::pages::onboarding::{Answer, Prompt};
 use crate::ui::theme::Appearance;
 
 /// A fingerprint as the window shows it: 8 hex characters and four colour squares
@@ -47,6 +48,14 @@ pub(crate) enum ShellUpdate {
     Paused(bool),
     /// The saved Appearance setting.
     Appearance(Appearance),
+    /// Where the Wayland portal prompts stand. Only a Wayland session sends it, and the
+    /// first one opens the first-start page while a prompt is not yet allowed.
+    Portals {
+        /// The InputCapture prompt.
+        capture: Answer,
+        /// The RemoteDesktop prompt.
+        remote: Answer,
+    },
 }
 
 /// What the window asks of the core.
@@ -58,6 +67,8 @@ pub(crate) enum ShellCommand {
     MakeDiscoverable,
     /// Save the Appearance setting.
     SetAppearance(Appearance),
+    /// Show this portal prompt now; the user pressed the first-start page's button.
+    AskPortal(Prompt),
     /// The user quit JControl.
     Quit,
 }

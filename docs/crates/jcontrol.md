@@ -33,8 +33,13 @@ depends_on = ["ADR-0014", "ADR-0015"]
   - `src/ui/shell/`: the settings window: the icon rail (Paired PCs, This PC, Layout,
     Transfers), the page beside it, and the rule that it opens on Paired PCs once a PC is
     paired, otherwise on This PC. It talks to the core only through the channels in
-    `link.rs`. A page not built yet shows a placeholder from the shell.
+    `link.rs`. A page not built yet shows a placeholder from the shell. On a Wayland
+    session, once the core reports the portal prompts, the first-start page takes the
+    whole window, without the rail, while a prompt is not yet allowed; "Set up later"
+    leaves a banner on This PC that reopens it.
   - `src/ui/pages/`: one module per page; `pages/mod.rs` sends each page to its module.
+    `onboarding.rs` is the first-start page on a Wayland desktop, explaining GNOME's two
+    portal prompts (input capture, then remote desktop) before the user asks for each.
   - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
     colour, a drag that moves a whole PC and snaps on drop through `jc_core::layout`, the
     crossing edges drawn bold and listed with their pixels, and the simulated pointer. It
@@ -42,6 +47,12 @@ depends_on = ["ADR-0014", "ADR-0015"]
     takes a layout the user changed with `take_edited`. Until a monitor is known it shows
     the shell's placeholder.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
-    menu, built from one OS-neutral model. Windows uses `tray-icon`; the Linux tray comes
-    with the Linux app integration, and until then closing the window quits.
+    menu, built from one OS-neutral model. Windows uses `tray-icon`; Linux uses
+    `src/linux/`. Where there is no tray area, closing the window quits.
+  - `src/linux/`: Linux desktop integration. The tray is a StatusNotifierItem with a
+    dbusmenu menu, served over `zbus` 6 by this crate, because `tray-icon`'s Linux backend
+    pulls in `ksni` (Unlicense) and `zbus` 5, which `cargo deny` refuses. GNOME shows it
+    through the AppIndicator extension, which Ubuntu ships on. `secrets.rs` is the Secret
+    Service store behind `jc-core`'s `SecretStore`, on `secret-service` 6 as in `jc-net`
+    (issue #24).
   - `assets/fonts/`: Figtree and Geist Mono, OFL-1.1, each with its licence.

@@ -4,6 +4,7 @@
 
 use eframe::egui::{Label, RichText, Ui};
 
+use crate::ui::pages::onboarding;
 use crate::ui::theme::fonts::{Weight, figtree};
 use crate::ui::theme::widgets::{
     Pill, card, empty_note, fingerprint, page_header, pc_avatar, pill_button, row, row_separator,
@@ -20,6 +21,8 @@ pub(crate) enum PageAction {
     Go(Page),
     /// The Appearance picker changed.
     Appearance(Appearance),
+    /// "Set up now" on the portal banner: back to the first-start page.
+    SetUpPortals,
 }
 
 /// Draws the placeholder for `state.page`.
@@ -105,6 +108,12 @@ fn this_pc(ui: &mut Ui, pal: &Palette, state: &ShellState) -> Option<PageAction>
     page_header(ui, pal, "This PC", "How other PCs see this one.");
     let current = state.appearance;
     let mut picked = None;
+    if state.portal_banner() {
+        if onboarding::banner(ui, pal) {
+            picked = Some(PageAction::SetUpPortals);
+        }
+        ui.add_space(12.0);
+    }
     card(ui, pal, |ui| {
         if let Some(own) = state.own_fingerprint {
             row(

@@ -4,6 +4,7 @@
 //! Shared-append: rows add lines here, never change or remove another row's.
 
 pub(crate) mod layout;
+pub(crate) mod onboarding;
 
 use eframe::egui::Ui;
 

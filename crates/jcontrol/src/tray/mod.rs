@@ -2,8 +2,9 @@
 //! (design/gui-decisions.md, decision 6).
 //!
 //! The menu is built from a [`menu::TrayMenu`] so it reads the same on every OS. Windows
-//! uses `tray-icon` (ADR-0014). The Linux tray (StatusNotifierItem) is M5-5's: until it
-//! lands, [`start`] returns `None` on Linux and closing the window quits.
+//! uses `tray-icon` (ADR-0014); Linux serves a StatusNotifierItem itself
+//! ([`crate::linux::tray`]). Where there is no tray area, [`start`] returns `None` and
+//! closing the window quits.
 
 pub(crate) mod icon;
 pub(crate) mod menu;
@@ -42,7 +43,18 @@ pub(crate) fn start(
             }
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        let _ = dark;
+        match crate::linux::tray::LinuxTray::start(ctx, actions, menu) {
+            Ok(tray) => Some(Box::new(tray)),
+            Err(e) => {
+                eprintln!("jcontrol: no tray icon: {e}");
+                None
+            }
+        }
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = (ctx, actions, menu, dark);
         None
@@ -69,9 +81,9 @@ mod tests {
         assert_eq!(mark_ink(false), [0x0e, 0x11, 0x16]);
     }
 
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     #[test]
-    fn no_tray_before_the_linux_tray_lands() {
+    fn no_tray_on_other_oses() {
         let (tx, _rx) = std::sync::mpsc::channel();
         assert!(start(&Context::default(), tx, &TrayMenu::default(), false).is_none());
     }
