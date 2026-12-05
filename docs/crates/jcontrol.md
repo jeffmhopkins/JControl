@@ -72,7 +72,20 @@ depends_on = ["ADR-0014", "ADR-0015"]
     starts, and every credential store call runs on a thread of its own with no tokio
     runtime current, since zbus would otherwise build the Secret Service connection on the
     runtime whose thread is blocked in the call; the runtime has two workers, so sessions
-    keep running while the core waits on the store.
+    keep running while the core waits on the store. It starts `input.rs` beside `Peers`,
+    passes it every session event, and stops it before closing the sessions.
+    `input.rs` runs `jc-core`'s input forwarding on the OS backend, and keeps the monitor
+    lists: this PC's goes to each peer when its session opens and to every connected peer
+    when the display settings change; a peer's list is checked (at most 16 monitors, each
+    with a usable size and position, names cut to 64 bytes) before it enters the layout. A
+    deleted pairing takes its PC out; a closed session keeps its monitors. Every PC builds
+    the layout from the same lists in fingerprint order, so two PCs agree on the edge
+    between them with nothing more sent; the saved layout and the Layout page's edits
+    aren't wired to it yet. If no backend is wired for the desktop, or capture
+    can't start, input sharing is off and pairing still runs.
+  - `src/platform.rs`: which backend of `jc-core`'s platform traits this build hands the
+    core, each boxed so the wiring takes one type: `jc-platform-windows` on Windows; none
+    yet on Linux, where input sharing is off until its wiring rows land.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
     menu, built from one OS-neutral model. Windows uses `tray-icon`; Linux uses
     `src/linux/`. Where there is no tray area, closing the window quits. While a transfer

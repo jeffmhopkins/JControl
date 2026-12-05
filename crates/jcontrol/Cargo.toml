@@ -25,6 +25,10 @@ eframe = { version = "0.38.0", default-features = false, features = ["glow", "wa
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 thiserror.workspace = true
 
+# M2-7: the input wiring's tests run on jc-core's in-memory platform fakes.
+[dev-dependencies]
+jc-core = { workspace = true, features = ["fakes"] }
+
 [target.'cfg(windows)'.dependencies]
 jc-platform-windows.workspace = true
 # The Windows tray icon (ADR-0014). The Linux tray is M5-5's, so the GTK backend stays off.

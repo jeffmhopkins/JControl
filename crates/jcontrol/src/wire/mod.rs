@@ -3,4 +3,5 @@
 //!
 //! Shared-append: rows add lines here, never change or remove another row's.
 
+pub(crate) mod input;
 pub(crate) mod pairing;
