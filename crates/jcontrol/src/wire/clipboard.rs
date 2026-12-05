@@ -1,0 +1,733 @@
+//! The clipboard wiring (M3-3): shares this PC's clipboard with the PC the pointer is with,
+//! through `jc-core`'s [`ClipboardSync`] on this OS's clipboard ([`crate::platform`]).
+//!
+//! - **Which peer.** [`Active`] follows the crossing from the input messages, both the ones
+//!   this PC sends (seen through [`Watched`], the link the input wiring sends on) and the
+//!   ones it receives: an `Enter` makes its peer active, a `Leave` or a session's end with
+//!   that peer makes none active. So a copy made here goes to the PC this mouse drives, or
+//!   to the PC driving this one; a copy made before crossing goes once the pointer crosses.
+//! - **One thread.** The sync and the clipboard live on the `jc-clipboard-sync` thread: a
+//!   read or write can take a while (an image converted to or from PNG), and must not hold
+//!   a runtime worker the sessions need. Notes reach it in order on one channel.
+//! - **Paced sending.** A copy goes to its peer one frame every [`CHUNK_GAP`], from a task
+//!   per peer, so input sent on the same control stream waits behind at most the chunk in
+//!   flight, not a whole image the stream has buffered (M3-1, #51). That caps a copy at
+//!   about 8 MiB/s: a 16 MiB copy, the largest sent, takes about two seconds. A newer copy
+//!   for the same peer replaces one still being sent; the peer drops the part it got when
+//!   the new start arrives. A failed send drops the copy: its session is ending.
+//! - **Only paired PCs.** The sync takes a copy only from a PC in the pairing store, and
+//!   sends only to one (R-NET-003). Nothing here logs a copy's content.
+
+use std::collections::{HashMap, VecDeque};
+use std::future::Future;
+use std::sync::Arc;
+use std::sync::mpsc::{self as std_mpsc, Receiver, Sender};
+use std::time::Duration;
+
+use jc_core::clipboard::{ClipboardSync, Outgoing};
+use jc_core::msg::{Clipboard as ClipboardMessage, Input, Message, Monitors};
+use jc_core::pairing::PairingStore;
+use jc_core::platform::{Clipboard, ClipboardChanged, PlatformError, sink};
+use jc_core::session::input::InputLink;
+use jc_core::session::{Event, Peers};
+use jc_core::settings::Fingerprint;
+use tokio::runtime::Handle;
+use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender, error::TryRecvError};
+
+use crate::wire::input::MonitorLink;
+
+/// The pause after each frame of a copy before the next. A chunk is 64 KiB, so a copy goes
+/// at about 8 MiB/s, and input waits behind at most one chunk: about 5 ms on 100 Mbit/s,
+/// under 1 ms on gigabit.
+pub(crate) const CHUNK_GAP: Duration = Duration::from_millis(8);
+
+/// How many clipboard changes may wait before more are dropped; one is enough to re-read.
+const CHANGES: usize = 8;
+
+/// Where a copy's messages go: the control stream of a peer's session.
+pub(crate) trait ClipboardLink: Clone + Send + Sync + 'static {
+    /// Sends `message` to `to`. Returns `false` when no session is open or the send failed.
+    fn send_clipboard(
+        &self,
+        to: Fingerprint,
+        message: Message,
+    ) -> impl Future<Output = bool> + Send;
+}
+
+impl ClipboardLink for Peers {
+    async fn send_clipboard(&self, to: Fingerprint, message: Message) -> bool {
+        match self.connection(&to) {
+            Some(connection) => connection.send(&message).await.is_ok(),
+            None => false,
+        }
+    }
+}
+
+/// The peer this PC's copies go to, followed from the crossing's messages.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Active(Option<Fingerprint>);
+
+impl Active {
+    /// This PC sent `input` to `to`: an `Enter` hands it the pointer, a `Leave` hands the
+    /// pointer back to it. Returns the new active peer when it changed.
+    pub(crate) fn sent(&mut self, to: Fingerprint, input: &Input) -> Option<Option<Fingerprint>> {
+        match input {
+            Input::Enter(_) => self.set(Some(to)),
+            Input::Leave(_) => self.ended(to),
+            _ => None,
+        }
+    }
+
+    /// This PC received `input` from `from`: an `Enter` means `from` drives this PC, a
+    /// `Leave` that the pointer came home from it. Returns the new active peer when it
+    /// changed.
+    pub(crate) fn received(
+        &mut self,
+        from: Fingerprint,
+        input: &Input,
+    ) -> Option<Option<Fingerprint>> {
+        match input {
+            Input::Enter(_) => self.set(Some(from)),
+            Input::Leave(_) => self.ended(from),
+            _ => None,
+        }
+    }
+
+    /// The crossing with `peer` ended, or its session did. Returns the new active peer when
+    /// it changed.
+    pub(crate) fn ended(&mut self, peer: Fingerprint) -> Option<Option<Fingerprint>> {
+        if self.0 == Some(peer) {
+            self.set(None)
+        } else {
+            None
+        }
+    }
+
+    fn set(&mut self, peer: Option<Fingerprint>) -> Option<Option<Fingerprint>> {
+        (self.0 != peer).then(|| {
+            self.0 = peer;
+            peer
+        })
+    }
+}
+
+/// What the sync thread is told.
+#[derive(Debug)]
+enum Note {
+    /// The user copied something on this PC.
+    Changed,
+    /// This PC sent a crossing message.
+    Sent { to: Fingerprint, input: Input },
+    /// A peer sent a crossing message.
+    Received { from: Fingerprint, input: Input },
+    /// A peer sent part of a copy.
+    Clipboard {
+        from: Fingerprint,
+        message: ClipboardMessage,
+    },
+    /// A peer's session ended, or its pairing was deleted.
+    Ended(Fingerprint),
+    /// The wiring is stopping.
+    Stop,
+}
+
+/// The link the input wiring sends on, watched: each crossing message it sends is noted for
+/// the clipboard before it goes out.
+#[derive(Debug, Clone)]
+pub(crate) struct Watched<L> {
+    link: L,
+    notes: Option<Sender<Note>>,
+}
+
+/// The peers' sessions as the input wiring's link, watched by `clipboard` when it runs.
+pub(crate) fn watched(peers: &Peers, clipboard: Option<&ClipboardWire>) -> Watched<Peers> {
+    Watched {
+        link: peers.clone(),
+        notes: clipboard.map(|wire| wire.notes.clone()),
+    }
+}
+
+impl<L: InputLink> InputLink for Watched<L> {
+    async fn send(&self, to: Fingerprint, input: Input) {
+        if matches!(input, Input::Enter(_) | Input::Leave(_))
+            && let Some(notes) = &self.notes
+        {
+            // A stopped clipboard has nothing left to do with it.
+            let _ = notes.send(Note::Sent { to, input });
+        }
+        self.link.send(to, input).await;
+    }
+}
+
+impl<L: MonitorLink> MonitorLink for Watched<L> {
+    async fn send_monitors(&self, to: Fingerprint, monitors: Monitors) {
+        self.link.send_monitors(to, monitors).await;
+    }
+}
+
+/// The running clipboard wiring. Dropping it stops the sync thread, and with it the
+/// clipboard's watcher and every copy still being sent.
+#[derive(Debug)]
+pub(crate) struct ClipboardWire {
+    notes: Sender<Note>,
+}
+
+impl ClipboardWire {
+    /// Passes on a session event: crossing messages, clipboard messages, and sessions or
+    /// pairings ending.
+    pub(crate) fn event(&self, event: &Event) {
+        let note = match event {
+            Event::Received {
+                from,
+                message: Message::Input(input @ (Input::Enter(_) | Input::Leave(_))),
+            } => Note::Received {
+                from: *from,
+                input: *input,
+            },
+            Event::Received {
+                from,
+                message: Message::Clipboard(message),
+            } => Note::Clipboard {
+                from: *from,
+                message: message.clone(),
+            },
+            Event::Disconnected(peer) | Event::Unpaired(peer) => Note::Ended(*peer),
+            _ => return,
+        };
+        // A stopped thread has nothing left to do with it.
+        let _ = self.notes.send(note);
+    }
+}
+
+impl Drop for ClipboardWire {
+    fn drop(&mut self) {
+        let _ = self.notes.send(Note::Stop);
+    }
+}
+
+/// Starts clipboard sharing on this OS's clipboard and `peers`, or says why it is off.
+/// Pairing and input sharing run either way.
+pub(crate) fn start_os(peers: &Peers) -> Option<ClipboardWire> {
+    let started = crate::platform::clipboard()
+        .and_then(|clipboard| start(clipboard, peers.store().clone(), peers.clone()));
+    match started {
+        Ok(wire) => Some(wire),
+        Err(e) => {
+            eprintln!("jcontrol: clipboard sharing is off: {e}");
+            None
+        }
+    }
+}
+
+/// Shares `clipboard` with the PCs paired in `store`, sending through `link`. Must be
+/// called inside a tokio runtime, which runs the paced sends.
+///
+/// # Errors
+///
+/// [`Clipboard::watch`]'s, and [`PlatformError::Os`] outside a runtime or when a thread
+/// can't start.
+pub(crate) fn start<C, L>(
+    mut clipboard: C,
+    store: Arc<PairingStore>,
+    link: L,
+) -> Result<ClipboardWire, PlatformError>
+where
+    C: Clipboard + 'static,
+    L: ClipboardLink,
+{
+    let runtime = Handle::try_current().map_err(|e| PlatformError::Os {
+        op: "find the runtime for the clipboard",
+        message: e.to_string(),
+    })?;
+    let (changes, changed) = sink(CHANGES);
+    clipboard.watch(changes)?;
+    let (notes, inbox) = std_mpsc::channel();
+    let relay = notes.clone();
+    // The watcher hands changes on a channel of their own; this thread puts them in line
+    // with the other notes. It ends once the watcher or the sync thread is gone.
+    std::thread::Builder::new()
+        .name(String::from("jc-clipboard-relay"))
+        .spawn(move || {
+            while let Ok(ClipboardChanged) = changed.recv() {
+                if relay.send(Note::Changed).is_err() {
+                    break;
+                }
+            }
+        })
+        .map_err(|e| PlatformError::Os {
+            op: "spawn the clipboard relay thread",
+            message: e.to_string(),
+        })?;
+    let sync = SyncThread {
+        sync: ClipboardSync::new(clipboard, store),
+        active: Active::default(),
+        link,
+        runtime,
+        senders: HashMap::new(),
+    };
+    std::thread::Builder::new()
+        .name(String::from("jc-clipboard-sync"))
+        .spawn(move || sync.run(&inbox))
+        .map_err(|e| PlatformError::Os {
+            op: "spawn the clipboard sync thread",
+            message: e.to_string(),
+        })?;
+    Ok(ClipboardWire { notes })
+}
+
+/// The sync thread's state: the sync, who is active, and a paced sender per peer.
+struct SyncThread<C, L> {
+    sync: ClipboardSync<C>,
+    active: Active,
+    link: L,
+    runtime: Handle,
+    senders: HashMap<Fingerprint, UnboundedSender<Vec<Message>>>,
+}
+
+impl<C: Clipboard, L: ClipboardLink> SyncThread<C, L> {
+    fn run(mut self, inbox: &Receiver<Note>) {
+        while let Ok(note) = inbox.recv() {
+            let result = match note {
+                Note::Stop => break,
+                Note::Changed => self.sync.local_changed(),
+                Note::Sent { to, input } => match self.active.sent(to, &input) {
+                    Some(peer) => self.sync.set_active(peer),
+                    None => Ok(None),
+                },
+                Note::Received { from, input } => match self.active.received(from, &input) {
+                    Some(peer) => self.sync.set_active(peer),
+                    None => Ok(None),
+                },
+                Note::Clipboard { from, message } => self.sync.receive(from, message).map(|_| None),
+                Note::Ended(peer) => {
+                    self.sync.forget(&peer);
+                    // Its sender stops between frames; a later copy starts a new one.
+                    self.senders.remove(&peer);
+                    match self.active.ended(peer) {
+                        Some(peer) => self.sync.set_active(peer),
+                        None => Ok(None),
+                    }
+                }
+            };
+            match result {
+                Ok(Some(outgoing)) => self.send(outgoing),
+                Ok(None) => {}
+                // The error names sizes and PCs, never the content.
+                Err(e) => eprintln!("jcontrol: clipboard: {e}"),
+            }
+        }
+    }
+
+    /// Hands a copy to its peer's paced sender, starting one if needed.
+    fn send(&mut self, outgoing: Outgoing) {
+        let Outgoing { to, messages } = outgoing;
+        // A sender whose task ended hands the copy back, and a new one starts.
+        let messages = match self.senders.get(&to) {
+            Some(tx) => match tx.send(messages) {
+                Ok(()) => return,
+                Err(mpsc::error::SendError(messages)) => messages,
+            },
+            None => messages,
+        };
+        let (tx, rx) = mpsc::unbounded_channel();
+        self.runtime.spawn(pace(self.link.clone(), to, rx));
+        // The receiver was just made and is alive, so this can't fail.
+        let _ = tx.send(messages);
+        self.senders.insert(to, tx);
+    }
+}
+
+/// Sends each copy handed to it to `to`, one frame every [`CHUNK_GAP`]. A newer copy
+/// replaces the one being sent; a failed send drops it. Ends once its sender is dropped.
+async fn pace<L: ClipboardLink>(
+    link: L,
+    to: Fingerprint,
+    mut copies: UnboundedReceiver<Vec<Message>>,
+) {
+    let mut copy: VecDeque<Message> = VecDeque::new();
+    loop {
+        if copy.is_empty() {
+            match copies.recv().await {
+                Some(next) => copy = next.into(),
+                None => return,
+            }
+        }
+        loop {
+            match copies.try_recv() {
+                Ok(next) => copy = next.into(),
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => return,
+            }
+        }
+        let Some(message) = copy.pop_front() else {
+            continue;
+        };
+        if !link.send_clipboard(to, message).await {
+            copy.clear();
+            continue;
+        }
+        if !copy.is_empty() {
+            tokio::time::sleep(CHUNK_GAP).await;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Instant;
+
+    use jc_core::msg::{
+        CLIPBOARD_CHUNK_LEN, ClipboardChunk, ClipboardFormat, ClipboardStart, Position,
+    };
+    use jc_core::platform::ClipboardContent;
+    use jc_core::platform::fake::FakeClipboard;
+    use jc_core::settings::{MemorySecretStore, PairedPc, Settings};
+    use jc_proto::TagSecret;
+
+    use super::*;
+
+    /// Turns a hang into a failure; nothing waits this long when the code is right.
+    const GUARD: Duration = Duration::from_secs(20);
+
+    const A: Fingerprint = Fingerprint([0xA; 32]);
+    const B: Fingerprint = Fingerprint([0xB; 32]);
+    const C: Fingerprint = Fingerprint([0xC; 32]);
+    const STRANGER: Fingerprint = Fingerprint([0xE; 32]);
+
+    const ENTER: Input = Input::Enter(Position { x: 0, y: 500 });
+    const LEAVE: Input = Input::Leave(Position { x: 0, y: 500 });
+
+    /// A store with `peers` paired.
+    fn store(peers: &[Fingerprint]) -> Arc<PairingStore> {
+        let store = PairingStore::new(
+            Settings::new("Desk"),
+            Arc::new(MemorySecretStore::new()),
+            None,
+        );
+        for &peer in peers {
+            store
+                .pair(
+                    PairedPc {
+                        fingerprint: peer,
+                        name: String::from("peer"),
+                        last_address: None,
+                    },
+                    &TagSecret::from_bytes([1; 32]),
+                )
+                .expect("pairs");
+        }
+        Arc::new(store)
+    }
+
+    /// A PNG's signature and `len` bytes in all: the wiring never decodes the image.
+    fn png(len: usize) -> ClipboardContent {
+        let mut bytes = vec![0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n'];
+        bytes.extend((0..len - bytes.len()).map(|i| u8::try_from(i % 251).expect("small")));
+        ClipboardContent::Png(bytes)
+    }
+
+    fn text(s: &str) -> ClipboardContent {
+        ClipboardContent::Text(s.to_owned())
+    }
+
+    /// One message on the in-memory network: who sent it, to whom, when it was sent.
+    type Sent = (Fingerprint, Fingerprint, Instant, Message);
+
+    /// An in-memory network: every message sent, with who sent it, to whom and when.
+    #[derive(Debug, Clone)]
+    struct Net {
+        from: Fingerprint,
+        sent: UnboundedSender<Sent>,
+    }
+
+    impl ClipboardLink for Net {
+        async fn send_clipboard(&self, to: Fingerprint, message: Message) -> bool {
+            self.sent
+                .send((self.from, to, Instant::now(), message))
+                .is_ok()
+        }
+    }
+
+    impl InputLink for Net {
+        async fn send(&self, to: Fingerprint, input: Input) {
+            let _ = self
+                .sent
+                .send((self.from, to, Instant::now(), Message::Input(input)));
+        }
+    }
+
+    impl MonitorLink for Net {
+        async fn send_monitors(&self, to: Fingerprint, monitors: Monitors) {
+            let _ = self
+                .sent
+                .send((self.from, to, Instant::now(), Message::Monitors(monitors)));
+        }
+    }
+
+    /// One PC: its clipboard, its wiring, and the watched link its input would send on.
+    struct Pc {
+        me: Fingerprint,
+        clipboard: FakeClipboard,
+        wire: ClipboardWire,
+        input: Watched<Net>,
+    }
+
+    fn pc(me: Fingerprint, peers: &[Fingerprint], net: &UnboundedSender<Sent>) -> Pc {
+        let clipboard = FakeClipboard::default();
+        let link = Net {
+            from: me,
+            sent: net.clone(),
+        };
+        let wire = start(clipboard.clone(), store(peers), link.clone()).expect("starts");
+        let input = Watched {
+            link,
+            notes: Some(wire.notes.clone()),
+        };
+        Pc {
+            me,
+            clipboard,
+            wire,
+            input,
+        }
+    }
+
+    /// Delivers what is sent, as each PC's sessions would, logging it, until `done` holds.
+    async fn deliver_until(
+        pcs: &[&Pc],
+        net: &mut UnboundedReceiver<Sent>,
+        log: &mut Vec<Sent>,
+        mut done: impl FnMut(&[Sent]) -> bool,
+    ) {
+        tokio::time::timeout(GUARD, async {
+            while !done(log) {
+                let Ok(next) = tokio::time::timeout(Duration::from_millis(10), net.recv()).await
+                else {
+                    continue;
+                };
+                let sent = next.expect("the network stays up");
+                let (from, to, _, message) = sent.clone();
+                log.push(sent);
+                if let Some(target) = pcs.iter().find(|p| p.me == to) {
+                    target.wire.event(&Event::Received { from, message });
+                }
+            }
+        })
+        .await
+        .expect("delivered in time");
+    }
+
+    /// Waits until `clipboard` holds `content`.
+    async fn pasted(clipboard: &FakeClipboard, content: &ClipboardContent) {
+        tokio::time::timeout(GUARD, async {
+            while clipboard.content().as_ref() != Some(content) {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .expect("pasted in time");
+    }
+
+    fn is_clipboard(message: &Message) -> bool {
+        matches!(message, Message::Clipboard(_))
+    }
+
+    #[test]
+    fn the_active_peer_follows_the_crossing_both_ways() {
+        let mut active = Active::default();
+        // This PC's pointer enters B, then comes home when B sends Leave.
+        assert_eq!(active.sent(B, &ENTER), Some(Some(B)));
+        assert_eq!(active.sent(B, &ENTER), None, "no change, nothing to do");
+        assert_eq!(
+            active.sent(
+                B,
+                &Input::Motion(jc_core::msg::PointerMotion { dx: 1, dy: 0 })
+            ),
+            None
+        );
+        assert_eq!(active.received(B, &LEAVE), Some(None));
+        // C drives this PC, then the pointer goes back across to C.
+        assert_eq!(active.received(C, &ENTER), Some(Some(C)));
+        assert_eq!(active.sent(C, &LEAVE), Some(None));
+        // A Leave or a session ending with another PC changes nothing.
+        assert_eq!(active.sent(B, &ENTER), Some(Some(B)));
+        assert_eq!(active.received(C, &LEAVE), None);
+        assert_eq!(active.ended(C), None);
+        assert_eq!(active.ended(B), Some(None));
+        assert_eq!(active, Active::default());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_copy_made_before_crossing_pastes_on_the_other_pc_and_back() {
+        let (sent, mut net) = mpsc::unbounded_channel();
+        let a = pc(A, &[B], &sent);
+        let b = pc(B, &[A], &sent);
+        let mut log = Vec::new();
+
+        // Copied on A while A's pointer is home: it waits.
+        a.clipboard.user_copies(text("from A"));
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(net.try_recv().is_err(), "nothing goes with no active peer");
+
+        // A's pointer crosses into B: the copy follows, and pastes on B.
+        a.input.send(B, ENTER).await;
+        deliver_until(&[&a, &b], &mut net, &mut log, |_| {
+            b.clipboard.content() == Some(text("from A"))
+        })
+        .await;
+
+        // Copied on B, which A drives: it goes to A, and pastes there.
+        b.clipboard.user_copies(text("from B"));
+        deliver_until(&[&a, &b], &mut net, &mut log, |_| {
+            a.clipboard.content() == Some(text("from B"))
+        })
+        .await;
+
+        // Applying B's copy on A isn't a copy made on A: nothing goes back to B.
+        let before = log.iter().filter(|s| is_clipboard(&s.3)).count();
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        while let Ok(more) = net.try_recv() {
+            log.push(more);
+        }
+        assert_eq!(log.iter().filter(|s| is_clipboard(&s.3)).count(), before);
+
+        // The pointer comes home: a copy on B stays on B.
+        b.input.send(A, LEAVE).await;
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| {
+            log.iter().any(|s| s.3 == Message::Input(LEAVE))
+        })
+        .await;
+        b.clipboard.user_copies(text("stays on B"));
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(
+            net.try_recv().is_err(),
+            "nothing goes once the pointer is home"
+        );
+        pasted(&a.clipboard, &text("from B")).await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_large_image_is_paced_and_input_goes_between_its_chunks() {
+        let (sent, mut net) = mpsc::unbounded_channel();
+        let a = pc(A, &[B], &sent);
+        let b = pc(B, &[A], &sent);
+        let mut log = Vec::new();
+        a.input.send(B, ENTER).await;
+
+        let chunks = 12;
+        let image = png(chunks * CLIPBOARD_CHUNK_LEN);
+        a.clipboard.user_copies(image.clone());
+        // Once the copy is under way, the user moves the mouse on B.
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| {
+            log.iter()
+                .filter(|s| matches!(s.3, Message::Clipboard(ClipboardMessage::Chunk(_))))
+                .count()
+                >= 2
+        })
+        .await;
+        let motion = Input::Motion(jc_core::msg::PointerMotion { dx: 3, dy: 0 });
+        a.input.send(B, motion).await;
+        deliver_until(&[&a, &b], &mut net, &mut log, |_| {
+            b.clipboard.content().as_ref() == Some(&image)
+        })
+        .await;
+
+        let frames: Vec<&Sent> = log.iter().filter(|s| is_clipboard(&s.3)).collect();
+        assert_eq!(frames.len(), 1 + chunks, "a start, then every chunk");
+        for pair in frames.windows(2) {
+            assert!(
+                pair[1].2.duration_since(pair[0].2) >= CHUNK_GAP,
+                "frames go at most one per gap"
+            );
+        }
+        let input_at = log
+            .iter()
+            .position(|s| s.3 == Message::Input(motion))
+            .expect("the motion went");
+        let last_chunk = log
+            .iter()
+            .rposition(|s| is_clipboard(&s.3))
+            .expect("chunks went");
+        assert!(input_at < last_chunk, "the input didn't wait for the copy");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_newer_copy_replaces_one_still_being_sent() {
+        let (net_tx, mut net) = mpsc::unbounded_channel();
+        let (tx, rx) = mpsc::unbounded_channel();
+        let link = Net {
+            from: A,
+            sent: net_tx,
+        };
+        let pacer = tokio::spawn(pace(link, B, rx));
+        let copy = |id: u32, chunks: usize| {
+            let mut messages = vec![Message::Clipboard(ClipboardMessage::Start(
+                ClipboardStart {
+                    id,
+                    format: ClipboardFormat::Text,
+                    len: u32::try_from(chunks).expect("small"),
+                },
+            ))];
+            messages.extend((0..chunks).map(|_| {
+                Message::Clipboard(ClipboardMessage::Chunk(ClipboardChunk {
+                    id,
+                    bytes: vec![b'x'],
+                }))
+            }));
+            messages
+        };
+        tx.send(copy(1, 50)).expect("sends");
+        let first = tokio::time::timeout(GUARD, net.recv())
+            .await
+            .expect("in time");
+        assert!(first.is_some());
+        tx.send(copy(2, 2)).expect("sends");
+        let mut ids = Vec::new();
+        tokio::time::timeout(GUARD, async {
+            while ids.iter().filter(|&&id| id == 2).count() < 3 {
+                if let Some((_, _, _, Message::Clipboard(message))) = net.recv().await {
+                    ids.push(match message {
+                        ClipboardMessage::Start(start) => start.id,
+                        ClipboardMessage::Chunk(chunk) => chunk.id,
+                    });
+                }
+            }
+        })
+        .await
+        .expect("the new copy went in time");
+        // At most the one chunk of the old copy in flight, then the whole new one.
+        assert!(ids.len() <= 4, "the old copy stopped: {ids:?}");
+        assert_eq!(ids[ids.len() - 3..], [2, 2, 2]);
+
+        // Once its sender is gone (the session ended, or the wiring stopped), it ends.
+        drop(tx);
+        tokio::time::timeout(GUARD, pacer)
+            .await
+            .expect("the pacer ends once its sender is gone")
+            .expect("didn't panic");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_strangers_copy_is_never_pasted() {
+        let (sent, _net) = mpsc::unbounded_channel();
+        let a = pc(A, &[B], &sent);
+        a.clipboard.user_copies(text("mine"));
+        let id = 9;
+        a.wire.event(&Event::Received {
+            from: STRANGER,
+            message: Message::Clipboard(ClipboardMessage::Start(ClipboardStart {
+                id,
+                format: ClipboardFormat::Text,
+                len: 5,
+            })),
+        });
+        a.wire.event(&Event::Received {
+            from: STRANGER,
+            message: Message::Clipboard(ClipboardMessage::Chunk(ClipboardChunk {
+                id,
+                bytes: b"taken".to_vec(),
+            })),
+        });
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(a.clipboard.content(), Some(text("mine")));
+    }
+}

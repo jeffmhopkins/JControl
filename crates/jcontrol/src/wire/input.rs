@@ -206,9 +206,13 @@ impl InputWire {
     }
 }
 
-/// Starts input sharing on this OS's backend and `peers`, or says why it is off. Pairing
+/// Starts input sharing on this OS's backend and `peers`, sending through `link` (the
+/// peers' sessions, as the clipboard wiring watches them), or says why it is off. Pairing
 /// runs either way.
-pub(crate) fn start_os(peers: &Peers) -> Option<InputWire> {
+pub(crate) fn start_os<L>(peers: &Peers, link: L) -> Option<InputWire>
+where
+    L: InputLink + MonitorLink + Clone,
+{
     let backend = match crate::platform::input() {
         Ok(backend) => backend,
         Err(e) => {
@@ -221,7 +225,7 @@ pub(crate) fn start_os(peers: &Peers) -> Option<InputWire> {
         backend.capture,
         backend.inject,
         backend.displays,
-        peers.clone(),
+        link,
     ) {
         Ok(wire) => Some(wire),
         Err(e) => {

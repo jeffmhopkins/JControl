@@ -40,6 +40,7 @@ use crate::ui::shell::link::{
     AskOutcome, CoreLink, NearbyPc, PairPrompt, PcSummary, ShellCommand, ShellUpdate,
     ShownFingerprint, Updates,
 };
+use crate::wire::clipboard::ClipboardWire;
 use crate::wire::input::InputWire;
 
 /// How often the core checks the discoverable window, the hour and the reconnects.
@@ -104,8 +105,14 @@ fn run(link: CoreLink) -> Result<(), StartError> {
             store.clone(),
         )?;
         let (peers, events) = Peers::start(endpoint, store);
+        // M3-3: the clipboard follows the pointer, so it watches what input sends; it runs
+        // beside pairing, or is off.
+        let clipboard = crate::wire::clipboard::start_os(&peers);
         // M2-7: input sharing reads the same sessions; it runs beside pairing, or is off.
-        let input = crate::wire::input::start_os(&peers);
+        let input = crate::wire::input::start_os(
+            &peers,
+            crate::wire::clipboard::watched(&peers, clipboard.as_ref()),
+        );
         let discovery = match Discovery::new() {
             Ok(d) => Some(d),
             Err(e) => {
@@ -113,9 +120,9 @@ fn run(link: CoreLink) -> Result<(), StartError> {
                 None
             }
         };
-        Core::new(peers, updates, discovery, input)
-            .run(events, commands)
-            .await;
+        let mut core = Core::new(peers, updates, discovery, input);
+        core.clipboard = clipboard;
+        core.run(events, commands).await;
         Ok(())
     })
 }
@@ -340,6 +347,9 @@ struct Core {
     discovery: Option<Discovery>,
     /// Input sharing (M2-7), which every session event is passed to; `None` while it is off.
     input: Option<InputWire>,
+    /// Clipboard sharing (M3-3), which every session event is passed to; `None` while it is
+    /// off.
+    clipboard: Option<ClipboardWire>,
     /// Every JControl service heard, by its DNS-SD full name.
     found: HashMap<String, Found>,
     /// The window's prompt numbers for [`Peers`]' prompt ids.
@@ -367,6 +377,7 @@ impl Core {
             updates,
             discovery,
             input,
+            clipboard: None,
             found: HashMap::new(),
             prompts: HashMap::new(),
             next_prompt: 0,
@@ -418,6 +429,7 @@ impl Core {
         if let Some(input) = self.input.take() {
             input.stop().await;
         }
+        drop(self.clipboard.take());
         self.peers.close();
     }
 
@@ -504,6 +516,9 @@ impl Core {
     fn event(&mut self, event: Event) {
         if let Some(input) = &self.input {
             input.event(&event);
+        }
+        if let Some(clipboard) = &self.clipboard {
+            clipboard.event(&event);
         }
         match event {
             Event::PairRequest(prompt) => {
