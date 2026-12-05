@@ -47,7 +47,11 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
 - `msg::layout`: `Monitors`, the sender's monitor list, sent when a connection is up and
   again whenever it changes. Each `Monitor` has the name its user sees, its origin on the
   desktop, its width and height as turned, its `Orientation` and whether it is primary;
-  `Monitor::resolution` gives the panel's own resolution.
+  `Monitor::resolution` gives the panel's own resolution. `Arrangement` is where every PC
+  the sender knows sits, as the user last arranged them: each `Place` (a PC and its
+  desktop's origin in layout coordinates) and the `Revision` that orders arrangements, its
+  number first and the editing PC's fingerprint to break a tie. It is sent when a
+  connection is up, after an edit, and on to the other peers when a newer one arrives.
 - `msg::clipboard`: a copy from the sender's clipboard, as a `ClipboardStart` (an id, the
   format, text or PNG, and the length, at most `MAX_CLIPBOARD_LEN`) followed by
   `ClipboardChunk`s of at most `CLIPBOARD_CHUNK_LEN` bytes carrying its id (a longer chunk is

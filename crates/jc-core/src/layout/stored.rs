@@ -1,9 +1,16 @@
 //! The layout's shape in the settings file.
 //!
+//! `revision` and `editor` name the arrangement the places come from ([`Revision`]); both are
+//! absent until the user first moves a PC, and a file without them loads as such.
+//!
 //! It mirrors the wire types rather than reusing their serde shape, so a change to a message
 //! never changes the settings file without a schema bump.
 //!
 //! ```toml
+//! [layout]
+//! revision = 4
+//! editor = "<64 hex digits>"
+//!
 //! [[layout.pc]]
 //! fingerprint = "<64 hex digits>"
 //! x = 1920
@@ -19,7 +26,7 @@
 //! primary = true
 //! ```
 
-use jc_proto::msg::{Monitor, Orientation, Position};
+use jc_proto::msg::{Monitor, Orientation, Position, Revision};
 use serde::{Deserialize, Serialize};
 
 use super::{Layout, LayoutError, Offset, PlacedPc};
@@ -28,6 +35,10 @@ use crate::settings::Fingerprint;
 /// The `[layout]` table.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct LayoutFile {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    revision: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    editor: Option<Hex>,
     #[serde(default, rename = "pc")]
     pcs: Vec<PcEntry>,
 }
@@ -118,9 +129,16 @@ impl From<MonitorEntry> for Monitor {
     }
 }
 
+/// A fingerprint, as 64 hex digits.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(transparent)]
+struct Hex(#[serde(with = "crate::settings::fingerprint_hex")] Fingerprint);
+
 impl From<Layout> for LayoutFile {
     fn from(layout: Layout) -> Self {
         Self {
+            revision: layout.revision.map(|r| r.number),
+            editor: layout.revision.map(|r| Hex(Fingerprint(r.editor))),
             pcs: layout
                 .pcs
                 .iter()
@@ -139,9 +157,16 @@ impl TryFrom<LayoutFile> for Layout {
     type Error = LayoutError;
 
     /// Refuses a layout that lists a PC twice. Monitors that overlap are kept as they are:
-    /// they are settled when that PC's monitors are next reported.
+    /// they are settled when that PC's monitors are next reported. A revision without its
+    /// editor, or an editor without its revision, counts as no revision.
     fn try_from(file: LayoutFile) -> Result<Self, Self::Error> {
         let mut layout = Self::new();
+        if let (Some(number), Some(editor)) = (file.revision, file.editor) {
+            layout.revision = Some(Revision {
+                number,
+                editor: editor.0.0,
+            });
+        }
         for entry in file.pcs {
             if layout.pc(&entry.fingerprint).is_some() {
                 return Err(LayoutError::DuplicatePc(entry.fingerprint));

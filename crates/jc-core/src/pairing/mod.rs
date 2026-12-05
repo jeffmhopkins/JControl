@@ -20,6 +20,7 @@ use jc_discovery::tag::Hour;
 use jc_net::transport::{Connection, Pins, TransportError};
 use jc_proto::{TAG_SECRET_LEN, TagSecret};
 
+use crate::layout::Layout;
 use crate::settings::{Fingerprint, PairedPc, PairingError, SecretStore, Settings, SettingsError};
 
 /// The TLS exporter label the pairing's tag secret is derived under (RFC 8446 § 7.5).
@@ -133,6 +134,31 @@ impl PairingStore {
         let old = std::mem::replace(&mut settings.name, name.to_owned());
         if let Err(e) = self.save(&settings) {
             settings.name = old;
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    /// The screen layout, as last saved.
+    #[must_use]
+    pub fn layout(&self) -> Layout {
+        self.read().layout.clone()
+    }
+
+    /// Replaces the screen layout, and saves.
+    ///
+    /// # Errors
+    ///
+    /// [`StoreError::Save`] if the file can't be written, in which case the old layout is
+    /// restored.
+    pub fn set_layout(&self, layout: Layout) -> Result<(), StoreError> {
+        let mut settings = self.write();
+        if settings.layout == layout {
+            return Ok(());
+        }
+        let old = std::mem::replace(&mut settings.layout, layout);
+        if let Err(e) = self.save(&settings) {
+            settings.layout = old;
             return Err(e);
         }
         Ok(())

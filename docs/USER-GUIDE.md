@@ -140,12 +140,14 @@ depends_on = ["CRATE-JCONTROL#overview"]
 The **Layout** page draws every monitor of every paired PC to scale, and highlights the
 edges where the pointer crosses from one PC to another.
 
-> [!NOTE]
-> In this alpha, dragging PCs on the Layout page doesn't change where they are yet. Every PC
-> places the PCs in a row, left to right, in the order of their fingerprints: the PC whose
-> fingerprint comes first (`0` to `9`, then `A` to `F`) is on the left. So with two PCs, push
-> the pointer off the right edge of the left PC to reach the other one, and off its left edge
-> to come back.
+Drag a PC's monitors to where that PC sits on your desk; they move together, and snap to
+the nearest edge of another PC's monitors when you let go. The pointer crosses where the
+monitors of two PCs touch. Arrange them on any PC: the arrangement is saved and sent to your
+other PCs, so every PC crosses at the same edges, and it stays after a restart.
+
+Until you first move a PC, they sit in a row, left to right, in the order of their
+fingerprints: the PC whose fingerprint comes first (`0` to `9`, then `A` to `F`) is on the
+left. A newly paired PC joins to the right of the rest until you move it.
 
 <a id="use"></a>
 ## Use it

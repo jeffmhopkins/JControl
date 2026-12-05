@@ -86,8 +86,15 @@ it along at least one pixel and overlapping no other PC. `edges` lists where mon
 PCs meet, with how many pixels cross; `cross` maps a pointer pushing past an edge onto the
 other PC's desktop, and returns nothing where the pointer stops or the OS moves it between
 its own monitors; `locate` names the monitor under a layout point for the editor's simulated
-pointer. The settings file keeps the layout under `[[layout.pc]]`, in its own serde shape so
-a message change never reshapes the file.
+pointer. Where each PC sits is the user's: `Layout::arranged` builds the layout every PC
+builds from the same arrangement (a `Revision` and each PC's place) and the same monitor
+lists, in fingerprint order. An arranged PC sits at its place, and snaps from there only when
+its monitors now overlap a PC before it or meet none; a PC the arrangement doesn't place, and
+every PC before the user's first edit, goes right of the ones before it, snapped.
+`Layout::arrangement` gives what to share. The settings file keeps the layout under
+`[[layout.pc]]`, with the arrangement's `revision` and `editor` in `[layout]`, in its own
+serde shape so a message change never reshapes the file; `PairingStore::set_layout` saves
+it.
 
 Edge crossing is in `src/crossing/`: `Crossing` is each PC's state machine, with no I/O. It
 takes the local mouse and keyboard, a peer's `Input` messages, sessions opening and closing,
