@@ -4,10 +4,13 @@
 //!
 //! Each PC's operating system owns the arrangement of its own monitors; JControl only reads
 //! it and moves a PC's monitors as one unit.
+//!
+//! Where each PC sits beside the others is the user's, set in the layout editor on any PC, and
+//! shared as an [`Arrangement`] so every PC crosses at the same edges.
 
 use serde::{Deserialize, Serialize};
 
-use super::Position;
+use super::{Fingerprint, Position};
 
 /// How a monitor is turned.
 ///
@@ -76,6 +79,41 @@ impl Monitor {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Monitors(pub Vec<Monitor>);
 
+/// Which arrangement is newer: a higher `number` wins, and between two edits with the same
+/// number, made on two PCs at once, the higher `editor` fingerprint wins. Every PC compares
+/// the same way, so all of them keep the same one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct Revision {
+    /// One more than the revision the edit started from.
+    pub number: u64,
+    /// The PC where the user made the edit.
+    pub editor: [u8; super::FINGERPRINT_LEN],
+}
+
+/// One PC's place in an [`Arrangement`]: where its desktop's origin sits in layout
+/// coordinates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Place {
+    /// The PC.
+    pub pc: Fingerprint,
+    /// Its desktop origin's column in the layout.
+    pub x: i32,
+    /// Its desktop origin's row in the layout.
+    pub y: i32,
+}
+
+/// Where every PC the sender knows sits, as the user last arranged them. Sent once a
+/// connection is up, after an edit, and on to the other peers when a newer one arrives. A
+/// receiver keeps it only when its [`Revision`] is newer than the one it has, and ignores the
+/// places of PCs it isn't paired with.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Arrangement {
+    /// Which edit this is.
+    pub revision: Revision,
+    /// Each PC's place, the sender's included.
+    pub places: Vec<Place>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -117,6 +155,43 @@ mod tests {
             let bytes = encode(&orientation).expect("encodes");
             assert_eq!(decode::<Orientation>(&bytes).expect("decodes"), orientation);
         }
+    }
+
+    #[test]
+    fn an_arrangement_round_trips_and_revisions_order() {
+        let arrangement = Arrangement {
+            revision: Revision {
+                number: 7,
+                editor: [3; crate::FINGERPRINT_LEN],
+            },
+            places: vec![
+                Place {
+                    pc: Fingerprint([1; crate::FINGERPRINT_LEN]),
+                    x: 0,
+                    y: 0,
+                },
+                Place {
+                    pc: Fingerprint([2; crate::FINGERPRINT_LEN]),
+                    x: -1920,
+                    y: 1080,
+                },
+            ],
+        };
+        let bytes = encode(&arrangement).expect("encodes");
+        assert_eq!(decode::<Arrangement>(&bytes).expect("decodes"), arrangement);
+        let low = Revision {
+            number: 7,
+            editor: [1; crate::FINGERPRINT_LEN],
+        };
+        assert!(
+            arrangement.revision > low,
+            "a tie goes to the higher editor"
+        );
+        let next = Revision {
+            number: 8,
+            editor: [0; crate::FINGERPRINT_LEN],
+        };
+        assert!(next > arrangement.revision, "a later edit wins");
     }
 
     #[test]

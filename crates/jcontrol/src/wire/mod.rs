@@ -5,5 +5,6 @@
 
 pub(crate) mod clipboard;
 pub(crate) mod input;
+pub(crate) mod layout;
 pub(crate) mod pairing;
 pub(crate) mod transfer;

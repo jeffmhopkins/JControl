@@ -45,10 +45,6 @@ fn store(ctx: &Context, page: LayoutPage) {
 
 /// Gives the page the layout and the names of the PCs in it, as the core now has them, and
 /// redraws.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the core sends the layout once wired")
-)]
 pub(crate) fn set(ctx: &Context, layout: Layout, pcs: Vec<LayoutPc>) {
     let mut page = load(ctx);
     page.set(layout, pcs);
@@ -58,10 +54,6 @@ pub(crate) fn set(ctx: &Context, layout: Layout, pcs: Vec<LayoutPc>) {
 
 /// The layout once the user moved a PC, for the core to save and send to the other PCs;
 /// `None` when nothing changed since the last call.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the core takes the layout once wired")
-)]
 pub(crate) fn take_edited(ctx: &Context) -> Option<Layout> {
     let mut page = load(ctx);
     let edited = page.take_edited();
