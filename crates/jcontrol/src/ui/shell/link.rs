@@ -9,7 +9,11 @@ use std::time::Duration;
 use eframe::egui::Context;
 use jc_core::settings::Fingerprint;
 
+use jc_core::layout::Layout;
+
+use crate::ui::pages::layout::LayoutPc;
 use crate::ui::pages::onboarding::{Answer, Prompt};
+use crate::ui::pages::transfers::{TransferAction, TransferView};
 use crate::ui::theme::Appearance;
 
 /// A fingerprint as the window shows it: 8 hex characters and four colour squares
@@ -124,6 +128,22 @@ pub(crate) enum ShellUpdate {
         /// The RemoteDesktop prompt.
         remote: Answer,
     },
+    /// The Transfers page: the landing folder and every transfer, newest first, replacing
+    /// the last list. Sent when one starts or ends, and while any runs (M4-4).
+    Transfers {
+        /// Where received files land, as the page spells it.
+        folder: String,
+        /// Every transfer the page shows.
+        transfers: Vec<TransferView>,
+    },
+    /// The Layout page: the layout and the names of the PCs in it, replacing the last. Sent
+    /// whenever either changes (M2-9).
+    Layout {
+        /// Every PC's place and monitors.
+        layout: Layout,
+        /// The PCs in it, as the page names them.
+        pcs: Vec<LayoutPc>,
+    },
 }
 
 /// What the window asks of the core.
@@ -154,6 +174,10 @@ pub(crate) enum ShellCommand {
     SetAppearance(Appearance),
     /// Show this portal prompt now; the user pressed the first-start page's button.
     AskPortal(Prompt),
+    /// The user pressed something on the Transfers page.
+    Transfer(TransferAction),
+    /// The user dropped a PC somewhere else on the Layout page: save and share this layout.
+    Layout(Layout),
     /// The user quit JControl.
     Quit,
 }

@@ -42,16 +42,17 @@ depends_on = ["ADR-0014", "ADR-0015"]
   - `src/ui/pages/`: one module per page; `pages/mod.rs` sends each page to its module.
     `onboarding.rs` is the first-start page on a Wayland desktop, explaining GNOME's two
     portal prompts (input capture, then remote desktop) before the user asks for each.
-    `this_pc.rs` holds the name, fingerprint, Appearance and the Discoverable switch with
-    its countdown, then the discoverable PCs nearby with Connect and the wait for the other
+    `this_pc.rs` holds the name, fingerprint, Appearance, the Start at sign-in switch and
+    the Discoverable switch with its countdown, then the discoverable PCs nearby with Connect and the wait for the other
     PC's answer. `paired.rs` shows every pairing expanded, with its status, address and
     fingerprint, "Arrange in layout", and Remove behind a confirm.
   - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
     colour, a drag that moves a whole PC and snaps on drop through `jc_core::layout`, the
     crossing edges drawn bold and listed with their pixels, and the simulated pointer. It
-    keeps its state in the window's memory: the core hands it the layout with `set` and
-    takes a layout the user changed with `take_edited`. Until a monitor is known it shows
-    the shell's placeholder.
+    keeps its state in the window's memory: the shell hands it the core's
+    `ShellUpdate::Layout` with `set`, and sends a layout the user changed, from
+    `take_edited`, back as `ShellCommand::Layout`. Until a monitor is known it shows the
+    shell's placeholder.
   - `src/ui/pages/transfers.rs`: the Transfers page: the landing folder, and every
     transfer with its PC's colour, a progress bar with speed and time left while it runs,
     and Cancel (Show in folder once done, Retry for a cancelled or failed send). Transfers
@@ -72,20 +73,56 @@ depends_on = ["ADR-0014", "ADR-0015"]
     starts, and every credential store call runs on a thread of its own with no tokio
     runtime current, since zbus would otherwise build the Secret Service connection on the
     runtime whose thread is blocked in the call; the runtime has two workers, so sessions
-    keep running while the core waits on the store. It starts `input.rs` beside `Peers`,
-    passes it every session event, and stops it before closing the sessions.
+    keep running while the core waits on the store. It starts `input.rs`, `clipboard.rs`
+    and `transfer.rs` beside `Peers`, passes them every session event, and stops them
+    before closing the sessions.
     `input.rs` runs `jc-core`'s input forwarding on the OS backend, and keeps the monitor
     lists: this PC's goes to each peer when its session opens and to every connected peer
     when the display settings change; a peer's list is checked (at most 16 monitors, each
     with a usable size and position, names cut to 64 bytes) before it enters the layout. A
-    deleted pairing takes its PC out; a closed session keeps its monitors. Every PC builds
-    the layout from the same lists in fingerprint order, so two PCs agree on the edge
-    between them with nothing more sent; the saved layout and the Layout page's edits
-    aren't wired to it yet. If no backend is wired for the desktop, or capture
-    can't start, input sharing is off and pairing still runs.
+    deleted pairing takes its PC out; a closed session keeps its monitors. Its monitor task
+    keeps `layout.rs`'s `LayoutBook`: the lists, the arrangement and the layout built from
+    them. A drop on the Layout page numbers a new revision and goes to every connected
+    peer; a peer's arrangement is taken only when its revision is newer, then passed on to
+    the other peers, and each PC sends its own when a session opens, so PCs edited apart
+    agree once they meet. Places of PCs that aren't paired are ignored, and so is a revision
+    numbered past 2^48, so a peer can't push the number where later edits can't beat it. Each new layout goes
+    to the forwarding, the settings file (with the peers' monitors, so an offline PC is
+    still drawn) and the page. Until the user first moves a PC, and for a PC the
+    arrangement doesn't place yet, PCs go left to right by fingerprint. If no backend is
+    wired for the desktop, or capture can't start, input sharing is off, and with it the
+    Layout page, and pairing still runs.
+    `clipboard.rs` runs `jc-core`'s clipboard sync on the OS clipboard, on a thread of its
+    own since an image's conversion can take a while. A copy goes to the PC this mouse
+    drives, or to the PC driving this one: it follows `Enter` and `Leave` both ways,
+    watching the ones the input wiring sends through the link it hands `input.rs`. A copy
+    made before crossing goes once the pointer crosses. Each copy is sent from a task per
+    peer one frame every 8 ms (about 8 MiB/s), so input on the same control stream waits
+    behind at most one 64 KiB chunk; a newer copy replaces one still being sent. Without a
+    clipboard backend, clipboard sharing is off and the rest runs.
+    `transfer.rs` sends and receives files. The forwarding hands it the files a drag
+    dropped on a peer, and it sends each on its own stream of that peer's session; while a
+    session is open it accepts the peer's transfer streams and lands each file in
+    `Downloads/JControl` with no prompt. Every transfer is one row on the Transfers page,
+    sent as a whole list when one starts or ends and every 250 ms while any runs; Cancel
+    stops it on both PCs, Retry sends a cancelled or failed file again, Show in folder opens
+    its folder (on Windows with the file selected), and Change folder isn't wired yet. On
+    Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
+    the sessions move to the runtime's other worker while the forwarding waits; Linux has
+    no drag reader until its desktop rows.
   - `src/platform.rs`: which backend of `jc-core`'s platform traits this build hands the
-    core, each boxed so the wiring takes one type: `jc-platform-windows` on Windows; none
-    yet on Linux, where input sharing is off until its wiring rows land.
+    core, each boxed so the wiring takes one type: `jc-platform-windows` on Windows (input,
+    monitors and the clipboard); none yet on Linux, where input and clipboard sharing are
+    off until its wiring rows land.
+  - `src/autostart/`: Start at sign-in, per user and with no admin rights: the value
+    `JControl` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` on Windows,
+    through `windows-registry`, and `jcontrol.desktop` in the XDG autostart folder on Linux.
+    The entry is the setting, and runs the program with `--autostart`, so the shell starts
+    the window hidden in the tray, showing it only when no tray icon came up. It is on by default:
+    `main.rs` applies the default once at start, and a marker file in the config folder keeps
+    a later run from turning it back on after the user turned it off. Off on Linux keeps the
+    file with `Hidden=true`, so it also hides a system-wide autostart file of the same name;
+    on Windows a Task Manager "Disabled" reads as off, and turning the switch on clears it.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
     menu, built from one OS-neutral model. Windows uses `tray-icon`; Linux uses
     `src/linux/`. Where there is no tray area, closing the window quits. While a transfer
@@ -99,3 +136,34 @@ depends_on = ["ADR-0014", "ADR-0015"]
     Service store behind `jc-core`'s `SecretStore`, on `secret-service` 6 as in `jc-net`
     (issue #24); the pairing wiring hands it to the pairing store.
   - `assets/fonts/`: Figtree and Geist Mono, OFL-1.1, each with its licence.
+
+<a id="package"></a>
+## Ubuntu package
+<!-- @section
+covers = ["packaging/linux/**"]
+depends_on = ["ADR-0013", "ADR-0016"]
+-->
+
+The `.deb` is built with [`cargo-deb`](https://github.com/kornelski/cargo-deb):
+`cargo deb -p jcontrol` on Ubuntu, from `[package.metadata.deb]` in the crate's
+`Cargo.toml`. It is unsigned and goes out only as a GitHub Releases asset
+([ADR-0013](../adr/0013-distribution-and-compatibility.md)). `packaging/linux/` holds what it
+installs besides the binary:
+
+- `jcontrol.desktop` → `/usr/share/applications/`: the launcher entry. Its name matches the
+  window's Wayland app id, `jcontrol`, so the dock shows the right icon.
+- `jcontrol-autostart.desktop` → `/etc/xdg/autostart/jcontrol.desktop`: starts
+  `jcontrol --autostart` at every user's sign-in, the same command as the per-user entry
+  `src/autostart/` writes. The two share a file name, so the user's
+  `~/.config/autostart/jcontrol.desktop` wins: once This PC's switch turns start at sign-in
+  off, that entry's `Hidden=true` hides the system one too.
+- `jcontrol.svg` → `/usr/share/icons/hicolor/scalable/apps/`: the window icon drawn as a
+  vector, the same geometry and accent as `app_icon` in `src/tray/icon.rs`.
+- `copyright` → `/usr/share/doc/jcontrol/copyright`: JControl's dual licence and the
+  bundled fonts' OFL-1.1 notices, with the licence texts installed beside it
+  ([ADR-0016](../adr/0016-bundled-font-licences.md)).
+
+The windowing libraries (EGL, GL, Wayland, X11, xkbcommon) are loaded at run time, so
+`dpkg-shlibdeps` can't find them; `depends` lists them by hand. The tray's AppIndicator
+extension, the Secret Service keyring and the desktop portal are `recommends`: Ubuntu ships
+all three.

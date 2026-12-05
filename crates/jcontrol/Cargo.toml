@@ -28,6 +28,9 @@ thiserror.workspace = true
 # M2-7: the input wiring's tests run on jc-core's in-memory platform fakes.
 [dev-dependencies]
 jc-core = { workspace = true, features = ["fakes"] }
+# M7-1: the autostart tests write their entries in a temporary folder (R-TEST-002); M4-4's
+# transfer wiring tests land files in scratch folders.
+tempfile = "3.27.0"
 
 [target.'cfg(windows)'.dependencies]
 jc-platform-windows.workspace = true
@@ -37,6 +40,11 @@ tray-icon = { version = "0.27.0", default-features = false }
 # uses for the identity.
 keyring-core = "1.1"
 windows-native-keyring-store = "1.1"
+# M7-1: the Run key entry that starts JControl at sign-in. Microsoft's safe registry API
+# (MIT OR Apache-2.0) keeps this crate free of `unsafe`; it shares `windows-link` 0.2 with
+# the crates already locked. `windows-result` names its error type.
+windows-registry = "0.6.1"
+windows-result = "0.4.1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 jc-platform-linux.workspace = true
@@ -54,3 +62,33 @@ zbus = { version = "6", default-features = false, features = ["default-rt", "ser
 
 [lints]
 workspace = true
+
+# M7-3: the Ubuntu package, built with `cargo deb -p jcontrol` (docs/crates/jcontrol.md#package).
+# Source paths are relative to this crate; the desktop files and icon are in packaging/linux.
+[package.metadata.deb]
+name = "jcontrol"
+maintainer = "Jeff Hopkins <9332021+jeffmhopkins@users.noreply.github.com>"
+copyright = "Jeff Hopkins"
+license-file = ["../../packaging/linux/copyright", "0"]
+section = "utils"
+priority = "optional"
+extended-description = """\
+JControl moves one mouse and keyboard between PCs on a local network, with a shared \
+clipboard and file transfer. Every link is encrypted, and nothing is accepted from a PC \
+that has not been paired. It starts at sign-in and lives in the system tray."""
+# $auto: the shared libraries the binary links. The windowing libraries are loaded at run
+# time (dlopen), so dpkg-shlibdeps can't see them: listed by hand, from the binary's strings.
+depends = "$auto, libegl1, libgl1, libwayland-client0, libwayland-egl1, libxkbcommon0, libxkbcommon-x11-0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libxrender1"
+# The tray needs the AppIndicator extension on GNOME, pairing secrets need a Secret Service
+# keyring, and Wayland input sharing needs the desktop portal: all ship with Ubuntu.
+recommends = "gnome-shell-extension-appindicator, gnome-keyring, xdg-desktop-portal-gnome"
+assets = [
+    ["target/release/jcontrol", "usr/bin/", "755"],
+    ["../../packaging/linux/jcontrol.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/linux/jcontrol-autostart.desktop", "etc/xdg/autostart/jcontrol.desktop", "644"],
+    ["../../packaging/linux/jcontrol.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+    ["../../LICENSE-MIT", "usr/share/doc/jcontrol/", "644"],
+    ["../../LICENSE-APACHE", "usr/share/doc/jcontrol/", "644"],
+    ["assets/fonts/OFL-Figtree.txt", "usr/share/doc/jcontrol/fonts/", "644"],
+    ["assets/fonts/OFL-GeistMono.txt", "usr/share/doc/jcontrol/fonts/", "644"],
+]

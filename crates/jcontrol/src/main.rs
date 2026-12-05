@@ -2,6 +2,7 @@
 //!
 //! Docs: CRATE-JCONTROL#overview
 
+mod autostart;
 #[cfg(target_os = "linux")]
 mod linux;
 mod platform;
@@ -17,6 +18,10 @@ mod ui {
 }
 
 fn main() -> eframe::Result {
+    // On by default: the first run adds the sign-in entry; later runs leave the user's choice.
+    if let Err(e) = autostart::apply_default() {
+        eprintln!("jcontrol: couldn't set up starting at sign-in: {e}");
+    }
     let (shell, core) = ui::shell::link::pair();
     // The core runs on its own thread; the window works without it if it can't start.
     if let Err(e) = wire::pairing::start(core) {

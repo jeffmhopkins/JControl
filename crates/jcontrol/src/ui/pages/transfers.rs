@@ -22,10 +22,6 @@ use crate::ui::theme::widgets::{Pill, card, empty_note, page_header, pill_button
 use crate::ui::theme::{Palette, colour::format_fingerprint};
 
 /// Which way a file travels.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the core builds transfers once wired (M4-4)")
-)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Direction {
     /// From the other PC to this one.
@@ -35,10 +31,6 @@ pub(crate) enum Direction {
 }
 
 /// Where a transfer stands, as the core reports it.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the core builds transfers once wired (M4-4)")
-)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum TransferState {
     /// Moving: `done` of `total` bytes. `total` is 0 until the receiver has the offer.
@@ -293,7 +285,6 @@ fn store(ctx: &Context, page: TransfersPage) {
 /// only as often as the window does.
 /// Tests drive the page's model instead, so none moves the process-wide ring under
 /// `tray::progress`'s own test.
-#[expect(dead_code, reason = "the core sends transfers once wired (M4-4)")]
 pub(crate) fn set(ctx: &Context, folder: String, transfers: Vec<TransferView>) {
     let now = ctx.input(|i| i.time);
     let mut page = load(ctx);
@@ -304,10 +295,6 @@ pub(crate) fn set(ctx: &Context, folder: String, transfers: Vec<TransferView>) {
 }
 
 /// What the user pressed since the last call, oldest first.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the core takes the actions once wired (M4-4)")
-)]
 pub(crate) fn take_actions(ctx: &Context) -> Vec<TransferAction> {
     let mut page = load(ctx);
     let actions = std::mem::take(&mut page.actions);

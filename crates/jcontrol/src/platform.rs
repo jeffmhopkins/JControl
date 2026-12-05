@@ -4,13 +4,15 @@
 //! Each backend is boxed, so the wiring takes one type whichever backend runs: on Linux the
 //! choice between Wayland and X11 is made when the program starts, not when it is built.
 //!
-//! - **Windows:** `jc-platform-windows`: low-level hooks, `SendInput` and the display
-//!   settings.
-//! - **Linux:** not wired yet (ROADMAP › M5, M6); input sharing is off and pairing still runs.
+//! - **Windows:** `jc-platform-windows`: low-level hooks, `SendInput`, the display settings
+//!   and the clipboard.
+//! - **Linux:** not wired yet (ROADMAP › M5, M6); input and clipboard sharing are off and
+//!   pairing still runs.
 
 use jc_core::msg::{ButtonEvent, KeyEvent, Monitors, PointerMotion, Position, Wheel};
 use jc_core::platform::{
-    CapturedEvent, Displays, DisplaysChanged, InputCapture, InputInject, PlatformError, Sink,
+    CapturedEvent, Clipboard, ClipboardChanged, ClipboardContent, Displays, DisplaysChanged,
+    InputCapture, InputInject, PlatformError, Sink,
 };
 
 /// The local mouse and keyboard, from whichever backend runs.
@@ -71,6 +73,55 @@ pub(crate) fn input() -> Result<Input, PlatformError> {
         Err(PlatformError::Unsupported(
             "input sharing on this desktop, which isn't wired yet",
         ))
+    }
+}
+
+/// This PC's clipboard, from whichever backend runs (M3-3).
+pub(crate) struct OsClipboard(Box<dyn Clipboard>);
+
+impl OsClipboard {
+    /// Boxes one backend's clipboard.
+    #[cfg_attr(
+        not(any(windows, test)),
+        expect(dead_code, reason = "no Linux backend is wired yet (M5-6, M6-3)")
+    )]
+    pub(crate) fn new(clipboard: impl Clipboard + 'static) -> Self {
+        Self(Box::new(clipboard))
+    }
+}
+
+/// This OS's clipboard.
+///
+/// # Errors
+///
+/// [`PlatformError::Unsupported`] where no backend is wired for this desktop yet, and the
+/// backend's own error when it can't start.
+pub(crate) fn clipboard() -> Result<OsClipboard, PlatformError> {
+    #[cfg(windows)]
+    {
+        Ok(OsClipboard::new(
+            jc_platform_windows::WindowsClipboard::new()?,
+        ))
+    }
+    #[cfg(not(windows))]
+    {
+        Err(PlatformError::Unsupported(
+            "clipboard sharing on this desktop, which isn't wired yet",
+        ))
+    }
+}
+
+impl Clipboard for OsClipboard {
+    fn read(&mut self) -> Result<Option<ClipboardContent>, PlatformError> {
+        self.0.read()
+    }
+
+    fn write(&mut self, content: &ClipboardContent) -> Result<(), PlatformError> {
+        self.0.write(content)
+    }
+
+    fn watch(&mut self, sink: Sink<ClipboardChanged>) -> Result<(), PlatformError> {
+        self.0.watch(sink)
     }
 }
 
@@ -180,9 +231,29 @@ mod tests {
         assert_eq!(input.displays.monitors().expect("lists"), monitors);
     }
 
+    #[test]
+    fn the_boxed_clipboard_passes_every_call_through() {
+        use jc_core::platform::fake::FakeClipboard;
+
+        let fake = FakeClipboard::default();
+        let mut clipboard = OsClipboard::new(fake.clone());
+        let (changes, changed) = sink(4);
+        clipboard.watch(changes).expect("watches");
+        fake.user_copies(ClipboardContent::Text(String::from("copied")));
+        assert_eq!(changed.try_recv(), Ok(ClipboardChanged));
+        assert_eq!(
+            clipboard.read().expect("reads"),
+            Some(ClipboardContent::Text(String::from("copied")))
+        );
+        let png = ClipboardContent::Png(vec![0x89, b'P', b'N', b'G']);
+        clipboard.write(&png).expect("writes");
+        assert_eq!(fake.content(), Some(png));
+    }
+
     #[cfg(not(windows))]
     #[test]
     fn no_backend_is_wired_off_windows_yet() {
         assert!(matches!(input(), Err(PlatformError::Unsupported(_))));
+        assert!(matches!(clipboard(), Err(PlatformError::Unsupported(_))));
     }
 }

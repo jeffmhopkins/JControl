@@ -24,7 +24,7 @@ use crate::ui::pages::{self, onboarding};
 use crate::ui::prompt;
 use crate::ui::theme::{self, Palette, palette::LIGHT};
 
-use link::{ShellCommand, ShellLink};
+use link::{ShellCommand, ShellLink, ShellUpdate};
 use state::{ShellState, WindowEffect};
 
 /// The window's title.
@@ -35,6 +35,8 @@ const MIN_SIZE: [f32; 2] = [620.0, 420.0];
 
 /// Runs the window on this thread until the user quits.
 pub(crate) fn run(link: ShellLink) -> eframe::Result {
+    // Started at sign-in: stay in the tray; `Shell::new` shows the window if no tray came up.
+    let hidden = crate::autostart::started_at_sign_in();
     let accent = LIGHT.accent;
     let icon = app_icon(64, [accent.r(), accent.g(), accent.b()]);
     let options = eframe::NativeOptions {
@@ -43,6 +45,7 @@ pub(crate) fn run(link: ShellLink) -> eframe::Result {
             .with_app_id("jcontrol")
             .with_inner_size(SIZE)
             .with_min_inner_size(MIN_SIZE)
+            .with_visible(!hidden)
             .with_icon(IconData {
                 rgba: icon.pixels,
                 width: icon.size,
@@ -53,7 +56,7 @@ pub(crate) fn run(link: ShellLink) -> eframe::Result {
     eframe::run_native(
         TITLE,
         options,
-        Box::new(|cc| Ok(Box::new(Shell::new(&cc.egui_ctx, link)))),
+        Box::new(move |cc| Ok(Box::new(Shell::new(&cc.egui_ctx, link, hidden)))),
     )
 }
 
@@ -66,7 +69,7 @@ struct Shell {
 }
 
 impl Shell {
-    fn new(ctx: &Context, link: ShellLink) -> Self {
+    fn new(ctx: &Context, link: ShellLink, hidden: bool) -> Self {
         theme::install(ctx);
         let state = ShellState::default();
         theme::apply(ctx, state.appearance);
@@ -74,6 +77,10 @@ impl Shell {
         let (tx, rx): (Sender<TrayAction>, Receiver<TrayAction>) = mpsc::channel();
         let dark = ctx.system_theme() == Some(Theme::Dark);
         let tray = tray::start(ctx, tx, &state.tray_menu(), dark);
+        if hidden && tray.is_none() {
+            // No tray to open it from: a hidden window would leave JControl unreachable.
+            ctx.send_viewport_cmd(ViewportCommand::Visible(true));
+        }
         Shell {
             state,
             link,
@@ -112,12 +119,28 @@ impl eframe::App for Shell {
     /// it.
     fn logic(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         while let Ok(update) = self.link.updates.try_recv() {
+            // The Transfers page keeps its list in the window's memory, with the tray ring.
+            if let ShellUpdate::Transfers { folder, transfers } = update {
+                pages::transfers::set(ctx, folder, transfers);
+                continue;
+            }
+            // So does the Layout page, with a drag that may be under way.
+            if let ShellUpdate::Layout { layout, pcs } = update {
+                pages::layout::set(ctx, layout, pcs);
+                continue;
+            }
             let before = self.state.appearance;
             let effect = self.state.apply(update);
             if self.state.appearance != before {
                 theme::apply(ctx, self.state.appearance);
             }
             self.act(ctx, effect);
+        }
+        for action in pages::transfers::take_actions(ctx) {
+            self.send(Some(ShellCommand::Transfer(action)));
+        }
+        if let Some(layout) = pages::layout::take_edited(ctx) {
+            self.send(Some(ShellCommand::Layout(layout)));
         }
         while let Ok(action) = self.tray_actions.try_recv() {
             let (effect, command) = self.state.on_tray(action);

@@ -1,0 +1,207 @@
+<!-- @doc
+id = "USER-GUIDE"
+title = "User guide"
+kind = "guide"
+status = "active"
+review_every = "90d"
+-->
+
+# JControl user guide
+
+> How to install JControl on Windows and Ubuntu, name each PC, pair them, arrange them, and
+> answer the questions Windows and Ubuntu ask the first time.
+
+JControl lets one mouse and keyboard move between your PCs: push the pointer off the edge of
+one screen and it carries on onto the next PC, with the keyboard and clipboard following it.
+Files you drag across the edge land on the other PC. Everything stays on your local network
+and is encrypted, and JControl needs no account.
+
+This release is an **alpha**. Read its [release notes](releases/README.md) for what works and
+what doesn't yet.
+
+<a id="install"></a>
+## Install
+<!-- @section
+-->
+
+Download the installer for each PC from the
+[JControl releases page](https://github.com/jeffmhopkins/JControl/releases). Install JControl
+on every PC you want to share, and keep them all on the same release: alpha releases don't
+promise to work with each other.
+
+**Windows 10 or 11.** Run `JControl-<version>-setup.exe`. It installs for your Windows
+account only, so it doesn't ask for admin rights, and it starts JControl when it finishes.
+
+- The installer isn't signed, so Windows may show **"Windows protected your PC"**. Press
+  **More info**, then **Run anyway**.
+- JControl goes in `%LOCALAPPDATA%\Programs\JControl`, with a Start menu entry.
+
+**Ubuntu.** Download `jcontrol_<version>_amd64.deb`, then in a terminal in the download
+folder run:
+
+```sh
+sudo apt install ./jcontrol_<version>_amd64.deb
+```
+
+Then start JControl from the app grid. It also starts by itself at your next sign-in.
+
+<a id="first-start-windows"></a>
+## First start on Windows: the firewall prompt
+<!-- @section
+-->
+
+The first time JControl runs, Windows shows a **Windows Security Alert** saying the firewall
+has blocked some features of the app.
+
+1. Tick **Private networks**. Leave **Public networks** unticked unless your home or office
+   network is set to Public.
+2. Press **Allow access**.
+
+Without this, your other PCs can't find this one or connect to it.
+
+If you pressed **Cancel**, or no PC can see this one later, open **Allow an app through
+Windows Firewall** from the Start menu, press **Change settings**, and tick **Private** next
+to JControl. If your network is set to **Public**, discovery stays blocked until you either
+tick **Public** there or set the network to **Private** in **Settings › Network & internet**.
+
+<a id="first-start-ubuntu"></a>
+## First start on Ubuntu: two questions
+<!-- @section
+depends_on = ["CRATE-JCONTROL#overview"]
+-->
+
+Ubuntu keeps apps away from your mouse and keyboard unless you say yes, so the first time
+JControl starts it opens on **Welcome to JControl**, which explains the two questions Ubuntu
+will ask. Neither one appears until you press the button for it.
+
+1. Press **Show the first question**. Ubuntu asks to let JControl **capture input**. Press
+   **Allow**. This lets this PC's mouse and keyboard go to your other PCs when the pointer
+   reaches the screen edge.
+2. Press **Show the second question**. Ubuntu asks about **Remote Desktop**. Keep **Allow
+   remote interaction** ticked and press **Share**. This lets your other PCs move the pointer,
+   type and share the clipboard here.
+3. Once both are allowed the page says **You're all set**. Press **Pair a PC**.
+
+Ubuntu remembers both answers, so JControl doesn't ask again.
+
+- **Set up later** skips the page. This PC then shows **Ubuntu still needs your OK** until
+  you press **Set up now**.
+- If you say no to one, the page says what still works and offers **Continue anyway** and
+  **Ask again**. Saying no to the first keeps your mouse and keyboard on this PC; saying no
+  to the second stops your other PCs controlling this one.
+- If the page says **No tray icon area**, turn on **Ubuntu AppIndicators** in the Extensions
+  app. Until you do, there's no JControl icon in the top bar, and closing the window quits
+  JControl.
+
+<a id="name"></a>
+## Name each PC
+<!-- @section
+depends_on = ["CRATE-JCONTROL#overview"]
+-->
+
+Open JControl's window (left click the tray icon) and go to **This PC**. Type a name under
+**Name**, such as `Office-PC` or `Ubuntu-Box`. Your other PCs show this name in their lists,
+in the approve prompt and in the tray menu, so pick one you'll recognise.
+
+**This PC** also shows this PC's **Fingerprint**: eight characters in two groups and four
+coloured squares. Pairing shows it so you can check you're approving the right PC.
+
+<a id="pair"></a>
+## Pair two PCs
+<!-- @section
+depends_on = ["CRATE-JCONTROL#overview"]
+-->
+
+Pairing needs no codes. One PC lets itself be found, the other asks, and you approve.
+
+1. On the first PC, go to **This PC** and turn on **Discoverable** (or choose **Make
+   discoverable** in the tray menu). It stays discoverable for five minutes, or until a PC
+   pairs.
+2. On the second PC, go to **This PC**. The first PC appears under **Nearby PCs**. Press
+   **Connect** next to it.
+3. The first PC shows **"<name> wants to connect"**, with the second PC's fingerprint. Check
+   the second PC shows the same fingerprint on its **This PC** page, then press **Approve**.
+
+Both PCs now list each other under **Paired PCs**, and once a PC is paired the window opens
+there. Pairings last through restarts: paired PCs find each other again by themselves.
+
+To pair another PC, press **+ Pair another PC** on **Paired PCs**, which goes back to **This
+PC**, and pair it the same way.
+
+**Removing a pairing.** On **Paired PCs**, press **Remove** next to the PC and confirm. This
+ends the pairing on both PCs; to use them together again, pair them again.
+
+<a id="layout"></a>
+## Arrange your PCs
+<!-- @section
+depends_on = ["CRATE-JCONTROL#overview"]
+-->
+
+The **Layout** page draws every monitor of every paired PC to scale, and highlights the
+edges where the pointer crosses from one PC to another.
+
+Drag a PC's monitors to where that PC sits on your desk; they move together, and snap to
+the nearest edge of another PC's monitors when you let go. The pointer crosses where the
+monitors of two PCs touch. Arrange them on any PC: the arrangement is saved and sent to your
+other PCs, so every PC crosses at the same edges, and it stays after a restart.
+
+Until you first move a PC, they sit in a row, left to right, in the order of their
+fingerprints: the PC whose fingerprint comes first (`0` to `9`, then `A` to `F`) is on the
+left. A newly paired PC joins to the right of the rest until you move it.
+
+<a id="use"></a>
+## Use it
+<!-- @section
+depends_on = ["CRATE-JCONTROL#overview"]
+-->
+
+- **Mouse and keyboard.** Push the pointer off a crossing edge. The keyboard follows the
+  pointer. Push it back across the same edge to return.
+- **Clipboard.** Copy text or an image on one PC and paste it on the PC you move to.
+- **Files.** Drag files from one PC's screen across the crossing edge and let go on the other
+  PC. They land in a `JControl` folder in that PC's Downloads folder. Progress shows as a ring
+  on the tray icon and on the **Transfers** page, where you can cancel a transfer, retry one
+  that failed, or open the folder. In this alpha you can drag files off a Windows PC only;
+  an Ubuntu PC receives them but can't send them yet.
+- **Tray icon.** Left click opens the window. Right click shows each paired PC and whether
+  it's connected, **Pause sharing**, **Make discoverable**, **Settings…** and **Quit
+  JControl**. In this alpha **Pause sharing** doesn't stop sharing yet; to stop it, quit
+  JControl.
+- **Appearance.** JControl follows the light or dark setting of your OS. To choose one, use
+  **Appearance** on **This PC**.
+
+<a id="sign-in"></a>
+## Start at sign-in
+<!-- @section
+depends_on = ["CRATE-JCONTROL#overview"]
+-->
+
+JControl starts by itself when you sign in, so your PCs reconnect without you opening it. To
+change that, use the **Start at sign-in** switch on **This PC**. Once you turn it off,
+JControl leaves it off.
+
+<a id="uninstall"></a>
+## Uninstall
+<!-- @section
+-->
+
+- **Windows:** **Settings › Apps › Installed apps**, then **Uninstall** next to JControl.
+- **Ubuntu:** `sudo apt remove jcontrol`.
+
+Uninstalling keeps your settings and pairings, so reinstalling picks up where you left off.
+To start completely fresh, remove each pairing on **Paired PCs** first.
+
+<a id="trouble"></a>
+## If something doesn't work
+<!-- @section
+-->
+
+- **The other PC isn't under Nearby PCs.** Check that both PCs are on the same network and
+  that the other PC is still discoverable (it turns itself off after five minutes). On
+  Windows, check the [firewall](#first-start-windows).
+- **A paired PC says Offline.** It reconnects by itself once it's on and JControl is
+  running there. Check its firewall as above.
+- **On Ubuntu the pointer won't leave, or won't arrive.** One of the
+  [two questions](#first-start-ubuntu) wasn't allowed. Press **Set up now** on **This PC**.
+- **Typing doesn't reach a Windows sign-in screen or an admin prompt.** Windows doesn't let
+  apps without admin rights type there, so JControl can't. Use that PC's own keyboard.
