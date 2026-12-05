@@ -10,3 +10,9 @@ pub mod wayland {
     pub mod displays;
     pub mod inject;
 }
+
+/// X11: XInput2 capture, XTest injection and RandR monitors, through `x11rb`.
+pub mod x11 {
+    pub mod displays;
+    pub mod input;
+}
