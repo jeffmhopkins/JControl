@@ -2,8 +2,10 @@
 //!
 //! A copy goes as a [`ClipboardStart`] naming its format and length, then the bytes in
 //! [`ClipboardChunk`]s of at most [`CLIPBOARD_CHUNK_LEN`] bytes each, all carrying the start's
-//! id. Chunks keep every frame small, so input sent on the same control stream is never
-//! stuck behind a large image. A copy is at most [`MAX_CLIPBOARD_LEN`] bytes; a bigger one
+//! id. Chunks keep each frame small, so input sent on the same control stream can go between
+//! them, but the stream is ordered: input still waits behind whatever chunks the sender has
+//! already buffered, so a sender paces them (see `jc-core`'s clipboard). A chunk is at most
+//! [`CLIPBOARD_CHUNK_LEN`] bytes on both sides: a receiver refuses a longer one. A copy is at most [`MAX_CLIPBOARD_LEN`] bytes; a bigger one
 //! isn't sent. A new start from the same PC replaces a copy that hasn't finished arriving.
 
 use core::fmt;

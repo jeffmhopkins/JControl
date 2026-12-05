@@ -391,6 +391,27 @@ fn a_broken_exchange_is_refused_and_nothing_applied() {
 }
 
 #[test]
+fn a_chunk_over_the_chunk_limit_is_refused() {
+    let (b_clip, mut b) = pc(&[A]);
+    let len = u32::try_from(CLIPBOARD_CHUNK_LEN).expect("fits") + 1;
+    let start = ClipboardMessage::Start(ClipboardStart {
+        id: 2,
+        format: ClipboardFormat::Png,
+        len,
+    });
+    assert!(!b.receive(A, start).expect("starts"));
+    let chunk = ClipboardMessage::Chunk(ClipboardChunk {
+        id: 2,
+        bytes: png(CLIPBOARD_CHUNK_LEN + 1),
+    });
+    assert!(matches!(
+        b.receive(A, chunk),
+        Err(SyncError::Protocol("a chunk over the chunk limit"))
+    ));
+    assert_eq!(b_clip.content(), None);
+}
+
+#[test]
 fn a_chunk_without_a_start_is_refused() {
     let (_, mut b) = pc(&[A]);
     let chunk = ClipboardMessage::Chunk(ClipboardChunk {

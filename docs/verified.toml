@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:60896d27f85362c3", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:35a58c15276e611f", by = "agent:builder-M3-1", note = "Re-read the components table against M3-1: jc-proto still owns the messages (clipboard added), jc-core still owns sessions with peers and the Clipboard trait, now with the clipboard sync built on them; no boundary changes, jc-transfer still never touches the clipboard." }
+stamp = { hash = "b3:32baec8513d12b2a", by = "agent:builder-M3-1", note = "Re-read after the N1/N2 crate-doc edits: they change only how the clipboard paces and checks chunks; the table's Owns and Never rows for jc-proto and jc-core still hold." }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -118,7 +118,7 @@ stamp = { hash = "b3:be7e56da760bdff6", by = "agent:builder-M5-3", note = "Re-re
 stamp = { hash = "b3:7a30eec7ec8d090a", by = "agent:builder-M2-8", note = "Re-read the jc-platform-windows row after M2-8: what it owns and never does is unchanged; the change is inside capture and injection and drops jc-proto, which the table doesn't list." }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:2e46608d0a764f00", by = "agent:builder-M3-1", note = "Re-read after merging main: this PR's jc-proto clipboard messages and jc-core clipboard sync fit the table unchanged; the merge brought #45's jc-transfer streams and #52's Wayland clipboard, both inside their rows' existing Owns." }
+stamp = { hash = "b3:4c23d077d9729f18", by = "agent:builder-M3-1", note = "Re-read after the N1/N2 crate-doc edits: they change only how the clipboard paces and checks chunks; the table's Owns and Never rows for jc-proto and jc-core still hold." }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:a90795a8b2fb7ea8", by = "agent:drift-batch", note = "Intake outputs gained item 14 (SECURITY.md contact on a private repo); which-repo only says intake owns the product docs until its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:35a58c15276e611f", by = "agent:builder-M3-1", note = "Re-read against M3-1: added the src/clipboard/ paragraph (ClipboardSync: active peer, waiting copy, size cap, paired-only apply, no echo, Outgoing::send); lib.rs gains only the clipboard module line; the rest holds." }
+stamp = { hash = "b3:32baec8513d12b2a", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the clipboard paragraph now says input waits behind chunks already buffered on the ordered stream so the wiring paces a large copy, and that a chunk over CLIPBOARD_CHUNK_LEN drops the copy, matching receive's new check; the rest holds." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -175,10 +175,10 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns now adds agents in the pairing store, the agent switches' checks and the ScreenCapture trait per ARCH#components/#boundaries; depends_on adds ADR-0015; earlier: deps match Cargo.toml, Docs: line" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/mod.rs"]
-stamp = { hash = "b3:61b0544d242640d9", by = "agent:builder-M3-1", note = "Re-read against M3-1: added the src/clipboard/ paragraph (ClipboardSync: active peer, waiting copy, size cap, paired-only apply, no echo, Outgoing::send); lib.rs gains only the clipboard module line; the rest holds." }
+stamp = { hash = "b3:39a6714a02b8e93a", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the clipboard paragraph now says input waits behind chunks already buffered on the ordered stream so the wiring paces a large copy, and that a chunk over CLIPBOARD_CHUNK_LEN drops the copy, matching receive's new check; the rest holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/tests.rs"]
-stamp = { hash = "b3:7c5130e2c08a7b42", by = "agent:builder-M3-1", note = "Re-read against M3-1: added the src/clipboard/ paragraph (ClipboardSync: active peer, waiting copy, size cap, paired-only apply, no echo, Outgoing::send); lib.rs gains only the clipboard module line; the rest holds." }
+stamp = { hash = "b3:b7e44cfcb804aa60", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the clipboard paragraph now says input waits behind chunks already buffered on the ordered stream so the wiring paces a large copy, and that a chunk over CLIPBOARD_CHUNK_LEN drops the copy, matching receive's new check; the rest holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/mod.rs"]
 stamp = { hash = "b3:5e3635110660afd1", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
@@ -502,7 +502,7 @@ stamp = { hash = "b3:c5d3b933fdb4b4a9", by = "agent:builder-M2-8", note = "Re-re
 stamp = { hash = "b3:38a7ae5c3132613b", by = "agent:builder-M3-2", note = "This branch: the clipboard bullet, where its Win32 wrappers live, png under Depends on. The merge of #31 added capture, pointer-hiding and monitor bullets; kept them, clipboard bullet after them, and checked lib.rs exports all four types under one unsafe_code expectation" }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:2e46608d0a764f00", by = "agent:builder-M3-1", note = "Re-read after merging main: this PR's msg::clipboard bullet (start, chunks, caps, replace, private Debug) still matches; the merge brought #45's msg::transfer bullet, kept beside it, and PROTOCOL_VERSION 4 from #45; Message still ends with Clipboard, Transfer frames aren't Message variants." }
+stamp = { hash = "b3:4c23d077d9729f18", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the msg::clipboard bullet no longer claims input always goes between chunks (it waits behind buffered ones) and says a longer chunk is refused; msg::transfer bullet from main untouched." }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -517,7 +517,7 @@ stamp = { hash = "b3:4d675dbcb4135332", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:bb1f0111271a7f93", by = "agent:builder-M1-7", note = "Re-read against the new src/ids.rs: added the ids bullet (Fingerprint, TagSecret as the shared types, TagSecret never on the wire); no message or PROTOCOL_VERSION change" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/clipboard.rs"]
-stamp = { hash = "b3:5e87aa95f3546ceb", by = "agent:builder-M3-1", note = "Re-read against M3-1: added the msg::clipboard bullet (start, chunks, caps, replace, private Debug); Message gains Clipboard at the end, as the msg bullet says; PROTOCOL_VERSION unchanged until the lane slot." }
+stamp = { hash = "b3:11e0b58a5be442f9", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the msg::clipboard bullet no longer claims input always goes between chunks (it waits behind buffered ones) and says a longer chunk is refused; msg::transfer bullet from main untouched." }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/hello.rs"]
 stamp = { hash = "b3:5fce6a95347c7d13", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }

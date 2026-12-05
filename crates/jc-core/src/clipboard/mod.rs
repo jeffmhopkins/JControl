@@ -79,8 +79,10 @@ pub struct Outgoing {
 }
 
 impl Outgoing {
-    /// Sends the messages on the open session with [`Outgoing::to`], one frame at a time, so
-    /// input sent meanwhile goes between the chunks.
+    /// Sends the messages on the open session with [`Outgoing::to`], one frame at a time.
+    /// Input sent meanwhile can go between chunks, but waits behind any chunks the stream
+    /// has already buffered (up to its flow-control window), so a large copy can delay input
+    /// by that much; the app's wiring paces or measures this (M3-3).
     ///
     /// # Errors
     /// [`SyncError::NotConnected`] with no open session, and [`SyncError::Transport`] if the
@@ -266,6 +268,10 @@ impl<C: Clipboard> ClipboardSync<C> {
                 if chunk.id != incoming.id {
                     self.incoming.remove(&from);
                     return Err(SyncError::Protocol("a chunk of another copy"));
+                }
+                if chunk.bytes.len() > CLIPBOARD_CHUNK_LEN {
+                    self.incoming.remove(&from);
+                    return Err(SyncError::Protocol("a chunk over the chunk limit"));
                 }
                 if chunk.bytes.len() > incoming.len - incoming.bytes.len() {
                     self.incoming.remove(&from);
