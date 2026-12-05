@@ -240,6 +240,8 @@ impl ShellState {
                     self.onboarding_open = true;
                 }
             }
+            // The page keeps its list in the window's memory: the shell hands it over.
+            ShellUpdate::Transfers { .. } => {}
         }
         WindowEffect::None
     }
