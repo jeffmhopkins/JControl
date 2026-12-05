@@ -1400,6 +1400,7 @@ dependencies = [
  "futures-util",
  "jc-core",
  "reis",
+ "rustix 1.1.6",
  "tokio",
  "x11rb 0.14.0",
  "zbus",
