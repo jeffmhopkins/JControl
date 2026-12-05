@@ -10,6 +10,7 @@ use eframe::egui::Context;
 use jc_core::settings::Fingerprint;
 
 use crate::ui::pages::onboarding::{Answer, Prompt};
+use crate::ui::pages::transfers::{TransferAction, TransferView};
 use crate::ui::theme::Appearance;
 
 /// A fingerprint as the window shows it: 8 hex characters and four colour squares
@@ -124,6 +125,14 @@ pub(crate) enum ShellUpdate {
         /// The RemoteDesktop prompt.
         remote: Answer,
     },
+    /// The Transfers page: the landing folder and every transfer, newest first, replacing
+    /// the last list. Sent when one starts or ends, and while any runs (M4-4).
+    Transfers {
+        /// Where received files land, as the page spells it.
+        folder: String,
+        /// Every transfer the page shows.
+        transfers: Vec<TransferView>,
+    },
 }
 
 /// What the window asks of the core.
@@ -154,6 +163,8 @@ pub(crate) enum ShellCommand {
     SetAppearance(Appearance),
     /// Show this portal prompt now; the user pressed the first-start page's button.
     AskPortal(Prompt),
+    /// The user pressed something on the Transfers page.
+    Transfer(TransferAction),
     /// The user quit JControl.
     Quit,
 }

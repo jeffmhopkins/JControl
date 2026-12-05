@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:60896d27f85362c3", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:67d234cd2c29d734", by = "agent:builder-M1-9", note = "Re-read after merging main: set_name and the wiring stay in jc-core's store and the binary; #60's drag carrying fits the jc-core and jc-platform-windows rows as written" }
+stamp = { hash = "b3:3cdeeb5659556e66", by = "agent:builder-M4-4", note = "Re-read the table after the jc-core and jcontrol overviews gained the file drag in the forwarding and transfer.rs: each crate's one-line ownership is unchanged (drag stays core logic, wiring stays in the binary)." }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -124,7 +124,7 @@ stamp = { hash = "b3:4c23d077d9729f18", by = "agent:builder-M3-1", note = "Re-re
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4bbe1c6f4df81b4e", by = "agent:builder-M3-3", note = "Earlier: jcontrol still only wires crates, the clipboard wiring uses jc-core's ClipboardSync and jc-platform-windows' clipboard. Merge brought autostart (#67) and the X11 clipboard and drag in jc-platform-linux (#65); both fit their crates' Owns rows, table holds" }
+stamp = { hash = "b3:41d9f93fca89998a", by = "agent:builder-M4-4", note = "Earlier: crate ownership unchanged by the drag in the forwarding and transfer.rs. Merge brought M3-3's clipboard wiring into jcontrol's overview; jcontrol's one-line ownership in the table still holds." }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:a90795a8b2fb7ea8", by = "agent:drift-batch", note = "Intake outputs gained item 14 (SECURITY.md contact on a private repo); which-repo only says intake owns the product docs until its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:67d234cd2c29d734", by = "agent:builder-M1-9", note = "Re-read after merging main: this branch's set_name clause in the PairingStore paragraph still holds; the merge added the drag-across-the-edge paragraph (#60), which this PR doesn't touch" }
+stamp = { hash = "b3:3cdeeb5659556e66", by = "agent:builder-M4-4", note = "Re-read against InputForwarding::with_drag: added how FileDrag runs inside the forwarding (after the crossing, before effects; moved on every step; drops on a channel; blocking look wrapped by the app). Rest unchanged." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -241,7 +241,7 @@ stamp = { hash = "b3:88fcb76cad3cca76", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/input.rs"]
-stamp = { hash = "b3:c79d000fe8310647", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
+stamp = { hash = "b3:f23dca9f8a623cbb", by = "agent:builder-M4-4", note = "Re-read against InputForwarding::with_drag: added how FileDrag runs inside the forwarding (after the crossing, before effects; moved on every step; drops on a channel; blocking look wrapped by the app). Rest unchanged." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/mod.rs"]
 stamp = { hash = "b3:314feb9b7e3d2fc3", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
@@ -652,7 +652,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:4bbe1c6f4df81b4e", by = "agent:builder-M3-3", note = "Earlier: wire/ names clipboard.rs (sync thread, Enter/Leave both ways via the watched input link, 8 ms pacing, newer copy replaces), pairing starts and stops it, platform.rs lists the Windows clipboard. Merge brought #67's src/autostart/ paragraph and the main.rs start-at-sign-in hook; kept both, re-read the platform.rs and autostart bullets against the merged tree" }
+stamp = { hash = "b3:41d9f93fca89998a", by = "agent:builder-M4-4", note = "Earlier: pairing.rs starts and stops transfer.rs beside input.rs; the transfer.rs paragraph (send, accept and land, page list, Cancel/Retry/Show in folder, block_in_place look). Merge brought M3-3's clipboard.rs: the pairing sentence now names input.rs, clipboard.rs and transfer.rs, and the clipboard paragraph sits before the transfer one; re-read both, they hold." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -733,16 +733,16 @@ stamp = { hash = "b3:567c9ea56c431431", by = "agent:builder-M1-9", note = "Re-re
 stamp = { hash = "b3:3e2bcce5a2da7d42", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/transfers.rs"]
-stamp = { hash = "b3:497a8d112af5ed22", by = "agent:builder-M1-9", note = "Re-read after merging main: M1-9's lines (This PC, Paired PCs, prompt, wire, outbox) still hold; the merge added M4-3's Transfers page line (kept, before the prompt line) and the tray progress ring, and the Transfers arm in pages/mod.rs; transfers.rs's test fixture gained PcSummary's id and address" }
+stamp = { hash = "b3:23364524161899c2", by = "agent:builder-M4-4", note = "Re-read against the M4-4 wiring: pairing.rs now starts and stops transfer.rs beside input.rs; added transfer.rs (send dropped files, accept and land, page list every 250 ms, Cancel/Retry/Show in folder, Change folder not wired, block_in_place look on Windows). Shell and Transfers page text still holds: the shell hands ShellUpdate::Transfers to the page's set and sends take_actions back." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/prompt/mod.rs"]
 stamp = { hash = "b3:b7d87bbf7f6a9236", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/link.rs"]
-stamp = { hash = "b3:42a29b8668a0a955", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
+stamp = { hash = "b3:c94155186a88b767", by = "agent:builder-M4-4", note = "Re-read against the M4-4 wiring: pairing.rs now starts and stops transfer.rs beside input.rs; added transfer.rs (send dropped files, accept and land, page list every 250 ms, Cancel/Retry/Show in folder, Change folder not wired, block_in_place look on Windows). Shell and Transfers page text still holds: the shell hands ShellUpdate::Transfers to the page's set and sends take_actions back." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
-stamp = { hash = "b3:6542cbac2670929b", by = "agent:builder-M7-1", note = "Re-read after the tray-only start: autostart bullet now says --autostart starts the window hidden in the tray, shown only without a tray icon (shell::run / Shell::new); rest unchanged" }
+stamp = { hash = "b3:fad9c107bdce67a6", by = "agent:builder-M4-4", note = "Earlier: pairing.rs starts and stops transfer.rs beside input.rs; transfer.rs paragraph (send, accept and land, page list, Cancel/Retry/Show in folder, block_in_place look). Merge brought M7-1's autostart and This PC switch text; re-read, it sits beside the M4-4 text without overlap and both still hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/placeholder.rs"]
 stamp = { hash = "b3:d5d9d922e896cf0e", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
@@ -751,7 +751,7 @@ stamp = { hash = "b3:d5d9d922e896cf0e", by = "agent:builder-M1-9", note = "Re-re
 stamp = { hash = "b3:9736f88e69d3e71b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
-stamp = { hash = "b3:5a6fdf61a840bcc8", by = "agent:builder-M1-9", note = "Re-read after the look fixes (name field frame, fingerprint order in right-to-left rows, button rows, first pairings list picks the start page): Layout's page, shell and theme lines still hold" }
+stamp = { hash = "b3:3cadc8dd60acad8b", by = "agent:builder-M4-4", note = "Re-read against the M4-4 wiring: pairing.rs now starts and stops transfer.rs beside input.rs; added transfer.rs (send dropped files, accept and land, page list every 250 ms, Cancel/Retry/Show in folder, Change folder not wired, block_in_place look on Windows). Shell and Transfers page text still holds: the shell hands ShellUpdate::Transfers to the page's set and sends take_actions back." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
 stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
@@ -775,13 +775,16 @@ stamp = { hash = "b3:4cbf4f5a6b13f241", by = "agent:builder-M1-9", note = "Re-re
 stamp = { hash = "b3:44633db3a029ff63", by = "agent:builder-M3-3", note = "Edited: wire/ now names clipboard.rs (sync thread, Enter/Leave both ways through the watched input link, paced 8 ms per frame, newer copy replaces), pairing starts and stops it beside input.rs, platform.rs lists the Windows clipboard; re-read input.rs and pairing.rs paragraphs against the start_os(link) change" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
-stamp = { hash = "b3:5ff7d9f050808a35", by = "agent:builder-M3-3", note = "Edited: wire/ now names clipboard.rs (sync thread, Enter/Leave both ways through the watched input link, paced 8 ms per frame, newer copy replaces), pairing starts and stops it beside input.rs, platform.rs lists the Windows clipboard; re-read input.rs and pairing.rs paragraphs against the start_os(link) change" }
+stamp = { hash = "b3:69366419e431af4e", by = "agent:builder-M4-4", note = "Earlier: pairing.rs starts and stops transfer.rs beside input.rs; the transfer.rs paragraph (send, accept and land, page list, Cancel/Retry/Show in folder, block_in_place look). Merge brought M3-3's clipboard.rs: the pairing sentence now names input.rs, clipboard.rs and transfer.rs, and the clipboard paragraph sits before the transfer one; re-read both, they hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/mod.rs"]
-stamp = { hash = "b3:d0e45e3c479d57d9", by = "agent:builder-M3-3", note = "Edited: wire/ now names clipboard.rs (sync thread, Enter/Leave both ways through the watched input link, paced 8 ms per frame, newer copy replaces), pairing starts and stops it beside input.rs, platform.rs lists the Windows clipboard; re-read input.rs and pairing.rs paragraphs against the start_os(link) change" }
+stamp = { hash = "b3:ccc8918adb96a15b", by = "agent:builder-M4-4", note = "Earlier: pairing.rs starts and stops transfer.rs beside input.rs; the transfer.rs paragraph (send, accept and land, page list, Cancel/Retry/Show in folder, block_in_place look). Merge brought M3-3's clipboard.rs: the pairing sentence now names input.rs, clipboard.rs and transfer.rs, and the clipboard paragraph sits before the transfer one; re-read both, they hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
-stamp = { hash = "b3:ed295b993d9129ec", by = "agent:builder-M3-3", note = "Edited: wire/ now names clipboard.rs (sync thread, Enter/Leave both ways through the watched input link, paced 8 ms per frame, newer copy replaces), pairing starts and stops it beside input.rs, platform.rs lists the Windows clipboard; re-read input.rs and pairing.rs paragraphs against the start_os(link) change" }
+stamp = { hash = "b3:adb7d2048c95269e", by = "agent:builder-M4-4", note = "Earlier: pairing.rs starts and stops transfer.rs beside input.rs; the transfer.rs paragraph (send, accept and land, page list, Cancel/Retry/Show in folder, block_in_place look). Merge brought M3-3's clipboard.rs: the pairing sentence now names input.rs, clipboard.rs and transfer.rs, and the clipboard paragraph sits before the transfer one; re-read both, they hold." }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
+stamp = { hash = "b3:9b8055714c7d7a9b", by = "agent:builder-M4-4", note = "Re-read against the M4-4 wiring: pairing.rs now starts and stops transfer.rs beside input.rs; added transfer.rs (send dropped files, accept and land, page list every 250 ms, Cancel/Retry/Show in folder, Change folder not wired, block_in_place look on Windows). Shell and Transfers page text still holds: the shell hands ShellUpdate::Transfers to the page's set and sends take_actions back." }
 
 ["CRATE-JCONTROL#package"."body"]
 stamp = { hash = "b3:968d14cc2ab9ecb5", by = "agent:builder-M7-3", note = "Earlier: packaging/linux files and install paths match the built .deb, depends match the binary's dlopen'd libraries. Now: after merging main (#67 added src/autostart/), the system autostart runs jcontrol --autostart like the per-user entry, and the per-user file of the same name overrides it; checked against autostart/linux.rs" }
@@ -1498,35 +1501,35 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:1f36e06376705b5b", by = "agent:builder-M7-5", note = "Checked against ui/pages/onboarding.rs: button labels, the two portal cards' wording (capture input/Allow; Remote Desktop/Allow remote interaction/Share), Set up later banner, Ask again, Continue anyway and the AppIndicators note" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against ui/pages/onboarding.rs: button labels, the two portal cards' wording (capture input/Allow; Remote Desktop/Allow remote interaction/Share), Set up later banner, Ask again, Continue anyway and the AppIndicators note" }
+stamp = { hash = "b3:41d9f93fca89998a", by = "agent:ops", note = "Re-read against #73's overview change (transfer.rs wired beside input and clipboard, Linux has no drag reader yet): the page is about the portal questions for input capture and Remote Desktop; nothing about files, still holds" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:50fffb1ed5a19a9f", by = "agent:builder-M7-5", note = "Checked against wire/input.rs: PCs placed left to right in fingerprint byte order, which matches the shown uppercase hex; the Layout page's drags aren't wired until M2-9" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against wire/input.rs: PCs placed left to right in fingerprint byte order, which matches the shown uppercase hex; the Layout page's drags aren't wired until M2-9" }
+stamp = { hash = "b3:41d9f93fca89998a", by = "agent:ops", note = "Re-read against #73's overview change adding transfer.rs: the Layout page and the fingerprint-order row placement are unchanged by file transfer wiring; still holds" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
+stamp = { hash = "b3:41d9f93fca89998a", by = "agent:ops", note = "Re-read against #73's overview change adding transfer.rs: naming and the fingerprint on This PC are untouched by file transfer wiring; still holds" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
+stamp = { hash = "b3:41d9f93fca89998a", by = "agent:ops", note = "Re-read against #73's overview change adding transfer.rs: Discoverable, Connect/Approve and Remove are unchanged; transfers run on paired sessions only, no new pairing step; still holds" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:eb2a2de3f5ad6f27", by = "agent:builder-M7-5", note = "Checked against autostart/mod.rs: on by default on first run, marker keeps the user's choice, switch on This PC" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against autostart/mod.rs: on by default on first run, marker keeps the user's choice, switch on This PC" }
+stamp = { hash = "b3:41d9f93fca89998a", by = "agent:ops", note = "Re-read against #73's overview change adding transfer.rs: Start at sign-in and its switch on This PC are unaffected; still holds" }
 
 ["USER-GUIDE#use"."body"]
-stamp = { hash = "b3:ec29aa6bb92e8b03", by = "agent:builder-M7-5", note = "Checked against tray/menu.rs (menu items), ui/shell/state.rs and wire/pairing.rs (SetPaused is not acted on yet), transfers.rs (Cancel, Retry, Show in folder) and jc-transfer landing.rs (Downloads/JControl)" }
+stamp = { hash = "b3:d9789fd9c6c4fed1", by = "agent:ops", note = "Re-read against #73's overview change: Files bullet matches transfer.rs (drop on peer, lands in Downloads/JControl with no prompt, tray ring and Transfers page with Cancel, Retry, Show in folder); edited to add that Linux has no drag reader yet, so only a Windows PC can send files in this alpha" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against tray/menu.rs (menu items), ui/shell/state.rs and wire/pairing.rs (SetPaused is not acted on yet), transfers.rs (Cancel, Retry, Show in folder) and jc-transfer landing.rs (Downloads/JControl)" }
+stamp = { hash = "b3:41d9f93fca89998a", by = "agent:ops", note = "Re-read against #73's overview change: Files bullet matches transfer.rs (drop on peer, lands in Downloads/JControl with no prompt, tray ring and Transfers page with Cancel, Retry, Show in folder); edited to add that Linux has no drag reader yet, so only a Windows PC can send files in this alpha" }
 

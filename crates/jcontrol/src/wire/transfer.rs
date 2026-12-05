@@ -1,0 +1,1117 @@
+//! The transfer wiring (M4-4): files dragged off a crossing edge travel to the PC they drop
+//! on, files a peer sends land here, and the Transfers page and the tray ring show them all.
+//!
+//! - **Dragging.** [`OffRuntime`] wraps this OS's [`DragDrop`] for the input forwarding, which
+//!   runs `jc-core`'s [`FileDrag`](jc_core::drag::FileDrag) beside the crossing. A look at the
+//!   drag can block for a while (on Windows up to `LOOK_WAIT`, 150 ms), so it runs with
+//!   [`tokio::task::block_in_place`]: the forwarding waits for it, as it must, while the
+//!   sessions move to the runtime's other worker.
+//! - **Sending.** Files the forwarding drops on a peer go to it with
+//!   [`send_dropped`], one stream each, on its session's connection.
+//! - **Receiving.** While a session is open, its connection's transfer streams are accepted,
+//!   and each file lands in `Downloads/JControl` ([`Landing::in_downloads`]) with no prompt
+//!   (design/gui-decisions.md, decision 5). Only a paired PC has a session, and `jc-net`
+//!   refuses a stream from any other (R-NET-003).
+//! - **Showing.** Every transfer, sent or received, is one row on the Transfers page, which
+//!   is handed the whole list ([`Shown`]) when one starts or ends, and every
+//!   [`PROGRESS_EVERY`] while any runs. Cancel stops it on both PCs; Retry sends a cancelled
+//!   or failed file again; Show in folder opens its folder.
+
+use std::collections::HashMap;
+use std::future::Future;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use jc_core::drag::{Dropped, OpenTransfer, send_dropped};
+use jc_core::platform::{DragDrop, PlatformError};
+use jc_core::session::{Event, Peers};
+use jc_core::settings::Fingerprint;
+use jc_net::transport::Connection;
+use jc_transfer::{
+    Failure, IncomingTransfer, Landing, Progress, Refusal, TransferControl, TransferError,
+    safe_name,
+};
+use tokio::runtime::{Handle, RuntimeFlavor};
+use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
+use tokio::task::{JoinHandle, JoinSet};
+
+use crate::ui::pages::transfers::{Direction, TransferAction, TransferState, TransferView};
+
+/// How often the page hears the progress while a transfer runs: often enough for the bar and
+/// the speed to move smoothly, rarely enough that a 10 GB file costs the window nothing.
+pub(crate) const PROGRESS_EVERY: Duration = Duration::from_millis(250);
+
+/// How long a peer's new stream may take to say what file it carries.
+const OFFER_WAIT: Duration = Duration::from_secs(10);
+
+/// How many ended transfers stay on the page; older ones leave it first.
+pub(crate) const MAX_ENDED: usize = 100;
+
+/// How long stopping waits for the running transfers to tell their peers they were
+/// cancelled.
+const STOP_WAIT: Duration = Duration::from_secs(2);
+
+/// A [`DragDrop`] whose calls may block the thread, run so they don't hold up the runtime's
+/// other tasks: on a multi-threaded runtime, with [`tokio::task::block_in_place`], which hands
+/// this worker's other tasks to another one while the call runs on this thread. Anywhere
+/// else, as a plain call. Ending a drag stays on the calling thread, so the Escape it taps on
+/// Windows is queued ahead of the release the crossing injects next.
+#[cfg_attr(
+    not(any(windows, test)),
+    expect(
+        dead_code,
+        reason = "only Windows has a drag reader until M5 and M6 wire Linux's"
+    )
+)]
+#[derive(Debug)]
+pub(crate) struct OffRuntime<D>(pub D);
+
+impl<D: DragDrop> DragDrop for OffRuntime<D> {
+    fn dragged_files(&mut self) -> Result<Option<Vec<PathBuf>>, PlatformError> {
+        blocking(|| self.0.dragged_files())
+    }
+
+    fn end_drag(&mut self) -> Result<(), PlatformError> {
+        blocking(|| self.0.end_drag())
+    }
+}
+
+/// Runs `call`, which may block, without stalling the runtime it is called on.
+#[cfg_attr(
+    not(any(windows, test)),
+    expect(
+        dead_code,
+        reason = "only Windows has a drag reader until M5 and M6 wire Linux's"
+    )
+)]
+fn blocking<T>(call: impl FnOnce() -> T) -> T {
+    match Handle::try_current() {
+        Ok(handle) if handle.runtime_flavor() == RuntimeFlavor::MultiThread => {
+            tokio::task::block_in_place(call)
+        }
+        _ => call(),
+    }
+}
+
+/// This OS's drag reader for the input forwarding, or `None` where the desktop can't see a
+/// drag's files: then the pointer crosses without them.
+pub(crate) fn drag_os() -> Option<Box<dyn DragDrop>> {
+    #[cfg(windows)]
+    {
+        match jc_platform_windows::WindowsDragDrop::new() {
+            Ok(drag) => Some(Box::new(OffRuntime(drag))),
+            Err(e) => {
+                eprintln!("jcontrol: file drag is off: {e}");
+                None
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        // The Linux readers are wired with their desktop (ROADMAP › M5, M6).
+        None
+    }
+}
+
+/// A peer's transfer streams, as its session's connection gives them.
+pub(crate) trait TransferPeer: OpenTransfer {
+    /// Waits for the peer to open a transfer stream: its receiving half, then its sending
+    /// half. Fails once the connection has ended.
+    fn accept(
+        &self,
+    ) -> impl Future<Output = Result<(Self::Read, Self::Write), TransferError>> + Send;
+}
+
+impl TransferPeer for Connection {
+    async fn accept(&self) -> Result<(Self::Read, Self::Write), TransferError> {
+        let transfer = self
+            .accept_transfer()
+            .await
+            .map_err(|e| TransferError::Stream(io::Error::other(e)))?;
+        Ok((transfer.recv, transfer.send))
+    }
+}
+
+/// Who the transfers go to and come from: the open sessions, and the paired PCs' names.
+pub(crate) trait Sessions: Clone + Send + Sync + 'static {
+    /// One peer's streams.
+    type Peer: TransferPeer;
+
+    /// The open session with `peer`, if there is one.
+    fn session(&self, peer: &Fingerprint) -> Option<Self::Peer>;
+
+    /// The name `peer` gave itself, for the page.
+    fn name(&self, peer: &Fingerprint) -> String;
+}
+
+impl Sessions for Peers {
+    type Peer = Connection;
+
+    fn session(&self, peer: &Fingerprint) -> Option<Connection> {
+        self.connection(peer)
+    }
+
+    fn name(&self, peer: &Fingerprint) -> String {
+        self.store()
+            .paired_pc(peer)
+            .map_or_else(|| String::from("A paired PC"), |pc| pc.name)
+    }
+}
+
+/// Where the page's list goes: the landing folder, as the page spells it, and every
+/// transfer, newest first.
+pub(crate) trait Shown: Send + 'static {
+    /// Shows `transfers`, replacing the last list.
+    fn show(&mut self, folder: String, transfers: Vec<TransferView>);
+}
+
+impl<F: FnMut(String, Vec<TransferView>) + Send + 'static> Shown for F {
+    fn show(&mut self, folder: String, transfers: Vec<TransferView>) {
+        self(folder, transfers);
+    }
+}
+
+/// What the wire's task is told.
+#[derive(Debug)]
+enum Note {
+    Connected(Fingerprint),
+    Disconnected(Fingerprint),
+    Dropped(Dropped),
+    Action(TransferAction),
+}
+
+/// The running transfer wiring. Dropping it without [`TransferWire::stop`] stops it without
+/// telling the peers.
+#[derive(Debug)]
+pub(crate) struct TransferWire {
+    notes: UnboundedSender<Note>,
+    stop: Option<tokio::sync::oneshot::Sender<()>>,
+    task: JoinHandle<()>,
+}
+
+impl TransferWire {
+    /// Passes on a session event: a session opening starts taking the peer's files, and one
+    /// closing or a deleted pairing stops it.
+    pub(crate) fn event(&self, event: &Event) {
+        let note = match event {
+            Event::Connected { peer, .. } => Note::Connected(*peer),
+            Event::Disconnected(peer) | Event::Unpaired(peer) => Note::Disconnected(*peer),
+            _ => return,
+        };
+        // A stopped task has nothing left to do with it.
+        let _ = self.notes.send(note);
+    }
+
+    /// The user pressed something on the Transfers page.
+    pub(crate) fn action(&self, action: TransferAction) {
+        let _ = self.notes.send(Note::Action(action));
+    }
+
+    /// Cancels every running transfer, so each peer deletes what it was writing, and waits
+    /// for at most [`STOP_WAIT`] until they are told.
+    pub(crate) async fn stop(mut self) {
+        if let Some(stop) = self.stop.take() {
+            let _ = stop.send(());
+        }
+        if tokio::time::timeout(STOP_WAIT + Duration::from_millis(500), &mut self.task)
+            .await
+            .is_err()
+        {
+            self.task.abort();
+        }
+    }
+}
+
+/// Starts the transfer wiring on `sessions`, landing files in `landing` (none: every file
+/// offered is refused) and showing them on `shown`, with the files dropped from `drops`. Must
+/// be called inside a tokio runtime.
+pub(crate) fn start<S: Sessions>(
+    sessions: S,
+    landing: Option<Landing>,
+    shown: impl Shown,
+    drops: Option<UnboundedReceiver<Dropped>>,
+) -> TransferWire {
+    let (notes, notes_rx) = mpsc::unbounded_channel();
+    // The forwarding's drops come in as notes, in the order they were made.
+    if let Some(mut drops) = drops {
+        let notes = notes.clone();
+        tokio::spawn(async move {
+            while let Some(dropped) = drops.recv().await {
+                if notes.send(Note::Dropped(dropped)).is_err() {
+                    break;
+                }
+            }
+        });
+    }
+    let (stop, stop_rx) = tokio::sync::oneshot::channel();
+    let (offers, offers_rx) = mpsc::unbounded_channel();
+    let folder = landing.as_ref().map_or_else(
+        || String::from("No Downloads folder"),
+        |l| l.dir().display().to_string(),
+    );
+    let task = tokio::spawn(
+        Task {
+            sessions,
+            landing,
+            folder,
+            shown,
+            book: Book::default(),
+            accepting: HashMap::new(),
+            offers,
+            running: JoinSet::new(),
+            last_shown: None,
+        }
+        .run(notes_rx, offers_rx, stop_rx),
+    );
+    TransferWire {
+        notes,
+        stop: Some(stop),
+        task,
+    }
+}
+
+/// How a transfer ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum End {
+    Done,
+    Cancelled,
+    Failed(String),
+}
+
+/// One transfer the page shows.
+#[derive(Debug)]
+struct Entry {
+    id: u64,
+    name: String,
+    direction: Direction,
+    peer: Fingerprint,
+    peer_name: String,
+    control: TransferControl,
+    /// The file sent, or where a received one landed, once it has.
+    path: Option<PathBuf>,
+    /// `None` while it runs.
+    end: Option<End>,
+    /// The progress when it ended.
+    last: Progress,
+}
+
+impl Entry {
+    fn view(&self) -> TransferView {
+        let [a, b, c, d, ..] = self.peer.0;
+        let Progress { done, total } = self.last_or_now();
+        let state = match &self.end {
+            None => TransferState::Running { done, total },
+            Some(End::Done) => TransferState::Done { total },
+            Some(End::Cancelled) => TransferState::Cancelled { done, total },
+            Some(End::Failed(reason)) => TransferState::Failed {
+                reason: reason.clone(),
+            },
+        };
+        TransferView {
+            id: self.id,
+            name: self.name.clone(),
+            direction: self.direction,
+            peer: [a, b, c, d],
+            peer_name: self.peer_name.clone(),
+            state,
+        }
+    }
+
+    fn last_or_now(&self) -> Progress {
+        if self.end.is_some() {
+            self.last
+        } else {
+            self.control.progress()
+        }
+    }
+}
+
+/// Every transfer the page shows, newest last.
+#[derive(Debug, Default)]
+struct Book {
+    entries: Vec<Entry>,
+    next_id: u64,
+}
+
+impl Book {
+    fn add(
+        &mut self,
+        name: String,
+        direction: Direction,
+        peer: Fingerprint,
+        peer_name: String,
+        path: Option<PathBuf>,
+    ) -> (u64, TransferControl) {
+        let id = self.next_id;
+        self.next_id += 1;
+        let control = TransferControl::new();
+        self.entries.push(Entry {
+            id,
+            name,
+            direction,
+            peer,
+            peer_name,
+            control: control.clone(),
+            path,
+            end: None,
+            last: Progress::default(),
+        });
+        self.trim();
+        (id, control)
+    }
+
+    fn get_mut(&mut self, id: u64) -> Option<&mut Entry> {
+        self.entries.iter_mut().find(|e| e.id == id)
+    }
+
+    /// Records how `id` ended. A landed file's `path` is where it landed.
+    fn ended(&mut self, id: u64, result: Result<Option<PathBuf>, TransferError>) {
+        let Some(entry) = self.get_mut(id) else {
+            return;
+        };
+        entry.last = entry.control.progress();
+        entry.end = Some(match result {
+            Ok(landed) => {
+                if let Some(landed) = landed {
+                    if let Some(name) = landed.file_name() {
+                        entry.name = name.to_string_lossy().into_owned();
+                    }
+                    entry.path = Some(landed);
+                }
+                End::Done
+            }
+            Err(TransferError::Cancelled(_)) => End::Cancelled,
+            Err(e) => End::Failed(reason(&e, entry.direction)),
+        });
+        self.trim();
+    }
+
+    /// Drops the oldest ended transfers past [`MAX_ENDED`]; running ones always stay.
+    fn trim(&mut self) {
+        let ended = self.entries.iter().filter(|e| e.end.is_some()).count();
+        let mut extra = ended.saturating_sub(MAX_ENDED);
+        self.entries.retain(|e| {
+            if extra > 0 && e.end.is_some() {
+                extra -= 1;
+                false
+            } else {
+                true
+            }
+        });
+    }
+
+    fn running(&self) -> bool {
+        self.entries.iter().any(|e| e.end.is_none())
+    }
+
+    /// The page's list: newest first.
+    fn views(&self) -> Vec<TransferView> {
+        self.entries.iter().rev().map(Entry::view).collect()
+    }
+}
+
+/// Why a transfer failed, in a few words for the page.
+fn reason(error: &TransferError, direction: Direction) -> String {
+    let text = match error {
+        TransferError::File(e) if e.kind() == io::ErrorKind::InvalidInput => {
+            "Folders can't be sent"
+        }
+        TransferError::File(_) => "Couldn't read the file",
+        TransferError::Landing(_) => "Couldn't save it here",
+        TransferError::BadName => "Its name can't be used",
+        TransferError::Refused(Refusal::CannotWrite) => "The other PC couldn't save it",
+        TransferError::Refused(Refusal::BadName) => "The other PC can't use its name",
+        TransferError::PeerFailed(Failure::Write) => "The other PC couldn't write it",
+        TransferError::PeerFailed(Failure::Protocol) => "The other PC broke off",
+        TransferError::Stream(_) | TransferError::Ended => "The connection dropped",
+        TransferError::Codec(_) | TransferError::Protocol(_) => match direction {
+            Direction::Incoming => "The other PC sent something unexpected",
+            Direction::Outgoing => "The other PC answered unexpectedly",
+        },
+        TransferError::Cancelled(_) => "Cancelled",
+        _ => "It couldn't finish",
+    };
+    text.to_owned()
+}
+
+/// A peer's stream whose offer has arrived.
+struct Offered<P: OpenTransfer> {
+    from: Fingerprint,
+    transfer: IncomingTransfer<P::Read, P::Write>,
+}
+
+/// What a finished transfer task hands back: its id, and where a received file landed.
+type Finished = (u64, Result<Option<PathBuf>, TransferError>);
+
+struct Task<S: Sessions, U> {
+    sessions: S,
+    landing: Option<Landing>,
+    folder: String,
+    shown: U,
+    book: Book,
+    /// The accept loop of each open session.
+    accepting: HashMap<Fingerprint, JoinHandle<()>>,
+    offers: UnboundedSender<Offered<S::Peer>>,
+    running: JoinSet<Finished>,
+    last_shown: Option<Vec<TransferView>>,
+}
+
+impl<S: Sessions, U: Shown> Task<S, U> {
+    async fn run(
+        mut self,
+        mut notes: UnboundedReceiver<Note>,
+        mut offers: UnboundedReceiver<Offered<S::Peer>>,
+        mut stop: tokio::sync::oneshot::Receiver<()>,
+    ) {
+        self.show();
+        let mut tick = tokio::time::interval(PROGRESS_EVERY);
+        tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        loop {
+            tokio::select! {
+                _ = &mut stop => break,
+                note = notes.recv() => match note {
+                    Some(note) => self.note(note),
+                    None => break,
+                },
+                Some(offered) = offers.recv() => self.offered(offered),
+                Some(finished) = self.running.join_next() => {
+                    if let Ok((id, result)) = finished {
+                        self.book.ended(id, result);
+                    }
+                }
+                _ = tick.tick(), if self.book.running() => {}
+            }
+            self.show();
+        }
+        self.wind_down().await;
+    }
+
+    /// Hands the page the list, if it changed since it was last shown.
+    fn show(&mut self) {
+        let views = self.book.views();
+        if self.last_shown.as_ref() != Some(&views) {
+            self.shown.show(self.folder.clone(), views.clone());
+            self.last_shown = Some(views);
+        }
+    }
+
+    fn note(&mut self, note: Note) {
+        match note {
+            Note::Connected(peer) => self.accept_from(peer),
+            Note::Disconnected(peer) => {
+                // The session's running transfers fail on their own as its streams end.
+                if let Some(accepting) = self.accepting.remove(&peer) {
+                    accepting.abort();
+                }
+            }
+            Note::Dropped(Dropped { to, files }) => self.send(to, files),
+            Note::Action(action) => self.action(action),
+        }
+    }
+
+    /// Takes `peer`'s transfer streams while its session is open. Each offer is read on a
+    /// task of its own, so one slow stream holds up no other.
+    fn accept_from(&mut self, peer: Fingerprint) {
+        let Some(session) = self.sessions.session(&peer) else {
+            return;
+        };
+        let offers = self.offers.clone();
+        let accepting = tokio::spawn(async move {
+            // Ends once the connection has: the next session starts a new loop.
+            while let Ok((read, write)) = session.accept().await {
+                let offers = offers.clone();
+                tokio::spawn(async move {
+                    let read = IncomingTransfer::read_offer(read, write);
+                    if let Ok(Ok(transfer)) = tokio::time::timeout(OFFER_WAIT, read).await {
+                        let _ = offers.send(Offered {
+                            from: peer,
+                            transfer,
+                        });
+                    }
+                });
+            }
+        });
+        if let Some(old) = self.accepting.insert(peer, accepting) {
+            old.abort();
+        }
+    }
+
+    /// A peer offered a file: land it, or refuse it when there is nowhere to.
+    fn offered(&mut self, offered: Offered<S::Peer>) {
+        let Offered { from, transfer } = offered;
+        let offer = transfer.offer();
+        let name = safe_name(&offer.name).unwrap_or_else(|| offer.name.clone());
+        let (id, control) = self.book.add(
+            name,
+            Direction::Incoming,
+            from,
+            self.sessions.name(&from),
+            None,
+        );
+        let landing = self.landing.clone();
+        self.running.spawn(async move {
+            let result = match landing {
+                Some(landing) => transfer.land(&landing, &control).await.map(Some),
+                None => {
+                    let _ = transfer.refuse(Refusal::CannotWrite).await;
+                    Err(TransferError::Landing(io::Error::new(
+                        io::ErrorKind::NotFound,
+                        "no Downloads folder",
+                    )))
+                }
+            };
+            (id, result)
+        });
+    }
+
+    /// Sends each of `files` to `to`, each its own row on the page.
+    fn send(&mut self, to: Fingerprint, files: Vec<PathBuf>) {
+        let peer_name = self.sessions.name(&to);
+        for path in files {
+            let name = file_name(&path);
+            let (id, _) =
+                self.book
+                    .add(name, Direction::Outgoing, to, peer_name.clone(), Some(path));
+            self.start_sending(id);
+        }
+    }
+
+    /// Starts sending entry `id`'s file again, on a fresh control.
+    fn start_sending(&mut self, id: u64) {
+        let Some(entry) = self.book.get_mut(id) else {
+            return;
+        };
+        let Some(path) = entry.path.clone() else {
+            return;
+        };
+        entry.end = None;
+        entry.last = Progress::default();
+        entry.control = TransferControl::new();
+        let Some(session) = self.sessions.session(&entry.peer) else {
+            entry.end = Some(End::Failed(String::from("The other PC isn't connected")));
+            return;
+        };
+        // One file per call, so its progress and cancel are this entry's.
+        let Some(file) = send_dropped(&session, vec![path]).pop() else {
+            return;
+        };
+        entry.control = file.control;
+        self.running.spawn(async move {
+            let result = match file.task.await {
+                Ok(result) => result.map(|()| None),
+                Err(e) => Err(TransferError::Stream(io::Error::other(e))),
+            };
+            (id, result)
+        });
+    }
+
+    fn action(&mut self, action: TransferAction) {
+        match action {
+            TransferAction::Cancel(id) => {
+                if let Some(entry) = self.book.get_mut(id) {
+                    entry.control.cancel();
+                }
+            }
+            TransferAction::Retry(id) => {
+                let again = self.book.get_mut(id).is_some_and(|e| {
+                    e.direction == Direction::Outgoing
+                        && matches!(e.end, Some(End::Cancelled | End::Failed(_)))
+                });
+                if again {
+                    self.start_sending(id);
+                }
+            }
+            TransferAction::ShowInFolder(id) => {
+                let path = self
+                    .book
+                    .get_mut(id)
+                    .filter(|e| e.end == Some(End::Done))
+                    .and_then(|e| e.path.clone());
+                if let Some(path) = path {
+                    tokio::task::spawn_blocking(move || show_in_folder(&path));
+                }
+            }
+            TransferAction::ChangeFolder => {
+                // Picking another folder needs a folder picker and a setting to keep it in:
+                // a later row. Files land in Downloads/JControl until then.
+                eprintln!("jcontrol: the landing folder can't be changed yet");
+            }
+        }
+    }
+
+    /// Cancels every running transfer and waits, for at most [`STOP_WAIT`], for each peer to
+    /// be told.
+    async fn wind_down(mut self) {
+        for accepting in self.accepting.values() {
+            accepting.abort();
+        }
+        for entry in &self.book.entries {
+            if entry.end.is_none() {
+                entry.control.cancel();
+            }
+        }
+        let _ = tokio::time::timeout(STOP_WAIT, async {
+            while self.running.join_next().await.is_some() {}
+        })
+        .await;
+        self.running.abort_all();
+    }
+}
+
+/// The name a sent file shows under.
+fn file_name(path: &Path) -> String {
+    path.file_name().map_or_else(
+        || path.display().to_string(),
+        |name| name.to_string_lossy().into_owned(),
+    )
+}
+
+/// Opens the folder that holds `path` in the file manager, with the file selected where the
+/// OS allows it.
+fn show_in_folder(path: &Path) {
+    let result = open_folder(path);
+    if let Err(e) = result {
+        eprintln!("jcontrol: couldn't show the file in its folder: {e}");
+    }
+}
+
+#[cfg(windows)]
+fn open_folder(path: &Path) -> io::Result<()> {
+    use std::os::windows::process::CommandExt as _;
+    // Explorer reads `/select,"<path>"` as one argument, quoted its own way.
+    std::process::Command::new("explorer.exe")
+        .raw_arg(format!("/select,\"{}\"", path.display()))
+        .spawn()
+        .map(drop)
+}
+
+#[cfg(target_os = "linux")]
+fn open_folder(path: &Path) -> io::Result<()> {
+    // The desktop's default file manager, on the folder; selecting the file needs the
+    // FileManager1 D-Bus call, which not every file manager answers.
+    let folder = path.parent().unwrap_or(path);
+    std::process::Command::new("xdg-open")
+        .arg(folder)
+        .spawn()
+        .map(drop)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn open_folder(_path: &Path) -> io::Result<()> {
+    Err(io::Error::from(io::ErrorKind::Unsupported))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use std::pin::Pin;
+    use std::task::{Context, Poll};
+
+    use tokio::io::{AsyncWrite, DuplexStream, ReadHalf, WriteHalf, duplex, split};
+    use tokio::time::Sleep;
+
+    use super::*;
+
+    /// Turns a hang into a failure; nothing waits this long when the code is right.
+    const GUARD: Duration = Duration::from_secs(20);
+
+    fn fp(byte: u8) -> Fingerprint {
+        Fingerprint([byte; 32])
+    }
+
+    type Half = (ReadHalf<DuplexStream>, WriteHalf<DuplexStream>);
+
+    /// A stream's sending half that waits a while before each write, as a slow link does.
+    struct Slow {
+        inner: WriteHalf<DuplexStream>,
+        delay: Option<Duration>,
+        waiting: Option<Pin<Box<Sleep>>>,
+    }
+
+    impl AsyncWrite for Slow {
+        fn poll_write(
+            mut self: Pin<&mut Self>,
+            cx: &mut Context<'_>,
+            buf: &[u8],
+        ) -> Poll<io::Result<usize>> {
+            if let Some(delay) = self.delay {
+                let waiting = self
+                    .waiting
+                    .get_or_insert_with(|| Box::pin(tokio::time::sleep(delay)));
+                if waiting.as_mut().poll(cx).is_pending() {
+                    return Poll::Pending;
+                }
+                self.waiting = None;
+            }
+            Pin::new(&mut self.inner).poll_write(cx, buf)
+        }
+
+        fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+            Pin::new(&mut self.inner).poll_flush(cx)
+        }
+
+        fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+            Pin::new(&mut self.inner).poll_shutdown(cx)
+        }
+    }
+
+    /// One direction of an in-memory session: streams opened on one PC are accepted on the
+    /// other. Its writes wait `delay` each, when given.
+    #[derive(Clone)]
+    struct Pipe {
+        opened: UnboundedSender<Half>,
+        accepted: Arc<tokio::sync::Mutex<UnboundedReceiver<Half>>>,
+        delay: Option<Duration>,
+    }
+
+    impl OpenTransfer for Pipe {
+        type Write = Slow;
+        type Read = ReadHalf<DuplexStream>;
+
+        async fn open_transfer(&self) -> Result<(Self::Write, Self::Read), TransferError> {
+            let (near, far) = duplex(64 * 1024);
+            self.opened
+                .send(split(far))
+                .map_err(|_| TransferError::Ended)?;
+            let (read, write) = split(near);
+            let write = Slow {
+                inner: write,
+                delay: self.delay,
+                waiting: None,
+            };
+            Ok((write, read))
+        }
+    }
+
+    impl TransferPeer for Pipe {
+        async fn accept(&self) -> Result<(Self::Read, Self::Write), TransferError> {
+            let (read, write) = self
+                .accepted
+                .lock()
+                .await
+                .recv()
+                .await
+                .ok_or(TransferError::Ended)?;
+            let write = Slow {
+                inner: write,
+                delay: None,
+                waiting: None,
+            };
+            Ok((read, write))
+        }
+    }
+
+    /// Two PCs' sessions with each other, made of two pipes; the first PC's sends wait
+    /// `delay` per write.
+    fn session_pair(delay: Option<Duration>) -> (Pipe, Pipe) {
+        let (a_opens, b_accepts) = mpsc::unbounded_channel();
+        let (b_opens, a_accepts) = mpsc::unbounded_channel();
+        (
+            Pipe {
+                opened: a_opens,
+                accepted: Arc::new(tokio::sync::Mutex::new(a_accepts)),
+                delay,
+            },
+            Pipe {
+                opened: b_opens,
+                accepted: Arc::new(tokio::sync::Mutex::new(b_accepts)),
+                delay: None,
+            },
+        )
+    }
+
+    /// The sessions one PC has open: at most one peer here.
+    #[derive(Clone, Default)]
+    struct Open(Arc<Mutex<HashMap<Fingerprint, Pipe>>>);
+
+    impl Sessions for Open {
+        type Peer = Pipe;
+
+        fn session(&self, peer: &Fingerprint) -> Option<Pipe> {
+            self.0.lock().expect("not poisoned").get(peer).cloned()
+        }
+
+        fn name(&self, peer: &Fingerprint) -> String {
+            format!("PC {}", peer.0[0])
+        }
+    }
+
+    /// The lists one PC's page was handed, latest last.
+    type Lists = Arc<Mutex<Vec<Vec<TransferView>>>>;
+
+    struct Pc {
+        wire: TransferWire,
+        drops: UnboundedSender<Dropped>,
+        open: Open,
+        lists: Lists,
+    }
+
+    fn pc(landing: Option<Landing>) -> Pc {
+        let open = Open::default();
+        let lists: Lists = Arc::default();
+        let into = lists.clone();
+        let (drops, dropped) = mpsc::unbounded_channel();
+        let wire = start(
+            open.clone(),
+            landing,
+            move |_folder: String, list: Vec<TransferView>| {
+                into.lock().expect("not poisoned").push(list);
+            },
+            Some(dropped),
+        );
+        Pc {
+            wire,
+            drops,
+            open,
+            lists,
+        }
+    }
+
+    impl Pc {
+        fn connect(&self, peer: Fingerprint, pipe: Pipe) {
+            self.open.0.lock().expect("not poisoned").insert(peer, pipe);
+            self.wire.event(&Event::Connected {
+                peer,
+                address: std::net::SocketAddr::from(([127, 0, 0, 1], 1)),
+            });
+        }
+
+        /// The forwarding dropped files on a peer.
+        fn drop_on(&self, dropped: Dropped) {
+            self.drops.send(dropped).expect("the wire listens");
+        }
+
+        fn latest(&self) -> Vec<TransferView> {
+            self.lists
+                .lock()
+                .expect("not poisoned")
+                .last()
+                .cloned()
+                .unwrap_or_default()
+        }
+
+        /// Waits until the page's latest list satisfies `done`.
+        async fn until(&self, mut done: impl FnMut(&[TransferView]) -> bool) -> Vec<TransferView> {
+            tokio::time::timeout(GUARD, async {
+                loop {
+                    let list = self.latest();
+                    if done(&list) {
+                        return list;
+                    }
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+            })
+            .await
+            .unwrap_or_else(|_| panic!("the page got stuck at {:?}", self.latest()))
+        }
+    }
+
+    fn all_ended(list: &[TransferView], n: usize) -> bool {
+        list.len() == n
+            && list
+                .iter()
+                .all(|t| !matches!(t.state, TransferState::Running { .. }))
+    }
+
+    #[tokio::test]
+    async fn a_dropped_file_lands_on_the_peer_and_both_pages_show_it() {
+        let src = tempfile::tempdir().expect("scratch folder");
+        let file = src.path().join("report.pdf");
+        std::fs::write(&file, vec![3_u8; 200_000]).expect("writes");
+        let folder = src.path().join("photos");
+        std::fs::create_dir(&folder).expect("creates");
+        let out = tempfile::tempdir().expect("scratch folder");
+
+        let (on_a, on_b) = session_pair(None);
+        let a = pc(None);
+        let b = pc(Some(Landing::new(out.path().join("JControl"))));
+        a.connect(fp(2), on_a);
+        b.connect(fp(1), on_b);
+
+        a.drop_on(Dropped {
+            to: fp(2),
+            files: vec![file.clone(), folder],
+        });
+        let sent = a.until(|l| all_ended(l, 2)).await;
+        // Newest first: the folder, which is refused, then the file.
+        assert_eq!(
+            sent[0].state,
+            TransferState::Failed {
+                reason: String::from("Folders can't be sent")
+            }
+        );
+        assert_eq!(sent[1].name, "report.pdf");
+        assert_eq!(sent[1].direction, Direction::Outgoing);
+        assert_eq!(sent[1].peer, [2; 4]);
+        assert_eq!(sent[1].peer_name, "PC 2");
+        assert_eq!(sent[1].state, TransferState::Done { total: 200_000 });
+
+        let got = b.until(|l| all_ended(l, 1)).await;
+        assert_eq!(got[0].direction, Direction::Incoming);
+        assert_eq!(got[0].peer_name, "PC 1");
+        assert_eq!(got[0].state, TransferState::Done { total: 200_000 });
+        let landed = out.path().join("JControl").join("report.pdf");
+        assert_eq!(std::fs::read(&landed).expect("landed").len(), 200_000);
+
+        a.wire.stop().await;
+        b.wire.stop().await;
+    }
+
+    #[tokio::test]
+    async fn a_pc_with_no_landing_folder_refuses_and_the_sender_can_retry() {
+        let src = tempfile::tempdir().expect("scratch folder");
+        let file = src.path().join("notes.txt");
+        std::fs::write(&file, b"hello").expect("writes");
+
+        let (on_a, on_b) = session_pair(None);
+        let a = pc(None);
+        let b = pc(None);
+        a.connect(fp(2), on_a);
+        b.connect(fp(1), on_b);
+        a.drop_on(Dropped {
+            to: fp(2),
+            files: vec![file],
+        });
+        let sent = a.until(|l| all_ended(l, 1)).await;
+        assert_eq!(
+            sent[0].state,
+            TransferState::Failed {
+                reason: String::from("The other PC couldn't save it")
+            }
+        );
+        let got = b.until(|l| all_ended(l, 1)).await;
+        assert!(matches!(got[0].state, TransferState::Failed { .. }));
+
+        // Retry sends it again, on the same row; it is refused again.
+        let id = sent[0].id;
+        a.wire.action(TransferAction::Retry(id));
+        b.until(|l| all_ended(l, 2)).await;
+        let again = a.until(|l| all_ended(l, 1)).await;
+        assert_eq!(again[0].id, id);
+        a.wire.stop().await;
+        b.wire.stop().await;
+    }
+
+    #[tokio::test]
+    async fn a_file_to_a_pc_without_a_session_fails_at_once() {
+        let a = pc(None);
+        a.drop_on(Dropped {
+            to: fp(9),
+            files: vec![PathBuf::from("missing.bin")],
+        });
+        let list = a.until(|l| all_ended(l, 1)).await;
+        assert_eq!(
+            list[0].state,
+            TransferState::Failed {
+                reason: String::from("The other PC isn't connected")
+            }
+        );
+        a.wire.stop().await;
+    }
+
+    #[tokio::test]
+    async fn cancel_on_the_receiver_stops_both_sides_and_deletes_the_part() {
+        let src = tempfile::tempdir().expect("scratch folder");
+        let file = src.path().join("big.iso");
+        // 32 chunks, each written slowly, so the sender is still sending when B cancels.
+        std::fs::write(&file, vec![1_u8; 8 * 1024 * 1024]).expect("writes");
+        let out = tempfile::tempdir().expect("scratch folder");
+
+        let (on_a, on_b) = session_pair(Some(Duration::from_millis(20)));
+        let a = pc(None);
+        let b = pc(Some(Landing::new(out.path())));
+        a.connect(fp(2), on_a);
+        b.connect(fp(1), on_b);
+        a.drop_on(Dropped {
+            to: fp(2),
+            files: vec![file],
+        });
+        let running = b
+            .until(|l| {
+                l.iter()
+                    .any(|t| matches!(t.state, TransferState::Running { done, .. } if done > 0))
+            })
+            .await;
+        b.wire.action(TransferAction::Cancel(running[0].id));
+
+        let got = b.until(|l| all_ended(l, 1)).await;
+        assert!(matches!(got[0].state, TransferState::Cancelled { .. }));
+        let sent = a.until(|l| all_ended(l, 1)).await;
+        assert!(matches!(sent[0].state, TransferState::Cancelled { .. }));
+        assert_eq!(
+            std::fs::read_dir(out.path()).expect("lists").count(),
+            0,
+            "the partial file is deleted"
+        );
+        a.wire.stop().await;
+        b.wire.stop().await;
+    }
+
+    #[test]
+    fn ended_transfers_past_the_cap_leave_oldest_first_and_running_ones_stay() {
+        let mut book = Book::default();
+        let (running, _) = book.add(
+            String::from("still going"),
+            Direction::Outgoing,
+            fp(1),
+            String::new(),
+            None,
+        );
+        for i in 0..=MAX_ENDED {
+            let (id, _) = book.add(
+                format!("{i}"),
+                Direction::Incoming,
+                fp(1),
+                String::new(),
+                None,
+            );
+            book.ended(id, Ok(None));
+        }
+        let views = book.views();
+        assert_eq!(views.len(), MAX_ENDED + 1);
+        assert!(views.iter().any(|v| v.id == running));
+        assert!(views.iter().all(|v| v.name != "0"), "the oldest ended left");
+    }
+
+    #[test]
+    fn a_look_off_any_runtime_is_a_plain_call() {
+        assert_eq!(blocking(|| 7), 7);
+    }
+
+    // One worker: without `block_in_place` the look would hold it, and the ticker with it.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+    async fn a_slow_look_leaves_the_runtime_running() {
+        /// A drag reader whose look takes a while, as the Windows one may.
+        struct Slow;
+        impl DragDrop for Slow {
+            fn dragged_files(&mut self) -> Result<Option<Vec<PathBuf>>, PlatformError> {
+                std::thread::sleep(Duration::from_millis(300));
+                Ok(None)
+            }
+            fn end_drag(&mut self) -> Result<(), PlatformError> {
+                Ok(())
+            }
+        }
+        // A task that ticks while the look runs on a worker.
+        let ticks = Arc::new(Mutex::new(0_u32));
+        let counter = ticks.clone();
+        let ticker = tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+                *counter.lock().expect("not poisoned") += 1;
+            }
+        });
+        let look = tokio::spawn(async {
+            let mut drag = OffRuntime(Slow);
+            drag.dragged_files()
+        });
+        assert_eq!(look.await.expect("looked").expect("no error"), None);
+        ticker.abort();
+        assert!(
+            *ticks.lock().expect("not poisoned") >= 10,
+            "the other tasks ran during the look"
+        );
+    }
+}
