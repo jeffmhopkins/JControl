@@ -1470,3 +1470,39 @@ stamp = { hash = "b3:d4fc94b8a3074a1d", by = "agent:drift-batch", note = "Added 
 ["STACKS#pack-toml"."file:tools/repo/src/stack.rs"]
 stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added [ci].setup, [ci].deps_paths and [[sweep]] rows and the new config check rules; they match Ci, SweepItem and ci_problems in config.rs and setup/sweep in stack.rs" }
 
+["USER-GUIDE#first-start-ubuntu"."body"]
+stamp = { hash = "b3:1f36e06376705b5b", by = "agent:builder-M7-5", note = "Checked against ui/pages/onboarding.rs: button labels, the two portal cards' wording (capture input/Allow; Remote Desktop/Allow remote interaction/Share), Set up later banner, Ask again, Continue anyway and the AppIndicators note" }
+
+["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against ui/pages/onboarding.rs: button labels, the two portal cards' wording (capture input/Allow; Remote Desktop/Allow remote interaction/Share), Set up later banner, Ask again, Continue anyway and the AppIndicators note" }
+
+["USER-GUIDE#layout"."body"]
+stamp = { hash = "b3:50fffb1ed5a19a9f", by = "agent:builder-M7-5", note = "Checked against wire/input.rs: PCs placed left to right in fingerprint byte order, which matches the shown uppercase hex; the Layout page's drags aren't wired until M2-9" }
+
+["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against wire/input.rs: PCs placed left to right in fingerprint byte order, which matches the shown uppercase hex; the Layout page's drags aren't wired until M2-9" }
+
+["USER-GUIDE#name"."body"]
+stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
+
+["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
+
+["USER-GUIDE#pair"."body"]
+stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
+
+["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
+
+["USER-GUIDE#sign-in"."body"]
+stamp = { hash = "b3:eb2a2de3f5ad6f27", by = "agent:builder-M7-5", note = "Checked against autostart/mod.rs: on by default on first run, marker keeps the user's choice, switch on This PC" }
+
+["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against autostart/mod.rs: on by default on first run, marker keeps the user's choice, switch on This PC" }
+
+["USER-GUIDE#use"."body"]
+stamp = { hash = "b3:ec29aa6bb92e8b03", by = "agent:builder-M7-5", note = "Checked against tray/menu.rs (menu items), ui/shell/state.rs and wire/pairing.rs (SetPaused is not acted on yet), transfers.rs (Cancel, Retry, Show in folder) and jc-transfer landing.rs (Downloads/JControl)" }
+
+["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against tray/menu.rs (menu items), ui/shell/state.rs and wire/pairing.rs (SetPaused is not acted on yet), transfers.rs (Cancel, Retry, Show in folder) and jc-transfer landing.rs (Downloads/JControl)" }
+

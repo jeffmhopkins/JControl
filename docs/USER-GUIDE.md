@@ -67,7 +67,7 @@ tick **Public** there or set the network to **Private** in **Settings › Networ
 <a id="first-start-ubuntu"></a>
 ## First start on Ubuntu: two questions
 <!-- @section
-covers = ["crates/jcontrol/src/ui/pages/onboarding.rs"]
+depends_on = ["CRATE-JCONTROL#overview"]
 -->
 
 Ubuntu keeps apps away from your mouse and keyboard unless you say yes, so the first time
@@ -96,7 +96,7 @@ Ubuntu remembers both answers, so JControl doesn't ask again.
 <a id="name"></a>
 ## Name each PC
 <!-- @section
-covers = ["crates/jcontrol/src/ui/pages/this_pc.rs"]
+depends_on = ["CRATE-JCONTROL#overview"]
 -->
 
 Open JControl's window (left click the tray icon) and go to **This PC**. Type a name under
@@ -109,7 +109,7 @@ coloured squares. Pairing shows it so you can check you're approving the right P
 <a id="pair"></a>
 ## Pair two PCs
 <!-- @section
-covers = ["crates/jcontrol/src/ui/pages/this_pc.rs", "crates/jcontrol/src/ui/pages/paired.rs", "crates/jcontrol/src/ui/prompt/mod.rs"]
+depends_on = ["CRATE-JCONTROL#overview"]
 -->
 
 Pairing needs no codes. One PC lets itself be found, the other asks, and you approve.
@@ -134,7 +134,7 @@ ends the pairing on both PCs; to use them together again, pair them again.
 <a id="layout"></a>
 ## Arrange your PCs
 <!-- @section
-covers = ["crates/jcontrol/src/ui/pages/layout/mod.rs", "crates/jcontrol/src/wire/input.rs"]
+depends_on = ["CRATE-JCONTROL#overview"]
 -->
 
 The **Layout** page draws every monitor of every paired PC to scale, and highlights the
@@ -150,7 +150,7 @@ edges where the pointer crosses from one PC to another.
 <a id="use"></a>
 ## Use it
 <!-- @section
-covers = ["crates/jcontrol/src/tray/menu.rs", "crates/jcontrol/src/ui/pages/transfers.rs", "crates/jc-transfer/src/landing.rs"]
+depends_on = ["CRATE-JCONTROL#overview"]
 -->
 
 - **Mouse and keyboard.** Push the pointer off a crossing edge. The keyboard follows the
@@ -170,7 +170,7 @@ covers = ["crates/jcontrol/src/tray/menu.rs", "crates/jcontrol/src/ui/pages/tran
 <a id="sign-in"></a>
 ## Start at sign-in
 <!-- @section
-covers = ["crates/jcontrol/src/autostart/**"]
+depends_on = ["CRATE-JCONTROL#overview"]
 -->
 
 JControl starts by itself when you sign in, so your PCs reconnect without you opening it. To
