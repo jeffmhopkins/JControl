@@ -134,7 +134,8 @@ fn downloads_dir() -> Option<PathBuf> {
 /// `XDG_DOWNLOAD_DIR` from the text of a `user-dirs.dirs` file, with `$HOME` expanded to
 /// `home`. `None` if it isn't set, or isn't absolute, or is the home folder itself, which
 /// `xdg-user-dirs` uses to mean the folder is turned off.
-#[cfg(any(target_os = "linux", test))]
+/// Linux only, like the file it reads; its tests run on the Linux CI.
+#[cfg(target_os = "linux")]
 fn xdg_download_dir(text: &str, home: &Path) -> Option<PathBuf> {
     let value = text
         .lines()
@@ -153,6 +154,7 @@ fn xdg_download_dir(text: &str, home: &Path) -> Option<PathBuf> {
 mod tests {
     use super::*;
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn the_xdg_download_dir_is_read() {
         let home = Path::new("/home/ana");
@@ -168,6 +170,7 @@ mod tests {
         );
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn an_unset_relative_or_disabled_xdg_dir_is_ignored() {
         let home = Path::new("/home/ana");

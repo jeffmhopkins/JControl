@@ -490,7 +490,7 @@ stamp = { hash = "b3:fd91127369a54c24", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:6bbada4e5fae88e0", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
 
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/landing.rs"]
-stamp = { hash = "b3:72822af34b06fd73", by = "agent:builder-M4-1", note = "re-read after dropping two lint suppressions in control.rs and landing.rs (no behaviour change): every bullet still matches crates/jc-transfer/src; Depends on jc-proto holds for [dependencies]" }
+stamp = { hash = "b3:5361050ed6b70f9d", by = "agent:builder-M4-1", note = "re-read after making the XDG parser and its tests Linux-only (they assumed Unix paths and failed on Windows CI): the Landing bullet still says XDG_DOWNLOAD_DIR is read on Linux only; nothing else changed" }
 
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/lib.rs"]
 stamp = { hash = "b3:f5782fb4628f0317", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
