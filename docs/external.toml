@@ -110,3 +110,9 @@ id = "jcontrol-issues"
 url = "https://github.com/jeffmhopkins/JControl/issues"
 relied_on = "JControl's issue tracker, where users report problems"
 recheck_every = "365d"
+
+[[external]]
+id = "cargo-deb"
+url = "https://github.com/kornelski/cargo-deb"
+relied_on = "cargo-deb builds a .deb from [package.metadata.deb]: assets, depends with $auto, recommends, license-file"
+recheck_every = "365d"
