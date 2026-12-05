@@ -70,7 +70,7 @@ hardware = false
 id = "M1-7"
 milestone = "M1"
 title = "jc-core pairing flow, peer sessions, reconnect and unpair on both sides"
-deps = ["M1-4", "M1-5", "M1-6"]
+deps = ["M1-4", "M1-5", "M1-6", "M2-2"]
 hardware = false
 
 [[item]]
@@ -92,6 +92,13 @@ id = "M1-10"
 milestone = "M1"
 title = "CI: Windows build and test job"
 deps = ["M1-1"]
+hardware = false
+
+[[item]]
+id = "M1-11"
+milestone = "M1"
+title = "Pairing and discovery robustness: store failure while pairing, prompt limit, late answers, withdraw"
+deps = ["M1-7"]
 hardware = false
 
 [[milestone]]
@@ -145,8 +152,15 @@ hardware = false
 id = "M2-7"
 milestone = "M2"
 title = "Wire Windows input into the app; latency and idle bars on two Windows PCs"
-deps = ["M1-9", "M2-3", "M2-4", "M2-5", "M2-6"]
+deps = ["M1-9", "M2-3", "M2-4", "M2-5", "M2-6", "M2-8"]
 hardware = true
+
+[[item]]
+id = "M2-8"
+milestone = "M2"
+title = "Windows capture and pointer fixes: park runaway, hide order, Mouse Keys narrowing, jc-core boundary"
+deps = ["M2-4", "M2-5"]
+hardware = false
 
 [[milestone]]
 id = "M3"
@@ -251,8 +265,15 @@ hardware = false
 id = "M5-6"
 milestone = "M5"
 title = "Wire Linux into the app; M1 to M4 demos between Windows and Ubuntu"
-deps = ["M3-3", "M4-4", "M5-1", "M5-2", "M5-3", "M5-4", "M5-5"]
+deps = ["M3-3", "M4-4", "M5-1", "M5-2", "M5-3", "M5-4", "M5-5", "M5-7"]
 hardware = true
+
+[[item]]
+id = "M5-7"
+milestone = "M5"
+title = "Wayland capture lost: tell the runtime and return control locally"
+deps = ["M2-3", "M5-1"]
+hardware = false
 
 [[milestone]]
 id = "M6"
