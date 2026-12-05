@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=JControl
+Comment=Share one mouse, keyboard and clipboard between PCs on a local network
+Exec=jcontrol --autostart
+Icon=jcontrol
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
