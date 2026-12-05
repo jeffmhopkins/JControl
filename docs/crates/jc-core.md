@@ -42,7 +42,8 @@ secret under `pairing-tag:<hex>`.
 
 The pairing flow and peer sessions are in `src/pairing/` and `src/session/`.
 `PairingStore` holds the settings and the secret store behind one lock, saves on every
-change, and is the transport's `Pins`, so a deleted pairing is refused at once, open
+change (`set_name` renames this PC, refusing an empty name or one an advertisement can't
+carry), and is the transport's `Pins`, so a deleted pairing is refused at once, open
 connections included. `Peers` runs on the endpoint: `set_discoverable` opens the
 discoverable window and turns pairing requests on, and `tick` shuts it once its time is up
 (it also shuts when a PC pairs); `ask_to_pair` connects to a discoverable PC with

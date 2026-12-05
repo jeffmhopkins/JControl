@@ -19,11 +19,19 @@ jc-mcp.workspace = true
 # default_fonts, whose Ubuntu font is under a licence ADR-0011 doesn't list; the window
 # ships its own Figtree and Geist Mono from assets/ (OFL-1.1).
 eframe = { version = "0.38.0", default-features = false, features = ["glow", "wayland", "x11"] }
+# M1-9 pairing wiring: the core thread runs jc-core's Peers on the tokio runtime jc-net and
+# jc-core already use; its errors are typed like the rest of the workspace.
+tokio.workspace = true
+thiserror.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 jc-platform-windows.workspace = true
 # The Windows tray icon (ADR-0014). The Linux tray is M5-5's, so the GTK backend stays off.
 tray-icon = { version = "0.27.0", default-features = false }
+# M1-9: the pairings' tag secrets in Credential Manager, through the store jc-net already
+# uses for the identity.
+keyring-core = "1.1"
+windows-native-keyring-store = "1.1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 jc-platform-linux.workspace = true
@@ -34,7 +42,6 @@ zbus = { version = "6", default-features = false, features = ["default-rt", "ser
 zruntime = { version = "0.2", default-features = false, features = ["runtime", "helper"] }
 secret-service = { version = "6", default-features = false, features = ["crypto-rust", "rt-default"] }
 serde.workspace = true
-thiserror.workspace = true
 
 # The tray's tests serve it over a socket pair, with no bus (src/linux/tray.rs).
 [target.'cfg(target_os = "linux")'.dev-dependencies]

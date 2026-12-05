@@ -171,3 +171,30 @@ fn re_pairing_that_cant_be_saved_keeps_the_old_pairing() {
         old_secret.as_bytes()
     );
 }
+
+#[test]
+fn renaming_saves_and_refuses_a_bad_name() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("settings.toml");
+    let store = PairingStore::new(
+        Settings::new("Desk"),
+        Arc::new(MemorySecretStore::new()),
+        Some(path.clone()),
+    );
+    store.set_name("  Office-PC ").expect("renames");
+    assert_eq!(store.name(), "Office-PC");
+    let loaded = Settings::load(&path).expect("loads").expect("exists");
+    assert_eq!(loaded.settings.name, "Office-PC");
+
+    assert!(matches!(store.set_name("   "), Err(StoreError::Name)));
+    let long = "x".repeat(MAX_NAME_LEN + 1);
+    assert!(matches!(store.set_name(&long), Err(StoreError::Name)));
+    assert_eq!(store.name(), "Office-PC");
+}
+
+#[test]
+fn a_rename_that_cant_be_saved_keeps_the_old_name() {
+    let (store, _dir) = unsavable(Settings::new("Desk"), Arc::new(MemorySecretStore::new()));
+    assert!(matches!(store.set_name("Laptop"), Err(StoreError::Save(_))));
+    assert_eq!(store.name(), "Desk");
+}

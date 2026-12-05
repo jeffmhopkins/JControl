@@ -33,13 +33,29 @@ depends_on = ["ADR-0014", "ADR-0015"]
   - `src/ui/shell/`: the settings window: the icon rail (Paired PCs, This PC, Layout,
     Transfers), the page beside it, and the rule that it opens on Paired PCs once a PC is
     paired, otherwise on This PC. It talks to the core only through the channels in
-    `link.rs`. A page not built yet shows a placeholder from the shell. On a Wayland
+    `link.rs`: the core sends `ShellUpdate`s and the window answers with `ShellCommand`s,
+    which pages queue on the state's outbox for the shell to send. A page not built yet
+    shows a placeholder from the shell. On a Wayland
     session, once the core reports the portal prompts, the first-start page takes the
     whole window, without the rail, while a prompt is not yet allowed; "Set up later"
     leaves a banner on This PC that reopens it.
   - `src/ui/pages/`: one module per page; `pages/mod.rs` sends each page to its module.
     `onboarding.rs` is the first-start page on a Wayland desktop, explaining GNOME's two
     portal prompts (input capture, then remote desktop) before the user asks for each.
+    `this_pc.rs` holds the name, fingerprint, Appearance and the Discoverable switch with
+    its countdown, then the discoverable PCs nearby with Connect and the wait for the other
+    PC's answer. `paired.rs` shows every pairing expanded, with its status, address and
+    fingerprint, "Arrange in layout", and Remove behind a confirm.
+  - `src/ui/prompt/`: the approve prompt over the window, "<name> wants to connect" with
+    the asking PC's fingerprint and Approve or Decline, then its result. Only a button
+    answers it. A request brings the window up from the tray.
+  - `src/wire/`: the core thread, one module per wiring row. `pairing.rs` loads the settings
+    (named after the PC on first run), the identity and the credential store, binds the
+    endpoint, runs `jc-core`'s `Peers`, advertises and browses with `jc-discovery`, and
+    reconnects to paired PCs; it turns the window's commands into `Peers` calls and its
+    events into updates. Connect uses only a local IPv4 address the PC was heard on
+    (R-NET-001). On Windows the pairings' tag secrets go to Credential Manager through
+    `keyring-core`, as `jc-net` keeps the identity.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
     menu, built from one OS-neutral model. Windows uses `tray-icon`; Linux uses
     `src/linux/`. Where there is no tray area, closing the window quits.
@@ -48,5 +64,5 @@ depends_on = ["ADR-0014", "ADR-0015"]
     pulls in `ksni` (Unlicense) and `zbus` 5, which `cargo deny` refuses. GNOME shows it
     through the AppIndicator extension, which Ubuntu ships on. `secrets.rs` is the Secret
     Service store behind `jc-core`'s `SecretStore`, on `secret-service` 6 as in `jc-net`
-    (issue #24).
+    (issue #24); the pairing wiring hands it to the pairing store.
   - `assets/fonts/`: Figtree and Geist Mono, OFL-1.1, each with its licence.

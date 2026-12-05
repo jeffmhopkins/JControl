@@ -1443,10 +1443,13 @@ dependencies = [
  "jc-platform-windows",
  "jc-proto",
  "jc-transfer",
+ "keyring-core",
  "secret-service",
  "serde",
  "thiserror 2.0.21",
+ "tokio",
  "tray-icon",
+ "windows-native-keyring-store",
  "zbus",
  "zruntime",
 ]
