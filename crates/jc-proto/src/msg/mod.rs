@@ -9,6 +9,7 @@ mod hello;
 mod input;
 mod layout;
 mod pairing;
+mod transfer;
 
 use serde::{Deserialize, Serialize};
 
@@ -19,6 +20,10 @@ pub use input::{
 };
 pub use layout::{Monitor, Monitors, Orientation};
 pub use pairing::{FINGERPRINT_LEN, Fingerprint, PairRequest, Pairing};
+pub use transfer::{
+    Chunk, Failure, MAX_CHUNK_LEN, Offer, Refusal, TransferFrame, TransferReply, chunk_data,
+    chunk_frame_header,
+};
 
 /// One message on a connection's control stream.
 ///
