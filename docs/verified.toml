@@ -406,7 +406,7 @@ stamp = { hash = "b3:6c62d6872d75e09f", by = "agent:builder-M6-2", note = "Added
 stamp = { hash = "b3:569741c356eab931", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/tests.rs"]
-stamp = { hash = "b3:b39fb4f0bc9d460b", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
+stamp = { hash = "b3:79c8ce0b3e0b6074", by = "agent:builder-M6-2", note = "x11::clipboard and x11::drag bullets still match the code; Owns/Never/Depends on hold (x11rb only, no session state). The merge of main (#56 pairing pages, #62 M5-8 row) changed nothing in jc-platform-linux or this doc" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/transfer.rs"]
 stamp = { hash = "b3:fa9a8a0849a3ebce", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
@@ -418,7 +418,7 @@ stamp = { hash = "b3:298399af3174d1e7", by = "agent:builder-M6-1", note = "Re-re
 stamp = { hash = "b3:2b23c87284c05aa5", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/drag/tests.rs"]
-stamp = { hash = "b3:7702067fc5d1e314", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
+stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "x11::clipboard and x11::drag bullets still match the code; Owns/Never/Depends on hold (x11rb only, no session state). The merge of main (#56 pairing pages, #62 M5-8 row) changed nothing in jc-platform-linux or this doc" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/drag/uri.rs"]
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
@@ -496,7 +496,7 @@ stamp = { hash = "b3:6c62d6872d75e09f", by = "agent:builder-M6-2", note = "New s
 stamp = { hash = "b3:569741c356eab931", by = "agent:builder-M6-2", note = "New section, checked line by line against x11/clipboard/mod.rs, targets.rs and transfer.rs: XFixes owner reports, TARGETS then best text then PNG, UTF8_STRING/STRING fallback, Latin-1 STRING, INCR both ways, 32 MiB / 5 s limits, server timestamp for SetSelectionOwner, refusals" }
 
 ["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."file:crates/jc-platform-linux/src/x11/clipboard/tests.rs"]
-stamp = { hash = "b3:b39fb4f0bc9d460b", by = "agent:builder-M6-2", note = "New section, checked line by line against x11/clipboard/mod.rs, targets.rs and transfer.rs: XFixes owner reports, TARGETS then best text then PNG, UTF8_STRING/STRING fallback, Latin-1 STRING, INCR both ways, 32 MiB / 5 s limits, server timestamp for SetSelectionOwner, refusals" }
+stamp = { hash = "b3:79c8ce0b3e0b6074", by = "agent:builder-M6-2", note = "Re-read against x11/clipboard: XFixes owner reports, TARGETS then best text then PNG, Latin-1 STRING, INCR both ways, 32 MiB / 5 s, server timestamp; tests now run unignored on their own Xvfb. The merge of main (#56 pairing pages, #62 M5-8 row) changed nothing in jc-platform-linux or this doc" }
 
 ["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."file:crates/jc-platform-linux/src/x11/clipboard/transfer.rs"]
 stamp = { hash = "b3:fa9a8a0849a3ebce", by = "agent:builder-M6-2", note = "New section, checked line by line against x11/clipboard/mod.rs, targets.rs and transfer.rs: XFixes owner reports, TARGETS then best text then PNG, UTF8_STRING/STRING fallback, Latin-1 STRING, INCR both ways, 32 MiB / 5 s limits, server timestamp for SetSelectionOwner, refusals" }
@@ -508,7 +508,7 @@ stamp = { hash = "b3:1205d2637269c44e", by = "agent:builder-M6-2", note = "New s
 stamp = { hash = "b3:2b23c87284c05aa5", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-LINUX#x11-drag"."file:crates/jc-platform-linux/src/x11/drag/tests.rs"]
-stamp = { hash = "b3:7702067fc5d1e314", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
+stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-read against x11/drag: XdndSelection shortcut, 64 px XdndAware v5 window, warp nudge, 150/500 ms and 2 s, accept-none status, XTest Escape 9; release-while-away holds per x11/input/capture.rs step(). Tests now run unignored. The merge of main (#56 pairing pages, #62 M5-8 row) changed nothing in jc-platform-linux or this doc" }
 
 ["CRATE-JC-PLATFORM-LINUX#x11-drag"."file:crates/jc-platform-linux/src/x11/drag/uri.rs"]
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
