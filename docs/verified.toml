@@ -124,7 +124,7 @@ stamp = { hash = "b3:4c23d077d9729f18", by = "agent:builder-M3-1", note = "Re-re
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:39ab426a29ce8de5", by = "agent:builder-M1-9", note = "Re-read after the jcontrol overview gained the credential-store threading note: it stays inside the binary's wiring, so the jcontrol row holds" }
+stamp = { hash = "b3:7efeadf0e2a70cfb", by = "agent:builder-M7-1", note = "Re-read Components after the jcontrol overview gained src/autostart/: the jcontrol row (the binary, wiring the crates) still covers start at sign-in; no new crate" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
