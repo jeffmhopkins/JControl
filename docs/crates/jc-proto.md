@@ -53,6 +53,12 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   `ClipboardChunk`s of at most `CLIPBOARD_CHUNK_LEN` bytes carrying its id, so input on the
   same control stream goes between them. A new start replaces a copy not yet complete. A
   chunk's `Debug` form shows its size, never its bytes.
+- `msg::transfer`: the frames on a file transfer's own stream, never on the control stream.
+  The sender sends a `TransferFrame::Offer` (the file's name, untrusted, and its size), then
+  `Chunk`s of at most `MAX_CHUNK_LEN` bytes, or `Cancel`. The receiver answers with a
+  `TransferReply`: `Accept` or `Refuse`, then `Done`, `Cancel` or `Failed`. A chunk encodes
+  as its length and its raw bytes; `chunk_frame_header` and `chunk_data` frame and find
+  them without copying the data.
 - `ids`: the canonical ids every crate shares, re-exported at the crate root.
   `Fingerprint` is the 32-byte SHA-256 certificate digest (defined in `msg::pairing`, which
   carries it); `jc-net` computes it and owns its display form. `TagSecret` is a pairing's
