@@ -118,10 +118,10 @@ stamp = { hash = "b3:8997d090618f6b12", by = "agent:builder-M5-2", note = "Stale
 stamp = { hash = "b3:f45481b9232bf020", by = "agent:builder-M3-2", note = "This branch: the jc-platform-windows row covers the clipboard, no session state. After merging #31 (capture, monitor list) the row still lists hooks, injection, clipboard and the monitor list, all now in the crate; nothing to change" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:a5d010a36e6a0355", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
+stamp = { hash = "b3:bd01a46571221a23", by = "agent:builder-M4-1", note = "re-read after the M4-1 crate docs changed: jc-transfer still owns chunked streams, progress, cancel and the landing folder and touches no input or clipboard; jc-proto row unchanged by the new transfer frames" }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
-stamp = { hash = "b3:a23d88d07c8b1185", by = "agent:builder-M1-1", note = "re-read: the table names exactly the eight crates M1-1 creates under crates/, each now summarizing its docs/crates package section (new depends_on)" }
+stamp = { hash = "b3:b7f40fa090700f98", by = "agent:builder-M4-1", note = "re-read after the M4-1 crate docs changed: jc-transfer still owns chunked streams, progress, cancel and the landing folder and touches no input or clipboard; jc-proto row unchanged by the new transfer frames" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
 stamp = { hash = "b3:37c7250cad0d0979", by = "agent:builder-M1-8", note = "Re-read the jcontrol row against CRATE-JCONTROL#overview's new Layout list: tray icon and settings window are still the binary's; nothing moved between crates" }
@@ -442,7 +442,7 @@ stamp = { hash = "b3:a8ca43f0b448d988", by = "agent:builder-M2-5", note = "Re-re
 stamp = { hash = "b3:38a7ae5c3132613b", by = "agent:builder-M3-2", note = "This branch: the clipboard bullet, where its Win32 wrappers live, png under Depends on. The merge of #31 added capture, pointer-hiding and monitor bullets; kept them, clipboard bullet after them, and checked lib.rs exports all four types under one unsafe_code expectation" }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:a5d010a36e6a0355", by = "agent:builder-M1-7", note = "Re-read against the new src/ids.rs: added the ids bullet (Fingerprint, TagSecret as the shared types, TagSecret never on the wire); no message or PROTOCOL_VERSION change" }
+stamp = { hash = "b3:bd01a46571221a23", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -466,22 +466,43 @@ stamp = { hash = "b3:0e8abfc57111eb7a", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:154446758892e874", by = "agent:builder-M2-1", note = "Re-read against the new msg::input and msg::layout modules and the two Message variants appended at the end; added bullets for both modules" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/mod.rs"]
-stamp = { hash = "b3:909bc5f72499c51a", by = "agent:builder-M2-1", note = "Re-read against the new msg::input and msg::layout modules and the two Message variants appended at the end; added bullets for both modules" }
+stamp = { hash = "b3:259a5b528e9ced25", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/pairing.rs"]
 stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: PairRequest::fingerprint's doc now says it must match the authenticated certificate's; the overview's 'carry no trust by themselves' line still holds" }
+
+["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/transfer.rs"]
+stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
 stamp = { hash = "b3:16a0b2d6f8fc8937", by = "agent:builder-M2-1", note = "Re-read after the lane bump: PROTOCOL_VERSION 2 -> 3 for the new input and monitor messages; the section names no value, so it holds; earlier: added msg::input and msg::layout bullets" }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
-stamp = { hash = "b3:a23d88d07c8b1185", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-transfer: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
+stamp = { hash = "b3:b7f40fa090700f98", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
 
 ["CRATE-JC-TRANSFER#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-transfer: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/control.rs"]
+stamp = { hash = "b3:fd91127369a54c24", by = "agent:builder-M4-1", note = "re-read after dropping two lint suppressions in control.rs and landing.rs (no behaviour change): every bullet still matches crates/jc-transfer/src; Depends on jc-proto holds for [dependencies]" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/frames.rs"]
+stamp = { hash = "b3:6bbada4e5fae88e0", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/landing.rs"]
+stamp = { hash = "b3:72822af34b06fd73", by = "agent:builder-M4-1", note = "re-read after dropping two lint suppressions in control.rs and landing.rs (no behaviour change): every bullet still matches crates/jc-transfer/src; Depends on jc-proto holds for [dependencies]" }
+
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/lib.rs"]
-stamp = { hash = "b3:affa46313f3a6445", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-transfer: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
+stamp = { hash = "b3:f5782fb4628f0317", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/name.rs"]
+stamp = { hash = "b3:c8027986868bbab4", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/receive.rs"]
+stamp = { hash = "b3:0b6b0d2b0b16c5fa", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
+stamp = { hash = "b3:62ed0be1d0ffb8a4", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
 
 ["CRATE-JCONTROL#overview"."body"]
 stamp = { hash = "b3:37c7250cad0d0979", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }

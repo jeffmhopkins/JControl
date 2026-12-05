@@ -48,6 +48,12 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   again whenever it changes. Each `Monitor` has the name its user sees, its origin on the
   desktop, its width and height as turned, its `Orientation` and whether it is primary;
   `Monitor::resolution` gives the panel's own resolution.
+- `msg::transfer`: the frames on a file transfer's own stream, never on the control stream.
+  The sender sends a `TransferFrame::Offer` (the file's name, untrusted, and its size), then
+  `Chunk`s of at most `MAX_CHUNK_LEN` bytes, or `Cancel`. The receiver answers with a
+  `TransferReply`: `Accept` or `Refuse`, then `Done`, `Cancel` or `Failed`. A chunk encodes
+  as its length and its raw bytes; `chunk_frame_header` and `chunk_data` frame and find
+  them without copying the data.
 - `ids`: the canonical ids every crate shares, re-exported at the crate root.
   `Fingerprint` is the 32-byte SHA-256 certificate digest (defined in `msg::pairing`, which
   carries it); `jc-net` computes it and owns its display form. `TagSecret` is a pairing's
