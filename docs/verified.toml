@@ -1510,7 +1510,7 @@ stamp = { hash = "b3:eb2a2de3f5ad6f27", by = "agent:builder-M7-5", note = "Check
 stamp = { hash = "b3:c3ec7ab6dcfddfef", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring, which is all this change touches in the jcontrol overview; still holds" }
 
 ["USER-GUIDE#use"."body"]
-stamp = { hash = "b3:ec29aa6bb92e8b03", by = "agent:builder-M7-5", note = "Checked against tray/menu.rs (menu items), ui/shell/state.rs and wire/pairing.rs (SetPaused is not acted on yet), transfers.rs (Cancel, Retry, Show in folder) and jc-transfer landing.rs (Downloads/JControl)" }
+stamp = { hash = "b3:d9789fd9c6c4fed1", by = "agent:ops", note = "Re-read against #73's overview change: Files bullet matches transfer.rs (drop on peer, lands in Downloads/JControl with no prompt, tray ring and Transfers page with Cancel, Retry, Show in folder); edited to add that Linux has no drag reader yet, so only a Windows PC can send files in this alpha" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
 stamp = { hash = "b3:c3ec7ab6dcfddfef", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring, which is all this change touches in the jcontrol overview; still holds" }
