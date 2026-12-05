@@ -8,9 +8,11 @@
 mod capture;
 mod clipboard;
 mod displays;
+mod drag;
 pub mod inject;
 
 pub use capture::WindowsCapture;
 pub use clipboard::WindowsClipboard;
 pub use displays::WindowsDisplays;
+pub use drag::WindowsDragDrop;
 pub use inject::WindowsInject;
