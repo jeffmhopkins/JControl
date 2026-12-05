@@ -5,6 +5,7 @@
 //! would change the encoding of every one after it. Any change here bumps
 //! [`PROTOCOL_VERSION`](crate::PROTOCOL_VERSION) (R-NET-002).
 
+mod clipboard;
 mod hello;
 mod input;
 mod layout;
@@ -13,6 +14,10 @@ mod transfer;
 
 use serde::{Deserialize, Serialize};
 
+pub use clipboard::{
+    CLIPBOARD_CHUNK_LEN, Clipboard, ClipboardChunk, ClipboardFormat, ClipboardStart,
+    MAX_CLIPBOARD_LEN,
+};
 pub use hello::{Hello, HelloRefused, VersionMismatch};
 pub use input::{
     Button, ButtonEvent, Input, KeyEvent, PointerMotion, Position, Press, ScanCode, WHEEL_NOTCH,
@@ -41,6 +46,8 @@ pub enum Message {
     Input(Input),
     /// The sender's monitor list.
     Monitors(Monitors),
+    /// A copy from the sender's clipboard, in chunks.
+    Clipboard(Clipboard),
 }
 
 #[cfg(test)]
@@ -76,6 +83,15 @@ mod tests {
                 orientation: Orientation::Landscape,
                 primary: true,
             }])),
+            Message::Clipboard(Clipboard::Start(ClipboardStart {
+                id: 1,
+                format: ClipboardFormat::Png,
+                len: 4,
+            })),
+            Message::Clipboard(Clipboard::Chunk(ClipboardChunk {
+                id: 1,
+                bytes: vec![0x89, b'P', b'N', b'G'],
+            })),
         ];
         let mut stream = Vec::new();
         for message in &messages {

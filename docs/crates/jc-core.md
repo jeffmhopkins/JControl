@@ -119,3 +119,14 @@ relevant `Event`s), and messages go out through an `InputLink`, which `Peers` im
 each session's control stream. `benches/latency.rs` (`cargo bench -p jc-core --bench
 latency`) measures the latency added from capture to injection over loopback QUIC against
 [PRODUCT › Performance bars](../PRODUCT.md#performance).
+
+The shared clipboard is in `src/clipboard/`: `ClipboardSync` holds its rules and no I/O. A
+local copy goes to the active peer, which the app sets as control moves; a copy made with no
+active peer waits and goes once one is active, and each peer gets a copy once. A copy over
+`MAX_CLIPBOARD_LEN` isn't sent. Incoming chunks are gathered per peer and applied to the
+clipboard once whole, only from a PC in the pairing store
+([R-NET-003](../RULES.md#R-NET-003)); text must be UTF-8 and an image a PNG. It never echoes:
+a peer's copy cancels a waiting local one, and a reported change that is the copy just applied
+isn't sent. `Outgoing::send` sends a copy's messages one frame at a time on the peer's
+session; input waits behind chunks already buffered on that ordered stream, so the wiring
+paces a large copy. A chunk over `CLIPBOARD_CHUNK_LEN` drops the copy.

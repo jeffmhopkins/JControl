@@ -48,6 +48,12 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   again whenever it changes. Each `Monitor` has the name its user sees, its origin on the
   desktop, its width and height as turned, its `Orientation` and whether it is primary;
   `Monitor::resolution` gives the panel's own resolution.
+- `msg::clipboard`: a copy from the sender's clipboard, as a `ClipboardStart` (an id, the
+  format, text or PNG, and the length, at most `MAX_CLIPBOARD_LEN`) followed by
+  `ClipboardChunk`s of at most `CLIPBOARD_CHUNK_LEN` bytes carrying its id (a longer chunk is
+  refused). Input on the same ordered control stream can go between chunks but still waits
+  behind those already buffered, so the sender paces a large copy. A new start replaces a copy not yet complete. A
+  chunk's `Debug` form shows its size, never its bytes.
 - `msg::transfer`: the frames on a file transfer's own stream, never on the control stream.
   The sender sends a `TransferFrame::Offer` (the file's name, untrusted, and its size), then
   `Chunk`s of at most `MAX_CHUNK_LEN` bytes, or `Cancel`. The receiver answers with a

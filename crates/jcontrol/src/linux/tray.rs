@@ -133,12 +133,29 @@ async fn announce(conn: &Connection, revision: u32) -> zbus::Result<()> {
     .await
 }
 
+/// Tells hosts the icon changed: the transfer ring moved, came or went.
+async fn announce_icon(conn: &Connection) -> zbus::Result<()> {
+    conn.emit_signal(
+        None::<BusName<'_>>,
+        sni::PATH,
+        sni::INTERFACE,
+        "NewIcon",
+        &(),
+    )
+    .await
+}
+
 impl Tray for LinuxTray {
     fn show(&mut self, menu: &TrayMenu) {
         if let Some(revision) = self.shared.replace(menu)
             && let Err(e) = zruntime::block_on(announce(&self.conn, revision))
         {
             eprintln!("jcontrol: tray menu: {e}");
+        }
+        if self.shared.set_ring(crate::tray::progress::current())
+            && let Err(e) = zruntime::block_on(announce_icon(&self.conn))
+        {
+            eprintln!("jcontrol: tray icon: {e}");
         }
     }
 
