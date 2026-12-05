@@ -3,17 +3,18 @@
 //! is in control, [`pointer`] keeps the pointer on screen even on a PC with no mouse.
 //!
 //! The binary must be per-monitor DPI aware (its manifest), so the virtual desktop's
-//! rectangle and `jc-proto`'s positions are both in physical pixels. Windows drops injected
+//! rectangle and `jc_core::msg`'s positions are both in physical pixels. Windows drops injected
 //! input aimed at a window of a more privileged process (UIPI) without saying so, and refuses
 //! it on the secure desktop, which reports as [`PlatformError::Denied`].
 
 mod desktop;
 mod pointer;
+mod record;
 mod sys;
 mod translate;
 
+use jc_core::msg::{ButtonEvent, KeyEvent, PointerMotion, Position, Wheel};
 use jc_core::platform::{InputInject, PlatformError};
-use jc_proto::msg::{ButtonEvent, KeyEvent, PointerMotion, Position, Wheel};
 
 use pointer::PointerKeeper;
 use translate::Injection;
@@ -29,12 +30,15 @@ pub struct WindowsInject {
 }
 
 impl WindowsInject {
-    /// An injector that isn't keeping the pointer shown yet.
+    /// An injector that isn't keeping the pointer shown yet. If an earlier run died while
+    /// it had Mouse Keys on, this puts the user's settings back.
     #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            pointer: PointerKeeper::new(sys::Win32Pointer),
-        }
+    pub fn new() -> Self {
+        let mut pointer = PointerKeeper::new(sys::Win32Pointer);
+        // Nowhere to report a failure from here; the record stays, so the next start tries
+        // again, and signing out undoes the change anyway.
+        let _ = pointer.recover();
+        Self { pointer }
     }
 
     /// Sends a pointer move, then makes sure the pointer can be seen.

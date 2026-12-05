@@ -47,7 +47,11 @@ connections included. `Peers` runs on the endpoint: `set_discoverable` opens the
 discoverable window and turns pairing requests on, and `tick` shuts it once its time is up
 (it also shuts when a PC pairs); `ask_to_pair` connects to a discoverable PC with
 `connect_to_pair`, sends this PC's name and fingerprint, and waits; the discoverable PC turns
-a request into an `Event::PairRequest` prompt, which the GUI answers with `answer`. Only a
+a request into an `Event::PairRequest` prompt, which the GUI answers with `answer`. At most
+`MAX_OPEN_PROMPTS` prompts are open at once, one per asking PC, and a prompt that appeared
+while discoverable still pairs if approved after the window shut. `PairingStore::pair` is all
+or nothing: a pairing that can't be saved is undone, so the approving PC declines, and an
+asking PC that can't save tells the approver to unpair (issue #42). Only a
 request counts from an unpinned PC, on a connection it opened, with the fingerprint its
 connection proved, while this PC is discoverable; an Approve or Decline counts only on a
 connection this PC opened to pair (issue #28). On Approve each side pins the other and both

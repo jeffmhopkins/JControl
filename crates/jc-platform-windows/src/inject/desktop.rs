@@ -1,7 +1,7 @@
 //! The virtual desktop's rectangle, and turning a point on it into the normalized
 //! coordinates that `SendInput` takes for an absolute move.
 
-use jc_proto::msg::Position;
+use jc_core::msg::Position;
 
 /// The rectangle that holds every monitor, in physical pixels, as Windows reports it
 /// (`SM_XVIRTUALSCREEN` and its siblings). Its origin is the primary monitor's top-left

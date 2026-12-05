@@ -12,7 +12,13 @@
 //! - **Approve or decline.** An unpaired PC's request becomes an [`Event::PairRequest`] with a
 //!   [`Prompt`]; the GUI answers with [`Peers::answer`]. On Approve each PC pins the other and
 //!   both derive the pairing's tag secret from the TLS session ([`tag_secret_of`]), so no
-//!   secret is sent and there is no code to type.
+//!   secret is sent and there is no code to type. Whether this PC is discoverable is checked
+//!   when the request arrives, not when the user answers: a prompt that appeared inside the
+//!   window still pairs if it is approved after the window shut. At most
+//!   [`MAX_OPEN_PROMPTS`] prompts are open at once, and one per asking PC; a request beyond
+//!   that is refused by closing its connection. If the pairing can't be stored on either
+//!   side, neither side keeps it ([`PairingStore::pair`] undoes it; the asking PC tells the
+//!   approving one to unpair).
 //! - **Reconnect.** [`Peers::reconnect`] reaches a paired PC at the address it was last
 //!   reached on, then at any address whose advertisement carries its hourly tag; the
 //!   transport checks the pinned certificate either way.
@@ -45,6 +51,10 @@ pub const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// How long an unpaired PC has to send its request once connected.
 const REQUEST_WAIT: Duration = Duration::from_secs(10);
+
+/// How many pairing prompts may be open at once, so that while this PC is discoverable a
+/// host on the network can't fill the screen with them.
+pub const MAX_OPEN_PROMPTS: usize = 3;
 
 /// How long a PC that sent a last message (Decline, Unpair) waits for the other PC to close,
 /// so the message is delivered before the connection goes.
@@ -139,8 +149,15 @@ struct Shared {
 #[derive(Debug, Default)]
 struct State {
     window: DiscoverableWindow,
-    prompts: HashMap<PromptId, oneshot::Sender<bool>>,
+    prompts: HashMap<PromptId, OpenPrompt>,
     sessions: HashMap<Fingerprint, Session>,
+}
+
+/// A prompt the user hasn't answered: who asks, and where the answer goes.
+#[derive(Debug)]
+struct OpenPrompt {
+    asker: Fingerprint,
+    answer: oneshot::Sender<bool>,
 }
 
 /// One open session, with an id so its task removes only itself.
@@ -304,7 +321,8 @@ impl Peers {
     /// [`AskError::Declined`] if its user declined; [`AskError::Transport`] if it couldn't be
     /// reached, presented another certificate, or closed the connection;
     /// [`AskError::Protocol`] for an answer that isn't one; [`AskError::Store`] if the pairing
-    /// couldn't be stored.
+    /// couldn't be stored, in which case the other PC, which pinned this one before it
+    /// approved, is told to unpair, as [`Peers::unpair`] would.
     pub async fn ask_to_pair(
         &self,
         address: SocketAddr,
@@ -343,7 +361,7 @@ impl Peers {
             .map_err(AskError::from)
             .and_then(|secret| Ok(self.shared.store.pair(pc.clone(), &secret)?));
         if let Err(e) = stored {
-            connection.close();
+            say_last(&connection, Pairing::Unpair).await;
             return Err(e);
         }
         self.emit(Event::Paired(pc.clone()));
@@ -395,7 +413,20 @@ impl Peers {
         };
         let (answer, answered) = oneshot::channel();
         let id = PromptId(self.next_id());
-        self.state().prompts.insert(id, answer);
+        let asker = connection.peer();
+        let opened = {
+            let mut state = self.state();
+            let full = state.prompts.len() >= MAX_OPEN_PROMPTS
+                || state.prompts.values().any(|p| p.asker == asker);
+            if !full {
+                state.prompts.insert(id, OpenPrompt { asker, answer });
+            }
+            !full
+        };
+        if !opened {
+            connection.close();
+            return;
+        }
         self.emit(Event::PairRequest(Prompt {
             id,
             name: request.name.clone(),
@@ -423,8 +454,8 @@ impl Peers {
     ///
     /// [`NoSuchPrompt`] if the prompt was already answered or withdrawn.
     pub fn answer(&self, id: PromptId, approve: bool) -> Result<(), NoSuchPrompt> {
-        let answer = self.state().prompts.remove(&id).ok_or(NoSuchPrompt)?;
-        answer.send(approve).map_err(|_| NoSuchPrompt)
+        let prompt = self.state().prompts.remove(&id).ok_or(NoSuchPrompt)?;
+        prompt.answer.send(approve).map_err(|_| NoSuchPrompt)
     }
 
     /// The user approved: pin the asking PC, then tell it. Pinning first means everything it
@@ -439,7 +470,8 @@ impl Peers {
             .map_err(AskError::from)
             .and_then(|secret| Ok(self.shared.store.pair(pc.clone(), &secret)?));
         if stored.is_err() {
-            // Nothing could be kept, so nothing is promised: the asking PC is told no.
+            // The store undid it, so nothing is kept and nothing is promised: the asking PC is
+            // told no.
             decline(&connection).await;
             return;
         }
@@ -642,11 +674,12 @@ impl Peers {
 
 /// Tells the asking PC no, and gives the answer a moment to arrive before closing.
 async fn decline(connection: &Connection) {
-    if connection
-        .send(&Message::Pairing(Pairing::Decline))
-        .await
-        .is_ok()
-    {
+    say_last(connection, Pairing::Decline).await;
+}
+
+/// Sends a last pairing message, gives it a moment to arrive, then closes.
+async fn say_last(connection: &Connection, last: Pairing) {
+    if connection.send(&Message::Pairing(last)).await.is_ok() {
         let _ = tokio::time::timeout(LAST_WORD_WAIT, connection.closed()).await;
     }
     connection.close();
