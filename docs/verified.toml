@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:60896d27f85362c3", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:588edc3bbfb41d43", by = "agent:builder-M1-7", note = "Re-read the table: jc-core and jc-net still own and never do what it says after this branch's pairing/session work and Connection::is_closed; the merge brought #33 (GNOME Wayland capture and monitors, jc_core::msg re-export), which match the jc-platform-linux and jc-core rows" }
+stamp = { hash = "b3:99ea7ecdaffa9306", by = "agent:builder-M1-11", note = "Re-read the components table after the jc-core overview gained pairing-robustness detail (M1-11): jc-core and jc-discovery ownership rows unchanged and still accurate." }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:a90795a8b2fb7ea8", by = "agent:drift-batch", note = "Intake outputs gained item 14 (SECURITY.md contact on a private repo); which-repo only says intake owns the product docs until its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:588edc3bbfb41d43", by = "agent:builder-M1-7", note = "Re-read the merged section: this branch's pairing flow paragraph (pairing/, session/, tie-break replacing a closed session) and the Fingerprint/TagSecret hex forms still hold; the merge (#33) added the jc_core::msg re-export line, which matches lib.rs" }
+stamp = { hash = "b3:99ea7ecdaffa9306", by = "agent:builder-M1-11", note = "Re-read against M1-11: added MAX_OPEN_PROMPTS (one per asker), late-answer pairing, and PairingStore::pair undoing an unsaved pairing with the asker telling the approver to unpair; the rest of the pairing/session text still matches the code." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -190,10 +190,10 @@ stamp = { hash = "b3:edcd1f4bf9dd56c0", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:753626b9938c86c8", by = "agent:builder-M1-7", note = "Re-read the merged section: this branch's pairing flow paragraph (pairing/, session/, tie-break replacing a closed session) and the Fingerprint/TagSecret hex forms still hold; the merge (#33) added the jc_core::msg re-export line, which matches lib.rs" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/mod.rs"]
-stamp = { hash = "b3:12f7284cd494af4c", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
+stamp = { hash = "b3:be576925cea53a7c", by = "agent:builder-M1-11", note = "Re-read against M1-11: added MAX_OPEN_PROMPTS (one per asker), late-answer pairing, and PairingStore::pair undoing an unsaved pairing with the asker telling the approver to unpair; the rest of the pairing/session text still matches the code." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/tests.rs"]
-stamp = { hash = "b3:ad3682bf3f3efcda", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
+stamp = { hash = "b3:df21cfee940386ef", by = "agent:builder-M1-11", note = "Re-read against M1-11: added MAX_OPEN_PROMPTS (one per asker), late-answer pairing, and PairingStore::pair undoing an unsaved pairing with the asker telling the approver to unpair; the rest of the pairing/session text still matches the code." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/capture.rs"]
 stamp = { hash = "b3:f652c8e5e82d95be", by = "agent:builder-M2-1", note = "Re-read against the platform module after adding pointer visibility (InputCapture::set_pointer_hidden, InputInject::set_pointer_shown, fakes record them); paragraph updated; earlier: traits, Sink, HeldInput and fakes" }
@@ -220,7 +220,7 @@ stamp = { hash = "b3:88fcb76cad3cca76", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/mod.rs"]
-stamp = { hash = "b3:805b42b83450e225", by = "agent:builder-M1-7", note = "Re-read after the session tie-break change: a closed session is always replaced, now said; the pairing flow paragraph otherwise holds" }
+stamp = { hash = "b3:ad07383a2eac9937", by = "agent:builder-M1-11", note = "Re-read against M1-11: added MAX_OPEN_PROMPTS (one per asker), late-answer pairing, and PairingStore::pair undoing an unsaved pairing with the asker telling the approver to unpair; the rest of the pairing/session text still matches the code." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/migrate.rs"]
 stamp = { hash = "b3:298524d300b36b57", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
@@ -259,7 +259,7 @@ stamp = { hash = "b3:bbef25d19d271ec6", by = "agent:builder-M1-5", note = "Rewro
 stamp = { hash = "b3:12e1196f9282ec08", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
 ["CRATE-JC-DISCOVERY#overview"."file:crates/jc-discovery/src/service.rs"]
-stamp = { hash = "b3:a80dd33dc838e56b", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
+stamp = { hash = "b3:647f3b03b48b216f", by = "agent:builder-M1-11", note = "Re-read against M1-11: Discovery::withdraw now forgets the advert only after unregister succeeds; the service bullet (one advert at a time, replaced on change) still holds, no text change needed." }
 
 ["CRATE-JC-DISCOVERY#overview"."file:crates/jc-discovery/src/tag.rs"]
 stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-read against tag.rs/advert.rs: PairingSecret and the Fingerprint alias are gone, tags now come from jc_proto::TagSecret via PairingTag::of/is_from; TXT format and tag HMAC unchanged" }
