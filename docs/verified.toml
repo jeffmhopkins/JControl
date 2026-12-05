@@ -124,7 +124,7 @@ stamp = { hash = "b3:bc0ce635c12afdb6", by = "agent:builder-M2-9", note = "Re-re
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read the components table after the jcontrol overview gained the revision cap sentence: no crate or boundary changes; still holds" }
+stamp = { hash = "b3:55d964bf539a445e", by = "agent:builder-M5-6", note = "M5-6 wires the Wayland backend in jcontrol; the crate table still holds (jcontrol wires, jc-platform-linux owns portals and libei)" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -652,7 +652,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
+stamp = { hash = "b3:55d964bf539a445e", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -691,7 +691,7 @@ stamp = { hash = "b3:2ec8009c5f8815bb", by = "agent:builder-M4-3", note = "Re-re
 stamp = { hash = "b3:309473d0889bb07e", by = "agent:builder-M7-1", note = "Earlier note: added the src/autostart/ bullet and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call. Merge brought main's input.rs and platform.rs text; resolved by keeping both, autostart bullet after platform.rs; main.rs now also has mod platform, still one autostart call" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
-stamp = { hash = "b3:a533aab2c3da5f85", by = "agent:builder-M3-3", note = "Edited: wire/ now names clipboard.rs (sync thread, Enter/Leave both ways through the watched input link, paced 8 ms per frame, newer copy replaces), pairing starts and stops it beside input.rs, platform.rs lists the Windows clipboard; re-read input.rs and pairing.rs paragraphs against the start_os(link) change" }
+stamp = { hash = "b3:0345b2e2951068fc", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/icon.rs"]
 stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
@@ -724,7 +724,7 @@ stamp = { hash = "b3:1da0c076c5de8bbc", by = "agent:builder-M2-6", note = "Re-re
 stamp = { hash = "b3:8e8099c1dfeb3004", by = "agent:builder-M1-9", note = "Re-read after merging main: M1-9's lines (This PC, Paired PCs, prompt, wire, outbox) still hold; the merge added M4-3's Transfers page line (kept, before the prompt line) and the tray progress ring, and the Transfers arm in pages/mod.rs; transfers.rs's test fixture gained PcSummary's id and address" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/onboarding.rs"]
-stamp = { hash = "b3:d22c8e2e7a45358a", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }
+stamp = { hash = "b3:2ae02ea409a7b938", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/paired.rs"]
 stamp = { hash = "b3:567c9ea56c431431", by = "agent:builder-M1-9", note = "Re-read after the look fixes (name field frame, fingerprint order in right-to-left rows, button rows, first pairings list picks the start page): Layout's page, shell and theme lines still hold" }
@@ -739,7 +739,7 @@ stamp = { hash = "b3:23364524161899c2", by = "agent:builder-M4-4", note = "Re-re
 stamp = { hash = "b3:b7d87bbf7f6a9236", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/link.rs"]
-stamp = { hash = "b3:fad3d0ca0c5442e7", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs, wire/input.rs, pairing.rs and the shell: LayoutBook in the monitor task, edits numbered and shared, newer arrangements adopted and passed on, saved with peers' monitors, ShellUpdate::Layout and ShellCommand::Layout; replaced the 'not wired yet' line" }
+stamp = { hash = "b3:3382c92aa39b3bd2", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
 stamp = { hash = "b3:a4fa864de1bf6095", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs, wire/input.rs, pairing.rs and the shell: LayoutBook in the monitor task, edits numbered and shared, newer arrangements adopted and passed on, saved with peers' monitors, ShellUpdate::Layout and ShellCommand::Layout; replaced the 'not wired yet' line" }
@@ -775,16 +775,19 @@ stamp = { hash = "b3:4cbf4f5a6b13f241", by = "agent:builder-M1-9", note = "Re-re
 stamp = { hash = "b3:44633db3a029ff63", by = "agent:builder-M3-3", note = "Edited: wire/ now names clipboard.rs (sync thread, Enter/Leave both ways through the watched input link, paced 8 ms per frame, newer copy replaces), pairing starts and stops it beside input.rs, platform.rs lists the Windows clipboard; re-read input.rs and pairing.rs paragraphs against the start_os(link) change" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
-stamp = { hash = "b3:e4d1ff899a59345f", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs, wire/input.rs, pairing.rs and the shell: LayoutBook in the monitor task, edits numbered and shared, newer arrangements adopted and passed on, saved with peers' monitors, ShellUpdate::Layout and ShellCommand::Layout; replaced the 'not wired yet' line" }
+stamp = { hash = "b3:3e768e435b8fd4c0", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/layout.rs"]
 stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
 
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/linux.rs"]
+stamp = { hash = "b3:74b84aa8561a5d94", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }
+
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/mod.rs"]
-stamp = { hash = "b3:28527aafda403a0f", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs, wire/input.rs, pairing.rs and the shell: LayoutBook in the monitor task, edits numbered and shared, newer arrangements adopted and passed on, saved with peers' monitors, ShellUpdate::Layout and ShellCommand::Layout; replaced the 'not wired yet' line" }
+stamp = { hash = "b3:3bb1cefe8310be7c", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
-stamp = { hash = "b3:cf7a2565d02a26b2", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs, wire/input.rs, pairing.rs and the shell: LayoutBook in the monitor task, edits numbered and shared, newer arrangements adopted and passed on, saved with peers' monitors, ShellUpdate::Layout and ShellCommand::Layout; replaced the 'not wired yet' line" }
+stamp = { hash = "b3:7230155ecb9fdc75", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
 stamp = { hash = "b3:9b8055714c7d7a9b", by = "agent:builder-M4-4", note = "Re-read against the M4-4 wiring: pairing.rs now starts and stops transfer.rs beside input.rs; added transfer.rs (send dropped files, accept and land, page list every 250 ms, Cancel/Retry/Show in folder, Change folder not wired, block_in_place look on Windows). Shell and Transfers page text still holds: the shell hands ShellUpdate::Transfers to the page's set and sends take_actions back." }
@@ -1504,35 +1507,35 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:1f36e06376705b5b", by = "agent:builder-M7-5", note = "Checked against ui/pages/onboarding.rs: button labels, the two portal cards' wording (capture input/Allow; Remote Desktop/Allow remote interaction/Share), Set up later banner, Ask again, Continue anyway and the AppIndicators note" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring; the jcontrol overview change (a cap on adopted revision numbers) doesn't touch it; still holds" }
+stamp = { hash = "b3:55d964bf539a445e", by = "agent:builder-M5-6", note = "M5-6 now drives this page: prompts only on the button, Allowed/Denied reported, Ask again retries; holds. Whether GNOME's capture prompt stays quiet after the first run is in the hardware checklist" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read: dragging moves a PC, saved and shared, kept after a restart, fingerprint order only before the first move; the revision cap added to the jcontrol overview is invisible to users; still holds" }
+stamp = { hash = "b3:55d964bf539a445e", by = "agent:builder-M5-6", note = "M5-6 adds the Linux Wayland wiring; nothing in this section changes (Ubuntu still can't send dragged files, which the use section says)" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring; the jcontrol overview change (a cap on adopted revision numbers) doesn't touch it; still holds" }
+stamp = { hash = "b3:55d964bf539a445e", by = "agent:builder-M5-6", note = "M5-6 adds the Linux Wayland wiring; nothing in this section changes (Ubuntu still can't send dragged files, which the use section says)" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring; the jcontrol overview change (a cap on adopted revision numbers) doesn't touch it; still holds" }
+stamp = { hash = "b3:55d964bf539a445e", by = "agent:builder-M5-6", note = "M5-6 adds the Linux Wayland wiring; nothing in this section changes (Ubuntu still can't send dragged files, which the use section says)" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:eb2a2de3f5ad6f27", by = "agent:builder-M7-5", note = "Checked against autostart/mod.rs: on by default on first run, marker keeps the user's choice, switch on This PC" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring; the jcontrol overview change (a cap on adopted revision numbers) doesn't touch it; still holds" }
+stamp = { hash = "b3:55d964bf539a445e", by = "agent:builder-M5-6", note = "M5-6 adds the Linux Wayland wiring; nothing in this section changes (Ubuntu still can't send dragged files, which the use section says)" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:d9789fd9c6c4fed1", by = "agent:ops", note = "Re-read against #73's overview change: Files bullet matches transfer.rs (drop on peer, lands in Downloads/JControl with no prompt, tray ring and Transfers page with Cancel, Retry, Show in folder); edited to add that Linux has no drag reader yet, so only a Windows PC can send files in this alpha" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read: says nothing about the layout or its wiring; the jcontrol overview change (a cap on adopted revision numbers) doesn't touch it; still holds" }
+stamp = { hash = "b3:55d964bf539a445e", by = "agent:builder-M5-6", note = "M5-6 adds the Linux Wayland wiring; nothing in this section changes (Ubuntu still can't send dragged files, which the use section says)" }
 
