@@ -111,6 +111,9 @@ stamp = { hash = "b3:cbbe8fea42e71b68", by = "agent:builder-M1-1", note = "re-re
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:88fc051f08e33980", by = "agent:builder-M1-7", note = "Re-read the table: jc-core and jc-net still own and never do what it says after the pairing/session work and Connection::is_closed; the merge brought #30/#31 (Windows clipboard, capture, monitors), which match the jc-platform-windows row" }
 
+["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
+stamp = { hash = "b3:e2ccaa13dfe55ee8", by = "agent:builder-M6-1", note = "Re-read the jc-platform-linux row after main's #35 merge: portals and libei on Wayland (now injection too) and XInput2/XTest on X11, no session state; still holds." }
+
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:f45481b9232bf020", by = "agent:builder-M3-2", note = "This branch: the jc-platform-windows row covers the clipboard, no session state. After merging #31 (capture, monitor list) the row still lists hooks, injection, clipboard and the monitor list, all now in the crate; nothing to change" }
 
@@ -309,8 +312,14 @@ stamp = { hash = "b3:cd159944e5cdd7f7", by = "agent:builder-M1-7", note = "Re-re
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/verify.rs"]
 stamp = { hash = "b3:104f353dcdb71e66", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
+["CRATE-JC-PLATFORM-LINUX#overview"."body"]
+stamp = { hash = "b3:e2ccaa13dfe55ee8", by = "agent:builder-M6-1", note = "Re-read after merging main (#35 Wayland injection): the earlier note said my change adds the x11::input and x11::displays bullets (two X connections, raw capture with grab and park, XTest injection, XFixes hide only while away, RandR 1.5 monitors) and drops jc-proto; the merge adds wayland::inject to lib.rs and its bullet, now listed before the x11 bullets. Depends-on and Owns still hold." }
+
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/lib.rs"]
+stamp = { hash = "b3:cbbe8c0dc0e1552b", by = "agent:builder-M6-1", note = "Re-read after merging main (#35 Wayland injection): the earlier note said my change adds the x11::input and x11::displays bullets (two X connections, raw capture with grab and park, XTest injection, XFixes hide only while away, RandR 1.5 monitors) and drops jc-proto; the merge adds wayland::inject to lib.rs and its bullet, now listed before the x11 bullets. Depends-on and Owns still hold." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/barriers.rs"]
 stamp = { hash = "b3:4a20c982b477646d", by = "agent:builder-M5-1", note = "Re-read against the new wayland::capture and wayland::displays modules: added the module list, the PointerAt-on-activation, 250 ms release and show-wins behaviour, the StageMap rule, and jc-proto as a dependency for the trait types" }
@@ -374,6 +383,9 @@ stamp = { hash = "b3:6ace9971c0f722bd", by = "agent:builder-M6-1", note = "Re-re
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/input/thread.rs"]
 stamp = { hash = "b3:10648741f43a5b23", by = "agent:builder-M6-1", note = "Re-read against the X11 input change: added the X11 paragraph (X11Input sharing one connection, XInput2 raw capture with grab and park while swallowed, XTest injection with the scan-code map, XFixes hide only while capture asks and injection doesn't, RandR 1.5 monitors); Owns/Never/Depends still hold." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."body"]
+stamp = { hash = "b3:6705c1ad6bf6f00c", by = "agent:builder-M6-1", note = "Re-read #35's Wayland injection section after merging it into this branch: its text is byte-identical to main's (git diff origin/main shows no change in it); this PR touches nothing under wayland/inject. Still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
