@@ -112,7 +112,7 @@ stamp = { hash = "b3:cbbe8fea42e71b68", by = "agent:builder-M1-1", note = "re-re
 stamp = { hash = "b3:88fc051f08e33980", by = "agent:builder-M1-7", note = "Re-read the table: jc-core and jc-net still own and never do what it says after the pairing/session work and Connection::is_closed; the merge brought #30/#31 (Windows clipboard, capture, monitors), which match the jc-platform-windows row" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:ca83b26c3889e10b", by = "agent:builder-M5-1", note = "Re-read the components table after the jc-platform-linux overview now names only jc-core as its dependency, with the Wayland capture and displays modules; its row still holds and the boundary in ARCH#boundaries is kept as written" }
+stamp = { hash = "b3:8997d090618f6b12", by = "agent:builder-M5-2", note = "Stale only through the jc-platform-linux overview dep, which after the merge lists capture, displays and inject; the crate's row still holds." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:f45481b9232bf020", by = "agent:builder-M3-2", note = "This branch: the jc-platform-windows row covers the clipboard, no session state. After merging #31 (capture, monitor list) the row still lists hooks, injection, clipboard and the monitor list, all now in the crate; nothing to change" }
@@ -313,13 +313,13 @@ stamp = { hash = "b3:cd159944e5cdd7f7", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:104f353dcdb71e66", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:ca83b26c3889e10b", by = "agent:builder-M5-1", note = "Re-read after switching the crate's jc_proto::msg imports to jc_core::msg and dropping its jc-proto dependency (review B1): Depends-on line now names jc-core only; the module list, capture behaviour (PointerAt on activation, 250 ms release, show wins) and StageMap rule still hold" }
+stamp = { hash = "b3:8997d090618f6b12", by = "agent:builder-M5-2", note = "This branch added wayland::inject with ashpd/reis. The merge brought M5-1's capture and displays and the jc_core::msg re-export: Depends on now keeps main's jc-core-only wording plus ashpd/reis, the module list gains wayland::inject, and inject now imports jc_core::msg instead of jc-proto." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/lib.rs"]
-stamp = { hash = "b3:4511dc5f8d94a02b", by = "agent:builder-M5-1", note = "Re-read against the new wayland::capture and wayland::displays modules: added the module list, the PointerAt-on-activation, 250 ms release and show-wins behaviour, the StageMap rule, and jc-proto as a dependency for the trait types" }
+stamp = { hash = "b3:708ac5caa171663d", by = "agent:builder-M5-2", note = "This branch added wayland::inject with ashpd/reis. The merge brought M5-1's capture and displays and the jc_core::msg re-export: Depends on now keeps main's jc-core-only wording plus ashpd/reis, the module list gains wayland::inject, and inject now imports jc_core::msg instead of jc-proto." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/barriers.rs"]
 stamp = { hash = "b3:4a20c982b477646d", by = "agent:builder-M5-1", note = "Re-read against the new wayland::capture and wayland::displays modules: added the module list, the PointerAt-on-activation, 250 ms release and show-wins behaviour, the StageMap rule, and jc-proto as a dependency for the trait types" }
@@ -341,6 +341,54 @@ stamp = { hash = "b3:e18d0390339728b4", by = "agent:builder-M5-1", note = "Re-re
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/displays.rs"]
 stamp = { hash = "b3:65243f9b51a97c82", by = "agent:builder-M5-1", note = "Re-read after switching the crate's jc_proto::msg imports to jc_core::msg and dropping its jc-proto dependency (review B1): Depends-on line now names jc-core only; the module list, capture behaviour (PointerAt on activation, 250 ms release, show wins) and StageMap rule still hold" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/ei.rs"]
+stamp = { hash = "b3:c24a70a9e37e7457", by = "agent:builder-M5-2", note = "This branch added wayland::inject with ashpd/reis. The merge brought M5-1's capture and displays and the jc_core::msg re-export: Depends on now keeps main's jc-core-only wording plus ashpd/reis, the module list gains wayland::inject, and inject now imports jc_core::msg instead of jc-proto." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/fake_eis.rs"]
+stamp = { hash = "b3:7489129cbc656fc3", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/keys.rs"]
+stamp = { hash = "b3:dd5f7d389195014b", by = "agent:builder-M5-2", note = "This branch added wayland::inject with ashpd/reis. The merge brought M5-1's capture and displays and the jc_core::msg re-export: Depends on now keeps main's jc-core-only wording plus ashpd/reis, the module list gains wayland::inject, and inject now imports jc_core::msg instead of jc-proto." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/mod.rs"]
+stamp = { hash = "b3:a5802e548d028948", by = "agent:builder-M5-2", note = "Round 1 B1: the restore token moved from a file to jc-core's SecretStore; Owns, Never, Depends on (jc-core, ashpd, reis) and the module list still hold." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/pointer.rs"]
+stamp = { hash = "b3:f01cb262b8b1a387", by = "agent:builder-M5-2", note = "This branch added wayland::inject with ashpd/reis. The merge brought M5-1's capture and displays and the jc_core::msg re-export: Depends on now keeps main's jc-core-only wording plus ashpd/reis, the module list gains wayland::inject, and inject now imports jc_core::msg instead of jc-proto." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/portal.rs"]
+stamp = { hash = "b3:76054ee399773225", by = "agent:builder-M5-2", note = "Round 1 B1: the restore token moved from a file to jc-core's SecretStore; Owns, Never, Depends on (jc-core, ashpd, reis) and the module list still hold." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/token.rs"]
+stamp = { hash = "b3:93789fa28d15a198", by = "agent:builder-M5-2", note = "Round 1 B1: the restore token moved from a file to jc-core's SecretStore; Owns, Never, Depends on (jc-core, ashpd, reis) and the module list still hold." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."body"]
+stamp = { hash = "b3:6705c1ad6bf6f00c", by = "agent:builder-M5-2", note = "Session bullet rewritten for B1: token in the credential store under remote-desktop-token, unreadable counts as none; checked against token.rs and portal.rs. Other bullets unchanged and still match ei.rs, pointer.rs and keys.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."dep:ADR-0014"]
+stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/ei.rs"]
+stamp = { hash = "b3:c24a70a9e37e7457", by = "agent:builder-M5-2", note = "Bullets checked against portal.rs, ei.rs, pointer.rs and keys.rs as before. The merge only switched imports to jc_core::msg and brought StageMap, which the Coordinates bullet now names as the factor's source." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/fake_eis.rs"]
+stamp = { hash = "b3:7489129cbc656fc3", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/keys.rs"]
+stamp = { hash = "b3:dd5f7d389195014b", by = "agent:builder-M5-2", note = "Bullets checked against portal.rs, ei.rs, pointer.rs and keys.rs as before. The merge only switched imports to jc_core::msg and brought StageMap, which the Coordinates bullet now names as the factor's source." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/mod.rs"]
+stamp = { hash = "b3:a5802e548d028948", by = "agent:builder-M5-2", note = "Session bullet rewritten for B1: token in the credential store under remote-desktop-token, unreadable counts as none; checked against token.rs and portal.rs. Other bullets unchanged and still match ei.rs, pointer.rs and keys.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/pointer.rs"]
+stamp = { hash = "b3:f01cb262b8b1a387", by = "agent:builder-M5-2", note = "Bullets checked against portal.rs, ei.rs, pointer.rs and keys.rs as before. The merge only switched imports to jc_core::msg and brought StageMap, which the Coordinates bullet now names as the factor's source." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/portal.rs"]
+stamp = { hash = "b3:76054ee399773225", by = "agent:builder-M5-2", note = "Session bullet rewritten for B1: token in the credential store under remote-desktop-token, unreadable counts as none; checked against token.rs and portal.rs. Other bullets unchanged and still match ei.rs, pointer.rs and keys.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/token.rs"]
+stamp = { hash = "b3:93789fa28d15a198", by = "agent:builder-M5-2", note = "Session bullet rewritten for B1: token in the credential store under remote-desktop-token, unreadable counts as none; checked against token.rs and portal.rs. Other bullets unchanged and still match ei.rs, pointer.rs and keys.rs." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
 stamp = { hash = "b3:f45481b9232bf020", by = "agent:builder-M3-2", note = "This branch: the clipboard bullet, where its Win32 wrappers live, png under Depends on. The merge of #31 added capture, pointer-hiding and monitor bullets; kept them, clipboard bullet after them, and checked lib.rs exports all four types under one unsafe_code expectation" }
