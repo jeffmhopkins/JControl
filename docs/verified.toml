@@ -99,6 +99,9 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 ["ARCH#components"."body"]
 stamp = { hash = "b3:60896d27f85362c3", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
 
+["ARCH#components"."dep:CRATE-JC-CORE#overview"]
+stamp = { hash = "b3:b769078f49ed7edc", by = "agent:builder-M3-1", note = "Re-read after merging main (#55) and the lane bump: jc-core's row already lists edge crossing and sessions, which cover #55's crossing and this PR's clipboard sync; jc-proto's row holds with PROTOCOL_VERSION 5." }
+
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
@@ -162,6 +165,9 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 ["CLAUDE#which-repo"."dep:AGENT-INTAKE#outputs"]
 stamp = { hash = "b3:a90795a8b2fb7ea8", by = "agent:drift-batch", note = "Intake outputs gained item 14 (SECURITY.md contact on a private repo); which-repo only says intake owns the product docs until its design PR, which still holds" }
 
+["CRATE-JC-CORE#overview"."body"]
+stamp = { hash = "b3:b769078f49ed7edc", by = "agent:builder-M3-1", note = "Re-read after merging main (#55): this PR's clipboard paragraph (ClipboardSync, active peer set by the app, waiting copy, cap, paired-only apply, no echo, paced chunks) still matches; the merge brought #55's crossing and session::input paragraphs, kept before it, and lib.rs now lists both clipboard and crossing modules." }
+
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
@@ -191,6 +197,9 @@ stamp = { hash = "b3:1521089682d08e70", by = "agent:builder-M1-7", note = "Re-re
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/tests.rs"]
 stamp = { hash = "b3:edcd1f4bf9dd56c0", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/lib.rs"]
+stamp = { hash = "b3:ab2e4f6d41c3df07", by = "agent:builder-M3-1", note = "Re-read after merging main (#55): this PR's clipboard paragraph (ClipboardSync, active peer set by the app, waiting copy, cap, paired-only apply, no echo, paced chunks) still matches; the merge brought #55's crossing and session::input paragraphs, kept before it, and lib.rs now lists both clipboard and crossing modules." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/mod.rs"]
 stamp = { hash = "b3:be576925cea53a7c", by = "agent:builder-M1-11", note = "Re-read against M1-11: added MAX_OPEN_PROMPTS (one per asker), late-answer pairing, and PairingStore::pair undoing an unsaved pairing with the asker telling the approver to unpair; the rest of the pairing/session text still matches the code." }
@@ -538,7 +547,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:76a033c8899fa32e", by = "agent:builder-M4-1", note = "re-read for the lane bump: PROTOCOL_VERSION 3 -> 4 (LANE-HOLD protocol 4 #45) for the msg::transfer frames; the section names no version number, and its lane sentence holds" }
+stamp = { hash = "b3:cd465b826e408d09", by = "agent:builder-M3-1", note = "Re-read for the protocol lane value: PROTOCOL_VERSION goes 4 to 5 for the Clipboard message (LANE-HOLD protocol 5 #51); the overview names the constant, not its value, and the msg::clipboard bullet still holds." }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
