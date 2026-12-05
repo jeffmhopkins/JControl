@@ -56,3 +56,32 @@ depends_on = ["ADR-0014", "ADR-0015"]
     Service store behind `jc-core`'s `SecretStore`, on `secret-service` 6 as in `jc-net`
     (issue #24).
   - `assets/fonts/`: Figtree and Geist Mono, OFL-1.1, each with its licence.
+
+<a id="package"></a>
+## Ubuntu package
+<!-- @section
+covers = ["packaging/linux/**"]
+depends_on = ["ADR-0013", "ADR-0016"]
+-->
+
+The `.deb` is built with [`cargo-deb`](https://github.com/kornelski/cargo-deb):
+`cargo deb -p jcontrol` on Ubuntu, from `[package.metadata.deb]` in the crate's
+`Cargo.toml`. It is unsigned and goes out only as a GitHub Releases asset
+([ADR-0013](../adr/0013-distribution-and-compatibility.md)). `packaging/linux/` holds what it
+installs besides the binary:
+
+- `jcontrol.desktop` → `/usr/share/applications/`: the launcher entry. Its name matches the
+  window's Wayland app id, `jcontrol`, so the dock shows the right icon.
+- `jcontrol-autostart.desktop` → `/etc/xdg/autostart/jcontrol.desktop`: starts JControl at
+  every user's sign-in. A user turns it off in GNOME's Startup Applications, which writes
+  their own copy under `~/.config/autostart/`.
+- `jcontrol.svg` → `/usr/share/icons/hicolor/scalable/apps/`: the window icon drawn as a
+  vector, the same geometry and accent as `app_icon` in `src/tray/icon.rs`.
+- `copyright` → `/usr/share/doc/jcontrol/copyright`: JControl's dual licence and the
+  bundled fonts' OFL-1.1 notices, with the licence texts installed beside it
+  ([ADR-0016](../adr/0016-bundled-font-licences.md)).
+
+The windowing libraries (EGL, GL, Wayland, X11, xkbcommon) are loaded at run time, so
+`dpkg-shlibdeps` can't find them; `depends` lists them by hand. The tray's AppIndicator
+extension, the Secret Service keyring and the desktop portal are `recommends`: Ubuntu ships
+all three.

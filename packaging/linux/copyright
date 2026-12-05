@@ -1,0 +1,24 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: JControl
+Source: https://github.com/jeffmhopkins/JControl
+
+Files: *
+Copyright: Jeff Hopkins
+License: MIT or Apache-2.0
+ JControl is dual-licensed under the MIT licence and the Apache License,
+ Version 2.0, at your option. The full texts are in
+ /usr/share/doc/jcontrol/LICENSE-MIT and /usr/share/doc/jcontrol/LICENSE-APACHE;
+ on Debian and Ubuntu the Apache License is also in
+ /usr/share/common-licenses/Apache-2.0.
+
+Files: fonts/Figtree-*
+Copyright: 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+License: OFL-1.1
+ Built into the jcontrol binary. The full text is in
+ /usr/share/doc/jcontrol/fonts/OFL-Figtree.txt.
+
+Files: fonts/GeistMono-*
+Copyright: 2023 Vercel, in collaboration with basement.studio
+License: OFL-1.1
+ Built into the jcontrol binary. The full text is in
+ /usr/share/doc/jcontrol/fonts/OFL-GeistMono.txt.
