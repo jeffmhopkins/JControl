@@ -99,9 +99,6 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 ["ARCH#components"."body"]
 stamp = { hash = "b3:60896d27f85362c3", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
 
-["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:33b6a95f6bcfe7a9", by = "agent:builder-M1-9", note = "Re-read after the jc-core and jcontrol overviews changed: set_name stays inside the pairing store and the wiring inside the binary, so both table rows still hold" }
-
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
@@ -118,10 +115,10 @@ stamp = { hash = "b3:be7e56da760bdff6", by = "agent:builder-M5-3", note = "Re-re
 stamp = { hash = "b3:7a30eec7ec8d090a", by = "agent:builder-M2-8", note = "Re-read the jc-platform-windows row after M2-8: what it owns and never does is unchanged; the change is inside capture and injection and drops jc-proto, which the table doesn't list." }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:a5d010a36e6a0355", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
+stamp = { hash = "b3:bd01a46571221a23", by = "agent:builder-M4-1", note = "re-read after the M4-1 crate docs changed: jc-transfer still owns chunked streams, progress, cancel and the landing folder and touches no input or clipboard; jc-proto row unchanged by the new transfer frames" }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
-stamp = { hash = "b3:a23d88d07c8b1185", by = "agent:builder-M1-1", note = "re-read: the table names exactly the eight crates M1-1 creates under crates/, each now summarizing its docs/crates package section (new depends_on)" }
+stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
 stamp = { hash = "b3:c6ccc4f517f1445b", by = "agent:builder-M1-9", note = "Re-read after merging main: the jcontrol overview gained M2-6's Layout page line; the binary's table row still holds, as does jc-core's" }
@@ -165,14 +162,17 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 ["CLAUDE#which-repo"."dep:AGENT-INTAKE#outputs"]
 stamp = { hash = "b3:a90795a8b2fb7ea8", by = "agent:drift-batch", note = "Intake outputs gained item 14 (SECURITY.md contact on a private repo); which-repo only says intake owns the product docs until its design PR, which still holds" }
 
-["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:33b6a95f6bcfe7a9", by = "agent:builder-M1-9", note = "Re-read against set_name: added it to the PairingStore paragraph; the rest of the section (store, Peers flow, platform, layout) is unchanged by this diff" }
-
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0015"]
 stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns now adds agents in the pairing store, the agent switches' checks and the ScreenCapture trait per ARCH#components/#boundaries; depends_on adds ADR-0015; earlier: deps match Cargo.toml, Docs: line" }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/mod.rs"]
+stamp = { hash = "b3:ce5fa23c9cb37ca5", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/tests.rs"]
+stamp = { hash = "b3:ce3524e3a9f21bfa", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/mod.rs"]
 stamp = { hash = "b3:5e3635110660afd1", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
@@ -187,7 +187,7 @@ stamp = { hash = "b3:1521089682d08e70", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:edcd1f4bf9dd56c0", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/lib.rs"]
-stamp = { hash = "b3:753626b9938c86c8", by = "agent:builder-M1-7", note = "Re-read the merged section: this branch's pairing flow paragraph (pairing/, session/, tie-break replacing a closed session) and the Fingerprint/TagSecret hex forms still hold; the merge (#33) added the jc_core::msg re-export line, which matches lib.rs" }
+stamp = { hash = "b3:fceebbece38e789d", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/mod.rs"]
 stamp = { hash = "b3:5d5908a383d54d9a", by = "agent:builder-M1-9", note = "Re-read against set_name: added it to the PairingStore paragraph; the rest of the section (store, Peers flow, platform, layout) is unchanged by this diff" }
@@ -219,8 +219,11 @@ stamp = { hash = "b3:88fcb76cad3cca76", by = "agent:builder-M2-1", note = "Re-re
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/sink.rs"]
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
 
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/input.rs"]
+stamp = { hash = "b3:c79d000fe8310647", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
+
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/mod.rs"]
-stamp = { hash = "b3:ad07383a2eac9937", by = "agent:builder-M1-11", note = "Re-read against M1-11: added MAX_OPEN_PROMPTS (one per asker), late-answer pairing, and PairingStore::pair undoing an unsaved pairing with the asker telling the approver to unpair; the rest of the pairing/session text still matches the code." }
+stamp = { hash = "b3:314feb9b7e3d2fc3", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/migrate.rs"]
 stamp = { hash = "b3:298524d300b36b57", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
@@ -496,7 +499,7 @@ stamp = { hash = "b3:c5d3b933fdb4b4a9", by = "agent:builder-M2-8", note = "Re-re
 stamp = { hash = "b3:38a7ae5c3132613b", by = "agent:builder-M3-2", note = "This branch: the clipboard bullet, where its Win32 wrappers live, png under Depends on. The merge of #31 added capture, pointer-hiding and monitor bullets; kept them, clipboard bullet after them, and checked lib.rs exports all four types under one unsafe_code expectation" }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:a5d010a36e6a0355", by = "agent:builder-M1-7", note = "Re-read against the new src/ids.rs: added the ids bullet (Fingerprint, TagSecret as the shared types, TagSecret never on the wire); no message or PROTOCOL_VERSION change" }
+stamp = { hash = "b3:bd01a46571221a23", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -520,22 +523,43 @@ stamp = { hash = "b3:0e8abfc57111eb7a", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:154446758892e874", by = "agent:builder-M2-1", note = "Re-read against the new msg::input and msg::layout modules and the two Message variants appended at the end; added bullets for both modules" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/mod.rs"]
-stamp = { hash = "b3:909bc5f72499c51a", by = "agent:builder-M2-1", note = "Re-read against the new msg::input and msg::layout modules and the two Message variants appended at the end; added bullets for both modules" }
+stamp = { hash = "b3:259a5b528e9ced25", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/pairing.rs"]
 stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: PairRequest::fingerprint's doc now says it must match the authenticated certificate's; the overview's 'carry no trust by themselves' line still holds" }
 
+["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/transfer.rs"]
+stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
+
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:16a0b2d6f8fc8937", by = "agent:builder-M2-1", note = "Re-read after the lane bump: PROTOCOL_VERSION 2 -> 3 for the new input and monitor messages; the section names no value, so it holds; earlier: added msg::input and msg::layout bullets" }
+stamp = { hash = "b3:76a033c8899fa32e", by = "agent:builder-M4-1", note = "re-read for the lane bump: PROTOCOL_VERSION 3 -> 4 (LANE-HOLD protocol 4 #45) for the msg::transfer frames; the section names no version number, and its lane sentence holds" }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
-stamp = { hash = "b3:a23d88d07c8b1185", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-transfer: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
+stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JC-TRANSFER#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-transfer: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/control.rs"]
+stamp = { hash = "b3:fd91127369a54c24", by = "agent:builder-M4-1", note = "re-read after dropping two lint suppressions in control.rs and landing.rs (no behaviour change): every bullet still matches crates/jc-transfer/src; Depends on jc-proto holds for [dependencies]" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/frames.rs"]
+stamp = { hash = "b3:6bbada4e5fae88e0", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/landing.rs"]
+stamp = { hash = "b3:5361050ed6b70f9d", by = "agent:builder-M4-1", note = "re-read after making the XDG parser and its tests Linux-only (they assumed Unix paths and failed on Windows CI): the Landing bullet still says XDG_DOWNLOAD_DIR is read on Linux only; nothing else changed" }
+
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/lib.rs"]
-stamp = { hash = "b3:affa46313f3a6445", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-transfer: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
+stamp = { hash = "b3:f5782fb4628f0317", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/name.rs"]
+stamp = { hash = "b3:fde90e704dca364c", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/receive.rs"]
+stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
+stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
 stamp = { hash = "b3:c6ccc4f517f1445b", by = "agent:builder-M1-9", note = "Re-read after merging main: M1-9's lines (This PC, Paired PCs, prompt, wire, outbox) still hold; the merge added M2-6's pages/layout line beside them and the Layout arm in pages/mod.rs, which my resolution keeps" }

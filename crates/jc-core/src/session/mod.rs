@@ -30,6 +30,8 @@
 //! this PC while this PC is discoverable; an Approve or Decline counts only on a connection
 //! this PC opened to pair ([`Opened::ToPair`]), so a stranger can't approve its own request.
 
+pub mod input;
+
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, Ordering};

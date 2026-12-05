@@ -10,6 +10,23 @@ publish.workspace = true
 
 [dependencies]
 jc-proto.workspace = true
+# M4-1: the frame types are generic over serde, as jc-proto's codec is.
+serde.workspace = true
+thiserror.workspace = true
+# M4-1: transfers run on the tokio runtime jc-net already uses; `fs` and `io-util` for the
+# file and the stream halves.
+tokio = { workspace = true, features = ["fs", "io-util"] }
+
+[dev-dependencies]
+# M4-1 tests: a scratch landing folder, and two jc-net endpoints on loopback for the
+# end-to-end tests and the throughput bench.
+tempfile = "3.27.0"
+jc-net.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "rt-multi-thread"] }
+
+[[bench]]
+name = "throughput"
+harness = false
 
 [lints]
 workspace = true
