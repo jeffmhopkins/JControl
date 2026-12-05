@@ -123,6 +123,9 @@ stamp = { hash = "b3:4c23d077d9729f18", by = "agent:builder-M3-1", note = "Re-re
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
+["ARCH#components"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:41d9f93fca89998a", by = "agent:builder-M4-4", note = "Earlier: crate ownership unchanged by the drag in the forwarding and transfer.rs. Merge brought M3-3's clipboard wiring into jcontrol's overview; jcontrol's one-line ownership in the table still holds." }
+
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
 
@@ -648,6 +651,9 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
+["CRATE-JCONTROL#overview"."body"]
+stamp = { hash = "b3:41d9f93fca89998a", by = "agent:builder-M4-4", note = "Earlier: pairing.rs starts and stops transfer.rs beside input.rs; the transfer.rs paragraph (send, accept and land, page list, Cancel/Retry/Show in folder, block_in_place look). Merge brought M3-3's clipboard.rs: the pairing sentence now names input.rs, clipboard.rs and transfer.rs, and the clipboard paragraph sits before the transfer one; re-read both, they hold." }
+
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
@@ -767,6 +773,15 @@ stamp = { hash = "b3:4cbf4f5a6b13f241", by = "agent:builder-M1-9", note = "Re-re
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
 stamp = { hash = "b3:44633db3a029ff63", by = "agent:builder-M3-3", note = "Edited: wire/ now names clipboard.rs (sync thread, Enter/Leave both ways through the watched input link, paced 8 ms per frame, newer copy replaces), pairing starts and stops it beside input.rs, platform.rs lists the Windows clipboard; re-read input.rs and pairing.rs paragraphs against the start_os(link) change" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
+stamp = { hash = "b3:69366419e431af4e", by = "agent:builder-M4-4", note = "Earlier: pairing.rs starts and stops transfer.rs beside input.rs; the transfer.rs paragraph (send, accept and land, page list, Cancel/Retry/Show in folder, block_in_place look). Merge brought M3-3's clipboard.rs: the pairing sentence now names input.rs, clipboard.rs and transfer.rs, and the clipboard paragraph sits before the transfer one; re-read both, they hold." }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/mod.rs"]
+stamp = { hash = "b3:ccc8918adb96a15b", by = "agent:builder-M4-4", note = "Earlier: pairing.rs starts and stops transfer.rs beside input.rs; the transfer.rs paragraph (send, accept and land, page list, Cancel/Retry/Show in folder, block_in_place look). Merge brought M3-3's clipboard.rs: the pairing sentence now names input.rs, clipboard.rs and transfer.rs, and the clipboard paragraph sits before the transfer one; re-read both, they hold." }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
+stamp = { hash = "b3:adb7d2048c95269e", by = "agent:builder-M4-4", note = "Earlier: pairing.rs starts and stops transfer.rs beside input.rs; the transfer.rs paragraph (send, accept and land, page list, Cancel/Retry/Show in folder, block_in_place look). Merge brought M3-3's clipboard.rs: the pairing sentence now names input.rs, clipboard.rs and transfer.rs, and the clipboard paragraph sits before the transfer one; re-read both, they hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
 stamp = { hash = "b3:9b8055714c7d7a9b", by = "agent:builder-M4-4", note = "Re-read against the M4-4 wiring: pairing.rs now starts and stops transfer.rs beside input.rs; added transfer.rs (send dropped files, accept and land, page list every 250 ms, Cancel/Retry/Show in folder, Change folder not wired, block_in_place look on Windows). Shell and Transfers page text still holds: the shell hands ShellUpdate::Transfers to the page's set and sends take_actions back." }
