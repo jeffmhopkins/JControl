@@ -40,6 +40,7 @@ use crate::ui::shell::link::{
     AskOutcome, CoreLink, NearbyPc, PairPrompt, PcSummary, ShellCommand, ShellUpdate,
     ShownFingerprint, Updates,
 };
+use crate::wire::input::InputWire;
 
 /// How often the core checks the discoverable window, the hour and the reconnects.
 const TICK: Duration = Duration::from_secs(1);
@@ -103,6 +104,8 @@ fn run(link: CoreLink) -> Result<(), StartError> {
             store.clone(),
         )?;
         let (peers, events) = Peers::start(endpoint, store);
+        // M2-7: input sharing reads the same sessions; it runs beside pairing, or is off.
+        let input = crate::wire::input::start_os(&peers);
         let discovery = match Discovery::new() {
             Ok(d) => Some(d),
             Err(e) => {
@@ -110,7 +113,7 @@ fn run(link: CoreLink) -> Result<(), StartError> {
                 None
             }
         };
-        Core::new(peers, updates, discovery)
+        Core::new(peers, updates, discovery, input)
             .run(events, commands)
             .await;
         Ok(())
@@ -335,6 +338,8 @@ struct Core {
     peers: Peers,
     updates: Updates,
     discovery: Option<Discovery>,
+    /// Input sharing (M2-7), which every session event is passed to; `None` while it is off.
+    input: Option<InputWire>,
     /// Every JControl service heard, by its DNS-SD full name.
     found: HashMap<String, Found>,
     /// The window's prompt numbers for [`Peers`]' prompt ids.
@@ -350,12 +355,18 @@ struct Core {
 }
 
 impl Core {
-    fn new(peers: Peers, updates: Updates, discovery: Option<Discovery>) -> Self {
+    fn new(
+        peers: Peers,
+        updates: Updates,
+        discovery: Option<Discovery>,
+        input: Option<InputWire>,
+    ) -> Self {
         let (done_tx, done_rx) = mpsc::unbounded_channel();
         Self {
             peers,
             updates,
             discovery,
+            input,
             found: HashMap::new(),
             prompts: HashMap::new(),
             next_prompt: 0,
@@ -402,6 +413,10 @@ impl Core {
                 Some(done) = self.done_rx.recv() => self.done(done),
                 _ = tick.tick() => self.tick(),
             }
+        }
+        // The peers learn the pointer came home before their sessions close.
+        if let Some(input) = self.input.take() {
+            input.stop().await;
         }
         self.peers.close();
     }
@@ -487,6 +502,9 @@ impl Core {
     }
 
     fn event(&mut self, event: Event) {
+        if let Some(input) = &self.input {
+            input.event(&event);
+        }
         match event {
             Event::PairRequest(prompt) => {
                 let n = self.next_prompt;
@@ -932,7 +950,7 @@ mod tests {
             let port = peers.local_addr().expect("address").port();
             let (shell, core_link) = link::pair();
             let CoreLink { updates, commands } = core_link;
-            let mut core = Core::new(peers, updates, None);
+            let mut core = Core::new(peers, updates, None, None);
             for f in heard {
                 core.found.insert(f.fullname.clone(), f);
             }

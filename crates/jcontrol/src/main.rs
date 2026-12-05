@@ -4,6 +4,7 @@
 
 #[cfg(target_os = "linux")]
 mod linux;
+mod platform;
 mod tray;
 mod wire;
 
