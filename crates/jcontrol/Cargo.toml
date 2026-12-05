@@ -28,7 +28,8 @@ thiserror.workspace = true
 # M2-7: the input wiring's tests run on jc-core's in-memory platform fakes.
 [dev-dependencies]
 jc-core = { workspace = true, features = ["fakes"] }
-# M4-4: the transfer wiring's tests land files in scratch folders.
+# M7-1: the autostart tests write their entries in a temporary folder (R-TEST-002); M4-4's
+# transfer wiring tests land files in scratch folders.
 tempfile = "3.27.0"
 
 [target.'cfg(windows)'.dependencies]
@@ -39,6 +40,11 @@ tray-icon = { version = "0.27.0", default-features = false }
 # uses for the identity.
 keyring-core = "1.1"
 windows-native-keyring-store = "1.1"
+# M7-1: the Run key entry that starts JControl at sign-in. Microsoft's safe registry API
+# (MIT OR Apache-2.0) keeps this crate free of `unsafe`; it shares `windows-link` 0.2 with
+# the crates already locked. `windows-result` names its error type.
+windows-registry = "0.6.1"
+windows-result = "0.4.1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 jc-platform-linux.workspace = true
