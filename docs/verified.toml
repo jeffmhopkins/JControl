@@ -904,7 +904,7 @@ stamp = { hash = "b3:ede8f3ccda452f8c", by = "agent:reviewer-fix", note = "Added
 stamp = { hash = "b3:dc1de2c6a90771db", by = "agent:skeleton-verifier", note = "Checked the review order against R-DOC-004 (wrong docs fixed in the same PR, verify only after re-read) and R-GOV-001 (label plus Governance change section); the documentation and governance steps match both rules" }
 
 ["REVIEW#checks"."file:.github/pull_request_template.md"]
-stamp = { hash = "b3:6d714c6c8e359f7c", by = "agent:reviewer-fix", note = "Now covers the PR template: Step 2.9 judges the description against its Summary, Testing, Docs, Governance change and Review override items and its Completes, Part-of and Claude-Session trailers, which the template has" }
+stamp = { hash = "b3:f578ae0a285977e4", by = "agent:ops", note = "Re-read Step 2 against the template change: the added comment only says trailer lines must all be Key: value and that Closes #<issue> goes in its own paragraph above them, which matches DOCS#progress; item 9 (description answers the template, trailers name real items) still holds unchanged" }
 
 ["REVIEW#docs-notes"."body"]
 stamp = { hash = "b3:719c860cc28f8ec9", by = "agent:skeleton-verifier", note = "Checked against DOCS#notes: false verification and notes not engaging with the change are blocking, merge notes need earlier note plus merge change, one note copied across sections fails" }
