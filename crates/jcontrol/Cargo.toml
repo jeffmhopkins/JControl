@@ -20,8 +20,9 @@ jc-mcp.workspace = true
 # ships its own Figtree and Geist Mono from assets/ (OFL-1.1).
 eframe = { version = "0.38.0", default-features = false, features = ["glow", "wayland", "x11"] }
 # M1-9 pairing wiring: the core thread runs jc-core's Peers on the tokio runtime jc-net and
-# jc-core already use; its errors are typed like the rest of the workspace.
-tokio.workspace = true
+# jc-core already use, on two workers so sessions run on while the core waits on the
+# credential store; its errors are typed like the rest of the workspace.
+tokio = { workspace = true, features = ["rt-multi-thread"] }
 thiserror.workspace = true
 
 [target.'cfg(windows)'.dependencies]

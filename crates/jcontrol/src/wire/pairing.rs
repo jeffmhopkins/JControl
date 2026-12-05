@@ -25,7 +25,9 @@ use std::time::{Duration, Instant, SystemTime};
 
 use jc_core::pairing::{PairingStore, PromptId};
 use jc_core::session::{AskError, Event, Peers};
-use jc_core::settings::{Fingerprint, SecretStore, Settings, SettingsError, settings_path};
+use jc_core::settings::{
+    Fingerprint, SecretStore, SecretStoreError, Settings, SettingsError, settings_path,
+};
 use jc_discovery::advert::{Found, MAX_NAME_LEN, Sighting};
 use jc_discovery::service::{self, Browser, Discovery};
 use jc_discovery::tag::Hour;
@@ -79,15 +81,21 @@ pub(crate) fn start(link: CoreLink) -> std::io::Result<std::thread::JoinHandle<(
 }
 
 fn run(link: CoreLink) -> Result<(), StartError> {
-    let runtime = tokio::runtime::Builder::new_current_thread()
+    // The identity is read before any runtime exists on this thread: on Linux its store
+    // speaks zbus, which would otherwise pick that runtime and wait on it ([`OffRuntime`]).
+    let (settings, path) = load_settings();
+    let identity = Identity::load_or_create(&OsKeyStore)?;
+    // Two workers, so the sessions and the pairing flow keep running while the core's loop
+    // waits on the credential store, such as on a keyring's unlock dialog.
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .thread_name("jcontrol-net")
         .enable_all()
         .build()
         .map_err(StartError::Runtime)?;
     let CoreLink { updates, commands } = link;
     runtime.block_on(async move {
         let commands = bridge(commands);
-        let (settings, path) = load_settings();
-        let identity = Identity::load_or_create(&OsKeyStore)?;
         let store = Arc::new(PairingStore::new(settings, secret_store(), path));
         let endpoint = Endpoint::bind(
             SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 0),
@@ -192,17 +200,54 @@ fn pc_name(raw: &str) -> String {
 fn secret_store() -> Arc<dyn SecretStore + Send + Sync> {
     #[cfg(target_os = "linux")]
     {
-        Arc::new(crate::linux::secrets::SecretServiceStore)
+        Arc::new(OffRuntime(crate::linux::secrets::SecretServiceStore))
     }
     #[cfg(windows)]
     {
-        Arc::new(windows_store::CredentialManager)
+        Arc::new(OffRuntime(windows_store::CredentialManager))
     }
     #[cfg(not(any(target_os = "linux", windows)))]
     {
         // No other OS ships; tests and odd builds keep the secrets in memory.
         Arc::new(jc_core::settings::MemorySecretStore::new())
     }
+}
+
+/// A credential store whose every call runs on a thread of its own, with no tokio runtime
+/// current, and waits for it.
+///
+/// The pairing store calls its secret store synchronously, from tasks on the core's runtime.
+/// On Linux the store is the Secret Service: `secret-service`'s blocking API runs zbus under
+/// `zruntime::block_on`, and zbus 6 builds its connection on the tokio runtime current on the
+/// calling thread when there is one (the workspace enables zbus's `tokio` feature). That
+/// runtime's thread is the one blocked in the call, so the connection would never be driven
+/// and the call would never return. On a fresh thread no runtime is current, so zbus drives
+/// the connection itself (review of #56, B1).
+struct OffRuntime<S>(S);
+
+impl<S: SecretStore + Sync> SecretStore for OffRuntime<S> {
+    fn get(&self, account: &str) -> Result<Option<Vec<u8>>, SecretStoreError> {
+        off_runtime(|| self.0.get(account))
+    }
+
+    fn set(&self, account: &str, secret: &[u8]) -> Result<(), SecretStoreError> {
+        off_runtime(|| self.0.set(account, secret))
+    }
+
+    fn delete(&self, account: &str) -> Result<(), SecretStoreError> {
+        off_runtime(|| self.0.delete(account))
+    }
+}
+
+/// Runs `call` on a new thread, which has no tokio runtime, and returns what it returned.
+/// A panic in it carries on in the caller.
+fn off_runtime<T: Send>(call: impl FnOnce() -> T + Send) -> T {
+    std::thread::scope(|scope| {
+        scope
+            .spawn(call)
+            .join()
+            .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+    })
 }
 
 /// A fingerprint as the window shows it: `jc-net`'s short form, its hex bytes and squares.
@@ -728,6 +773,64 @@ mod tests {
             crate::ui::theme::colour::format_fingerprint(shown.hex),
             id.short().to_string()
         );
+    }
+
+    /// A store that records whether a tokio runtime was current when it was called.
+    #[derive(Default)]
+    struct Probe {
+        in_runtime: std::sync::Mutex<Vec<bool>>,
+    }
+
+    impl Probe {
+        fn note(&self) {
+            let current = tokio::runtime::Handle::try_current().is_ok();
+            self.in_runtime
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push(current);
+        }
+    }
+
+    impl SecretStore for Probe {
+        fn get(&self, _: &str) -> Result<Option<Vec<u8>>, SecretStoreError> {
+            self.note();
+            Ok(Some(vec![7; 32]))
+        }
+
+        fn set(&self, _: &str, _: &[u8]) -> Result<(), SecretStoreError> {
+            self.note();
+            Ok(())
+        }
+
+        fn delete(&self, _: &str) -> Result<(), SecretStoreError> {
+            self.note();
+            Ok(())
+        }
+    }
+
+    /// Review of #56, B1: called from a task on the core's runtime, the credential store
+    /// still runs where no runtime is current, so zbus doesn't build its connection on a
+    /// runtime whose thread is blocked in the call.
+    #[tokio::test]
+    async fn the_credential_store_never_runs_on_the_runtime() {
+        assert!(tokio::runtime::Handle::try_current().is_ok());
+        let store = OffRuntime(Probe::default());
+        assert_eq!(store.get("a").expect("get"), Some(vec![7; 32]));
+        store.set("a", b"s").expect("set");
+        store.delete("a").expect("delete");
+        let calls = store
+            .0
+            .in_runtime
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        assert_eq!(calls, [false, false, false]);
+    }
+
+    #[test]
+    fn a_panic_in_the_store_reaches_the_caller() {
+        let caught = std::panic::catch_unwind(|| off_runtime(|| panic!("store broke")));
+        assert!(caught.is_err());
     }
 
     #[test]

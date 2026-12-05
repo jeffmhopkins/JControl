@@ -68,7 +68,11 @@ depends_on = ["ADR-0014", "ADR-0015"]
     reconnects to paired PCs; it turns the window's commands into `Peers` calls and its
     events into updates. Connect uses only a local IPv4 address the PC was heard on
     (R-NET-001). On Windows the pairings' tag secrets go to Credential Manager through
-    `keyring-core`, as `jc-net` keeps the identity.
+    `keyring-core`, as `jc-net` keeps the identity. The identity is read before the runtime
+    starts, and every credential store call runs on a thread of its own with no tokio
+    runtime current, since zbus would otherwise build the Secret Service connection on the
+    runtime whose thread is blocked in the call; the runtime has two workers, so sessions
+    keep running while the core waits on the store.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
     menu, built from one OS-neutral model. Windows uses `tray-icon`; Linux uses
     `src/linux/`. Where there is no tray area, closing the window quits. While a transfer
