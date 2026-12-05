@@ -551,14 +551,18 @@ mod tests {
         });
         s.apply(ShellUpdate::Pairings(vec![
             PcSummary {
+                id: jc_core::settings::Fingerprint([OFFICE[0]; 32]),
                 name: "Office-PC".to_owned(),
                 fingerprint: fp(OFFICE),
                 connected: true,
+                address: None,
             },
             PcSummary {
+                id: jc_core::settings::Fingerprint([UBUNTU[0]; 32]),
                 name: "Ubuntu-Box".to_owned(),
                 fingerprint: fp(UBUNTU),
                 connected: true,
+                address: None,
             },
         ]));
         s
