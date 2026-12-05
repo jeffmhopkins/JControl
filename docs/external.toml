@@ -98,3 +98,15 @@ id = "mcp-spec"
 url = "https://modelcontextprotocol.io/specification"
 relied_on = "MCP: clients start local servers over stdio, and servers expose named tools"
 recheck_every = "180d"
+
+[[external]]
+id = "jcontrol-releases"
+url = "https://github.com/jeffmhopkins/JControl/releases"
+relied_on = "JControl's GitHub Releases page, where the installer and .deb are downloaded"
+recheck_every = "365d"
+
+[[external]]
+id = "jcontrol-issues"
+url = "https://github.com/jeffmhopkins/JControl/issues"
+relied_on = "JControl's issue tracker, where users report problems"
+recheck_every = "365d"
