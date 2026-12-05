@@ -1,6 +1,5 @@
 //! The drag reader against a real X server, with a small XDND source played by the test.
-//! These start `Xvfb`, so they are ignored by default: run them with
-//! `cargo test -p jc-platform-linux -- --ignored` where it is installed.
+//! Each test starts its own `Xvfb`.
 
 use std::path::PathBuf;
 use std::thread;
@@ -144,7 +143,6 @@ impl Source {
 }
 
 #[test]
-#[ignore = "needs Xvfb"]
 fn no_drag_is_answered_at_once() {
     let x = Xvfb::start();
     let mut drag = X11DragDrop::connect(Some(&x.display)).unwrap();
@@ -158,7 +156,6 @@ fn no_drag_is_answered_at_once() {
 }
 
 #[test]
-#[ignore = "needs Xvfb"]
 fn a_drag_that_never_enters_counts_as_none_and_the_window_comes_down() {
     let x = Xvfb::start();
     let _source = Source::new(&x.display);
@@ -178,7 +175,6 @@ fn a_drag_that_never_enters_counts_as_none_and_the_window_comes_down() {
 }
 
 #[test]
-#[ignore = "needs Xvfb"]
 fn the_files_of_a_drag_under_the_pointer_are_read_and_nothing_is_accepted() {
     let x = Xvfb::start();
     let source = Source::new(&x.display);
@@ -215,7 +211,6 @@ fn the_files_of_a_drag_under_the_pointer_are_read_and_nothing_is_accepted() {
 }
 
 #[test]
-#[ignore = "needs Xvfb"]
 fn a_drag_of_no_files_counts_as_none() {
     let x = Xvfb::start();
     let source = Source::new(&x.display);

@@ -1,6 +1,5 @@
-//! The clipboard against a real X server. These start `Xvfb`, so they are ignored by
-//! default: run them with `cargo test -p jc-platform-linux -- --ignored` where it is
-//! installed.
+//! The clipboard against a real X server: each test starts its own `Xvfb`, which the CI
+//! runners (GitHub-hosted Ubuntu) have.
 
 use std::io::{BufRead as _, BufReader};
 use std::process::{Child, Command, Stdio};
@@ -34,7 +33,7 @@ impl Xvfb {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .expect("Xvfb is installed");
+            .expect("the X11 tests need Xvfb on the PATH");
         // Xvfb writes its display number, then a newline, once it accepts connections.
         let mut number = String::new();
         BufReader::new(child.stdout.take().expect("piped"))
@@ -60,7 +59,6 @@ fn png(len: usize) -> Vec<u8> {
 }
 
 #[test]
-#[ignore = "needs Xvfb"]
 fn a_copy_on_one_client_reads_on_another_and_is_reported_there_only() {
     let x = Xvfb::start();
     let mut a = X11Clipboard::connect(Some(&x.display)).unwrap();
@@ -91,7 +89,6 @@ fn a_copy_on_one_client_reads_on_another_and_is_reported_there_only() {
 }
 
 #[test]
-#[ignore = "needs Xvfb"]
 fn a_copy_too_large_for_one_request_goes_in_incr_chunks() {
     let x = Xvfb::start();
     let mut a = X11Clipboard::connect(Some(&x.display)).unwrap();
@@ -103,7 +100,6 @@ fn a_copy_too_large_for_one_request_goes_in_incr_chunks() {
 }
 
 #[test]
-#[ignore = "needs Xvfb"]
 fn a_dropped_clipboard_gives_up_the_selection() {
     let x = Xvfb::start();
     let mut a = X11Clipboard::connect(Some(&x.display)).unwrap();
