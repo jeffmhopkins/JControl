@@ -1,10 +1,10 @@
 //! Where each local mouse or keyboard event goes: to the local apps, to `jc-core`, or both.
 //! Plain logic with no OS calls, so it is unit-tested on its own.
 
-use jc_core::platform::CapturedEvent;
-use jc_proto::msg::{
+use jc_core::msg::{
     Button, ButtonEvent, KeyEvent, PointerMotion, Position, Press, ScanCode, Wheel,
 };
+use jc_core::platform::CapturedEvent;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_NUMLOCK, VK_PAUSE};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSEMOVE,
@@ -102,6 +102,10 @@ enum Held {
 pub(crate) struct Router {
     /// Where the pointer is parked while swallowing; `None` while input is local.
     parked: Option<Position>,
+    /// While swallowing, where the pointer is: the park, until software moves it off. Real
+    /// motion is measured from here, so a pointer moved off the park by injected input
+    /// doesn't add that offset to every later move (#39).
+    anchor: Option<Position>,
     /// Right after the pointer was moved, the spot it left and the spot it is at now. A move
     /// Windows computed before the pointer was moved is still relative to the old spot; one
     /// nearer the old spot than the new is such a move. The first move nearer the new spot
@@ -133,12 +137,14 @@ impl Router {
     pub(crate) fn park(&mut self, park: Position, from: Option<Position>) {
         self.settling = from.filter(|&from| from != park).map(|from| (from, park));
         self.parked = Some(park);
+        self.anchor = Some(park);
     }
 
     /// Stops swallowing, with the pointer moved back to `back`.
     pub(crate) fn unpark(&mut self, back: Option<Position>) {
         self.settling = self.parked.zip(back).filter(|(park, back)| park != back);
         self.parked = None;
+        self.anchor = None;
     }
 
     /// Where the pointer is parked, while swallowing.
@@ -153,6 +159,11 @@ impl Router {
         if injected {
             return pass(match (raw, self.parked) {
                 (Raw::Move(at), None) => Some(CapturedEvent::PointerAt(at)),
+                (Raw::Move(at), Some(_)) => {
+                    // It passes, so the pointer is there now: later motion counts from it.
+                    self.anchor = Some(at);
+                    None
+                }
                 _ => None,
             });
         }
@@ -170,11 +181,20 @@ impl Router {
                     }
                     self.settling = None;
                 }
-                match parked {
-                    None => pass(Some(CapturedEvent::PointerAt(at))),
-                    // Our own move of the pointer onto the park, or no movement at all.
-                    Some(park) if at == park => pass(None),
-                    Some(park) => swallow(Some(CapturedEvent::Motion(motion(park, at)))),
+                match (parked, self.anchor) {
+                    (None, _) => pass(Some(CapturedEvent::PointerAt(at))),
+                    // Our own move of the pointer onto the park, which puts the anchor back
+                    // there.
+                    (Some(park), _) if at == park => {
+                        self.anchor = Some(park);
+                        pass(None)
+                    }
+                    // No movement at all.
+                    (Some(_), Some(anchor)) if at == anchor => pass(None),
+                    (Some(park), anchor) => swallow(Some(CapturedEvent::Motion(motion(
+                        anchor.unwrap_or(park),
+                        at,
+                    )))),
                 }
             }
             (Raw::Wheel(wheel), None) => pass(Some(CapturedEvent::Wheel(wheel))),
@@ -295,6 +315,41 @@ mod tests {
         assert_eq!(router.route(down, false), swallowed(report(down)));
         let up = left(Press::Up);
         assert_eq!(router.route(up, false), swallowed(report(up)));
+    }
+
+    #[test]
+    fn motion_after_an_injected_move_while_parked_counts_from_where_it_moved_the_pointer() {
+        // #39: another program moves the pointer off the park while it is away.
+        let mut router = Router::default();
+        router.park(PARK, None);
+        let moved = Position { x: 1200, y: 700 };
+        assert_eq!(router.route(Raw::Move(moved), true), passed(None));
+        // Each real move is swallowed, so the pointer stays where the injected move left
+        // it, and each one reports only the user's own motion, not the offset again.
+        for _ in 0..3 {
+            assert_eq!(
+                router.route(Raw::Move(Position { x: 1202, y: 699 }), false),
+                swallowed(Some(CapturedEvent::Motion(PointerMotion { dx: 2, dy: -1 })))
+            );
+        }
+        // Not moving is not motion.
+        assert_eq!(router.route(Raw::Move(moved), false), passed(None));
+        // Our own move back onto the park counts from the park again.
+        assert_eq!(router.route(Raw::Move(PARK), false), passed(None));
+        assert_eq!(
+            router.route(Raw::Move(Position { x: 961, y: 540 }), false),
+            swallowed(Some(CapturedEvent::Motion(PointerMotion { dx: 1, dy: 0 })))
+        );
+        // Unparking forgets it.
+        router.unpark(None);
+        router.park(PARK, None);
+        assert_eq!(
+            router.route(Raw::Move(Position { x: 1202, y: 699 }), false),
+            swallowed(Some(CapturedEvent::Motion(PointerMotion {
+                dx: 242,
+                dy: 159
+            })))
+        );
     }
 
     #[test]

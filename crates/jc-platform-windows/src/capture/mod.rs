@@ -8,8 +8,9 @@
 //!
 //! **Hiding the pointer.** While swallowing, the pointer is parked at the centre of the
 //! primary monitor. To hide it, a 1-by-1 pixel, nearly transparent, topmost window owned by
-//! the hook thread sits under it and sets no cursor. Nothing system-wide is changed, so the
-//! pointer can never be left hidden:
+//! the hook thread sits under it and sets no cursor. The window shows only while the pointer
+//! is parked, so hiding asked for before swallowing waits for the park. Nothing system-wide
+//! is changed, so the pointer can never be left hidden:
 //! - it shows again as soon as it is anywhere but on that pixel, so anything that moves it
 //!   (the pointer coming back, a hook Windows timed out, a touch screen) shows it;
 //! - the window is hidden on return, and destroyed on [`InputCapture::stop`], on drop, and

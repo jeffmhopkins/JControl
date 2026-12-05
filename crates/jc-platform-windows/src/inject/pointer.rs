@@ -3,16 +3,27 @@
 //! Windows hides the pointer when no mouse is attached, and an injected move doesn't change
 //! that: a PC with only a keyboard, or none, would be controlled blind. Turning on Mouse
 //! Keys, the accessibility feature that drives the pointer from the numeric keypad, makes
-//! Windows count a mouse and draw the pointer. So while a peer is in control and the pointer
-//! is found hidden, Mouse Keys goes on, and when control leaves, the user's own Mouse Keys
-//! settings come back exactly as they were.
+//! Windows count a mouse and draw the pointer. So while a peer is in control and Windows is
+//! hiding the pointer, Mouse Keys goes on, and when control leaves, the user's own Mouse
+//! Keys settings come back exactly as they were.
 //!
-//! The setting is changed for this sign-in only, never written to the user's profile, so if
-//! JControl dies while it's on, signing out puts it back. The `ShowCursor` counter can't do
-//! this job: it belongs to each thread and only counts over that thread's own windows.
+//! **When.** The pointer is never left hidden on the PC in control, including one with no
+//! mouse. But an app may hide the cursor on purpose (a video player, a game), and Mouse Keys
+//! must not override that on a PC that has a mouse (#38). So Mouse Keys goes on only when
+//! the pointer isn't showing because Windows itself hides it ([`PointerState::hidden_by_windows`]):
+//! Windows reports no mouse, it counts no real mouse (the Remote Desktop virtual mouse
+//! doesn't count), it can't count them at all, or it suppressed the pointer for touch or pen
+//! input. A pointer an app hid on a PC with a mouse is left as it is.
 //!
-//! Mouse Keys is only turned on when the pointer is hidden, so a PC with a mouse is left as
-//! it is. While it is on, the numeric keypad's navigation keys (NumLock off) move the
+//! **Crash.** The setting is changed for this sign-in only, never written to the user's
+//! profile, so signing out always puts it back. Before turning it on, the user's settings
+//! are also written to a small file in the settings folder ([`super::record`]), removed once
+//! they are back. If JControl died while Mouse Keys was on, the next start finds the file
+//! and puts the settings back, if Mouse Keys is still as JControl left it. The `ShowCursor`
+//! counter can't do this job: it belongs to each thread and only counts over that thread's
+//! own windows.
+//!
+//! While Mouse Keys is on, the numeric keypad's navigation keys (NumLock off) move the
 //! pointer instead, on that PC; typing digits with NumLock on is unaffected.
 
 use jc_core::platform::PlatformError;
@@ -29,6 +40,33 @@ pub(crate) struct MouseKeys {
     pub max_speed: u32,
     pub time_to_max_speed: u32,
     pub ctrl_speed: u32,
+}
+
+/// What Windows says about the pointer and the mice, for deciding whether to turn on Mouse
+/// Keys.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct PointerState {
+    /// Windows is drawing the pointer (`GetCursorInfo`'s `CURSOR_SHOWING`).
+    pub showing: bool,
+    /// Windows suppressed it for touch or pen input (`CURSOR_SUPPRESSED`).
+    pub suppressed: bool,
+    /// Windows reports a mouse (`SM_MOUSEPRESENT`), which it documents as rarely zero.
+    pub mouse_reported: bool,
+    /// How many real mice are attached, not counting the Remote Desktop virtual mouse;
+    /// `None` when they couldn't be counted.
+    pub real_mice: Option<usize>,
+}
+
+impl PointerState {
+    /// Whether Windows, not an app, is hiding the pointer, so Mouse Keys should bring it
+    /// back. A PC with no mouse always counts, whatever the cursor reports, so the pointer
+    /// is never hidden on the PC in control; a hidden cursor on a PC with a mouse counts only
+    /// when Windows suppressed it, never when an app hid it on purpose.
+    pub(crate) const fn hidden_by_windows(self) -> bool {
+        let no_mouse = !self.mouse_reported || matches!(self.real_mice, Some(0));
+        let unknown = self.real_mice.is_none();
+        no_mouse || (!self.showing && (self.suppressed || unknown))
+    }
 }
 
 impl MouseKeys {
@@ -48,13 +86,17 @@ impl MouseKeys {
 
 /// What [`PointerKeeper`] needs from Windows.
 pub(crate) trait PointerSystem {
-    /// Whether the pointer is hidden now: Windows isn't drawing it (`GetCursorInfo` without
-    /// `CURSOR_SHOWING`), or reports no mouse (`SM_MOUSEPRESENT` is zero).
-    fn pointer_hidden(&mut self) -> Result<bool, PlatformError>;
+    /// The pointer's state now.
+    fn pointer_state(&mut self) -> Result<PointerState, PlatformError>;
     /// The current Mouse Keys settings (`SPI_GETMOUSEKEYS`).
     fn mouse_keys(&mut self) -> Result<MouseKeys, PlatformError>;
     /// Sets them for this sign-in only (`SPI_SETMOUSEKEYS` with `SPIF_SENDCHANGE` alone).
     fn set_mouse_keys(&mut self, keys: MouseKeys) -> Result<(), PlatformError>;
+    /// The user's settings recorded before Mouse Keys was turned on, if a record is left.
+    fn recorded(&mut self) -> Option<MouseKeys>;
+    /// Records the user's settings before Mouse Keys is turned on, or removes the record
+    /// (`None`) once they are back.
+    fn record(&mut self, saved: Option<MouseKeys>) -> Result<(), PlatformError>;
 }
 
 /// Keeps the pointer visible while a peer controls this PC, and puts Mouse Keys back
@@ -78,6 +120,20 @@ impl<S: PointerSystem> PointerKeeper<S> {
         }
     }
 
+    /// Puts back the user's Mouse Keys settings that an earlier run left changed, as its
+    /// record shows: JControl died while Mouse Keys was on. Only when Mouse Keys is still
+    /// exactly as that run set it; anything else means the user, or a sign-out, has changed
+    /// it since, and their settings stand. The record goes either way.
+    pub(crate) fn recover(&mut self) -> Result<(), PlatformError> {
+        let Some(saved) = self.system.recorded() else {
+            return Ok(());
+        };
+        if self.system.mouse_keys()? == saved.turned_on() {
+            self.system.set_mouse_keys(saved)?;
+        }
+        self.system.record(None)
+    }
+
     /// Whether Mouse Keys is on because of us.
     #[cfg(test)]
     pub(crate) const fn is_forcing(&self) -> bool {
@@ -99,7 +155,8 @@ impl<S: PointerSystem> PointerKeeper<S> {
     /// hidden, turns Mouse Keys on. Once on, it stays on until control leaves, so it never
     /// flickers and costs nothing per move.
     pub(crate) fn after_pointer_input(&mut self) -> Result<(), PlatformError> {
-        if !self.wanted || self.saved.is_some() || !self.system.pointer_hidden()? {
+        if !self.wanted || self.saved.is_some() || !self.system.pointer_state()?.hidden_by_windows()
+        {
             return Ok(());
         }
         let before = self.system.mouse_keys()?;
@@ -108,7 +165,14 @@ impl<S: PointerSystem> PointerKeeper<S> {
             // restore.
             return Ok(());
         }
-        self.system.set_mouse_keys(before.turned_on())?;
+        // Recorded first, so a crash right after turning it on still finds the record. A
+        // record that can't be written doesn't stop the pointer showing: sign-out still puts
+        // the settings back.
+        let _ = self.system.record(Some(before));
+        if let Err(error) = self.system.set_mouse_keys(before.turned_on()) {
+            let _ = self.system.record(None);
+            return Err(error);
+        }
         self.saved = Some(before);
         Ok(())
     }
@@ -117,10 +181,16 @@ impl<S: PointerSystem> PointerKeeper<S> {
     /// drop too, since a forgotten Mouse Keys would outlive control.
     pub(crate) fn restore(&mut self) -> Result<(), PlatformError> {
         match self.saved.take() {
-            Some(before) => self.system.set_mouse_keys(before).inspect_err(|_| {
-                // Keep them, so a later call or the drop tries again.
-                self.saved = Some(before);
-            }),
+            Some(before) => {
+                self.system.set_mouse_keys(before).inspect_err(|_| {
+                    // Keep them, so a later call or the drop tries again.
+                    self.saved = Some(before);
+                })?;
+                // Back as they were; a record that can't be removed is harmless, since the
+                // next start finds Mouse Keys no longer as it set it.
+                let _ = self.system.record(None);
+                Ok(())
+            }
             None => Ok(()),
         }
     }
@@ -130,18 +200,36 @@ impl<S: PointerSystem> PointerKeeper<S> {
 mod tests {
     use super::*;
 
-    /// A fake Windows: whether the pointer is hidden, and Mouse Keys, which shows it.
+    /// A fake Windows: the mice, an app hiding the cursor, Mouse Keys, which shows it and
+    /// counts as a mouse, and the record file.
     #[derive(Debug, Default)]
     struct FakeSystem {
         no_mouse: bool,
+        app_hid_cursor: bool,
+        suppressed: bool,
+        uncountable: bool,
         keys: MouseKeys,
         sets: Vec<MouseKeys>,
         fail_sets: usize,
+        record: Option<MouseKeys>,
+        records: usize,
+    }
+
+    impl FakeSystem {
+        fn pointer_hidden(&self) -> bool {
+            (self.no_mouse && !self.keys.is_on()) || self.app_hid_cursor || self.suppressed
+        }
     }
 
     impl PointerSystem for &mut FakeSystem {
-        fn pointer_hidden(&mut self) -> Result<bool, PlatformError> {
-            Ok(self.no_mouse && !self.keys.is_on())
+        fn pointer_state(&mut self) -> Result<PointerState, PlatformError> {
+            let mice = usize::from(!self.no_mouse || self.keys.is_on());
+            Ok(PointerState {
+                showing: !self.pointer_hidden(),
+                suppressed: self.suppressed,
+                mouse_reported: mice > 0,
+                real_mice: (!self.uncountable).then_some(usize::from(!self.no_mouse)),
+            })
         }
         fn mouse_keys(&mut self) -> Result<MouseKeys, PlatformError> {
             Ok(self.keys)
@@ -156,6 +244,14 @@ mod tests {
             }
             self.keys = keys;
             self.sets.push(keys);
+            Ok(())
+        }
+        fn recorded(&mut self) -> Option<MouseKeys> {
+            self.record
+        }
+        fn record(&mut self, saved: Option<MouseKeys>) -> Result<(), PlatformError> {
+            self.record = saved;
+            self.records += 1;
             Ok(())
         }
     }
@@ -182,7 +278,7 @@ mod tests {
 
         keeper.set_shown(true).expect("shows");
         assert!(keeper.is_forcing());
-        assert!(!keeper.system.pointer_hidden().expect("reads"));
+        assert!(!keeper.system.pointer_hidden());
         let on = keeper.system.keys;
         assert_eq!(
             on.flags,
@@ -200,8 +296,148 @@ mod tests {
             keeper.system.keys, USER_KEYS,
             "the user's settings, exactly"
         );
-        assert!(keeper.system.pointer_hidden().expect("reads"));
+        assert!(keeper.system.pointer_hidden());
         assert_eq!(system.sets.len(), 2);
+    }
+
+    #[test]
+    fn the_user_s_settings_are_recorded_while_forced_and_the_record_removed_after() {
+        let mut system = no_mouse();
+        let mut keeper = PointerKeeper::new(&mut system);
+        keeper.set_shown(true).expect("shows");
+        assert_eq!(keeper.system.record, Some(USER_KEYS));
+        keeper.set_shown(false).expect("stops");
+        assert_eq!(keeper.system.record, None);
+    }
+
+    #[test]
+    fn a_crash_while_forced_is_put_right_at_the_next_start() {
+        let mut system = no_mouse();
+        {
+            let mut keeper = PointerKeeper::new(&mut system);
+            keeper.set_shown(true).expect("shows");
+            // The process dies here: no restore. (The keeper itself has no drop; the owner's
+            // drop is what a crash skips.)
+        }
+        assert!(system.keys.is_on());
+
+        let mut next = PointerKeeper::new(&mut system);
+        next.recover().expect("recovers");
+        assert_eq!(next.system.keys, USER_KEYS, "the user's settings, exactly");
+        assert_eq!(next.system.record, None);
+        // Nothing left to do on the start after that.
+        next.recover().expect("nothing to do");
+        assert_eq!(system.sets.len(), 2);
+    }
+
+    #[test]
+    fn a_record_whose_mouse_keys_changed_since_is_dropped_without_touching_them() {
+        // Signed out since (Mouse Keys back off), or the user changed it themselves.
+        let mut system = no_mouse();
+        system.record = Some(USER_KEYS);
+        let mut keeper = PointerKeeper::new(&mut system);
+        keeper.recover().expect("recovers");
+        assert!(system.sets.is_empty());
+        assert_eq!(system.keys, USER_KEYS);
+        assert_eq!(system.record, None);
+    }
+
+    #[test]
+    fn an_app_that_hid_the_cursor_on_a_pc_with_a_mouse_is_left_alone() {
+        // #38: a full-screen video or game hid it on purpose.
+        let mut system = FakeSystem {
+            app_hid_cursor: true,
+            keys: USER_KEYS,
+            ..FakeSystem::default()
+        };
+        let mut keeper = PointerKeeper::new(&mut system);
+        keeper.set_shown(true).expect("shows");
+        keeper.after_pointer_input().expect("checks");
+        assert!(!keeper.is_forcing());
+        keeper.set_shown(false).expect("stops");
+        assert!(system.sets.is_empty());
+    }
+
+    #[test]
+    fn with_no_mouse_mouse_keys_goes_on_even_over_an_app_that_hid_the_cursor() {
+        // The maintainer's rule: never hidden on the PC in control, with no mouse too.
+        let mut system = no_mouse();
+        system.app_hid_cursor = true;
+        let mut keeper = PointerKeeper::new(&mut system);
+        keeper.set_shown(true).expect("shows");
+        assert!(keeper.is_forcing());
+    }
+
+    #[test]
+    fn a_pointer_suppressed_for_touch_or_mice_that_cant_be_counted_is_brought_back() {
+        for (suppressed, uncountable) in [(true, false), (false, true)] {
+            let mut system = FakeSystem {
+                suppressed,
+                uncountable,
+                app_hid_cursor: uncountable,
+                keys: USER_KEYS,
+                ..FakeSystem::default()
+            };
+            let mut keeper = PointerKeeper::new(&mut system);
+            keeper.set_shown(true).expect("shows");
+            assert!(
+                keeper.is_forcing(),
+                "suppressed {suppressed}, uncountable {uncountable}"
+            );
+        }
+    }
+
+    #[test]
+    fn windows_hides_the_pointer_only_in_these_states() {
+        let mouse = PointerState {
+            showing: true,
+            suppressed: false,
+            mouse_reported: true,
+            real_mice: Some(1),
+        };
+        assert!(!mouse.hidden_by_windows());
+        let app_hid = PointerState {
+            showing: false,
+            ..mouse
+        };
+        assert!(!app_hid.hidden_by_windows());
+        assert!(
+            PointerState {
+                suppressed: true,
+                ..app_hid
+            }
+            .hidden_by_windows()
+        );
+        assert!(
+            PointerState {
+                real_mice: None,
+                ..app_hid
+            }
+            .hidden_by_windows()
+        );
+        assert!(
+            !PointerState {
+                real_mice: None,
+                ..mouse
+            }
+            .hidden_by_windows(),
+            "uncounted mice, but the pointer shows"
+        );
+        assert!(
+            PointerState {
+                real_mice: Some(0),
+                ..mouse
+            }
+            .hidden_by_windows(),
+            "no real mouse, whatever the cursor reports"
+        );
+        assert!(
+            PointerState {
+                mouse_reported: false,
+                ..mouse
+            }
+            .hidden_by_windows()
+        );
     }
 
     #[test]
@@ -231,7 +467,7 @@ mod tests {
         keeper.system.no_mouse = true; // the mouse was unplugged
         keeper.after_pointer_input().expect("checks");
         assert!(keeper.is_forcing());
-        assert!(!keeper.system.pointer_hidden().expect("reads"));
+        assert!(!keeper.system.pointer_hidden());
 
         keeper.after_pointer_input().expect("checks");
         assert_eq!(keeper.system.sets.len(), 1, "turned on once, not per move");

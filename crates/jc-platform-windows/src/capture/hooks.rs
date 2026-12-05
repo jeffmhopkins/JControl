@@ -4,8 +4,8 @@
 use std::cell::RefCell;
 use std::ptr::null_mut;
 
+use jc_core::msg::Position;
 use jc_core::platform::{CapturedEvent, PlatformError, Sink};
-use jc_proto::msg::Position;
 use windows_sys::Win32::Foundation::{
     ERROR_CLASS_ALREADY_EXISTS, GetLastError, HWND, LPARAM, LRESULT, POINT, WPARAM,
 };
@@ -346,12 +346,19 @@ impl Installed {
                 if let Some(back) = back {
                     set_cursor(back);
                 }
+                // The window hides only the parked pointer. Hiding stays asked for, so the
+                // next park shows it again.
+                if self.hidden {
+                    self.window.hide();
+                }
             }
             Command::Swallow(_) => {}
             Command::Hide(true) => {
                 self.hidden = true;
-                if let Some(at) = self.parked().or_else(cursor) {
-                    self.window.show_at(at);
+                // Only a parked pointer is hidden: one still in use locally must show. If
+                // capture isn't swallowing yet, the next park shows the window.
+                if let Some(park) = self.parked() {
+                    self.window.show_at(park);
                 }
             }
             Command::Hide(false) => {

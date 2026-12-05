@@ -1,7 +1,7 @@
 //! Turning `jc-proto`'s input events into the records `SendInput` takes, as plain data so
 //! the mapping is tested without calling the OS.
 
-use jc_proto::msg::{Button, ButtonEvent, KeyEvent, PointerMotion, Press, ScanCode, Wheel};
+use jc_core::msg::{Button, ButtonEvent, KeyEvent, PointerMotion, Press, ScanCode, Wheel};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     KEYBD_EVENT_FLAGS, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE,
     MOUSE_EVENT_FLAGS, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN,
