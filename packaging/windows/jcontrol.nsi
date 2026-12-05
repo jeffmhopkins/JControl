@@ -4,8 +4,9 @@
 ; Releases). It installs to %LOCALAPPDATA%\Programs\JControl, adds a Start menu entry and an
 ; entry under Settings > Apps that uninstalls it, then starts JControl, whose own window is
 ; what the user sees. The installer and the uninstaller show nothing of their own: the only
-; window either can open is the plain Windows message box below, when a running JControl
-; can't be replaced. Windows Settings asks before it runs the uninstaller.
+; window the installer can open is the plain Windows message box below, when a running
+; JControl can't be replaced. In that case the uninstaller exits with code 2 and keeps
+; everything. Windows Settings asks before it runs the uninstaller.
 ;
 ; Defines, passed by build.sh:
 ;   VERSION     the workspace version, such as 0.1.0 (shown under Settings > Apps)
@@ -97,8 +98,15 @@ VIAddVersionKey "LegalCopyright" "MIT OR Apache-2.0"
 !insertmacro CloseJControl ""
 !insertmacro CloseJControl "un."
 
+; No /SD on the box: SilentInstall makes every run silent, and /SD would skip it. A
+; scripted run (/NOLAUNCH) gets only the exit code, so nothing waits on a click.
 Function StillRunning
-  MessageBox MB_OK|MB_ICONSTOP "JControl is still running, so it couldn't be replaced. Quit JControl from its tray menu, then run this installer again." /SD IDOK
+  ${GetParameters} $1
+  ClearErrors
+  ${GetOptions} $1 "/NOLAUNCH" $2
+  ${If} ${Errors}
+    MessageBox MB_OK|MB_ICONSTOP "JControl is still running, so it couldn't be replaced. Quit JControl from its tray menu, then run this installer again."
+  ${EndIf}
   SetErrorLevel 2
   Quit
 FunctionEnd
@@ -145,6 +153,12 @@ SectionEnd
 Section "Uninstall"
   SetShellVarContext current
   Call un.CloseJControl
+  ; A JControl that won't close keeps everything, the Apps entry included, so the user can
+  ; quit it and uninstall again.
+  ${If} $0 != 0
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
 
   Delete "$INSTDIR\${EXE}"
   Delete "$INSTDIR\licences\LICENSE-MIT"
