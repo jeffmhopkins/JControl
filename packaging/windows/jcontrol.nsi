@@ -17,7 +17,8 @@
 ; Switches: /NOLAUNCH installs without starting JControl (for scripts and CI).
 ;
 ; Uninstalling removes the program, its Start menu entry, its Apps entry and the sign-in
-; entry M7-1 writes (HKCU Run, value "JControl"). It keeps the settings in
+; entry M7-1 writes (HKCU Run, value "JControl", and Task Manager's StartupApproved record of
+; it). It keeps the settings in
 ; %APPDATA%\JControl and the pairing secrets in Credential Manager, so a reinstall or an
 ; upgrade keeps this PC's pairings.
 ;
@@ -49,6 +50,7 @@ RequestExecutionLevel user
 !define EXE "jcontrol.exe"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
 !define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
+!define APPROVED_KEY "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 
 Name "${APP}"
 OutFile "${OUTFILE}"
@@ -155,5 +157,6 @@ Section "Uninstall"
 
   Delete "$SMPROGRAMS\${APP}.lnk"
   DeleteRegValue HKCU "${RUN_KEY}" "${APP}"
+  DeleteRegValue HKCU "${APPROVED_KEY}" "${APP}"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
 SectionEnd
