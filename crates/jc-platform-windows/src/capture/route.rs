@@ -235,8 +235,12 @@ impl Router {
             Press::Up => list.retain(|h| *h != held),
         }
         // Report only what goes where the pointer is now: a release finishing on the other
-        // side is not news to that side's PC.
-        let report = (to_local != away_now).then_some(report);
+        // side is not news to that side's PC. One exception: a button that went down here and
+        // comes up while away is reported too, since that release drops a file drag carried
+        // to the peer (jc-core's `FileDrag`); the crossing forwards no Up it never sent down.
+        let drag_release =
+            away_now && to_local && matches!((held, press), (Held::Button(_), Press::Up));
+        let report = (to_local != away_now || drag_release).then_some(report);
         Verdict {
             pass: to_local,
             report,
@@ -371,8 +375,10 @@ mod tests {
         let down = left(Press::Down);
         assert_eq!(router.route(down, false), passed(report(down)));
         router.park(PARK, None);
-        // The local app that saw the press gets the release; the peer never saw either.
-        assert_eq!(router.route(left(Press::Up), false), passed(None));
+        // The local app that saw the press gets the release; the peer never saw either. The
+        // release is reported, since it drops a file drag carried away, but goes to no peer.
+        let up = left(Press::Up);
+        assert_eq!(router.route(up, false), passed(report(up)));
         // The next click is the peer's.
         let again = left(Press::Down);
         assert_eq!(router.route(again, false), swallowed(report(again)));

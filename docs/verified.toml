@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:60896d27f85362c3", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:99ea7ecdaffa9306", by = "agent:builder-M1-11", note = "Re-read the components table after the jc-core overview gained pairing-robustness detail (M1-11): jc-core and jc-discovery ownership rows unchanged and still accurate." }
+stamp = { hash = "b3:67d234cd2c29d734", by = "agent:builder-M1-9", note = "Re-read after merging main: set_name and the wiring stay in jc-core's store and the binary; #60's drag carrying fits the jc-core and jc-platform-windows rows as written" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -112,19 +112,19 @@ stamp = { hash = "b3:cbbe8fea42e71b68", by = "agent:builder-M1-1", note = "re-re
 stamp = { hash = "b3:88fc051f08e33980", by = "agent:builder-M1-7", note = "Re-read the table: jc-core and jc-net still own and never do what it says after the pairing/session work and Connection::is_closed; the merge brought #30/#31 (Windows clipboard, capture, monitors), which match the jc-platform-windows row" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:be7e56da760bdff6", by = "agent:builder-M5-3", note = "Re-read the components table: jc-platform-linux row (portals and libei on Wayland) already covers the portal clipboard; nothing in it changed with M5-3." }
+stamp = { hash = "b3:30d9c45000b2ce29", by = "agent:builder-M6-2", note = "jc-platform-linux row ('the same on Linux': input, clipboard, drag) still holds with X11 clipboard and drag; no new crate or boundary. Merging main brought #63 (wayland::drag, WaylandDragDrop answering Unsupported: one overview bullet and a lib.rs module line); nothing in x11 changed and the x11 bullets still match" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:7a30eec7ec8d090a", by = "agent:builder-M2-8", note = "Re-read the jc-platform-windows row after M2-8: what it owns and never does is unchanged; the change is inside capture and injection and drops jc-proto, which the table doesn't list." }
+stamp = { hash = "b3:7b18d24456f98516", by = "agent:builder-M4-2", note = "Re-read the components table after the Windows capture bullet gained the reported drag release: jc-platform-windows still owns input hooks and drag, holds no session state; table unchanged." }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:a5d010a36e6a0355", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
+stamp = { hash = "b3:4c23d077d9729f18", by = "agent:builder-M3-1", note = "Re-read after the N1/N2 crate-doc edits: they change only how the clipboard paces and checks chunks; the table's Owns and Never rows for jc-proto and jc-core still hold." }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
-stamp = { hash = "b3:a23d88d07c8b1185", by = "agent:builder-M1-1", note = "re-read: the table names exactly the eight crates M1-1 creates under crates/, each now summarizing its docs/crates package section (new depends_on)" }
+stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:430830188ea38cc3", by = "agent:builder-M2-6", note = "Re-read against M2-6: the jcontrol row still holds; layout editing goes through jc_core::layout. The merge of #34 (Linux tray, Secret Service store, first-start page) stays within the binary's row" }
+stamp = { hash = "b3:4bbe1c6f4df81b4e", by = "agent:builder-M3-3", note = "Earlier: jcontrol still only wires crates, the clipboard wiring uses jc-core's ClipboardSync and jc-platform-windows' clipboard. Merge brought autostart (#67) and the X11 clipboard and drag in jc-platform-linux (#65); both fit their crates' Owns rows, table holds" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -166,13 +166,34 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:a90795a8b2fb7ea8", by = "agent:drift-batch", note = "Intake outputs gained item 14 (SECURITY.md contact on a private repo); which-repo only says intake owns the product docs until its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:99ea7ecdaffa9306", by = "agent:builder-M1-11", note = "Re-read against M1-11: added MAX_OPEN_PROMPTS (one per asker), late-answer pairing, and PairingStore::pair undoing an unsaved pairing with the asker telling the approver to unpair; the rest of the pairing/session text still matches the code." }
+stamp = { hash = "b3:67d234cd2c29d734", by = "agent:builder-M1-9", note = "Re-read after merging main: this branch's set_name clause in the PairingStore paragraph still holds; the merge added the drag-across-the-edge paragraph (#60), which this PR doesn't touch" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0015"]
 stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns now adds agents in the pairing store, the agent switches' checks and the ScreenCapture trait per ARCH#components/#boundaries; depends_on adds ADR-0015; earlier: deps match Cargo.toml, Docs: line" }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/mod.rs"]
+stamp = { hash = "b3:39a6714a02b8e93a", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the clipboard paragraph now says input waits behind chunks already buffered on the ordered stream so the wiring paces a large copy, and that a chunk over CLIPBOARD_CHUNK_LEN drops the copy, matching receive's new check; the rest holds." }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/tests.rs"]
+stamp = { hash = "b3:b7e44cfcb804aa60", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the clipboard paragraph now says input waits behind chunks already buffered on the ordered stream so the wiring paces a large copy, and that a chunk over CLIPBOARD_CHUNK_LEN drops the copy, matching receive's new check; the rest holds." }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/mod.rs"]
+stamp = { hash = "b3:86a91afd7510b7aa", by = "agent:builder-M5-7", note = "Re-read against the CaptureLost change: added that InputCapture reports CaptureLost, that the crossing takes the pointer home and sends Leave on it while away, and FakeCapture::lose; the rest still holds." }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/tests.rs"]
+stamp = { hash = "b3:ee1d6feaac526ad5", by = "agent:builder-M5-7", note = "Re-read against the CaptureLost change: added that InputCapture reports CaptureLost, that the crossing takes the pointer home and sends Leave on it while away, and FakeCapture::lose; the rest still holds." }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/mod.rs"]
+stamp = { hash = "b3:342da78e7b71faa6", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/send.rs"]
+stamp = { hash = "b3:a935ee003ad537ab", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/tests.rs"]
+stamp = { hash = "b3:10e8b154a48594cb", by = "agent:builder-M4-2", note = "Added a drag test for #59's CaptureLost while away (nothing carried after); the drag paragraph's 'pointer coming home before the release sends nothing' covers it; section holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/mod.rs"]
 stamp = { hash = "b3:5e3635110660afd1", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
@@ -187,16 +208,16 @@ stamp = { hash = "b3:1521089682d08e70", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:edcd1f4bf9dd56c0", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/lib.rs"]
-stamp = { hash = "b3:753626b9938c86c8", by = "agent:builder-M1-7", note = "Re-read the merged section: this branch's pairing flow paragraph (pairing/, session/, tie-break replacing a closed session) and the Fingerprint/TagSecret hex forms still hold; the merge (#33) added the jc_core::msg re-export line, which matches lib.rs" }
+stamp = { hash = "b3:ed24c94a44ad8b6d", by = "agent:builder-M4-2", note = "Merge of main (#51 clipboard, #58 Transfers page): resolved the conflict by keeping both the file-drag paragraph (my change, as earlier noted: FileDrag, Dropped, send_dropped) and the new shared-clipboard paragraph; lib.rs now has both pub mod clipboard and pub mod drag. Re-read the whole section; it holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/mod.rs"]
-stamp = { hash = "b3:be576925cea53a7c", by = "agent:builder-M1-11", note = "Re-read against M1-11: added MAX_OPEN_PROMPTS (one per asker), late-answer pairing, and PairingStore::pair undoing an unsaved pairing with the asker telling the approver to unpair; the rest of the pairing/session text still matches the code." }
+stamp = { hash = "b3:5d5908a383d54d9a", by = "agent:builder-M1-9", note = "Re-read against set_name: added it to the PairingStore paragraph; the rest of the section (store, Peers flow, platform, layout) is unchanged by this diff" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/tests.rs"]
-stamp = { hash = "b3:df21cfee940386ef", by = "agent:builder-M1-11", note = "Re-read against M1-11: added MAX_OPEN_PROMPTS (one per asker), late-answer pairing, and PairingStore::pair undoing an unsaved pairing with the asker telling the approver to unpair; the rest of the pairing/session text still matches the code." }
+stamp = { hash = "b3:7a597bff524c2885", by = "agent:builder-M1-9", note = "Re-read against set_name: added it to the PairingStore paragraph; the rest of the section (store, Peers flow, platform, layout) is unchanged by this diff" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/capture.rs"]
-stamp = { hash = "b3:f652c8e5e82d95be", by = "agent:builder-M2-1", note = "Re-read against the platform module after adding pointer visibility (InputCapture::set_pointer_hidden, InputInject::set_pointer_shown, fakes record them); paragraph updated; earlier: traits, Sink, HeldInput and fakes" }
+stamp = { hash = "b3:963a99758470314b", by = "agent:builder-M5-7", note = "Re-read against the CaptureLost change: added that InputCapture reports CaptureLost, that the crossing takes the pointer home and sends Leave on it while away, and FakeCapture::lose; the rest still holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/clipboard.rs"]
 stamp = { hash = "b3:cabf149b960dd9d5", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
@@ -208,7 +229,7 @@ stamp = { hash = "b3:375d2df3e4a44079", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:cb18e8b4525aac83", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/fake.rs"]
-stamp = { hash = "b3:f0fb495de2f7145d", by = "agent:builder-M2-1", note = "Re-read against the platform module after adding pointer visibility (InputCapture::set_pointer_hidden, InputInject::set_pointer_shown, fakes record them); paragraph updated; earlier: traits, Sink, HeldInput and fakes" }
+stamp = { hash = "b3:386cfb354d6cdd29", by = "agent:builder-M5-7", note = "Re-read against the CaptureLost change: added that InputCapture reports CaptureLost, that the crossing takes the pointer home and sends Leave on it while away, and FakeCapture::lose; the rest still holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/inject.rs"]
 stamp = { hash = "b3:0a847a7a0539dcb4", by = "agent:builder-M2-1", note = "Re-read against the platform module after adding pointer visibility (InputCapture::set_pointer_hidden, InputInject::set_pointer_shown, fakes record them); paragraph updated; earlier: traits, Sink, HeldInput and fakes" }
@@ -219,8 +240,11 @@ stamp = { hash = "b3:88fcb76cad3cca76", by = "agent:builder-M2-1", note = "Re-re
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/sink.rs"]
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
 
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/input.rs"]
+stamp = { hash = "b3:c79d000fe8310647", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
+
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/mod.rs"]
-stamp = { hash = "b3:ad07383a2eac9937", by = "agent:builder-M1-11", note = "Re-read against M1-11: added MAX_OPEN_PROMPTS (one per asker), late-answer pairing, and PairingStore::pair undoing an unsaved pairing with the asker telling the approver to unpair; the rest of the pairing/session text still matches the code." }
+stamp = { hash = "b3:314feb9b7e3d2fc3", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/migrate.rs"]
 stamp = { hash = "b3:298524d300b36b57", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
@@ -313,13 +337,13 @@ stamp = { hash = "b3:cd159944e5cdd7f7", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:104f353dcdb71e66", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:be7e56da760bdff6", by = "agent:builder-M5-3", note = "Re-read against M5-3: added the wayland::clipboard module line; owns/never/depends-on still hold (ashpd gains its clipboard feature, no new crate); lib.rs Docs line names the new section." }
+stamp = { hash = "b3:30d9c45000b2ce29", by = "agent:builder-M6-2", note = "x11::clipboard and x11::drag bullets match the code; Owns/Never/Depends on hold (x11rb only, no session state); earlier merge of #64 checked too. Merging main brought #63 (wayland::drag, WaylandDragDrop answering Unsupported: one overview bullet and a lib.rs module line); nothing in x11 changed and the x11 bullets still match" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/lib.rs"]
-stamp = { hash = "b3:7dbe6a14ab8e4b50", by = "agent:builder-M5-3", note = "Re-read against M5-3: added the wayland::clipboard module line; owns/never/depends-on still hold (ashpd gains its clipboard feature, no new crate); lib.rs Docs line now also names the wayland-clipboard section." }
+stamp = { hash = "b3:250226a7d3a7c2da", by = "agent:builder-M6-2", note = "x11::clipboard and x11::drag bullets match the code; Owns/Never/Depends on hold (x11rb only, no session state); earlier merge of #64 checked too. Merging main brought #63 (wayland::drag, WaylandDragDrop answering Unsupported: one overview bullet and a lib.rs module line); nothing in x11 changed and the x11 bullets still match" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/barriers.rs"]
 stamp = { hash = "b3:4a20c982b477646d", by = "agent:builder-M5-1", note = "Re-read against the new wayland::capture and wayland::displays modules: added the module list, the PointerAt-on-activation, 250 ms release and show-wins behaviour, the StageMap rule, and jc-proto as a dependency for the trait types" }
@@ -328,13 +352,13 @@ stamp = { hash = "b3:4a20c982b477646d", by = "agent:builder-M5-1", note = "Re-re
 stamp = { hash = "b3:65daa7775ee47849", by = "agent:builder-M5-1", note = "Re-read after switching the crate's jc_proto::msg imports to jc_core::msg and dropping its jc-proto dependency (review B1): Depends-on line now names jc-core only; the module list, capture behaviour (PointerAt on activation, 250 ms release, show wins) and StageMap rule still hold" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/mod.rs"]
-stamp = { hash = "b3:f8798a0841b92bb0", by = "agent:builder-M5-1", note = "Re-read against the new wayland::capture and wayland::displays modules: added the module list, the PointerAt-on-activation, 250 ms release and show-wins behaviour, the StageMap rule, and jc-proto as a dependency for the trait types" }
+stamp = { hash = "b3:0a4fa97a3bc00fe2", by = "agent:builder-M5-8", note = "Re-read against M5-8: added how a drag whose button release a capture swallowed is cancelled with Escape after the capture ends (DragCanceller, set_drag_canceller, WaylandInject::cancel_drag); the rest of the capture and module list still matches the code." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/portal.rs"]
-stamp = { hash = "b3:16574a284045f20f", by = "agent:builder-M5-1", note = "Re-read against the new wayland::capture and wayland::displays modules: added the module list, the PointerAt-on-activation, 250 ms release and show-wins behaviour, the StageMap rule, and jc-proto as a dependency for the trait types" }
+stamp = { hash = "b3:bcccc8d5b8e26ff3", by = "agent:builder-M5-8", note = "Re-read against M5-8: added how a drag whose button release a capture swallowed is cancelled with Escape after the capture ends (DragCanceller, set_drag_canceller, WaylandInject::cancel_drag); the rest of the capture and module list still matches the code." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/state.rs"]
-stamp = { hash = "b3:f19f71ac14cf5731", by = "agent:builder-M5-1", note = "Re-read after switching the crate's jc_proto::msg imports to jc_core::msg and dropping its jc-proto dependency (review B1): Depends-on line now names jc-core only; the module list, capture behaviour (PointerAt on activation, 250 ms release, show wins) and StageMap rule still hold" }
+stamp = { hash = "b3:bf903b2ddd183df5", by = "agent:builder-M5-8", note = "Re-read against M5-8: added how a drag whose button release a capture swallowed is cancelled with Escape after the capture ends (DragCanceller, set_drag_canceller, WaylandInject::cancel_drag); the rest of the capture and module list still matches the code." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/translate.rs"]
 stamp = { hash = "b3:e18d0390339728b4", by = "agent:builder-M5-1", note = "Re-read after switching the crate's jc_proto::msg imports to jc_core::msg and dropping its jc-proto dependency (review B1): Depends-on line now names jc-core only; the module list, capture behaviour (PointerAt on activation, 250 ms release, show wins) and StageMap rule still hold" }
@@ -354,8 +378,14 @@ stamp = { hash = "b3:12d23bd281cb512f", by = "agent:builder-M5-3", note = "Re-re
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/displays.rs"]
 stamp = { hash = "b3:65243f9b51a97c82", by = "agent:builder-M5-1", note = "Re-read after switching the crate's jc_proto::msg imports to jc_core::msg and dropping its jc-proto dependency (review B1): Depends-on line now names jc-core only; the module list, capture behaviour (PointerAt on activation, 250 ms release, show wins) and StageMap rule still hold" }
 
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/drag/mod.rs"]
+stamp = { hash = "b3:6eeab5d1adfb402d", by = "agent:builder-M5-4", note = "Added the wayland::drag bullet (WaylandDragDrop always Unsupported, and why) and checked it against drag/mod.rs and the lib.rs module list; the rest is unchanged." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/drag/tests.rs"]
+stamp = { hash = "b3:ebd865e6127eedc0", by = "agent:builder-M5-4", note = "Added the wayland::drag bullet (WaylandDragDrop always Unsupported, and why) and checked it against drag/mod.rs and the lib.rs module list; the rest is unchanged." }
+
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/ei.rs"]
-stamp = { hash = "b3:c24a70a9e37e7457", by = "agent:builder-M5-2", note = "This branch added wayland::inject with ashpd/reis. The merge brought M5-1's capture and displays and the jc_core::msg re-export: Depends on now keeps main's jc-core-only wording plus ashpd/reis, the module list gains wayland::inject, and inject now imports jc_core::msg instead of jc-proto." }
+stamp = { hash = "b3:427f1386e0c2c89f", by = "agent:builder-M5-8", note = "Re-read against M5-8: added how a drag whose button release a capture swallowed is cancelled with Escape after the capture ends (DragCanceller, set_drag_canceller, WaylandInject::cancel_drag); the rest of the capture and module list still matches the code." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/fake_eis.rs"]
 stamp = { hash = "b3:7489129cbc656fc3", by = "agent:builder-M5-2", note = "Added wayland::inject; Owns, Never and Root still hold. Depends on now names jc-proto (the trait message types) and ashpd/reis per ADR-0014; the closing line points to the new Wayland injection section." }
@@ -364,7 +394,7 @@ stamp = { hash = "b3:7489129cbc656fc3", by = "agent:builder-M5-2", note = "Added
 stamp = { hash = "b3:dd5f7d389195014b", by = "agent:builder-M5-2", note = "This branch added wayland::inject with ashpd/reis. The merge brought M5-1's capture and displays and the jc_core::msg re-export: Depends on now keeps main's jc-core-only wording plus ashpd/reis, the module list gains wayland::inject, and inject now imports jc_core::msg instead of jc-proto." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/mod.rs"]
-stamp = { hash = "b3:a5802e548d028948", by = "agent:builder-M5-2", note = "Round 1 B1: the restore token moved from a file to jc-core's SecretStore; Owns, Never, Depends on (jc-core, ashpd, reis) and the module list still hold." }
+stamp = { hash = "b3:26b6a4d14cfda935", by = "agent:builder-M5-8", note = "Re-read against M5-8: added how a drag whose button release a capture swallowed is cancelled with Escape after the capture ends (DragCanceller, set_drag_canceller, WaylandInject::cancel_drag); the rest of the capture and module list still matches the code." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/pointer.rs"]
 stamp = { hash = "b3:f01cb262b8b1a387", by = "agent:builder-M5-2", note = "This branch added wayland::inject with ashpd/reis. The merge brought M5-1's capture and displays and the jc_core::msg re-export: Depends on now keeps main's jc-core-only wording plus ashpd/reis, the module list gains wayland::inject, and inject now imports jc_core::msg instead of jc-proto." }
@@ -375,8 +405,29 @@ stamp = { hash = "b3:203de61498adb006", by = "agent:builder-M5-3", note = "Re-re
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/token.rs"]
 stamp = { hash = "b3:93789fa28d15a198", by = "agent:builder-M5-2", note = "Round 1 B1: the restore token moved from a file to jc-core's SecretStore; Owns, Never, Depends on (jc-core, ashpd, reis) and the module list still hold." }
 
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/mod.rs"]
+stamp = { hash = "b3:6c62d6872d75e09f", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/targets.rs"]
+stamp = { hash = "b3:569741c356eab931", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/tests.rs"]
+stamp = { hash = "b3:79c8ce0b3e0b6074", by = "agent:builder-M6-2", note = "x11::clipboard and x11::drag bullets still match the code; Owns/Never/Depends on hold (x11rb only, no session state). The merge of main (#56 pairing pages, #62 M5-8 row) changed nothing in jc-platform-linux or this doc" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/transfer.rs"]
+stamp = { hash = "b3:fa9a8a0849a3ebce", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
+
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/displays.rs"]
 stamp = { hash = "b3:298399af3174d1e7", by = "agent:builder-M6-1", note = "Re-read after merging main (#33 Wayland capture/displays, jc_core::msg) and fixing round 1 B1: Depends-on now true for X11 too (jc-core plus OS bindings x11rb; jc-proto dependency dropped, imports via jc_core::msg); lib.rs keeps both wayland and x11 blocks; my X11 text moved into the module list as x11::input and x11::displays bullets, matching capture.rs (own connection), inject.rs, keymap.rs and displays.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/drag/mod.rs"]
+stamp = { hash = "b3:2b23c87284c05aa5", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/drag/tests.rs"]
+stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "x11::clipboard and x11::drag bullets still match the code; Owns/Never/Depends on hold (x11rb only, no session state). The merge of main (#56 pairing pages, #62 M5-8 row) changed nothing in jc-platform-linux or this doc" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/drag/uri.rs"]
+stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/input/capture.rs"]
 stamp = { hash = "b3:22334cb8b2b78d63", by = "agent:builder-M6-1", note = "Re-read after merging main (#33 Wayland capture/displays, jc_core::msg) and fixing round 1 B1: Depends-on now true for X11 too (jc-core plus OS bindings x11rb; jc-proto dependency dropped, imports via jc_core::msg); lib.rs keeps both wayland and x11 blocks; my X11 text moved into the module list as x11::input and x11::displays bullets, matching capture.rs (own connection), inject.rs, keymap.rs and displays.rs." }
@@ -415,13 +466,13 @@ stamp = { hash = "b3:63aa21fecd49728e", by = "agent:builder-M5-3", note = "New s
 stamp = { hash = "b3:12d23bd281cb512f", by = "agent:builder-M5-3", note = "New section, checked line by line against clipboard/mod.rs, mime.rs, pipe.rs and selection.rs: start order, thread and 15 s answer wait, echo suppression via session_is_owner, text-then-PNG read order and type list, 32 MiB and 5 s limits, SetSelection types and transfer handling." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."body"]
-stamp = { hash = "b3:f891b67f11cfed28", by = "agent:builder-M5-3", note = "Re-read against portal.rs: start now asks the Clipboard portal before Start and keeps the session shared for the clipboard; the clipboard is optional, so a desktop without it still gets remote control. Session bullet edited to say so; token, input, coordinates, wheel, pointer and release bullets unchanged." }
+stamp = { hash = "b3:6021c89740b96d0c", by = "agent:builder-M5-8", note = "Re-read against M5-8: added cancel_drag, which taps evdev KEY_ESC press and release and holds nothing after; session, input, coordinates, wheel, pointer and releasing still match ei.rs and mod.rs." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/ei.rs"]
-stamp = { hash = "b3:c24a70a9e37e7457", by = "agent:builder-M5-2", note = "Bullets checked against portal.rs, ei.rs, pointer.rs and keys.rs as before. The merge only switched imports to jc_core::msg and brought StageMap, which the Coordinates bullet now names as the factor's source." }
+stamp = { hash = "b3:427f1386e0c2c89f", by = "agent:builder-M5-8", note = "Re-read against M5-8: added cancel_drag, which taps evdev KEY_ESC press and release and holds nothing after; session, input, coordinates, wheel, pointer and releasing still match ei.rs and mod.rs." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/fake_eis.rs"]
 stamp = { hash = "b3:7489129cbc656fc3", by = "agent:builder-M5-2", note = "New section; checked each bullet against portal.rs (persist mode, token path and errors), ei.rs (bind, frames, paused/ended errors, drop release order), pointer.rs (factor and clamping, notches) and keys.rs." }
@@ -430,7 +481,7 @@ stamp = { hash = "b3:7489129cbc656fc3", by = "agent:builder-M5-2", note = "New s
 stamp = { hash = "b3:dd5f7d389195014b", by = "agent:builder-M5-2", note = "Bullets checked against portal.rs, ei.rs, pointer.rs and keys.rs as before. The merge only switched imports to jc_core::msg and brought StageMap, which the Coordinates bullet now names as the factor's source." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/mod.rs"]
-stamp = { hash = "b3:a5802e548d028948", by = "agent:builder-M5-2", note = "Session bullet rewritten for B1: token in the credential store under remote-desktop-token, unreadable counts as none; checked against token.rs and portal.rs. Other bullets unchanged and still match ei.rs, pointer.rs and keys.rs." }
+stamp = { hash = "b3:26b6a4d14cfda935", by = "agent:builder-M5-8", note = "Re-read against M5-8: added cancel_drag, which taps evdev KEY_ESC press and release and holds nothing after; session, input, coordinates, wheel, pointer and releasing still match ei.rs and mod.rs." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/pointer.rs"]
 stamp = { hash = "b3:f01cb262b8b1a387", by = "agent:builder-M5-2", note = "Bullets checked against portal.rs, ei.rs, pointer.rs and keys.rs as before. The merge only switched imports to jc_core::msg and brought StageMap, which the Coordinates bullet now names as the factor's source." }
@@ -441,8 +492,35 @@ stamp = { hash = "b3:203de61498adb006", by = "agent:builder-M5-3", note = "Re-re
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/token.rs"]
 stamp = { hash = "b3:93789fa28d15a198", by = "agent:builder-M5-2", note = "Session bullet rewritten for B1: token in the credential store under remote-desktop-token, unreadable counts as none; checked against token.rs and portal.rs. Other bullets unchanged and still match ei.rs, pointer.rs and keys.rs." }
 
+["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."body"]
+stamp = { hash = "b3:7b05d9210bc1e0e3", by = "agent:builder-M6-2", note = "New section, checked line by line against x11/clipboard/mod.rs, targets.rs and transfer.rs: XFixes owner reports, TARGETS then best text then PNG, UTF8_STRING/STRING fallback, Latin-1 STRING, INCR both ways, 32 MiB / 5 s limits, server timestamp for SetSelectionOwner, refusals" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."file:crates/jc-platform-linux/src/x11/clipboard/mod.rs"]
+stamp = { hash = "b3:6c62d6872d75e09f", by = "agent:builder-M6-2", note = "New section, checked line by line against x11/clipboard/mod.rs, targets.rs and transfer.rs: XFixes owner reports, TARGETS then best text then PNG, UTF8_STRING/STRING fallback, Latin-1 STRING, INCR both ways, 32 MiB / 5 s limits, server timestamp for SetSelectionOwner, refusals" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."file:crates/jc-platform-linux/src/x11/clipboard/targets.rs"]
+stamp = { hash = "b3:569741c356eab931", by = "agent:builder-M6-2", note = "New section, checked line by line against x11/clipboard/mod.rs, targets.rs and transfer.rs: XFixes owner reports, TARGETS then best text then PNG, UTF8_STRING/STRING fallback, Latin-1 STRING, INCR both ways, 32 MiB / 5 s limits, server timestamp for SetSelectionOwner, refusals" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."file:crates/jc-platform-linux/src/x11/clipboard/tests.rs"]
+stamp = { hash = "b3:79c8ce0b3e0b6074", by = "agent:builder-M6-2", note = "Re-read against x11/clipboard: XFixes owner reports, TARGETS then best text then PNG, Latin-1 STRING, INCR both ways, 32 MiB / 5 s, server timestamp; tests now run unignored on their own Xvfb. The merge of main (#56 pairing pages, #62 M5-8 row) changed nothing in jc-platform-linux or this doc" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."file:crates/jc-platform-linux/src/x11/clipboard/transfer.rs"]
+stamp = { hash = "b3:fa9a8a0849a3ebce", by = "agent:builder-M6-2", note = "New section, checked line by line against x11/clipboard/mod.rs, targets.rs and transfer.rs: XFixes owner reports, TARGETS then best text then PNG, UTF8_STRING/STRING fallback, Latin-1 STRING, INCR both ways, 32 MiB / 5 s limits, server timestamp for SetSelectionOwner, refusals" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-drag"."body"]
+stamp = { hash = "b3:1205d2637269c44e", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-drag"."file:crates/jc-platform-linux/src/x11/drag/mod.rs"]
+stamp = { hash = "b3:2b23c87284c05aa5", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-drag"."file:crates/jc-platform-linux/src/x11/drag/tests.rs"]
+stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-read against x11/drag: XdndSelection shortcut, 64 px XdndAware v5 window, warp nudge, 150/500 ms and 2 s, accept-none status, XTest Escape 9; release-while-away holds per x11/input/capture.rs step(). Tests now run unignored. The merge of main (#56 pairing pages, #62 M5-8 row) changed nothing in jc-platform-linux or this doc" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-drag"."file:crates/jc-platform-linux/src/x11/drag/uri.rs"]
+stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
+
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:7a30eec7ec8d090a", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
+stamp = { hash = "b3:7b18d24456f98516", by = "agent:builder-M4-2", note = "Re-read against the route.rs change (M4-2 row now owns it): the Capture bullet gains that a button down locally and up while swallowing is still reported, for the drop of a carried file drag; parking, side-of-release and visibility text unchanged and still holds." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -454,7 +532,7 @@ stamp = { hash = "b3:8380581549993aaf", by = "agent:builder-M2-8", note = "Re-re
 stamp = { hash = "b3:51eb4ebc769c724c", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/route.rs"]
-stamp = { hash = "b3:2e1de0256c0cc1df", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
+stamp = { hash = "b3:155c276b738e31e7", by = "agent:builder-M4-2", note = "Re-read against the route.rs change (M4-2 row now owns it): the Capture bullet gains that a button down locally and up while swallowing is still reported, for the drop of a carried file drag; parking, side-of-release and visibility text unchanged and still holds." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/thread.rs"]
 stamp = { hash = "b3:4b5e3f4da9e1e8bf", by = "agent:builder-M2-4", note = "Rewrote for M2-4: capture hook thread, pointer hiding by a 1x1 topmost window (crash-safe), monitor enumeration; dependencies now jc-proto and windows-sys; unsafe declared at the crate root" }
@@ -473,6 +551,18 @@ stamp = { hash = "b3:6b8204a92f753c19", by = "agent:builder-M3-2", note = "Rewro
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/displays.rs"]
 stamp = { hash = "b3:7385ecdd06495fc1", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/drag/mod.rs"]
+stamp = { hash = "b3:56434ac79d4db51f", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/drag/target.rs"]
+stamp = { hash = "b3:3dd89d34815bb354", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/drag/tests.rs"]
+stamp = { hash = "b3:ac771ff26863f314", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/drag/win32.rs"]
+stamp = { hash = "b3:72223727c0181273", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/desktop.rs"]
 stamp = { hash = "b3:80e8319e49a8c1a4", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
@@ -493,10 +583,10 @@ stamp = { hash = "b3:f1c15c00a6bca8c6", by = "agent:builder-M2-8", note = "Re-re
 stamp = { hash = "b3:c5d3b933fdb4b4a9", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/lib.rs"]
-stamp = { hash = "b3:38a7ae5c3132613b", by = "agent:builder-M3-2", note = "This branch: the clipboard bullet, where its Win32 wrappers live, png under Depends on. The merge of #31 added capture, pointer-hiding and monitor bullets; kept them, clipboard bullet after them, and checked lib.rs exports all four types under one unsafe_code expectation" }
+stamp = { hash = "b3:a16729ae467d21ea", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:a5d010a36e6a0355", by = "agent:builder-M1-7", note = "Re-read against the new src/ids.rs: added the ids bullet (Fingerprint, TagSecret as the shared types, TagSecret never on the wire); no message or PROTOCOL_VERSION change" }
+stamp = { hash = "b3:4c23d077d9729f18", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the msg::clipboard bullet no longer claims input always goes between chunks (it waits behind buffered ones) and says a longer chunk is refused; msg::transfer bullet from main untouched." }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -510,6 +600,9 @@ stamp = { hash = "b3:4d675dbcb4135332", by = "agent:builder-M1-7", note = "Re-re
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/lib.rs"]
 stamp = { hash = "b3:bb1f0111271a7f93", by = "agent:builder-M1-7", note = "Re-read against the new src/ids.rs: added the ids bullet (Fingerprint, TagSecret as the shared types, TagSecret never on the wire); no message or PROTOCOL_VERSION change" }
 
+["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/clipboard.rs"]
+stamp = { hash = "b3:11e0b58a5be442f9", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the msg::clipboard bullet no longer claims input always goes between chunks (it waits behind buffered ones) and says a longer chunk is refused; msg::transfer bullet from main untouched." }
+
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/hello.rs"]
 stamp = { hash = "b3:5fce6a95347c7d13", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }
 
@@ -520,25 +613,46 @@ stamp = { hash = "b3:0e8abfc57111eb7a", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:154446758892e874", by = "agent:builder-M2-1", note = "Re-read against the new msg::input and msg::layout modules and the two Message variants appended at the end; added bullets for both modules" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/mod.rs"]
-stamp = { hash = "b3:909bc5f72499c51a", by = "agent:builder-M2-1", note = "Re-read against the new msg::input and msg::layout modules and the two Message variants appended at the end; added bullets for both modules" }
+stamp = { hash = "b3:b40f47d3c2bb41fc", by = "agent:builder-M3-1", note = "Re-read after merging main: this PR's msg::clipboard bullet (start, chunks, caps, replace, private Debug) still matches; the merge brought #45's msg::transfer bullet, kept beside it, and PROTOCOL_VERSION 4 from #45; Message still ends with Clipboard, Transfer frames aren't Message variants." }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/pairing.rs"]
 stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: PairRequest::fingerprint's doc now says it must match the authenticated certificate's; the overview's 'carry no trust by themselves' line still holds" }
 
+["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/transfer.rs"]
+stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
+
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:16a0b2d6f8fc8937", by = "agent:builder-M2-1", note = "Re-read after the lane bump: PROTOCOL_VERSION 2 -> 3 for the new input and monitor messages; the section names no value, so it holds; earlier: added msg::input and msg::layout bullets" }
+stamp = { hash = "b3:cd465b826e408d09", by = "agent:builder-M3-1", note = "Re-read for the protocol lane value: PROTOCOL_VERSION goes 4 to 5 for the Clipboard message (LANE-HOLD protocol 5 #51); the overview names the constant, not its value, and the msg::clipboard bullet still holds." }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
-stamp = { hash = "b3:a23d88d07c8b1185", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-transfer: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
+stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JC-TRANSFER#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-transfer: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/control.rs"]
+stamp = { hash = "b3:fd91127369a54c24", by = "agent:builder-M4-1", note = "re-read after dropping two lint suppressions in control.rs and landing.rs (no behaviour change): every bullet still matches crates/jc-transfer/src; Depends on jc-proto holds for [dependencies]" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/frames.rs"]
+stamp = { hash = "b3:6bbada4e5fae88e0", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/landing.rs"]
+stamp = { hash = "b3:5361050ed6b70f9d", by = "agent:builder-M4-1", note = "re-read after making the XDG parser and its tests Linux-only (they assumed Unix paths and failed on Windows CI): the Landing bullet still says XDG_DOWNLOAD_DIR is read on Linux only; nothing else changed" }
+
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/lib.rs"]
-stamp = { hash = "b3:affa46313f3a6445", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-transfer: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
+stamp = { hash = "b3:f5782fb4628f0317", by = "agent:builder-M4-1", note = "rewrote for M4-1: send_file, IncomingTransfer, TransferControl, Landing and safe_name match crates/jc-transfer/src; Depends on jc-proto still holds for [dependencies] (jc-net is a dev-dependency only, said here); bench described" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/name.rs"]
+stamp = { hash = "b3:fde90e704dca364c", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/receive.rs"]
+stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
+
+["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
+stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:430830188ea38cc3", by = "agent:builder-M2-6", note = "Re-read against M2-6: the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited) still holds. Merge of #34 added the onboarding page, the Linux tray and src/linux/; kept both sides' lines and pages/mod.rs now declares layout and onboarding" }
+stamp = { hash = "b3:4bbe1c6f4df81b4e", by = "agent:builder-M3-3", note = "Earlier: wire/ names clipboard.rs (sync thread, Enter/Leave both ways via the watched input link, 8 ms pacing, newer copy replaces), pairing starts and stops it, platform.rs lists the Windows clipboard. Merge brought #67's src/autostart/ paragraph and the main.rs start-at-sign-in hook; kept both, re-read the platform.rs and autostart bullets against the merged tree" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -546,11 +660,20 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 ["CRATE-JCONTROL#overview"."dep:ADR-0015"]
 stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns adds the agent banner and the jcontrol mcp subcommand; 'every other crate' now includes jc-mcp, matching crates/jcontrol/Cargo.toml; depends_on adds ADR-0015" }
 
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/linux.rs"]
+stamp = { hash = "b3:63fe076bf0210bd9", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/mod.rs"]
+stamp = { hash = "b3:e9804675ac65d564", by = "agent:builder-M7-1", note = "Re-read after the tray-only start: autostart bullet now says --autostart starts the window hidden in the tray, shown only without a tray icon (shell::run / Shell::new); rest unchanged" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/windows.rs"]
+stamp = { hash = "b3:d25693510741b864", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
+
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/dbusmenu.rs"]
 stamp = { hash = "b3:eb23754a3dadb98d", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/mod.rs"]
-stamp = { hash = "b3:dec96e6e02e2ea07", by = "agent:builder-M5-5", note = "Re-read after reformatting the two dead_code suppressions in src/linux/mod.rs and ui/pages/mod.rs onto one line each; no behaviour changed and the Layout list (src/linux, onboarding.rs, tray) still holds." }
+stamp = { hash = "b3:c1ca0312ee68fa21", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/png.rs"]
 stamp = { hash = "b3:9834212c74b4229a", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
@@ -559,13 +682,16 @@ stamp = { hash = "b3:9834212c74b4229a", by = "agent:builder-M5-5", note = "Re-re
 stamp = { hash = "b3:710e0ab349fcc5c8", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/sni.rs"]
-stamp = { hash = "b3:5624449cdc4eedc5", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:879fe6225a1407f8", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/tray.rs"]
-stamp = { hash = "b3:3bab8f2397a7f6b5", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:2ec8009c5f8815bb", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
-stamp = { hash = "b3:102d80f385e98328", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:309473d0889bb07e", by = "agent:builder-M7-1", note = "Earlier note: added the src/autostart/ bullet and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call. Merge brought main's input.rs and platform.rs text; resolved by keeping both, autostart bullet after platform.rs; main.rs now also has mod platform, still one autostart call" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
+stamp = { hash = "b3:a533aab2c3da5f85", by = "agent:builder-M3-3", note = "Edited: wire/ now names clipboard.rs (sync thread, Enter/Leave both ways through the watched input link, paced 8 ms per frame, newer copy replaces), pairing starts and stops it beside input.rs, platform.rs lists the Windows clipboard; re-read input.rs and pairing.rs paragraphs against the start_os(link) change" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/icon.rs"]
 stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
@@ -574,10 +700,13 @@ stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-re
 stamp = { hash = "b3:8e21d39d532e463e", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/mod.rs"]
-stamp = { hash = "b3:258297ef20200fe0", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:a7599bd0a4a64753", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/progress.rs"]
+stamp = { hash = "b3:de2c951fa73aa4cb", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/windows.rs"]
-stamp = { hash = "b3:6d96526a4f2587f1", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+stamp = { hash = "b3:a246062e3437d1d0", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/canvas.rs"]
 stamp = { hash = "b3:cfe5102fe273d8f5", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
@@ -592,25 +721,37 @@ stamp = { hash = "b3:f181b99768c92412", by = "agent:builder-M2-6", note = "Re-re
 stamp = { hash = "b3:1da0c076c5de8bbc", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
-stamp = { hash = "b3:f3971415ed0f12b5", by = "agent:builder-M2-6", note = "Re-read against M2-6: the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited) still holds. Merge of #34 added the onboarding page, the Linux tray and src/linux/; kept both sides' lines and pages/mod.rs now declares layout and onboarding" }
+stamp = { hash = "b3:8e8099c1dfeb3004", by = "agent:builder-M1-9", note = "Re-read after merging main: M1-9's lines (This PC, Paired PCs, prompt, wire, outbox) still hold; the merge added M4-3's Transfers page line (kept, before the prompt line) and the tray progress ring, and the Transfers arm in pages/mod.rs; transfers.rs's test fixture gained PcSummary's id and address" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/onboarding.rs"]
 stamp = { hash = "b3:d22c8e2e7a45358a", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }
 
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/paired.rs"]
+stamp = { hash = "b3:567c9ea56c431431", by = "agent:builder-M1-9", note = "Re-read after the look fixes (name field frame, fingerprint order in right-to-left rows, button rows, first pairings list picks the start page): Layout's page, shell and theme lines still hold" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/this_pc.rs"]
+stamp = { hash = "b3:3e2bcce5a2da7d42", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/transfers.rs"]
+stamp = { hash = "b3:497a8d112af5ed22", by = "agent:builder-M1-9", note = "Re-read after merging main: M1-9's lines (This PC, Paired PCs, prompt, wire, outbox) still hold; the merge added M4-3's Transfers page line (kept, before the prompt line) and the tray progress ring, and the Transfers arm in pages/mod.rs; transfers.rs's test fixture gained PcSummary's id and address" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/prompt/mod.rs"]
+stamp = { hash = "b3:b7d87bbf7f6a9236", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
+
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/link.rs"]
-stamp = { hash = "b3:89cd18274e53470a", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }
+stamp = { hash = "b3:42a29b8668a0a955", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
-stamp = { hash = "b3:259ae04d680fcebf", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }
+stamp = { hash = "b3:6542cbac2670929b", by = "agent:builder-M7-1", note = "Re-read after the tray-only start: autostart bullet now says --autostart starts the window hidden in the tray, shown only without a tray icon (shell::run / Shell::new); rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/placeholder.rs"]
-stamp = { hash = "b3:8caf57d16931e42e", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }
+stamp = { hash = "b3:d5d9d922e896cf0e", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/rail.rs"]
 stamp = { hash = "b3:9736f88e69d3e71b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
-stamp = { hash = "b3:00b4293909a34a2f", by = "agent:builder-M5-5", note = "Re-read after wiring the first-start page into the shell (ShellUpdate::Portals, ShellCommand::AskPortal, onboarding_open, This PC banner): added that to the shell bullet; the rest of the Layout list holds." }
+stamp = { hash = "b3:5a6fdf61a840bcc8", by = "agent:builder-M1-9", note = "Re-read after the look fixes (name field frame, fingerprint order in right-to-left rows, button rows, first pairings list picks the start page): Layout's page, shell and theme lines still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
 stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
@@ -628,7 +769,19 @@ stamp = { hash = "b3:25cef97de359f76e", by = "agent:builder-M1-8", note = "Re-re
 stamp = { hash = "b3:3693d3f7870553ff", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/widgets.rs"]
-stamp = { hash = "b3:6bdad1e862d32f83", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
+stamp = { hash = "b3:4cbf4f5a6b13f241", by = "agent:builder-M1-9", note = "Re-read after the look fixes (name field frame, fingerprint order in right-to-left rows, button rows, first pairings list picks the start page): Layout's page, shell and theme lines still hold" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
+stamp = { hash = "b3:44633db3a029ff63", by = "agent:builder-M3-3", note = "Edited: wire/ now names clipboard.rs (sync thread, Enter/Leave both ways through the watched input link, paced 8 ms per frame, newer copy replaces), pairing starts and stops it beside input.rs, platform.rs lists the Windows clipboard; re-read input.rs and pairing.rs paragraphs against the start_os(link) change" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
+stamp = { hash = "b3:5ff7d9f050808a35", by = "agent:builder-M3-3", note = "Edited: wire/ now names clipboard.rs (sync thread, Enter/Leave both ways through the watched input link, paced 8 ms per frame, newer copy replaces), pairing starts and stops it beside input.rs, platform.rs lists the Windows clipboard; re-read input.rs and pairing.rs paragraphs against the start_os(link) change" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/mod.rs"]
+stamp = { hash = "b3:d0e45e3c479d57d9", by = "agent:builder-M3-3", note = "Edited: wire/ now names clipboard.rs (sync thread, Enter/Leave both ways through the watched input link, paced 8 ms per frame, newer copy replaces), pairing starts and stops it beside input.rs, platform.rs lists the Windows clipboard; re-read input.rs and pairing.rs paragraphs against the start_os(link) change" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
+stamp = { hash = "b3:ed295b993d9129ec", by = "agent:builder-M3-3", note = "Edited: wire/ now names clipboard.rs (sync thread, Enter/Leave both ways through the watched input link, paced 8 ms per frame, newer copy replaces), pairing starts and stops it beside input.rs, platform.rs lists the Windows clipboard; re-read input.rs and pairing.rs paragraphs against the start_os(link) change" }
 
 ["CRATE-JCONTROL#package"."body"]
 stamp = { hash = "b3:028974e9485408c1", by = "agent:builder-M7-3", note = "New section: packaging/linux files and their install paths match the built .deb (dpkg-deb -c), depends list matches the binary's dlopen'd libraries, recommends and licence notices as in Cargo.toml" }
@@ -1340,4 +1493,40 @@ stamp = { hash = "b3:d4fc94b8a3074a1d", by = "agent:drift-batch", note = "Added 
 
 ["STACKS#pack-toml"."file:tools/repo/src/stack.rs"]
 stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added [ci].setup, [ci].deps_paths and [[sweep]] rows and the new config check rules; they match Ci, SweepItem and ci_problems in config.rs and setup/sweep in stack.rs" }
+
+["USER-GUIDE#first-start-ubuntu"."body"]
+stamp = { hash = "b3:1f36e06376705b5b", by = "agent:builder-M7-5", note = "Checked against ui/pages/onboarding.rs: button labels, the two portal cards' wording (capture input/Allow; Remote Desktop/Allow remote interaction/Share), Set up later banner, Ask again, Continue anyway and the AppIndicators note" }
+
+["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against ui/pages/onboarding.rs: button labels, the two portal cards' wording (capture input/Allow; Remote Desktop/Allow remote interaction/Share), Set up later banner, Ask again, Continue anyway and the AppIndicators note" }
+
+["USER-GUIDE#layout"."body"]
+stamp = { hash = "b3:50fffb1ed5a19a9f", by = "agent:builder-M7-5", note = "Checked against wire/input.rs: PCs placed left to right in fingerprint byte order, which matches the shown uppercase hex; the Layout page's drags aren't wired until M2-9" }
+
+["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against wire/input.rs: PCs placed left to right in fingerprint byte order, which matches the shown uppercase hex; the Layout page's drags aren't wired until M2-9" }
+
+["USER-GUIDE#name"."body"]
+stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
+
+["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
+
+["USER-GUIDE#pair"."body"]
+stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
+
+["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
+
+["USER-GUIDE#sign-in"."body"]
+stamp = { hash = "b3:eb2a2de3f5ad6f27", by = "agent:builder-M7-5", note = "Checked against autostart/mod.rs: on by default on first run, marker keeps the user's choice, switch on This PC" }
+
+["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against autostart/mod.rs: on by default on first run, marker keeps the user's choice, switch on This PC" }
+
+["USER-GUIDE#use"."body"]
+stamp = { hash = "b3:ec29aa6bb92e8b03", by = "agent:builder-M7-5", note = "Checked against tray/menu.rs (menu items), ui/shell/state.rs and wire/pairing.rs (SetPaused is not acted on yet), transfers.rs (Cancel, Retry, Show in folder) and jc-transfer landing.rs (Downloads/JControl)" }
+
+["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-5", note = "Checked against tray/menu.rs (menu items), ui/shell/state.rs and wire/pairing.rs (SetPaused is not acted on yet), transfers.rs (Cancel, Retry, Show in folder) and jc-transfer landing.rs (Downloads/JControl)" }
 

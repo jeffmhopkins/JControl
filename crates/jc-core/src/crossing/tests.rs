@@ -1,0 +1,585 @@
+use jc_proto::msg::{Monitors, Orientation};
+
+use super::*;
+
+fn fp(digit: char) -> Fingerprint {
+    let nibble = u8::try_from(digit.to_digit(16).expect("a hex digit")).expect("small");
+    Fingerprint([nibble << 4 | nibble; 32])
+}
+
+fn monitor(x: i32, y: i32, width: u32, height: u32) -> Monitor {
+    Monitor {
+        name: format!("{width}x{height}"),
+        origin: Position { x, y },
+        width,
+        height,
+        orientation: if height > width {
+            Orientation::Portrait
+        } else {
+            Orientation::Landscape
+        },
+        primary: x == 0 && y == 0,
+    }
+}
+
+fn pos(x: i32, y: i32) -> Position {
+    Position { x, y }
+}
+
+/// A (1920x1080) at the origin, B (2560x1440) right of it, and with `third`, C (1920x1080)
+/// right of B.
+fn layout(third: bool) -> Layout {
+    let mut layout = Layout::new();
+    layout.set_monitors(&fp('a'), Monitors(vec![monitor(0, 0, 1920, 1080)]));
+    layout.set_monitors(&fp('b'), Monitors(vec![monitor(0, 0, 2560, 1440)]));
+    if third {
+        layout.set_monitors(&fp('c'), Monitors(vec![monitor(0, 0, 1920, 1080)]));
+    }
+    layout
+}
+
+fn pc(me: char, peers: &[char]) -> Crossing {
+    let mut crossing = Crossing::new(fp(me), layout(peers.contains(&'c') || me == 'c'));
+    let mut effects = Vec::new();
+    for peer in peers {
+        crossing.connected(fp(*peer), &mut effects);
+    }
+    assert!(effects.is_empty());
+    crossing
+}
+
+fn captured(crossing: &mut Crossing, event: CapturedEvent) -> Vec<Effect> {
+    let mut effects = Vec::new();
+    crossing.captured(event, &mut effects);
+    effects
+}
+
+fn received(crossing: &mut Crossing, from: char, input: Input) -> Vec<Effect> {
+    let mut effects = Vec::new();
+    crossing.received(fp(from), input, &mut effects);
+    effects
+}
+
+fn key(code: u16, press: Press) -> KeyEvent {
+    KeyEvent {
+        key: ScanCode(code),
+        press,
+    }
+}
+
+const SHIFT: u16 = 0x002A;
+const A_KEY: u16 = 0x001E;
+
+/// A's pointer moves to its right edge and pushes on: it goes to B.
+fn cross_a_to_b(a: &mut Crossing) -> Vec<Effect> {
+    assert!(captured(a, CapturedEvent::PointerAt(pos(1900, 500))).is_empty());
+    captured(a, CapturedEvent::PointerAt(pos(1919, 500)))
+}
+
+#[test]
+fn pushing_onto_a_connected_peer_hands_it_the_pointer() {
+    let mut a = pc('a', &['b']);
+    let effects = cross_a_to_b(&mut a);
+    assert_eq!(
+        effects,
+        [
+            Effect::ApplyVisibility,
+            Effect::Send {
+                to: fp('b'),
+                input: Input::Enter(pos(0, 500)),
+            },
+        ]
+    );
+    assert_eq!(
+        a.holder(),
+        Holder::Away {
+            peer: fp('b'),
+            from: pos(1919, 500),
+        }
+    );
+    assert_eq!(
+        a.visibility(),
+        Visibility {
+            swallow: true,
+            hidden: true,
+            shown: false,
+        }
+    );
+}
+
+#[test]
+fn a_capture_reporting_past_the_edge_crosses_from_the_edge() {
+    let mut a = pc('a', &['b']);
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(1919, 500))).is_empty());
+    let effects = captured(&mut a, CapturedEvent::PointerAt(pos(1925, 500)));
+    assert_eq!(
+        effects.last(),
+        Some(&Effect::Send {
+            to: fp('b'),
+            input: Input::Enter(pos(0, 500)),
+        })
+    );
+}
+
+#[test]
+fn the_pointer_stops_at_an_edge_with_no_connected_peer() {
+    let mut a = pc('a', &[]);
+    assert!(cross_a_to_b(&mut a).is_empty());
+    assert_eq!(a.holder(), Holder::Here);
+    // Moving along the edge, or away from it, never crosses.
+    let mut a = pc('a', &['b']);
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(1919, 500))).is_empty());
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(1919, 520))).is_empty());
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(1910, 520))).is_empty());
+    // Nor does pushing past the left edge, where nothing is.
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(0, 520))).is_empty());
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(-5, 520))).is_empty());
+    assert_eq!(a.holder(), Holder::Here);
+}
+
+#[test]
+fn keys_and_buttons_held_here_are_released_before_the_hand_over() {
+    let mut a = pc('a', &['b']);
+    captured(&mut a, CapturedEvent::Key(key(SHIFT, Press::Down)));
+    captured(&mut a, CapturedEvent::Key(key(A_KEY, Press::Down)));
+    captured(&mut a, CapturedEvent::Key(key(A_KEY, Press::Up)));
+    captured(
+        &mut a,
+        CapturedEvent::Button(ButtonEvent {
+            button: Button::Left,
+            press: Press::Down,
+        }),
+    );
+    let effects = cross_a_to_b(&mut a);
+    assert_eq!(
+        effects,
+        [
+            Effect::Key(key(SHIFT, Press::Up)),
+            Effect::Button(ButtonEvent {
+                button: Button::Left,
+                press: Press::Up,
+            }),
+            Effect::ApplyVisibility,
+            Effect::Send {
+                to: fp('b'),
+                input: Input::Enter(pos(0, 500)),
+            },
+        ]
+    );
+    // The user's own Up, swallowed now, goes nowhere: the peer never had the Down.
+    assert!(captured(&mut a, CapturedEvent::Key(key(SHIFT, Press::Up))).is_empty());
+}
+
+#[test]
+fn while_away_the_local_devices_drive_the_peer() {
+    let mut a = pc('a', &['b']);
+    cross_a_to_b(&mut a);
+    let to_b = |input| Effect::Send { to: fp('b'), input };
+    let motion = PointerMotion { dx: 3, dy: -2 };
+    assert_eq!(
+        captured(&mut a, CapturedEvent::Motion(motion)),
+        [to_b(Input::Motion(motion))]
+    );
+    let wheel = Wheel { dx: 0, dy: 120 };
+    assert_eq!(
+        captured(&mut a, CapturedEvent::Wheel(wheel)),
+        [to_b(Input::Wheel(wheel))]
+    );
+    let down = key(A_KEY, Press::Down);
+    assert_eq!(
+        captured(&mut a, CapturedEvent::Key(down)),
+        [to_b(Input::Key(down))]
+    );
+    assert_eq!(
+        captured(&mut a, CapturedEvent::Key(down)),
+        [to_b(Input::Key(down))],
+        "auto-repeat goes too"
+    );
+    let up = key(A_KEY, Press::Up);
+    assert_eq!(
+        captured(&mut a, CapturedEvent::Key(up)),
+        [to_b(Input::Key(up))]
+    );
+    assert!(captured(&mut a, CapturedEvent::Key(up)).is_empty());
+}
+
+#[test]
+fn a_controlled_pc_follows_the_controller_and_leaves_at_its_edge() {
+    let mut b = pc('b', &['a']);
+    assert_eq!(
+        received(&mut b, 'a', Input::Enter(pos(0, 500))),
+        [Effect::ApplyVisibility, Effect::MoveTo(pos(0, 500))]
+    );
+    assert_eq!(
+        b.holder(),
+        Holder::Controlled {
+            by: fp('a'),
+            at: pos(0, 500),
+        }
+    );
+    assert!(b.visibility().shown);
+    assert_eq!(
+        received(&mut b, 'a', Input::Motion(PointerMotion { dx: 10, dy: 5 })),
+        [Effect::MoveTo(pos(10, 505))]
+    );
+    let down = key(SHIFT, Press::Down);
+    assert_eq!(received(&mut b, 'a', Input::Key(down)), [Effect::Key(down)]);
+    assert_eq!(
+        received(&mut b, 'a', Input::Motion(PointerMotion { dx: -13, dy: 0 })),
+        [
+            Effect::Send {
+                to: fp('a'),
+                input: Input::Leave(pos(-3, 505)),
+            },
+            Effect::ReleaseInjected,
+            Effect::ApplyVisibility,
+        ]
+    );
+    assert_eq!(b.holder(), Holder::Here);
+    assert_eq!(b.visibility(), Visibility::default());
+    // The controller's input still in flight is dropped.
+    assert!(received(&mut b, 'a', Input::Motion(PointerMotion { dx: 1, dy: 0 })).is_empty());
+    assert!(received(&mut b, 'a', Input::Key(key(SHIFT, Press::Up))).is_empty());
+}
+
+#[test]
+fn a_controlled_pointer_stops_at_an_edge_with_nothing_past_it() {
+    let mut b = pc('b', &['a']);
+    received(&mut b, 'a', Input::Enter(pos(2550, 10)));
+    assert_eq!(
+        received(
+            &mut b,
+            'a',
+            Input::Motion(PointerMotion { dx: 40, dy: -40 })
+        ),
+        [Effect::MoveTo(pos(2559, 0))]
+    );
+    assert!(
+        received(&mut b, 'a', Input::Motion(PointerMotion { dx: 5, dy: -5 })).is_empty(),
+        "already in the corner"
+    );
+    // Off the bottom of B, below A's monitor's reach: nothing there either.
+    received(
+        &mut b,
+        'a',
+        Input::Motion(PointerMotion {
+            dx: -2559,
+            dy: 1430,
+        }),
+    );
+    assert!(received(&mut b, 'a', Input::Motion(PointerMotion { dx: -3, dy: 0 })).is_empty());
+    assert_eq!(
+        b.holder(),
+        Holder::Controlled {
+            by: fp('a'),
+            at: pos(0, 1430),
+        }
+    );
+}
+
+#[test]
+fn an_enter_off_the_desktop_lands_on_the_nearest_monitor() {
+    let mut b = pc('b', &['a']);
+    assert_eq!(
+        received(&mut b, 'a', Input::Enter(pos(-4, 2000))),
+        [Effect::ApplyVisibility, Effect::MoveTo(pos(0, 1439))]
+    );
+}
+
+#[test]
+fn the_pointer_handed_back_comes_home_where_it_maps() {
+    let mut a = pc('a', &['b']);
+    cross_a_to_b(&mut a);
+    assert_eq!(
+        received(&mut a, 'b', Input::Leave(pos(-3, 700))),
+        [Effect::ApplyVisibility, Effect::MoveTo(pos(1917, 700))]
+    );
+    assert_eq!(a.holder(), Holder::Here);
+    assert_eq!(a.visibility(), Visibility::default());
+}
+
+#[test]
+fn a_leave_that_maps_nowhere_brings_the_pointer_home_where_it_left() {
+    let mut a = pc('a', &['b']);
+    cross_a_to_b(&mut a);
+    // Below A's monitor: the layouts disagree.
+    assert_eq!(
+        received(&mut a, 'b', Input::Leave(pos(-3, 1300))),
+        [Effect::ApplyVisibility, Effect::MoveTo(pos(1919, 500))]
+    );
+    // And a Leave that maps back onto the PC that sent it, too. (First the capture reports
+    // the move home, which is used up as an echo.)
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(1919, 500))).is_empty());
+    cross_a_to_b(&mut a);
+    assert_eq!(
+        received(&mut a, 'b', Input::Leave(pos(100, 100))),
+        [Effect::ApplyVisibility, Effect::MoveTo(pos(1919, 500))]
+    );
+}
+
+#[test]
+fn a_leave_onto_a_third_pc_enters_it() {
+    let mut a = pc('a', &['b', 'c']);
+    cross_a_to_b(&mut a);
+    assert_eq!(
+        received(&mut a, 'b', Input::Leave(pos(2560, 40))),
+        [Effect::Send {
+            to: fp('c'),
+            input: Input::Enter(pos(0, 40)),
+        }]
+    );
+    assert_eq!(
+        a.holder(),
+        Holder::Away {
+            peer: fp('c'),
+            from: pos(1919, 500),
+        }
+    );
+    // A stale Leave from B is ignored now.
+    assert!(received(&mut a, 'b', Input::Leave(pos(-3, 40))).is_empty());
+    // C hands it back across B: A maps it onto B and enters B again.
+    assert_eq!(
+        received(&mut a, 'c', Input::Leave(pos(-1, 40))),
+        [Effect::Send {
+            to: fp('b'),
+            input: Input::Enter(pos(2559, 40)),
+        }]
+    );
+}
+
+#[test]
+fn input_from_a_pc_not_in_control_is_dropped() {
+    let mut b = pc('b', &['a', 'c']);
+    assert!(received(&mut b, 'a', Input::Motion(PointerMotion { dx: 1, dy: 1 })).is_empty());
+    assert!(received(&mut b, 'a', Input::Key(key(SHIFT, Press::Down))).is_empty());
+    assert!(received(&mut b, 'a', Input::Leave(pos(0, 0))).is_empty());
+    received(&mut b, 'a', Input::Enter(pos(5, 5)));
+    assert!(received(&mut b, 'c', Input::Motion(PointerMotion { dx: 1, dy: 1 })).is_empty());
+    assert!(received(&mut b, 'c', Input::Leave(pos(0, 0))).is_empty());
+    // And an Enter from a PC without a session.
+    let mut b = pc('b', &[]);
+    assert!(received(&mut b, 'a', Input::Enter(pos(5, 5))).is_empty());
+    assert_eq!(b.holder(), Holder::Here);
+}
+
+#[test]
+fn a_new_controller_displaces_the_old_one() {
+    let mut b = pc('b', &['a', 'c']);
+    received(&mut b, 'a', Input::Enter(pos(5, 5)));
+    received(&mut b, 'a', Input::Motion(PointerMotion { dx: 5, dy: 0 }));
+    assert_eq!(
+        received(&mut b, 'c', Input::Enter(pos(2559, 9))),
+        [
+            Effect::ReleaseInjected,
+            Effect::Send {
+                to: fp('a'),
+                input: Input::Leave(pos(10, 5)),
+            },
+            Effect::ApplyVisibility,
+            Effect::MoveTo(pos(2559, 9)),
+        ]
+    );
+    assert_eq!(
+        b.holder(),
+        Holder::Controlled {
+            by: fp('c'),
+            at: pos(2559, 9),
+        }
+    );
+}
+
+#[test]
+fn an_enter_while_away_takes_the_pointer_back_from_the_peer_first() {
+    let mut a = pc('a', &['b']);
+    cross_a_to_b(&mut a);
+    assert_eq!(
+        received(&mut a, 'b', Input::Enter(pos(1919, 30))),
+        [
+            Effect::Send {
+                to: fp('b'),
+                input: Input::Leave(pos(0, 0)),
+            },
+            Effect::ApplyVisibility,
+            Effect::MoveTo(pos(1919, 30)),
+        ]
+    );
+    assert_eq!(
+        a.holder(),
+        Holder::Controlled {
+            by: fp('b'),
+            at: pos(1919, 30),
+        }
+    );
+    // B, having had the same race, takes its pointer back too.
+    assert_eq!(
+        received(&mut a, 'b', Input::Leave(pos(0, 0))),
+        [Effect::ReleaseInjected, Effect::ApplyVisibility]
+    );
+    assert_eq!(a.holder(), Holder::Here);
+}
+
+#[test]
+fn the_echo_of_an_injected_move_never_crosses() {
+    let mut b = pc('b', &['a']);
+    received(&mut b, 'a', Input::Enter(pos(5, 500)));
+    received(&mut b, 'a', Input::Motion(PointerMotion { dx: -5, dy: 0 }));
+    received(&mut b, 'a', Input::Motion(PointerMotion { dx: -1, dy: 0 }));
+    assert_eq!(b.holder(), Holder::Here);
+    // The capture reports the injected moves after B is its own again: (5, 500), then
+    // (0, 500), which looks like pushing left at the edge where A is.
+    assert!(captured(&mut b, CapturedEvent::PointerAt(pos(5, 500))).is_empty());
+    assert!(captured(&mut b, CapturedEvent::PointerAt(pos(0, 500))).is_empty());
+    assert_eq!(b.holder(), Holder::Here);
+    // The user's own push does cross.
+    let effects = captured(&mut b, CapturedEvent::PointerAt(pos(-4, 500)));
+    assert_eq!(
+        effects.last(),
+        Some(&Effect::Send {
+            to: fp('a'),
+            input: Input::Enter(pos(1919, 500)),
+        })
+    );
+}
+
+#[test]
+fn a_session_ending_or_starting_over_resets_the_crossing() {
+    // Away: the pointer comes home where it left.
+    let mut a = pc('a', &['b']);
+    cross_a_to_b(&mut a);
+    let mut effects = Vec::new();
+    a.disconnected(fp('b'), &mut effects);
+    assert_eq!(
+        effects,
+        [Effect::ApplyVisibility, Effect::MoveTo(pos(1919, 500))]
+    );
+    assert_eq!(a.holder(), Holder::Here);
+    assert!(!a.connected_peers().contains(&fp('b')));
+    // Controlled, on a replaced session: everything injected is released.
+    let mut b = pc('b', &['a']);
+    received(&mut b, 'a', Input::Enter(pos(5, 5)));
+    let mut effects = Vec::new();
+    b.connected(fp('a'), &mut effects);
+    assert_eq!(effects, [Effect::ReleaseInjected, Effect::ApplyVisibility]);
+    assert_eq!(b.holder(), Holder::Here);
+    // Another peer's session changes nothing.
+    let mut a = pc('a', &['b', 'c']);
+    cross_a_to_b(&mut a);
+    let mut effects = Vec::new();
+    a.disconnected(fp('c'), &mut effects);
+    assert!(effects.is_empty());
+    assert!(matches!(a.holder(), Holder::Away { .. }));
+}
+
+#[test]
+fn a_layout_without_the_peer_brings_the_pointer_home() {
+    let mut a = pc('a', &['b']);
+    cross_a_to_b(&mut a);
+    let mut without_b = layout(false);
+    without_b.remove(&fp('b'));
+    let mut effects = Vec::new();
+    a.set_layout(without_b, &mut effects);
+    assert_eq!(
+        effects,
+        [
+            Effect::Send {
+                to: fp('b'),
+                input: Input::Leave(pos(0, 0)),
+            },
+            Effect::ApplyVisibility,
+            Effect::MoveTo(pos(1919, 500)),
+        ]
+    );
+}
+
+#[test]
+fn coming_home_now_tells_the_peer_either_way() {
+    let mut a = pc('a', &['b']);
+    let mut effects = Vec::new();
+    a.come_home_now(&mut effects);
+    assert!(effects.is_empty());
+    cross_a_to_b(&mut a);
+    a.come_home_now(&mut effects);
+    assert_eq!(
+        effects,
+        [
+            Effect::Send {
+                to: fp('b'),
+                input: Input::Leave(pos(0, 0)),
+            },
+            Effect::ApplyVisibility,
+            Effect::MoveTo(pos(1919, 500)),
+        ]
+    );
+    let mut b = pc('b', &['a']);
+    received(&mut b, 'a', Input::Enter(pos(5, 6)));
+    let mut effects = Vec::new();
+    b.come_home_now(&mut effects);
+    assert_eq!(
+        effects,
+        [
+            Effect::Send {
+                to: fp('a'),
+                input: Input::Leave(pos(5, 6)),
+            },
+            Effect::ReleaseInjected,
+            Effect::ApplyVisibility,
+        ]
+    );
+}
+
+#[test]
+fn a_lost_capture_brings_the_pointer_home_and_tells_the_peer() {
+    // Issue #37: the compositor ended the capture while A was away at B.
+    let mut a = pc('a', &['b']);
+    cross_a_to_b(&mut a);
+    captured(&mut a, CapturedEvent::Key(key(SHIFT, Press::Down)));
+    assert_eq!(
+        captured(&mut a, CapturedEvent::CaptureLost),
+        [
+            Effect::Send {
+                to: fp('b'),
+                input: Input::Leave(pos(0, 0)),
+            },
+            Effect::ApplyVisibility,
+            Effect::MoveTo(pos(1919, 500)),
+        ]
+    );
+    assert_eq!(a.holder(), Holder::Here);
+    assert_eq!(a.visibility(), Visibility::default());
+    // B, told, stops being controlled and releases what A pressed there.
+    let mut b = pc('b', &['a']);
+    received(&mut b, 'a', Input::Enter(pos(0, 500)));
+    assert_eq!(
+        received(&mut b, 'a', Input::Leave(pos(0, 0))),
+        [Effect::ReleaseInjected, Effect::ApplyVisibility]
+    );
+    assert_eq!(b.holder(), Holder::Here);
+    // A key held while away was released at B, so its Up goes nowhere.
+    assert!(captured(&mut a, CapturedEvent::Key(key(SHIFT, Press::Up))).is_empty());
+    // The pointer's echo, then a new push against the edge, cross again as usual.
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(1919, 500))).is_empty());
+    assert_eq!(
+        captured(&mut a, CapturedEvent::PointerAt(pos(1925, 500))).last(),
+        Some(&Effect::Send {
+            to: fp('b'),
+            input: Input::Enter(pos(0, 500)),
+        })
+    );
+}
+
+#[test]
+fn a_lost_capture_while_home_or_controlled_changes_nothing() {
+    let mut a = pc('a', &['b']);
+    assert!(captured(&mut a, CapturedEvent::CaptureLost).is_empty());
+    assert_eq!(a.holder(), Holder::Here);
+    let mut b = pc('b', &['a']);
+    received(&mut b, 'a', Input::Enter(pos(0, 500)));
+    assert!(captured(&mut b, CapturedEvent::CaptureLost).is_empty());
+    assert_eq!(
+        b.holder(),
+        Holder::Controlled {
+            by: fp('a'),
+            at: pos(0, 500),
+        }
+    );
+}

@@ -1,11 +1,60 @@
 //! What the shell remembers between frames, and the rules it follows, with no egui in the
 //! way so tests can drive them.
 
+use std::time::{Duration, Instant};
+
+use jc_core::settings::Fingerprint;
+
 use crate::tray::menu::{TrayAction, TrayMenu, TrayPc};
 use crate::ui::pages::onboarding::{Answer, Onboarding, OnboardingAction, Prompt};
 use crate::ui::theme::{Appearance, Icon, colour::pc_colours};
 
-use super::link::{PcSummary, ShellCommand, ShellUpdate, ShownFingerprint};
+use super::link::{
+    AskOutcome, NearbyPc, PairPrompt, PcSummary, ShellCommand, ShellUpdate, ShownFingerprint,
+};
+
+/// How long the discoverable window stays open, shown until the core says otherwise
+/// (`jc_discovery::window::DEFAULT_DISCOVERABLE_FOR`).
+const DISCOVERABLE_FOR: Duration = Duration::from_secs(5 * 60);
+
+/// Asking a nearby PC to pair, from This PC's Connect.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Asking {
+    /// The PC asked.
+    pub id: Fingerprint,
+    /// Its name.
+    pub name: String,
+    /// Where it stands.
+    pub status: AskStatus,
+}
+
+/// Where asking a nearby PC stands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum AskStatus {
+    /// Waiting for its user to approve.
+    Waiting,
+    /// Its user declined.
+    Declined,
+    /// It failed; the text says why.
+    Failed(String),
+}
+
+/// What the approve prompt shows once it is answered.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum PromptResult {
+    /// "Paired with <name>".
+    Paired {
+        /// The PC paired.
+        id: Fingerprint,
+        /// Its name.
+        name: String,
+    },
+    /// "Declined".
+    Declined {
+        /// The PC declined.
+        name: String,
+    },
+}
 
 /// A page of the window, one per rail item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,6 +126,26 @@ pub(crate) struct ShellState {
     pub portals: Option<Onboarding>,
     /// The first-start page is on screen, in place of the rail and the pages.
     pub onboarding_open: bool,
+    /// This PC's name, as saved.
+    pub name: String,
+    /// The Name field's text while the user edits it.
+    pub name_edit: String,
+    /// When the discoverable window shuts; `None` while it is shut.
+    pub discoverable_until: Option<Instant>,
+    /// The discoverable PCs nearby.
+    pub nearby: Vec<NearbyPc>,
+    /// Asking a nearby PC to pair, while it is under way or after it failed.
+    pub asking: Option<Asking>,
+    /// Open approve prompts, oldest first; the window shows the first.
+    pub prompts: Vec<PairPrompt>,
+    /// The answered prompt's result, shown until closed.
+    pub prompt_result: Option<PromptResult>,
+    /// The paired PC whose Remove is waiting for its confirm.
+    pub removing: Option<Fingerprint>,
+    /// Commands the pages gave this frame, for the shell to send.
+    pub outbox: Vec<ShellCommand>,
+    /// Whether the core has sent the pairings yet.
+    pub pairings_known: bool,
 }
 
 impl Default for ShellState {
@@ -90,6 +159,16 @@ impl Default for ShellState {
             quitting: false,
             portals: None,
             onboarding_open: false,
+            name: String::new(),
+            name_edit: String::new(),
+            discoverable_until: None,
+            nearby: Vec::new(),
+            asking: None,
+            prompts: Vec::new(),
+            prompt_result: None,
+            removing: None,
+            outbox: Vec::new(),
+            pairings_known: false,
         };
         s.page = s.home();
         s
@@ -113,16 +192,43 @@ impl ShellState {
         WindowEffect::Show
     }
 
-    /// Takes an update from the core.
-    pub(crate) fn apply(&mut self, update: ShellUpdate) {
+    /// Takes an update from the core: what the window does about it.
+    pub(crate) fn apply(&mut self, update: ShellUpdate) -> WindowEffect {
         match update {
             ShellUpdate::Identity { fingerprint } => self.own_fingerprint = Some(fingerprint),
+            ShellUpdate::Name(name) => {
+                self.name_edit.clone_from(&name);
+                self.name = name;
+            }
             ShellUpdate::Pairings(list) => {
                 self.paired = list;
+                if !self.pairings_known {
+                    // The core's first list decides where the window opens.
+                    self.pairings_known = true;
+                    self.page = self.home();
+                }
                 if self.paired.is_empty() && self.page == Page::Paired {
                     self.page = Page::ThisPc;
                 }
+                if let Some(id) = self.removing
+                    && !self.paired.iter().any(|p| p.id == id)
+                {
+                    self.removing = None;
+                }
             }
+            ShellUpdate::Discoverable(left) => {
+                self.discoverable_until = left.and_then(|d| Instant::now().checked_add(d));
+            }
+            ShellUpdate::Nearby(list) => self.nearby = list,
+            ShellUpdate::Asked { id, outcome } => self.asked(id, outcome),
+            ShellUpdate::Prompt(prompt) => {
+                if !self.prompts.iter().any(|p| p.prompt == prompt.prompt) {
+                    self.prompts.push(prompt);
+                }
+                // The prompt shows in the window, so bring it up even from the tray.
+                return WindowEffect::Show;
+            }
+            ShellUpdate::PromptWithdrawn(id) => self.prompts.retain(|p| p.prompt != id),
             ShellUpdate::Paused(p) => self.paused = p,
             ShellUpdate::Appearance(a) => self.appearance = a,
             ShellUpdate::Portals { capture, remote } => {
@@ -135,6 +241,139 @@ impl ShellState {
                 }
             }
         }
+        WindowEffect::None
+    }
+
+    fn asked(&mut self, id: Fingerprint, outcome: AskOutcome) {
+        let Some(asking) = self.asking.as_mut().filter(|a| a.id == id) else {
+            return;
+        };
+        match outcome {
+            AskOutcome::Paired => self.asking = None,
+            AskOutcome::Declined => asking.status = AskStatus::Declined,
+            AskOutcome::Failed(why) => asking.status = AskStatus::Failed(why),
+        }
+    }
+
+    /// How long the discoverable window has left at `now`; `None` once it is shut.
+    pub(crate) fn discoverable_left(&self, now: Instant) -> Option<Duration> {
+        self.discoverable_until
+            .map(|until| until.saturating_duration_since(now))
+            .filter(|left| !left.is_zero())
+    }
+
+    /// This PC's Discoverable switch.
+    pub(crate) fn set_discoverable(&mut self, on: bool, now: Instant) {
+        self.discoverable_until = if on {
+            now.checked_add(DISCOVERABLE_FOR)
+        } else {
+            None
+        };
+        if on {
+            // A Connect still waiting can't be answered by a PC that is itself discoverable,
+            // but it doesn't hurt either: leave it.
+            self.asking = self
+                .asking
+                .take()
+                .filter(|a| a.status == AskStatus::Waiting);
+        }
+        self.outbox.push(ShellCommand::SetDiscoverable(on));
+    }
+
+    /// Connect on a nearby PC: ask it to pair, and wait for its user.
+    pub(crate) fn connect(&mut self, pc: &NearbyPc) {
+        if self
+            .asking
+            .as_ref()
+            .is_some_and(|a| a.status == AskStatus::Waiting)
+        {
+            return;
+        }
+        self.asking = Some(Asking {
+            id: pc.id,
+            name: pc.name.clone(),
+            status: AskStatus::Waiting,
+        });
+        self.outbox.push(ShellCommand::Connect(pc.id));
+    }
+
+    /// Cancel while waiting, or dismissing a failed ask.
+    pub(crate) fn cancel_connect(&mut self) {
+        if let Some(asking) = self.asking.take()
+            && asking.status == AskStatus::Waiting
+        {
+            self.outbox.push(ShellCommand::CancelConnect);
+        }
+    }
+
+    /// The Name field lost focus or the user pressed Enter: save it if it changed.
+    pub(crate) fn commit_name(&mut self) {
+        let name = self.name_edit.trim().to_owned();
+        if name.is_empty() {
+            self.name_edit.clone_from(&self.name);
+        } else if name != self.name {
+            self.name_edit.clone_from(&name);
+            self.outbox.push(ShellCommand::SetName(name));
+        }
+    }
+
+    /// Approve or Decline on the prompt on screen.
+    pub(crate) fn answer(&mut self, prompt: u64, approve: bool) {
+        let Some(at) = self.prompts.iter().position(|p| p.prompt == prompt) else {
+            return;
+        };
+        let asked = self.prompts.remove(at);
+        self.prompt_result = Some(if approve {
+            PromptResult::Paired {
+                id: asked.id,
+                name: asked.name,
+            }
+        } else {
+            PromptResult::Declined { name: asked.name }
+        });
+        self.outbox.push(ShellCommand::Answer { prompt, approve });
+    }
+
+    /// Close on the answered prompt's result.
+    pub(crate) fn close_prompt_result(&mut self) {
+        self.prompt_result = None;
+    }
+
+    /// Remove on a paired PC: ask to confirm first.
+    pub(crate) fn ask_remove(&mut self, id: Fingerprint) {
+        self.removing = Some(id);
+    }
+
+    /// Cancel on the Remove confirm.
+    pub(crate) fn cancel_remove(&mut self) {
+        self.removing = None;
+    }
+
+    /// Remove on the confirm: delete the pairing here and on the other PC.
+    pub(crate) fn confirm_remove(&mut self) {
+        if let Some(id) = self.removing.take() {
+            self.outbox.push(ShellCommand::Unpair(id));
+        }
+    }
+
+    /// The colour of a PC, paired or not, as it shows among this PC's pairings.
+    pub(crate) fn colour_of(&self, id: &Fingerprint) -> eframe::egui::Color32 {
+        let short = |f: &Fingerprint| [f.0[0], f.0[1], f.0[2], f.0[3]];
+        let mut fps: Vec<[u8; 4]> = self.paired.iter().map(|p| p.fingerprint.hex).collect();
+        if let Some(own) = self.own_fingerprint {
+            fps.push(own.hex);
+        }
+        let at = match self.paired.iter().position(|p| p.id == *id) {
+            Some(at) => at,
+            None => {
+                fps.push(short(id));
+                fps.len() - 1
+            }
+        };
+        pc_colours(&fps)
+            .get(at)
+            .copied()
+            .unwrap_or(crate::ui::theme::colour::PC_COLOURS[0])
     }
 
     /// Records whether there is a tray area, which the first-start page mentions.
@@ -188,6 +427,7 @@ impl ShellState {
             }
             TrayAction::MakeDiscoverable => {
                 self.page = Page::ThisPc;
+                self.discoverable_until = Instant::now().checked_add(DISCOVERABLE_FOR);
                 (WindowEffect::Show, Some(ShellCommand::MakeDiscoverable))
             }
             TrayAction::Quit => {
@@ -261,11 +501,19 @@ mod tests {
         }
     }
 
+    fn id(fp: [u8; 4]) -> Fingerprint {
+        let mut bytes = [0; 32];
+        bytes[..4].copy_from_slice(&fp);
+        Fingerprint(bytes)
+    }
+
     fn pc(name: &str, fp: [u8; 4], connected: bool) -> PcSummary {
         PcSummary {
+            id: id(fp),
             name: name.to_owned(),
             fingerprint: shown(fp),
             connected,
+            address: None,
         }
     }
 
@@ -295,6 +543,25 @@ mod tests {
         s.page = Page::Layout;
         assert_eq!(s.open(), WindowEffect::Show);
         assert_eq!(s.page, Page::Paired);
+    }
+
+    #[test]
+    fn the_first_pairings_from_the_core_pick_the_start_page() {
+        let mut s = ShellState::default();
+        assert_eq!(s.page, Page::ThisPc);
+        s.apply(ShellUpdate::Pairings(vec![pc(
+            "Office-PC",
+            [1, 2, 3, 4],
+            true,
+        )]));
+        assert_eq!(s.page, Page::Paired);
+        // Later lists leave the page the user is on.
+        s.page = Page::Layout;
+        s.apply(ShellUpdate::Pairings(vec![
+            pc("Office-PC", [1, 2, 3, 4], true),
+            pc("Den", [5, 6, 7, 8], false),
+        ]));
+        assert_eq!(s.page, Page::Layout);
     }
 
     #[test]
@@ -456,5 +723,199 @@ mod tests {
             menu.pcs[1].colour,
             [colours[1].r(), colours[1].g(), colours[1].b()]
         );
+    }
+
+    fn nearby(name: &str, fp: [u8; 4]) -> NearbyPc {
+        NearbyPc {
+            id: id(fp),
+            name: name.to_owned(),
+            fingerprint: shown(fp),
+        }
+    }
+
+    fn prompt(n: u64, name: &str, fp: [u8; 4]) -> PairPrompt {
+        PairPrompt {
+            prompt: n,
+            id: id(fp),
+            name: name.to_owned(),
+            address: "192.168.1.42".to_owned(),
+            fingerprint: shown(fp),
+        }
+    }
+
+    #[test]
+    fn the_discoverable_switch_counts_down_and_tells_the_core() {
+        let mut s = ShellState::default();
+        let now = Instant::now();
+        s.set_discoverable(true, now);
+        assert_eq!(s.outbox, [ShellCommand::SetDiscoverable(true)]);
+        assert_eq!(s.discoverable_left(now), Some(DISCOVERABLE_FOR));
+        assert_eq!(s.discoverable_left(now + DISCOVERABLE_FOR), None);
+        s.set_discoverable(false, now);
+        assert_eq!(s.discoverable_left(now), None);
+        // The core's word replaces the guess: a pairing shut it.
+        s.set_discoverable(true, now);
+        s.apply(ShellUpdate::Discoverable(None));
+        assert_eq!(s.discoverable_left(Instant::now()), None);
+    }
+
+    #[test]
+    fn make_discoverable_from_the_tray_shows_the_countdown() {
+        let mut s = ShellState::default();
+        s.on_tray(TrayAction::MakeDiscoverable);
+        assert!(s.discoverable_left(Instant::now()).is_some());
+    }
+
+    #[test]
+    fn connect_waits_then_reports_a_decline() {
+        let mut s = ShellState::default();
+        let den = nearby("Den-Laptop", [0x9d, 0x04, 0x71, 0xbe]);
+        s.connect(&den);
+        assert_eq!(s.outbox, [ShellCommand::Connect(den.id)]);
+        assert_eq!(
+            s.asking.as_ref().map(|a| &a.status),
+            Some(&AskStatus::Waiting)
+        );
+        // A second Connect while waiting does nothing.
+        s.connect(&nearby("Other", [1, 1, 1, 1]));
+        assert_eq!(s.outbox.len(), 1);
+        // An answer about another PC is ignored.
+        s.apply(ShellUpdate::Asked {
+            id: id([1, 1, 1, 1]),
+            outcome: AskOutcome::Declined,
+        });
+        assert_eq!(
+            s.asking.as_ref().map(|a| &a.status),
+            Some(&AskStatus::Waiting)
+        );
+        s.apply(ShellUpdate::Asked {
+            id: den.id,
+            outcome: AskOutcome::Declined,
+        });
+        assert_eq!(
+            s.asking.as_ref().map(|a| &a.status),
+            Some(&AskStatus::Declined)
+        );
+        // Dismissing a finished ask tells the core nothing.
+        s.cancel_connect();
+        assert_eq!(s.asking, None);
+        assert_eq!(s.outbox.len(), 1);
+    }
+
+    #[test]
+    fn cancel_while_waiting_tells_the_core_and_approval_clears_it() {
+        let mut s = ShellState::default();
+        let den = nearby("Den-Laptop", [0x9d, 0x04, 0x71, 0xbe]);
+        s.connect(&den);
+        s.cancel_connect();
+        assert_eq!(s.outbox.last(), Some(&ShellCommand::CancelConnect));
+        s.connect(&den);
+        s.apply(ShellUpdate::Asked {
+            id: den.id,
+            outcome: AskOutcome::Paired,
+        });
+        assert_eq!(s.asking, None);
+    }
+
+    #[test]
+    fn a_prompt_shows_the_window_and_is_answered_once() {
+        let mut s = ShellState::default();
+        let ubuntu = prompt(7, "Ubuntu-Box", [0x3c, 0x88, 0xf0, 0x6a]);
+        assert_eq!(
+            s.apply(ShellUpdate::Prompt(ubuntu.clone())),
+            WindowEffect::Show
+        );
+        s.apply(ShellUpdate::Prompt(ubuntu.clone()));
+        assert_eq!(s.prompts.len(), 1, "the same prompt is listed once");
+        s.answer(7, true);
+        assert_eq!(
+            s.outbox,
+            [ShellCommand::Answer {
+                prompt: 7,
+                approve: true
+            }]
+        );
+        assert_eq!(
+            s.prompt_result,
+            Some(PromptResult::Paired {
+                id: ubuntu.id,
+                name: "Ubuntu-Box".to_owned()
+            })
+        );
+        assert!(s.prompts.is_empty());
+        s.answer(7, false);
+        assert_eq!(
+            s.outbox.len(),
+            1,
+            "an answered prompt can't be answered again"
+        );
+        s.close_prompt_result();
+        assert_eq!(s.prompt_result, None);
+    }
+
+    #[test]
+    fn a_withdrawn_prompt_comes_down() {
+        let mut s = ShellState::default();
+        s.apply(ShellUpdate::Prompt(prompt(1, "A", [1, 0, 0, 0])));
+        s.apply(ShellUpdate::Prompt(prompt(2, "B", [2, 0, 0, 0])));
+        s.apply(ShellUpdate::PromptWithdrawn(1));
+        assert_eq!(s.prompts.iter().map(|p| p.prompt).collect::<Vec<_>>(), [2]);
+        s.answer(2, false);
+        assert_eq!(
+            s.prompt_result,
+            Some(PromptResult::Declined {
+                name: "B".to_owned()
+            })
+        );
+    }
+
+    #[test]
+    fn remove_asks_to_confirm_before_unpairing() {
+        let mut s = ShellState::default();
+        let office = pc("Office-PC", [0xa4, 0x1e, 0x0c, 0x97], true);
+        s.apply(ShellUpdate::Pairings(vec![office.clone()]));
+        s.ask_remove(office.id);
+        s.cancel_remove();
+        assert!(s.outbox.is_empty());
+        s.ask_remove(office.id);
+        s.confirm_remove();
+        assert_eq!(s.outbox, [ShellCommand::Unpair(office.id)]);
+        assert_eq!(s.removing, None);
+        // A pairing the other PC removed takes its confirm with it.
+        s.ask_remove(office.id);
+        s.apply(ShellUpdate::Pairings(vec![]));
+        assert_eq!(s.removing, None);
+    }
+
+    #[test]
+    fn the_name_is_saved_only_when_it_changed() {
+        let mut s = ShellState::default();
+        s.apply(ShellUpdate::Name("Main-PC".to_owned()));
+        assert_eq!(s.name_edit, "Main-PC");
+        s.commit_name();
+        assert!(s.outbox.is_empty());
+        s.name_edit = "  Den  ".to_owned();
+        s.commit_name();
+        assert_eq!(s.outbox, [ShellCommand::SetName("Den".to_owned())]);
+        s.name_edit = "   ".to_owned();
+        s.commit_name();
+        assert_eq!(
+            s.name_edit, "Main-PC",
+            "an empty name goes back to the saved one"
+        );
+        assert_eq!(s.outbox.len(), 1);
+    }
+
+    #[test]
+    fn a_pc_keeps_its_colour_from_prompt_to_pairing() {
+        let mut s = ShellState::default();
+        s.apply(ShellUpdate::Identity {
+            fingerprint: shown([0x5b, 0x20, 0xe7, 0xd1]),
+        });
+        let ubuntu = pc("Ubuntu-Box", [0x3c, 0x88, 0xf0, 0x6a], true);
+        let before = s.colour_of(&ubuntu.id);
+        s.apply(ShellUpdate::Pairings(vec![ubuntu.clone()]));
+        assert_eq!(s.colour_of(&ubuntu.id), before);
+        assert_eq!(s.paired_colours()[0], before);
     }
 }

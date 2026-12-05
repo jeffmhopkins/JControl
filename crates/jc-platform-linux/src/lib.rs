@@ -1,6 +1,6 @@
 //! Input, clipboard and drag on Linux: portals and libei on Wayland, XInput2 and XTest on X11.
 //!
-//! Docs: CRATE-JC-PLATFORM-LINUX#overview, CRATE-JC-PLATFORM-LINUX#wayland-inject, CRATE-JC-PLATFORM-LINUX#wayland-clipboard
+//! Docs: CRATE-JC-PLATFORM-LINUX#overview, CRATE-JC-PLATFORM-LINUX#wayland-inject, CRATE-JC-PLATFORM-LINUX#wayland-clipboard, CRATE-JC-PLATFORM-LINUX#x11-clipboard, CRATE-JC-PLATFORM-LINUX#x11-drag
 
 #![cfg(target_os = "linux")]
 
@@ -9,11 +9,15 @@ pub mod wayland {
     pub mod capture;
     pub mod clipboard;
     pub mod displays;
+    pub mod drag;
     pub mod inject;
 }
 
-/// X11: XInput2 capture, XTest injection and RandR monitors, through `x11rb`.
+/// X11: XInput2 capture, XTest injection, RandR monitors, the `CLIPBOARD` selection and
+/// XDND drags, through `x11rb`.
 pub mod x11 {
+    pub mod clipboard;
     pub mod displays;
+    pub mod drag;
     pub mod input;
 }

@@ -21,10 +21,10 @@ use eframe::egui::{
 
 use crate::tray::{self, Tray, icon::app_icon, menu::TrayAction};
 use crate::ui::pages::{self, onboarding};
+use crate::ui::prompt;
 use crate::ui::theme::{self, Palette, palette::LIGHT};
 
 use link::{ShellCommand, ShellLink};
-use placeholder::PageAction;
 use state::{ShellState, WindowEffect};
 
 /// The window's title.
@@ -35,6 +35,8 @@ const MIN_SIZE: [f32; 2] = [620.0, 420.0];
 
 /// Runs the window on this thread until the user quits.
 pub(crate) fn run(link: ShellLink) -> eframe::Result {
+    // Started at sign-in: stay in the tray; `Shell::new` shows the window if no tray came up.
+    let hidden = crate::autostart::started_at_sign_in();
     let accent = LIGHT.accent;
     let icon = app_icon(64, [accent.r(), accent.g(), accent.b()]);
     let options = eframe::NativeOptions {
@@ -43,6 +45,7 @@ pub(crate) fn run(link: ShellLink) -> eframe::Result {
             .with_app_id("jcontrol")
             .with_inner_size(SIZE)
             .with_min_inner_size(MIN_SIZE)
+            .with_visible(!hidden)
             .with_icon(IconData {
                 rgba: icon.pixels,
                 width: icon.size,
@@ -53,7 +56,7 @@ pub(crate) fn run(link: ShellLink) -> eframe::Result {
     eframe::run_native(
         TITLE,
         options,
-        Box::new(|cc| Ok(Box::new(Shell::new(&cc.egui_ctx, link)))),
+        Box::new(move |cc| Ok(Box::new(Shell::new(&cc.egui_ctx, link, hidden)))),
     )
 }
 
@@ -66,7 +69,7 @@ struct Shell {
 }
 
 impl Shell {
-    fn new(ctx: &Context, link: ShellLink) -> Self {
+    fn new(ctx: &Context, link: ShellLink, hidden: bool) -> Self {
         theme::install(ctx);
         let state = ShellState::default();
         theme::apply(ctx, state.appearance);
@@ -74,6 +77,10 @@ impl Shell {
         let (tx, rx): (Sender<TrayAction>, Receiver<TrayAction>) = mpsc::channel();
         let dark = ctx.system_theme() == Some(Theme::Dark);
         let tray = tray::start(ctx, tx, &state.tray_menu(), dark);
+        if hidden && tray.is_none() {
+            // No tray to open it from: a hidden window would leave JControl unreachable.
+            ctx.send_viewport_cmd(ViewportCommand::Visible(true));
+        }
         Shell {
             state,
             link,
@@ -113,10 +120,11 @@ impl eframe::App for Shell {
     fn logic(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         while let Ok(update) = self.link.updates.try_recv() {
             let before = self.state.appearance;
-            self.state.apply(update);
+            let effect = self.state.apply(update);
             if self.state.appearance != before {
                 theme::apply(ctx, self.state.appearance);
             }
+            self.act(ctx, effect);
         }
         while let Ok(action) = self.tray_actions.try_recv() {
             let (effect, command) = self.state.on_tray(action);
@@ -167,6 +175,8 @@ impl eframe::App for Shell {
                         .show(ui, |ui| self.page(ui, pal));
                 });
             });
+        prompt::show(ui.ctx(), pal, &mut self.state);
+        self.flush(ui.ctx());
     }
 }
 
@@ -198,30 +208,83 @@ impl Shell {
     }
 
     fn page(&mut self, ui: &mut Ui, pal: &Palette) {
-        if pages::show(ui, pal, &mut self.state) {
-            return;
+        let before = self.state.appearance;
+        if !pages::show(ui, pal, &mut self.state) {
+            placeholder::show(ui, pal, &self.state);
         }
-        match placeholder::show(ui, pal, &self.state) {
-            Some(PageAction::Go(page)) => self.state.page = page,
-            Some(PageAction::SetUpPortals) => self.state.reopen_onboarding(),
-            Some(PageAction::Appearance(a)) => {
-                let command = self.state.set_appearance(a);
-                theme::apply(ui.ctx(), a);
-                self.send(command);
-            }
-            None => {}
+        if self.state.appearance != before {
+            theme::apply(ui.ctx(), self.state.appearance);
+        }
+    }
+
+    /// Sends what the pages and the prompt asked of the core this frame.
+    fn flush(&mut self, ctx: &Context) {
+        let commands = std::mem::take(&mut self.state.outbox);
+        if !commands.is_empty() {
+            ctx.request_repaint();
+        }
+        for command in commands {
+            self.send(Some(command));
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::time::Instant;
+
+    use jc_core::settings::Fingerprint;
+
     use super::*;
-    use crate::ui::shell::link::{PcSummary, ShellUpdate, ShownFingerprint};
+    use crate::ui::shell::link::{
+        AskOutcome, NearbyPc, PairPrompt, PcSummary, ShellUpdate, ShownFingerprint,
+    };
     use crate::ui::shell::state::Page;
 
-    /// Lays out the rail and every placeholder page, light and dark, with and without
-    /// pairings, headless.
+    fn id(byte: u8) -> Fingerprint {
+        Fingerprint([byte; 32])
+    }
+
+    fn shown(hex: [u8; 4]) -> ShownFingerprint {
+        ShownFingerprint {
+            hex,
+            squares: [
+                [0xe6, 0x9f, 0x00],
+                [0, 0, 0],
+                [0x56, 0xb4, 0xe9],
+                [0xcc, 0x79, 0xa7],
+            ],
+        }
+    }
+
+    /// Draws every page and the prompt once, as the window would, and checks something was
+    /// drawn.
+    fn draw_all(ctx: &Context, state: &mut ShellState) {
+        for appearance in [theme::Appearance::Light, theme::Appearance::Dark] {
+            theme::apply(ctx, appearance);
+            for page in Page::RAIL {
+                state.page = page;
+                let mut out = ctx.run_ui(Default::default(), |ui| {
+                    let pal = Palette::of(ui.ctx().theme());
+                    assert_eq!(rail::show(ui, pal, state.page), None);
+                    if !pages::show(ui, pal, state) {
+                        placeholder::show(ui, pal, state);
+                    }
+                    prompt::show(ui.ctx(), pal, state);
+                });
+                out.textures_delta.clear();
+                assert!(!out.shapes.is_empty(), "{page:?} drew nothing");
+                assert!(
+                    state.outbox.is_empty(),
+                    "drawing alone sent {:?}",
+                    state.outbox
+                );
+            }
+        }
+    }
+
+    /// Lays out the rail, every page and the prompt in each of their states, light and dark,
+    /// headless.
     #[test]
     fn every_page_lays_out_in_both_themes() {
         let ctx = Context::default();
@@ -234,36 +297,66 @@ mod tests {
         });
         state.onboarding_open = false;
         assert!(state.portal_banner());
-        for paired in [false, true] {
-            if paired {
-                state.apply(ShellUpdate::Identity {
-                    fingerprint: ShownFingerprint {
-                        hex: [0x5b, 0x20, 0xe7, 0xd1],
-                        squares: [[0, 0, 0]; 4],
-                    },
-                });
-                state.apply(ShellUpdate::Pairings(vec![PcSummary {
-                    name: "Office-PC".to_owned(),
-                    fingerprint: ShownFingerprint {
-                        hex: [0xa4, 0x1e, 0x0c, 0x97],
-                        squares: [[0xe6, 0x9f, 0x00]; 4],
-                    },
-                    connected: true,
-                }]));
-            }
-            for appearance in [theme::Appearance::Light, theme::Appearance::Dark] {
-                theme::apply(&ctx, appearance);
-                for page in Page::RAIL {
-                    state.page = page;
-                    let mut out = ctx.run_ui(Default::default(), |ui| {
-                        let pal = Palette::of(ui.ctx().theme());
-                        assert_eq!(rail::show(ui, pal, state.page), None);
-                        assert_eq!(placeholder::show(ui, pal, &state), None);
-                    });
-                    out.textures_delta.clear();
-                    assert!(!out.shapes.is_empty(), "{page:?} drew nothing");
-                }
-            }
-        }
+        state.apply(ShellUpdate::Name("Main-PC".to_owned()));
+        draw_all(&ctx, &mut state);
+
+        state.apply(ShellUpdate::Identity {
+            fingerprint: shown([0x5b, 0x20, 0xe7, 0xd1]),
+        });
+        let den = NearbyPc {
+            id: id(9),
+            name: "Den-Laptop".to_owned(),
+            fingerprint: shown([0x9d, 0x04, 0x71, 0xbe]),
+        };
+        state.apply(ShellUpdate::Nearby(vec![den.clone()]));
+        draw_all(&ctx, &mut state);
+        state.connect(&den);
+        state.outbox.clear();
+        draw_all(&ctx, &mut state);
+        state.apply(ShellUpdate::Asked {
+            id: den.id,
+            outcome: AskOutcome::Failed("Den-Laptop couldn't be reached".to_owned()),
+        });
+        draw_all(&ctx, &mut state);
+        state.cancel_connect();
+        state.set_discoverable(true, Instant::now());
+        state.outbox.clear();
+        draw_all(&ctx, &mut state);
+
+        state.apply(ShellUpdate::Pairings(vec![
+            PcSummary {
+                id: id(1),
+                name: "Office-PC".to_owned(),
+                fingerprint: shown([0xa4, 0x1e, 0x0c, 0x97]),
+                connected: true,
+                address: Some("192.168.1.24".to_owned()),
+            },
+            PcSummary {
+                id: id(2),
+                name: "Ubuntu-Box".to_owned(),
+                fingerprint: shown([0x3c, 0x88, 0xf0, 0x6a]),
+                connected: false,
+                address: None,
+            },
+        ]));
+        draw_all(&ctx, &mut state);
+        state.ask_remove(id(2));
+        draw_all(&ctx, &mut state);
+
+        state.apply(ShellUpdate::Prompt(PairPrompt {
+            prompt: 3,
+            id: id(3),
+            name: "Ubuntu-Box".to_owned(),
+            address: "192.168.1.42".to_owned(),
+            fingerprint: shown([0x3c, 0x88, 0xf0, 0x6a]),
+        }));
+        draw_all(&ctx, &mut state);
+        state.answer(3, true);
+        state.outbox.clear();
+        draw_all(&ctx, &mut state);
+        state.prompt_result = Some(state::PromptResult::Declined {
+            name: "Ubuntu-Box".to_owned(),
+        });
+        draw_all(&ctx, &mut state);
     }
 }

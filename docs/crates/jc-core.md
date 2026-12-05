@@ -42,7 +42,8 @@ secret under `pairing-tag:<hex>`.
 
 The pairing flow and peer sessions are in `src/pairing/` and `src/session/`.
 `PairingStore` holds the settings and the secret store behind one lock, saves on every
-change, and is the transport's `Pins`, so a deleted pairing is refused at once, open
+change (`set_name` renames this PC, refusing an empty name or one an advertisement can't
+carry), and is the transport's `Pins`, so a deleted pairing is refused at once, open
 connections included. `Peers` runs on the endpoint: `set_discoverable` opens the
 discoverable window and turns pairing requests on, and `tick` shuts it once its time is up
 (it also shuts when a PC pairs); `ask_to_pair` connects to a discoverable PC with
@@ -63,7 +64,8 @@ connection opened by the greater fingerprint, and a closed session is always rep
 `Unpair`, and the other PC deletes it too and refuses this one from then on. Sessions pass
 every other message on as `Event::Received`. The platform traits are in `src/platform/`, and the platform crates implement them:
 `InputCapture` reports the local mouse and keyboard, and swallows them and hides the local
-pointer while the pointer is on another PC; `InputInject` plays a peer's input and keeps the
+pointer while the pointer is on another PC, reporting `CaptureLost` when the system ends the
+swallowing by itself; `InputInject` plays a peer's input and keeps the
 pointer shown while a peer controls this PC, so the pointer is never hidden on the PC it
 is on; `Clipboard` reads and writes text and PNG
 images and reports the user's copies, never its own writes; `DragDrop` names the files being
@@ -73,7 +75,7 @@ and reports changes. A platform hands events on through a `Sink`, a bounded chan
 ([R-INPUT-002](../RULES.md#R-INPUT-002)). `HeldInput` wraps an injector and releases every key
 and button still held, in reverse order, when control leaves
 ([R-INPUT-001](../RULES.md#R-INPUT-001)). `platform::fake` holds in-memory fakes of every
-trait for tests, built only for this crate's tests and with the `fakes` feature, which other
+trait for tests (`FakeCapture::lose` plays a lost capture), built only for this crate's tests and with the `fakes` feature, which other
 crates enable in their `[dev-dependencies]`. `ScreenCapture` comes with the agent rows.
 
 The screen layout is in `src/layout/`: `Layout` holds every PC, this one included, as its
@@ -85,4 +87,58 @@ PCs meet, with how many pixels cross; `cross` maps a pointer pushing past an edg
 other PC's desktop, and returns nothing where the pointer stops or the OS moves it between
 its own monitors; `locate` names the monitor under a layout point for the editor's simulated
 pointer. The settings file keeps the layout under `[[layout.pc]]`, in its own serde shape so
-a message change never reshapes the file. Edge crossing holds no code yet.
+a message change never reshapes the file.
+
+Edge crossing is in `src/crossing/`: `Crossing` is each PC's state machine, with no I/O. It
+takes the local mouse and keyboard, a peer's `Input` messages, sessions opening and closing,
+and layout changes, and answers with `Effect`s in order. Its `Holder` says who has the
+pointer: `Here` (local), `Away` (this PC's devices drive a peer) or `Controlled` (a peer's
+devices drive this PC). The local pointer crosses when it pushes past an edge where
+`Layout::cross` finds a connected peer's monitor: keys and buttons held locally are released
+first, then input is swallowed and the peer gets `Enter`. While away, motion, buttons, wheel
+and keys go to the peer, an `Up` only for a `Down` that went. A controlled PC keeps the
+pointer's position itself, injects absolute moves, and at its own edge sends `Leave` with the
+point past the edge, releasing everything it injected; the controller maps that point through
+the layout: home, onto a third connected PC, or, if it lands nowhere, home where it left.
+`Leave` from the PC controlling this one means it took its pointer back. An `Enter` always
+wins, so two PCs crossing into each other at once both end at home. A session that closes or
+is replaced resets what this PC had with that peer: away, the pointer comes home; controlled,
+everything injected is released ([R-INPUT-001](../RULES.md#R-INPUT-001)). A `CaptureLost`
+while away means the local pointer is already local again, so the peer gets `Leave` and the
+pointer comes home where it left (issue #37). Pointer visibility
+(`Visibility`) is each PC's own, from its `Holder` alone: hidden only while away, forced shown
+while controlled, the OS's own rule while at home; no message hides or shows a pointer. Moves
+this PC injected are remembered so their echo from the capture never counts as a push at an
+edge.
+
+`session::input` runs it: `InputForwarding` carries out the effects on an `InputCapture` and
+an `InputInject` wrapped in `HeldInput`, and keeps the visibility the platform last accepted,
+trying a refused call again (swallow before hide going away, show before giving input back
+coming home). `spawn` runs one on the tokio runtime: captured events cross from their `Sink`
+on a thread of their own, session events come through an `InputHandle` (`event` takes the
+relevant `Event`s), and messages go out through an `InputLink`, which `Peers` implements on
+each session's control stream. `benches/latency.rs` (`cargo bench -p jc-core --bench
+latency`) measures the latency added from capture to injection over loopback QUIC against
+[PRODUCT › Performance bars](../PRODUCT.md#performance).
+
+File drag between PCs is in `src/drag/`. `FileDrag` follows the crossing step by step and
+reads the local drag through `DragDrop`. When a local event takes the pointer away while a
+mouse button is held, it asks the platform for the dragged files and, if there are some,
+ends the drag on this PC before the crossing's effects run, so the crossing's release of
+that button drops nothing at the edge; the files go with the pointer, onto a third PC too.
+The release of that button while away answers `Dropped`, and `send_dropped` starts one
+transfer per file to the PC the pointer is on, each on a stream of its own through
+`OpenTransfer` (a session's `Connection`), with a `TransferControl` for the Transfers page; a
+folder is not sent. Escape while away, or the pointer coming home before the release, sends
+nothing, so a drag that comes back leaves nothing on the other PC.
+
+The shared clipboard is in `src/clipboard/`: `ClipboardSync` holds its rules and no I/O. A
+local copy goes to the active peer, which the app sets as control moves; a copy made with no
+active peer waits and goes once one is active, and each peer gets a copy once. A copy over
+`MAX_CLIPBOARD_LEN` isn't sent. Incoming chunks are gathered per peer and applied to the
+clipboard once whole, only from a PC in the pairing store
+([R-NET-003](../RULES.md#R-NET-003)); text must be UTF-8 and an image a PNG. It never echoes:
+a peer's copy cancels a waiting local one, and a reported change that is the copy just applied
+isn't sent. `Outgoing::send` sends a copy's messages one frame at a time on the peer's
+session; input waits behind chunks already buffered on that ordered stream, so the wiring
+paces a large copy. A chunk over `CLIPBOARD_CHUNK_LEN` drops the copy.

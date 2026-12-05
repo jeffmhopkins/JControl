@@ -17,10 +17,10 @@ use jc_core::platform::{CapturedEvent, PlatformError, Sink};
 use reis::ei;
 use reis::event::{DeviceCapability, EiEvent};
 
-use super::Command;
 use super::barriers::{self, Edge, Zone};
 use super::state::{Action, Input, State};
 use super::translate::{EiInput, Translator};
+use super::{Command, DragCanceller};
 use crate::wayland::displays::{self, StageMap};
 
 /// The name JControl gives libei.
@@ -199,15 +199,15 @@ impl Open {
     }
 
     /// Moves the barriers: the portal changes them only while the session is disabled.
-    async fn rebarrier(&mut self) -> Result<(), PlatformError> {
-        self.portal
-            .disable(&self.session, Default::default())
-            .await
-            .map_err(|e| portal_error("InputCapture.Disable", e))?;
+    /// Returns whether the session was disabled, which ends any capture, with the result.
+    async fn rebarrier(&mut self) -> (bool, Result<(), PlatformError>) {
+        if let Err(e) = self.portal.disable(&self.session, Default::default()).await {
+            return (false, Err(portal_error("InputCapture.Disable", e)));
+        }
         let result = self.apply_barriers().await;
         // Enabled again even when the barriers were refused, so the old ones still work.
-        self.enable().await?;
-        result
+        let result = self.enable().await.and(result);
+        (true, result)
     }
 
     async fn release(&self, id: Option<u32>) {
@@ -224,6 +224,33 @@ impl Open {
     async fn close(&self) {
         let _ = self.portal.disable(&self.session, Default::default()).await;
         let _ = self.session.close().await;
+    }
+}
+
+/// Tells `state` that JControl's own disable ended any capture, if the session was disabled.
+fn ended_by_disable(state: &mut State, disabled: bool) -> Vec<Action> {
+    if disabled {
+        state.handle(Input::Deactivated { id: None }, Instant::now())
+    } else {
+        Vec::new()
+    }
+}
+
+/// Does what `actions` that only end a capture ask, as the thread stops.
+async fn end(open: &Open, actions: Vec<Action>, canceller: &mut Option<DragCanceller>) {
+    for action in actions {
+        match action {
+            Action::Release { id } => open.release(id).await,
+            Action::CancelDrag => cancel_drag(canceller),
+            Action::Push(_) | Action::Enable => {}
+        }
+    }
+}
+
+/// Taps Escape through the canceller, if one is set.
+fn cancel_drag(canceller: &mut Option<DragCanceller>) {
+    if let Some(cancel) = canceller {
+        cancel();
     }
 }
 
@@ -320,6 +347,7 @@ async fn run(
 
     let mut state = State::new(open.map);
     let mut translator = Translator::new(open.map.factor());
+    let mut canceller: Option<DragCanceller> = None;
 
     loop {
         let deadline = state.deadline();
@@ -327,11 +355,7 @@ async fn run(
             command = commands.recv() => match command {
                 None => break,
                 Some(Command::Stop(reply)) => {
-                    for action in state.stop() {
-                        if let Action::Release { id } = action {
-                            open.release(id).await;
-                        }
-                    }
+                    end(&open, state.stop(), &mut canceller).await;
                     open.close().await;
                     let _ = reply.send(());
                     return;
@@ -340,10 +364,15 @@ async fn run(
                     sink = new_sink;
                     Vec::new()
                 }
+                Some(Command::DragCanceller(new_canceller)) => {
+                    canceller = new_canceller;
+                    Vec::new()
+                }
                 Some(Command::Edges(edges, reply)) => {
                     open.crossing = edges;
-                    let _ = reply.send(open.rebarrier().await);
-                    Vec::new()
+                    let (disabled, result) = open.rebarrier().await;
+                    let _ = reply.send(result);
+                    ended_by_disable(&mut state, disabled)
                 }
                 Some(Command::Input(input)) => state.handle(input, Instant::now()),
             },
@@ -361,10 +390,14 @@ async fn run(
                     Ok(EiEvent::Disconnected(_)) | Err(_) => break,
                     Ok(event) => {
                         if state.capturing()
-                            && let Some(captured) =
-                                ei_input(&event).and_then(|input| translator.translate(input))
+                            && let Some(input) = ei_input(&event)
                         {
-                            sink.push(captured);
+                            if let EiInput::Button { code, down } = input {
+                                state.handle(Input::Button { code, down }, Instant::now());
+                            }
+                            if let Some(captured) = translator.translate(input) {
+                                sink.push(captured);
+                            }
                         }
                     }
                 }
@@ -393,9 +426,11 @@ async fn run(
                 translator.set_factor(open.map.factor());
                 if open.read_zones().await.is_ok() {
                     // Refused barriers leave the old ones, which still mostly fit.
-                    let _ = open.rebarrier().await;
+                    let (disabled, _) = open.rebarrier().await;
+                    ended_by_disable(&mut state, disabled)
+                } else {
+                    Vec::new()
                 }
-                Vec::new()
             },
             () = async {
                 match deadline {
@@ -416,14 +451,12 @@ async fn run(
                 Action::Enable => {
                     let _ = open.enable().await;
                 }
+                // After the release above, so the compositor delivers the Escape.
+                Action::CancelDrag => cancel_drag(&mut canceller),
             }
         }
     }
     // The libei connection or the command channel ended: give everything back.
-    for action in state.stop() {
-        if let Action::Release { id } = action {
-            open.release(id).await;
-        }
-    }
+    end(&open, state.stop(), &mut canceller).await;
     open.close().await;
 }
