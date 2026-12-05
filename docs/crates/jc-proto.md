@@ -48,6 +48,11 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   again whenever it changes. Each `Monitor` has the name its user sees, its origin on the
   desktop, its width and height as turned, its `Orientation` and whether it is primary;
   `Monitor::resolution` gives the panel's own resolution.
+- `msg::clipboard`: a copy from the sender's clipboard, as a `ClipboardStart` (an id, the
+  format, text or PNG, and the length, at most `MAX_CLIPBOARD_LEN`) followed by
+  `ClipboardChunk`s of at most `CLIPBOARD_CHUNK_LEN` bytes carrying its id, so input on the
+  same control stream goes between them. A new start replaces a copy not yet complete. A
+  chunk's `Debug` form shows its size, never its bytes.
 - `ids`: the canonical ids every crate shares, re-exported at the crate root.
   `Fingerprint` is the 32-byte SHA-256 certificate digest (defined in `msg::pairing`, which
   carries it); `jc-net` computes it and owns its display form. `TagSecret` is a pairing's
