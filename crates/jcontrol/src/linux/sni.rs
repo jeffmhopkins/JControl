@@ -3,6 +3,7 @@
 //! opens the settings window; a right click opens the [dbusmenu](super::dbusmenu) menu
 //! (design/gui-decisions.md, decision 6).
 
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use zbus::{OwnedObjectPath, interface};
@@ -10,6 +11,7 @@ use zbus::{OwnedObjectPath, interface};
 use super::dbusmenu;
 use crate::tray::icon::mark;
 use crate::tray::menu::{TITLE, TrayAction, TrayMenu};
+use crate::tray::progress;
 
 /// The object path the item is served at.
 pub(crate) const PATH: &str = "/StatusNotifierItem";
@@ -32,7 +34,12 @@ pub(crate) struct Shared {
     pub state: Mutex<MenuState>,
     /// Called with each click's action.
     pub on_action: Box<dyn Fn(TrayAction) + Send + Sync>,
+    /// The transfer ring's step on the icon, or [`NO_RING`].
+    ring: AtomicU32,
 }
+
+/// No transfer ring on the icon.
+const NO_RING: u32 = u32::MAX;
 
 /// The menu being shown, and how many times it has changed.
 #[derive(Debug, Default)]
@@ -55,6 +62,7 @@ impl Shared {
                 revision: 1,
             }),
             on_action: Box::new(on_action),
+            ring: AtomicU32::new(NO_RING),
         })
     }
 
@@ -69,6 +77,17 @@ impl Shared {
         Some(state.revision)
     }
 
+    /// Puts the transfer ring's `step` on the icon, or takes it off. Returns whether the
+    /// icon changed, so the host is told only then.
+    pub(crate) fn set_ring(&self, step: Option<u16>) -> bool {
+        let next = step.map_or(NO_RING, u32::from);
+        self.ring.swap(next, Ordering::Relaxed) != next
+    }
+
+    fn ring(&self) -> Option<u16> {
+        u16::try_from(self.ring.load(Ordering::Relaxed)).ok()
+    }
+
     fn tooltip(&self) -> String {
         let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         state.menu.tooltip()
@@ -77,7 +96,23 @@ impl Shared {
 
 /// The mark at `size` pixels, as ARGB32 in network byte order.
 pub(crate) fn pixmap(size: u32) -> Pixmap {
-    let img = mark(size, INK);
+    argb(&mark(size, INK))
+}
+
+/// The mark inside the transfer ring at `step`, at `size` pixels. The top bar is dark, so
+/// the arc takes the dark theme's accent.
+fn ring_pixmap(size: u32, step: u16) -> Pixmap {
+    argb(&progress::icon(
+        size,
+        INK,
+        progress::accent(true),
+        Some(step),
+    ))
+}
+
+/// An image as ARGB32 in network byte order.
+fn argb(img: &crate::tray::icon::Rgba) -> Pixmap {
+    let size = img.size;
     let argb = img
         .pixels
         .chunks_exact(4)
@@ -150,10 +185,16 @@ impl StatusNotifierItem {
         ""
     }
 
-    /// The mark, in each size.
+    /// The mark in each size, inside the transfer ring while a transfer runs.
     #[zbus(property)]
     fn icon_pixmap(&self) -> Vec<Pixmap> {
-        pixmaps().to_vec()
+        match self.shared.ring() {
+            Some(step) => ICON_SIZES
+                .into_iter()
+                .map(|size| ring_pixmap(size, step))
+                .collect(),
+            None => pixmaps().to_vec(),
+        }
     }
 
     /// No overlay.
@@ -231,6 +272,20 @@ mod tests {
     fn every_size_is_offered() {
         let sizes: Vec<_> = pixmaps().iter().map(|p| p.0).collect();
         assert_eq!(sizes, [16, 22, 32, 48]);
+    }
+
+    #[test]
+    fn the_ring_is_set_once_per_step() {
+        let shared = Shared::new(&TrayMenu::default(), |_| {});
+        assert_eq!(shared.ring(), None);
+        assert!(shared.set_ring(Some(40)));
+        assert!(!shared.set_ring(Some(40)));
+        assert_eq!(shared.ring(), Some(40));
+        assert!(shared.set_ring(None));
+        assert_eq!(shared.ring(), None);
+        let (w, _, px) = ring_pixmap(22, 40);
+        assert_eq!((w, px.len()), (22, 22 * 22 * 4));
+        assert_ne!(ring_pixmap(22, 40), pixmap(22));
     }
 
     #[test]

@@ -52,6 +52,13 @@ depends_on = ["ADR-0014", "ADR-0015"]
     keeps its state in the window's memory: the core hands it the layout with `set` and
     takes a layout the user changed with `take_edited`. Until a monitor is known it shows
     the shell's placeholder.
+  - `src/ui/pages/transfers.rs`: the Transfers page: the landing folder, and every
+    transfer with its PC's colour, a progress bar with speed and time left while it runs,
+    and Cancel (Show in folder once done, Retry for a cancelled or failed send). Transfers
+    are seamless, so this page and the tray ring are the only places one shows. Like the
+    Layout page it keeps its state in the window's memory: the core hands it the folder and
+    the transfers with `set` and takes the presses with `take_actions`. Until the folder is
+    known it shows the shell's placeholder.
   - `src/ui/prompt/`: the approve prompt over the window, "<name> wants to connect" with
     the asking PC's fingerprint and Approve or Decline, then its result. Only a button
     answers it. A request brings the window up from the tray.
@@ -64,7 +71,10 @@ depends_on = ["ADR-0014", "ADR-0015"]
     `keyring-core`, as `jc-net` keeps the identity.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
     menu, built from one OS-neutral model. Windows uses `tray-icon`; Linux uses
-    `src/linux/`. Where there is no tray area, closing the window quits.
+    `src/linux/`. Where there is no tray area, closing the window quits. While a transfer
+    runs, `progress.rs` draws the mark inside a progress ring over all running transfers'
+    bytes; the Transfers page publishes it and each backend redraws the icon when the ring
+    moves a step.
   - `src/linux/`: Linux desktop integration. The tray is a StatusNotifierItem with a
     dbusmenu menu, served over `zbus` 6 by this crate, because `tray-icon`'s Linux backend
     pulls in `ksni` (Unlicense) and `zbus` 5, which `cargo deny` refuses. GNOME shows it
