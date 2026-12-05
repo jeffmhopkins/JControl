@@ -598,13 +598,22 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:39ab426a29ce8de5", by = "agent:builder-M1-9", note = "Re-read against the B1 fix: added that the identity is read before the runtime, credential store calls run off the runtime, and the runtime has two workers; the pages, prompt, outbox and other wire lines still hold" }
+stamp = { hash = "b3:7efeadf0e2a70cfb", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0015"]
 stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns adds the agent banner and the jcontrol mcp subcommand; 'every other crate' now includes jc-mcp, matching crates/jcontrol/Cargo.toml; depends_on adds ADR-0015" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/linux.rs"]
+stamp = { hash = "b3:63fe076bf0210bd9", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/mod.rs"]
+stamp = { hash = "b3:90ef1191be509d40", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/windows.rs"]
+stamp = { hash = "b3:d25693510741b864", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/dbusmenu.rs"]
 stamp = { hash = "b3:eb23754a3dadb98d", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
@@ -625,7 +634,7 @@ stamp = { hash = "b3:879fe6225a1407f8", by = "agent:builder-M4-3", note = "Re-re
 stamp = { hash = "b3:2ec8009c5f8815bb", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
-stamp = { hash = "b3:eafd52922d81a591", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
+stamp = { hash = "b3:94f5be601f60cb8f", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/icon.rs"]
 stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
@@ -664,7 +673,7 @@ stamp = { hash = "b3:d22c8e2e7a45358a", by = "agent:builder-M5-5", note = "Re-re
 stamp = { hash = "b3:567c9ea56c431431", by = "agent:builder-M1-9", note = "Re-read after the look fixes (name field frame, fingerprint order in right-to-left rows, button rows, first pairings list picks the start page): Layout's page, shell and theme lines still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/this_pc.rs"]
-stamp = { hash = "b3:51801a114486665a", by = "agent:builder-M1-9", note = "Re-read after the look fixes (name field frame, fingerprint order in right-to-left rows, button rows, first pairings list picks the start page): Layout's page, shell and theme lines still hold" }
+stamp = { hash = "b3:3e2bcce5a2da7d42", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/transfers.rs"]
 stamp = { hash = "b3:497a8d112af5ed22", by = "agent:builder-M1-9", note = "Re-read after merging main: M1-9's lines (This PC, Paired PCs, prompt, wire, outbox) still hold; the merge added M4-3's Transfers page line (kept, before the prompt line) and the tray progress ring, and the Transfers arm in pages/mod.rs; transfers.rs's test fixture gained PcSummary's id and address" }
