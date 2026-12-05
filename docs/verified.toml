@@ -112,7 +112,7 @@ stamp = { hash = "b3:cbbe8fea42e71b68", by = "agent:builder-M1-1", note = "re-re
 stamp = { hash = "b3:88fc051f08e33980", by = "agent:builder-M1-7", note = "Re-read the table: jc-core and jc-net still own and never do what it says after the pairing/session work and Connection::is_closed; the merge brought #30/#31 (Windows clipboard, capture, monitors), which match the jc-platform-windows row" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:e5b1b7b2d2a3e56c", by = "agent:builder-M5-7", note = "Re-read the crate table: the CaptureLost change adds no crate, ownership or boundary; the jc-core and jc-platform-linux rows still hold." }
+stamp = { hash = "b3:2b07341368da60f4", by = "agent:builder-M6-2", note = "jc-platform-linux row ('the same on Linux': input, clipboard, drag) still holds now that X11 has its clipboard and drag reader; no new crate or boundary" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:7b18d24456f98516", by = "agent:builder-M4-2", note = "Re-read the components table after the Windows capture bullet gained the reported drag release: jc-platform-windows still owns input hooks and drag, holds no session state; table unchanged." }
@@ -337,13 +337,13 @@ stamp = { hash = "b3:cd159944e5cdd7f7", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:104f353dcdb71e66", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:e5b1b7b2d2a3e56c", by = "agent:builder-M5-7", note = "Re-read the wayland::capture line against the state machine and portal change: added that a kept capture ended by the compositor, by JControl's own disable, or a late swallow reports CaptureLost and ends swallowing; the rest still holds." }
+stamp = { hash = "b3:2b07341368da60f4", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/lib.rs"]
-stamp = { hash = "b3:7dbe6a14ab8e4b50", by = "agent:builder-M5-3", note = "Re-read against M5-3: added the wayland::clipboard module line; owns/never/depends-on still hold (ashpd gains its clipboard feature, no new crate); lib.rs Docs line now also names the wayland-clipboard section." }
+stamp = { hash = "b3:4ee8cdecbea1a454", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/barriers.rs"]
 stamp = { hash = "b3:4a20c982b477646d", by = "agent:builder-M5-1", note = "Re-read against the new wayland::capture and wayland::displays modules: added the module list, the PointerAt-on-activation, 250 ms release and show-wins behaviour, the StageMap rule, and jc-proto as a dependency for the trait types" }
@@ -399,8 +399,29 @@ stamp = { hash = "b3:203de61498adb006", by = "agent:builder-M5-3", note = "Re-re
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/token.rs"]
 stamp = { hash = "b3:93789fa28d15a198", by = "agent:builder-M5-2", note = "Round 1 B1: the restore token moved from a file to jc-core's SecretStore; Owns, Never, Depends on (jc-core, ashpd, reis) and the module list still hold." }
 
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/mod.rs"]
+stamp = { hash = "b3:6c62d6872d75e09f", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/targets.rs"]
+stamp = { hash = "b3:569741c356eab931", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/tests.rs"]
+stamp = { hash = "b3:b39fb4f0bc9d460b", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/transfer.rs"]
+stamp = { hash = "b3:fa9a8a0849a3ebce", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
+
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/displays.rs"]
 stamp = { hash = "b3:298399af3174d1e7", by = "agent:builder-M6-1", note = "Re-read after merging main (#33 Wayland capture/displays, jc_core::msg) and fixing round 1 B1: Depends-on now true for X11 too (jc-core plus OS bindings x11rb; jc-proto dependency dropped, imports via jc_core::msg); lib.rs keeps both wayland and x11 blocks; my X11 text moved into the module list as x11::input and x11::displays bullets, matching capture.rs (own connection), inject.rs, keymap.rs and displays.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/drag/mod.rs"]
+stamp = { hash = "b3:2b23c87284c05aa5", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/drag/tests.rs"]
+stamp = { hash = "b3:7702067fc5d1e314", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/drag/uri.rs"]
+stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/input/capture.rs"]
 stamp = { hash = "b3:22334cb8b2b78d63", by = "agent:builder-M6-1", note = "Re-read after merging main (#33 Wayland capture/displays, jc_core::msg) and fixing round 1 B1: Depends-on now true for X11 too (jc-core plus OS bindings x11rb; jc-proto dependency dropped, imports via jc_core::msg); lib.rs keeps both wayland and x11 blocks; my X11 text moved into the module list as x11::input and x11::displays bullets, matching capture.rs (own connection), inject.rs, keymap.rs and displays.rs." }
@@ -464,6 +485,33 @@ stamp = { hash = "b3:203de61498adb006", by = "agent:builder-M5-3", note = "Re-re
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."file:crates/jc-platform-linux/src/wayland/inject/token.rs"]
 stamp = { hash = "b3:93789fa28d15a198", by = "agent:builder-M5-2", note = "Session bullet rewritten for B1: token in the credential store under remote-desktop-token, unreadable counts as none; checked against token.rs and portal.rs. Other bullets unchanged and still match ei.rs, pointer.rs and keys.rs." }
+
+["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."body"]
+stamp = { hash = "b3:7b05d9210bc1e0e3", by = "agent:builder-M6-2", note = "New section, checked line by line against x11/clipboard/mod.rs, targets.rs and transfer.rs: XFixes owner reports, TARGETS then best text then PNG, UTF8_STRING/STRING fallback, Latin-1 STRING, INCR both ways, 32 MiB / 5 s limits, server timestamp for SetSelectionOwner, refusals" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."file:crates/jc-platform-linux/src/x11/clipboard/mod.rs"]
+stamp = { hash = "b3:6c62d6872d75e09f", by = "agent:builder-M6-2", note = "New section, checked line by line against x11/clipboard/mod.rs, targets.rs and transfer.rs: XFixes owner reports, TARGETS then best text then PNG, UTF8_STRING/STRING fallback, Latin-1 STRING, INCR both ways, 32 MiB / 5 s limits, server timestamp for SetSelectionOwner, refusals" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."file:crates/jc-platform-linux/src/x11/clipboard/targets.rs"]
+stamp = { hash = "b3:569741c356eab931", by = "agent:builder-M6-2", note = "New section, checked line by line against x11/clipboard/mod.rs, targets.rs and transfer.rs: XFixes owner reports, TARGETS then best text then PNG, UTF8_STRING/STRING fallback, Latin-1 STRING, INCR both ways, 32 MiB / 5 s limits, server timestamp for SetSelectionOwner, refusals" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."file:crates/jc-platform-linux/src/x11/clipboard/tests.rs"]
+stamp = { hash = "b3:b39fb4f0bc9d460b", by = "agent:builder-M6-2", note = "New section, checked line by line against x11/clipboard/mod.rs, targets.rs and transfer.rs: XFixes owner reports, TARGETS then best text then PNG, UTF8_STRING/STRING fallback, Latin-1 STRING, INCR both ways, 32 MiB / 5 s limits, server timestamp for SetSelectionOwner, refusals" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."file:crates/jc-platform-linux/src/x11/clipboard/transfer.rs"]
+stamp = { hash = "b3:fa9a8a0849a3ebce", by = "agent:builder-M6-2", note = "New section, checked line by line against x11/clipboard/mod.rs, targets.rs and transfer.rs: XFixes owner reports, TARGETS then best text then PNG, UTF8_STRING/STRING fallback, Latin-1 STRING, INCR both ways, 32 MiB / 5 s limits, server timestamp for SetSelectionOwner, refusals" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-drag"."body"]
+stamp = { hash = "b3:1205d2637269c44e", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-drag"."file:crates/jc-platform-linux/src/x11/drag/mod.rs"]
+stamp = { hash = "b3:2b23c87284c05aa5", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-drag"."file:crates/jc-platform-linux/src/x11/drag/tests.rs"]
+stamp = { hash = "b3:7702067fc5d1e314", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
+
+["CRATE-JC-PLATFORM-LINUX#x11-drag"."file:crates/jc-platform-linux/src/x11/drag/uri.rs"]
+stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
 stamp = { hash = "b3:7b18d24456f98516", by = "agent:builder-M4-2", note = "Re-read against the route.rs change (M4-2 row now owns it): the Capture bullet gains that a button down locally and up while swallowing is still reported, for the drop of a carried file drag; parking, side-of-release and visibility text unchanged and still holds." }

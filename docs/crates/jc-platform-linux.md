@@ -37,6 +37,8 @@ Its modules, by desktop:
 - **`x11`** (Xorg), through `x11rb` with no unsafe code:
   - `x11::input`: `X11Input` opens two connections, one for capture's events, grabs and pointer queries and one for injection, and hands out `X11Capture` and `X11Inject`; both set the pointer's visibility through the injection connection, so that one X client owns it. `X11Capture` reads XInput2 raw events on the root window; while input is swallowed it grabs the pointer and keyboard, parks the pointer at the centre of its monitor, reports each motion as the distance from there, and takes keys from the keyboard grab, which carries key repeats. Keys and buttons from the X server's XTest devices were injected, so capture doesn't report them. `X11Inject` plays input through XTest: keys by evdev key code plus 8 (`keymap.rs` maps them to and from scan codes), the wheel as clicks of buttons 4 to 7, adding up fractions of a notch. The pointer is hidden with XFixes only while capture asks and injection doesn't, so the PC the pointer is on always shows it; the X server drops a client's hide and its grabs when its connection closes, so no pointer stays hidden or grabbed after JControl exits or crashes.
   - `x11::displays`: `X11Displays`, the `Displays` trait from RandR 1.5, each monitor named by the model in its EDID or else by its connector, and RandR's change events.
+  - `x11::clipboard`: `X11Clipboard`, the `Clipboard` trait through the `CLIPBOARD` selection, text and PNG; [X11 clipboard](#x11-clipboard) describes it.
+  - `x11::drag`: `X11DragDrop`, the `DragDrop` trait as an XDND drop target that reads a drag's `text/uri-list`; [X11 drag](#x11-drag) describes it.
 
 <a id="wayland-inject"></a>
 ## Wayland injection
@@ -68,3 +70,30 @@ depends_on = ["ADR-0014"]
 - **Changes:** each `SelectionOwnerChanged` is reported as a `ClipboardChanged`, except when the session itself owns the clipboard, which is JControl's own write, so a peer's copy is never sent back. The portal sends its signals only to the connection that owns the session, and JControl opens one RemoteDesktop session.
 - **Reading:** text first, since an app that copies text often adds a picture of it, from the best text type offered (`text/plain;charset=utf-8`, `UTF8_STRING`, `text/plain`, `STRING`, `TEXT`), as UTF-8 with trailing NULs dropped; then `image/png`, only when the bytes start with the PNG signature. The owner writes into a pipe from `SelectionRead`; more than 32 MiB, or no end within 5 s, is `PlatformError::Os`. While JControl owns the clipboard, a read answers its own content without asking the portal.
 - **Writing:** `SetSelection` offers text under every text type above, as UTF-8, or an image as `image/png`. When an app pastes, `SelectionTransfer` names the type; the thread writes the bytes into the pipe from `SelectionWrite`, within 5 s, closes it and reports the outcome with `SelectionWriteDone`. A type JControl didn't offer, or a paste after another app took the clipboard, is refused.
+
+<a id="x11-clipboard"></a>
+## X11 clipboard
+<!-- @section
+covers = ["crates/jc-platform-linux/src/x11/clipboard/**"]
+-->
+
+`x11::clipboard` reads and writes the `CLIPBOARD` selection of an X server, following ICCCM.
+
+- **Connection:** `X11Clipboard::connect` opens its own connection, needs XFixes, and makes a 1×1 input-only window that owns the selection while JControl's write is on it and receives what other apps send. Its events go to the `jc-x11-clipboard` thread; a `Clipboard` call sends its requests on the same connection and waits for that thread to hand over the answer.
+- **Changes:** XFixes reports each new owner of `CLIPBOARD`. Each is reported as a `ClipboardChanged`, except when the owner is JControl's own window, so a peer's copy is never sent back, or when the clipboard became empty.
+- **Reading:** asks the owner for `TARGETS`, then for the best text target it offers (`UTF8_STRING`, `text/plain;charset=utf-8`, `text/plain`, `STRING`, `TEXT`), since an app that copies text often adds a picture of it, else `image/png`, kept only when the bytes start with the PNG signature. An owner that doesn't answer `TARGETS` is asked for `UTF8_STRING`, then `STRING`. `STRING` is ISO Latin-1, the rest UTF-8, with trailing NULs dropped. A value sent in `INCR` chunks is gathered; more than 32 MiB, or no end within 5 s, is `PlatformError::Os`. While JControl owns the clipboard, a read answers its own content without asking.
+- **Writing:** takes the selection with a timestamp from the X server (an empty append to a property of its window), never `CurrentTime`, and checks that it owns it. It answers each paste: `TARGETS`, `TIMESTAMP`, and text under every text target above (`STRING` as Latin-1, a character outside it as `?`; `TEXT` as `UTF8_STRING`), or an image as `image/png`. A request from before JControl took the selection, a target it doesn't offer, or `MULTIPLE` is refused. An answer larger than a quarter of the X server's largest request (at most 1 MiB) goes in `INCR` chunks; one the app never takes is dropped after 5 s. Another app taking the selection ends JControl's ownership, and closing the connection gives it up.
+
+<a id="x11-drag"></a>
+## X11 drag
+<!-- @section
+covers = ["crates/jc-platform-linux/src/x11/drag/**"]
+-->
+
+`x11::drag` tells `jc-core` which files an XDND drag carries as the pointer leaves the PC, by being the drag's drop target, and ends the drag.
+
+- **Connection:** `X11DragDrop::connect` opens its own connection, needs XTest, and makes a 64×64 input-only, override-redirect window that declares XDND version 5 (`XdndAware`). It stays unmapped until a look. Its events go to the `jc-x11-drag` thread.
+- **Looking:** with no owner of `XdndSelection`, no drag is under way and `dragged_files` answers `None` at once. Otherwise the window goes up on top, centred on the pointer, and the pointer is warped a pixel and back, so the drag's source looks again at what is under it. A drag that enters within 150 ms and offers `text/uri-list` is asked for it, with the timestamp of its first `XdndPosition`, and has 500 ms to send it (`INCR` included, up to 4 MiB). Its local `file:` URIs (no host, or `localhost`), percent-decoded, are the files. Each `XdndPosition` is answered with an `XdndStatus` that accepts nothing. No drag entering, or one of no files, is `None`, and the window comes down.
+- **Ending:** `end_drag` taps Escape (X key code 9) through XTest, which cancels the drag at its source; capture leaves XTest keys out, so no peer sees it. Until the drag leaves the window it stays under the pointer, so if the crossing's release comes first, the drop lands on it: it answers `XdndFinished` accepting nothing. The window comes down on `XdndLeave` or `XdndDrop`, or 2 s after the look.
+- **The release while away:** `jc-core`'s `FileDrag` drops the files on the release of the drag's button while the pointer is away. X11 capture reports every raw button event of a real device, down or up, wherever the pointer is, so that release reaches it with no change to capture.
+
