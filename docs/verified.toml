@@ -124,7 +124,7 @@ stamp = { hash = "b3:4c23d077d9729f18", by = "agent:builder-M3-1", note = "Re-re
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:94ec6a96421fba3e", by = "agent:builder-M7-1", note = "Earlier note: jcontrol row still covers start at sign-in, no new crate. Merge changed only the jcontrol overview's wiring text (input.rs, platform.rs); the Components table still holds" }
+stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-1", note = "Re-read after the jcontrol overview's autostart bullet gained the tray-only start; the jcontrol row still covers it, no new crate" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -652,7 +652,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:94ec6a96421fba3e", by = "agent:builder-M7-1", note = "Earlier note: added the src/autostart/ bullet and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call. Merge brought main's input.rs and platform.rs text; resolved by keeping both, autostart bullet after platform.rs; main.rs now also has mod platform, still one autostart call" }
+stamp = { hash = "b3:e4cd1d857508d08b", by = "agent:builder-M7-1", note = "Re-read after the tray-only start: autostart bullet now says --autostart starts the window hidden in the tray, shown only without a tray icon (shell::run / Shell::new); rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -664,7 +664,7 @@ stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "re-re
 stamp = { hash = "b3:63fe076bf0210bd9", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/mod.rs"]
-stamp = { hash = "b3:90ef1191be509d40", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
+stamp = { hash = "b3:e9804675ac65d564", by = "agent:builder-M7-1", note = "Re-read after the tray-only start: autostart bullet now says --autostart starts the window hidden in the tray, shown only without a tray icon (shell::run / Shell::new); rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/windows.rs"]
 stamp = { hash = "b3:d25693510741b864", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
@@ -742,7 +742,7 @@ stamp = { hash = "b3:b7d87bbf7f6a9236", by = "agent:builder-M1-9", note = "Re-re
 stamp = { hash = "b3:42a29b8668a0a955", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
-stamp = { hash = "b3:7841ea6749a4437f", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
+stamp = { hash = "b3:6542cbac2670929b", by = "agent:builder-M7-1", note = "Re-read after the tray-only start: autostart bullet now says --autostart starts the window hidden in the tray, shown only without a tray icon (shell::run / Shell::new); rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/placeholder.rs"]
 stamp = { hash = "b3:d5d9d922e896cf0e", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }

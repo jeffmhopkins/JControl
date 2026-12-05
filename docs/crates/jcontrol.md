@@ -89,7 +89,8 @@ depends_on = ["ADR-0014", "ADR-0015"]
   - `src/autostart/`: Start at sign-in, per user and with no admin rights: the value
     `JControl` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` on Windows,
     through `windows-registry`, and `jcontrol.desktop` in the XDG autostart folder on Linux.
-    The entry is the setting, and runs the program with `--autostart`. It is on by default:
+    The entry is the setting, and runs the program with `--autostart`, so the shell starts
+    the window hidden in the tray, showing it only when no tray icon came up. It is on by default:
     `main.rs` applies the default once at start, and a marker file in the config folder keeps
     a later run from turning it back on after the user turned it off. Off on Linux keeps the
     file with `Hidden=true`, so it also hides a system-wide autostart file of the same name;
