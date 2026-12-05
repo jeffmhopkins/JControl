@@ -125,13 +125,19 @@ fn files_dragged_off_the_edge_drop_on_the_peer_at_the_release() {
         .1,
         None
     );
+    let (effects, dropped) = a.local(CapturedEvent::Button(ButtonEvent {
+        button: Button::Left,
+        press: Press::Up,
+    }));
     assert_eq!(
-        a.button(Button::Left, Press::Up),
+        dropped,
         Some(Dropped {
             to: fp('b'),
             files: files(),
         })
     );
+    // B never saw the press, so it gets no release either.
+    assert!(effects.is_empty());
     assert_eq!(a.drag.carried(), None);
     // A second release drops nothing.
     assert_eq!(a.button(Button::Left, Press::Up), None);
