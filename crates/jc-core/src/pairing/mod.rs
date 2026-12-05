@@ -15,7 +15,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-use jc_discovery::advert::{Advert, Found};
+use jc_discovery::advert::{Advert, Found, MAX_NAME_LEN};
 use jc_discovery::tag::Hour;
 use jc_net::transport::{Connection, Pins, TransportError};
 use jc_proto::{TAG_SECRET_LEN, TagSecret};
@@ -47,6 +47,9 @@ pub enum StoreError {
     /// The change was made in memory, but the settings file couldn't be saved.
     #[error(transparent)]
     Save(#[from] SettingsError),
+    /// The name is empty, or longer than an advertisement carries.
+    #[error("a PC's name must be 1 to {MAX_NAME_LEN} bytes")]
+    Name,
 }
 
 /// The settings and the credential store, shared by the transport and the pairing flow.
@@ -108,6 +111,31 @@ impl PairingStore {
     #[must_use]
     pub fn name(&self) -> String {
         self.read().name.clone()
+    }
+
+    /// Renames this PC, and saves. Other PCs see the new name the next time it advertises
+    /// as discoverable or asks to pair.
+    ///
+    /// # Errors
+    ///
+    /// [`StoreError::Name`] for an empty name or one longer than an advertisement carries
+    /// ([`MAX_NAME_LEN`] bytes), leaving the name as it was; [`StoreError::Save`] if the file
+    /// can't be written, in which case the old name is restored.
+    pub fn set_name(&self, name: &str) -> Result<(), StoreError> {
+        let name = name.trim();
+        if name.is_empty() || name.len() > MAX_NAME_LEN {
+            return Err(StoreError::Name);
+        }
+        let mut settings = self.write();
+        if settings.name == name {
+            return Ok(());
+        }
+        let old = std::mem::replace(&mut settings.name, name.to_owned());
+        if let Err(e) = self.save(&settings) {
+            settings.name = old;
+            return Err(e);
+        }
+        Ok(())
     }
 
     /// The paired PCs, in the order they were paired.

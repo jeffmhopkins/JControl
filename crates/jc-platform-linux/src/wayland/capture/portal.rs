@@ -17,10 +17,10 @@ use jc_core::platform::{CapturedEvent, PlatformError, Sink};
 use reis::ei;
 use reis::event::{DeviceCapability, EiEvent};
 
-use super::Command;
 use super::barriers::{self, Edge, Zone};
 use super::state::{Action, Input, State};
 use super::translate::{EiInput, Translator};
+use super::{Command, DragCanceller};
 use crate::wayland::displays::{self, StageMap};
 
 /// The name JControl gives libei.
@@ -236,6 +236,24 @@ fn ended_by_disable(state: &mut State, disabled: bool) -> Vec<Action> {
     }
 }
 
+/// Does what `actions` that only end a capture ask, as the thread stops.
+async fn end(open: &Open, actions: Vec<Action>, canceller: &mut Option<DragCanceller>) {
+    for action in actions {
+        match action {
+            Action::Release { id } => open.release(id).await,
+            Action::CancelDrag => cancel_drag(canceller),
+            Action::Push(_) | Action::Enable => {}
+        }
+    }
+}
+
+/// Taps Escape through the canceller, if one is set.
+fn cancel_drag(canceller: &mut Option<DragCanceller>) {
+    if let Some(cancel) = canceller {
+        cancel();
+    }
+}
+
 /// libei's event, as the translator needs it; `None` for one it doesn't.
 fn ei_input(event: &EiEvent) -> Option<EiInput> {
     Some(match event {
@@ -329,6 +347,7 @@ async fn run(
 
     let mut state = State::new(open.map);
     let mut translator = Translator::new(open.map.factor());
+    let mut canceller: Option<DragCanceller> = None;
 
     loop {
         let deadline = state.deadline();
@@ -336,17 +355,17 @@ async fn run(
             command = commands.recv() => match command {
                 None => break,
                 Some(Command::Stop(reply)) => {
-                    for action in state.stop() {
-                        if let Action::Release { id } = action {
-                            open.release(id).await;
-                        }
-                    }
+                    end(&open, state.stop(), &mut canceller).await;
                     open.close().await;
                     let _ = reply.send(());
                     return;
                 }
                 Some(Command::Sink(new_sink)) => {
                     sink = new_sink;
+                    Vec::new()
+                }
+                Some(Command::DragCanceller(new_canceller)) => {
+                    canceller = new_canceller;
                     Vec::new()
                 }
                 Some(Command::Edges(edges, reply)) => {
@@ -371,10 +390,14 @@ async fn run(
                     Ok(EiEvent::Disconnected(_)) | Err(_) => break,
                     Ok(event) => {
                         if state.capturing()
-                            && let Some(captured) =
-                                ei_input(&event).and_then(|input| translator.translate(input))
+                            && let Some(input) = ei_input(&event)
                         {
-                            sink.push(captured);
+                            if let EiInput::Button { code, down } = input {
+                                state.handle(Input::Button { code, down }, Instant::now());
+                            }
+                            if let Some(captured) = translator.translate(input) {
+                                sink.push(captured);
+                            }
                         }
                     }
                 }
@@ -428,14 +451,12 @@ async fn run(
                 Action::Enable => {
                     let _ = open.enable().await;
                 }
+                // After the release above, so the compositor delivers the Escape.
+                Action::CancelDrag => cancel_drag(&mut canceller),
             }
         }
     }
     // The libei connection or the command channel ended: give everything back.
-    for action in state.stop() {
-        if let Action::Release { id } = action {
-            open.release(id).await;
-        }
-    }
+    end(&open, state.stop(), &mut canceller).await;
     open.close().await;
 }

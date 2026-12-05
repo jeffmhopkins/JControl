@@ -22,6 +22,14 @@
 //!   again: swallowing ends and [`CapturedEvent::CaptureLost`] tells the runtime, so it
 //!   takes the pointer home. A later push against a barrier is a new activation, never a
 //!   capture kept silently.
+//! - **A drag carried into a capture is cancelled when the capture ends.** A button held
+//!   when the pointer pushes against a barrier, as in a drag, is still down in the local app:
+//!   the press reached it before the capture. While captured the compositor hands JControl
+//!   every event, the button's release included, so the app never sees the drag end and it
+//!   stays live after the pointer comes home. A release during a capture of a button not
+//!   pressed during it is that swallowed release; once such a capture ends, however it ends,
+//!   [`Action::CancelDrag`] has the runner tap Escape, which cancels the leftover drag. A
+//!   button still held when the capture ends needs nothing: its release reaches the app.
 
 use std::time::{Duration, Instant};
 
@@ -57,6 +65,13 @@ pub enum Input {
     Disabled,
     /// Time passed; `now` is the current instant.
     Tick(Instant),
+    /// libei reported a button during a capture.
+    Button {
+        /// Its `BTN_*` code.
+        code: u32,
+        /// Pressed or released.
+        down: bool,
+    },
 }
 
 /// What the runner does in answer.
@@ -71,14 +86,51 @@ pub enum Action {
     },
     /// Enables the session again, so barriers start captures.
     Enable,
+    /// Taps Escape into the local session, after the capture's end, so a drag whose button
+    /// release the capture swallowed is cancelled ([module docs](self)).
+    CancelDrag,
 }
 
 /// A capture the compositor is running.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 struct Active {
     id: Option<u32>,
     /// Until when the runtime may still decide to swallow; `None` once it has.
     deciding_until: Option<Instant>,
+    /// The buttons pressed during this capture and not yet released.
+    pressed: Vec<u32>,
+    /// A button held before the capture was released during it, so the local app missed
+    /// the release.
+    release_swallowed: bool,
+}
+
+impl Active {
+    const fn new(id: Option<u32>, deciding_until: Instant) -> Self {
+        Self {
+            id,
+            deciding_until: Some(deciding_until),
+            pressed: Vec::new(),
+            release_swallowed: false,
+        }
+    }
+
+    /// Records a button; a release with no press in this capture is the swallowed one.
+    fn button(&mut self, code: u32, down: bool) {
+        if down {
+            if !self.pressed.contains(&code) {
+                self.pressed.push(code);
+            }
+        } else if let Some(index) = self.pressed.iter().position(|&held| held == code) {
+            self.pressed.remove(index);
+        } else {
+            self.release_swallowed = true;
+        }
+    }
+
+    /// What the capture's end needs after it: Escape, if a release was swallowed.
+    fn after_end(&self) -> Option<Action> {
+        self.release_swallowed.then_some(Action::CancelDrag)
+    }
 }
 
 /// The capture's state ([module docs](self)).
@@ -128,7 +180,9 @@ impl State {
     /// When the next [`Input::Tick`] is due, if one is.
     #[must_use]
     pub fn deadline(&self) -> Option<Instant> {
-        self.active.and_then(|active| active.deciding_until)
+        self.active
+            .as_ref()
+            .and_then(|active| active.deciding_until)
     }
 
     /// Ends any capture, as when capture stops.
@@ -141,20 +195,24 @@ impl State {
     fn release(&mut self) -> Vec<Action> {
         self.active
             .take()
-            .map(|active| Action::Release { id: active.id })
-            .into_iter()
-            .collect()
+            .map(|active| {
+                let mut actions = vec![Action::Release { id: active.id }];
+                actions.extend(active.after_end());
+                actions
+            })
+            .unwrap_or_default()
     }
 
     /// The compositor ended the capture: if it was kept, swallowing ends with it and the
     /// runtime is told.
     fn lost(&mut self) -> Vec<Action> {
-        self.active = None;
+        let ended = self.active.take();
+        let mut actions = Vec::new();
         if std::mem::take(&mut self.swallow) {
-            vec![Action::Push(CapturedEvent::CaptureLost)]
-        } else {
-            Vec::new()
+            actions.push(Action::Push(CapturedEvent::CaptureLost));
         }
+        actions.extend(ended.and_then(|active| active.after_end()));
+        actions
     }
 
     /// Takes `input` at `now` and returns what to do.
@@ -188,10 +246,7 @@ impl State {
                 }
             }
             Input::Activated { id, at } => {
-                self.active = Some(Active {
-                    id,
-                    deciding_until: Some(now + DECIDE_WITHIN),
-                });
+                self.active = Some(Active::new(id, now + DECIDE_WITHIN));
                 at.map(|(x, y)| Action::Push(CapturedEvent::PointerAt(self.map.to_desktop(x, y))))
                     .into_iter()
                     .collect()
@@ -199,6 +254,7 @@ impl State {
             Input::Deactivated { id } => {
                 if self
                     .active
+                    .as_ref()
                     .is_some_and(|active| id.is_none() || active.id == id)
                 {
                     self.lost()
@@ -211,13 +267,19 @@ impl State {
                 actions.push(Action::Enable);
                 actions
             }
-            Input::Tick(at) => match self.active {
+            Input::Tick(at) => match &self.active {
                 Some(Active {
                     deciding_until: Some(until),
                     ..
-                }) if at >= until && !self.swallow => self.release(),
+                }) if at >= *until && !self.swallow => self.release(),
                 _ => Vec::new(),
             },
+            Input::Button { code, down } => {
+                if let Some(active) = &mut self.active {
+                    active.button(code, down);
+                }
+                Vec::new()
+            }
         }
     }
 }
@@ -480,6 +542,142 @@ mod tests {
             }))]
         );
         assert_eq!(s.deadline(), Some(now + DECIDE_WITHIN));
+    }
+
+    const BTN_LEFT: u32 = 0x110;
+    const BTN_RIGHT: u32 = 0x111;
+
+    fn button(code: u32, down: bool) -> Input {
+        Input::Button { code, down }
+    }
+
+    /// A drag crossed onto another PC: the button was down before the capture, and its
+    /// release comes during it.
+    fn crossed_drag(s: &mut State, id: u32, now: Instant) {
+        s.handle(activated(id, 1919.0, 10.0), now);
+        s.handle(Input::Swallow(true), now);
+        s.handle(Input::Hide(true), now);
+        assert!(s.handle(button(BTN_LEFT, false), now).is_empty());
+    }
+
+    #[test]
+    fn a_drag_whose_release_was_swallowed_is_cancelled_after_the_pointer_comes_home() {
+        let mut s = State::new(StageMap::IDENTITY);
+        let now = Instant::now();
+        crossed_drag(&mut s, 11, now);
+        // Escape only after the release, so the compositor delivers it.
+        assert_eq!(
+            s.handle(Input::Swallow(false), now),
+            [Action::Release { id: Some(11) }, Action::CancelDrag]
+        );
+        assert!(s.handle(Input::Hide(false), now).is_empty());
+        assert!(!s.pointer_hidden());
+        // Once: the next capture starts clean.
+        s.handle(activated(12, 1919.0, 10.0), now);
+        s.handle(Input::Swallow(true), now);
+        assert_eq!(
+            s.handle(Input::Swallow(false), now),
+            [Action::Release { id: Some(12) }]
+        );
+    }
+
+    #[test]
+    fn clicks_made_on_the_other_pc_cancel_nothing() {
+        let mut s = State::new(StageMap::IDENTITY);
+        let now = Instant::now();
+        s.handle(activated(13, 1919.0, 10.0), now);
+        s.handle(Input::Swallow(true), now);
+        for code in [BTN_LEFT, BTN_RIGHT] {
+            s.handle(button(code, true), now);
+            s.handle(button(code, true), now);
+            s.handle(button(code, false), now);
+        }
+        // Still held at the end: its release reaches the local app, so nothing is stuck.
+        s.handle(button(BTN_LEFT, true), now);
+        assert_eq!(
+            s.handle(Input::Swallow(false), now),
+            [Action::Release { id: Some(13) }]
+        );
+    }
+
+    #[test]
+    fn a_drag_held_across_and_back_is_left_to_its_own_release() {
+        let mut s = State::new(StageMap::IDENTITY);
+        let now = Instant::now();
+        s.handle(activated(14, 1919.0, 10.0), now);
+        s.handle(Input::Swallow(true), now);
+        // No release during the capture: the button is still down when it ends.
+        s.handle(button(BTN_RIGHT, true), now);
+        s.handle(button(BTN_RIGHT, false), now);
+        assert_eq!(
+            s.handle(Input::Swallow(false), now),
+            [Action::Release { id: Some(14) }]
+        );
+    }
+
+    #[test]
+    fn a_drag_released_while_the_runtime_decides_is_cancelled_too() {
+        let mut s = State::new(StageMap::IDENTITY);
+        let now = Instant::now();
+        s.handle(activated(15, 0.0, 10.0), now);
+        s.handle(button(BTN_LEFT, false), now);
+        assert_eq!(
+            s.handle(Input::Tick(now + DECIDE_WITHIN), now),
+            [Action::Release { id: Some(15) }, Action::CancelDrag]
+        );
+    }
+
+    #[test]
+    fn a_drag_in_a_capture_the_compositor_ends_is_cancelled_after_capture_lost() {
+        let mut s = State::new(StageMap::IDENTITY);
+        let now = Instant::now();
+        crossed_drag(&mut s, 16, now);
+        assert_eq!(
+            s.handle(Input::Deactivated { id: Some(16) }, now),
+            [Action::Push(CapturedEvent::CaptureLost), Action::CancelDrag]
+        );
+        // M5-7's behaviour holds: nothing left to release, the pointer shown.
+        assert!(s.handle(Input::Swallow(false), now).is_empty());
+        assert!(!s.pointer_hidden());
+
+        crossed_drag(&mut s, 17, now);
+        assert_eq!(
+            s.handle(Input::Disabled, now),
+            [
+                Action::Push(CapturedEvent::CaptureLost),
+                Action::CancelDrag,
+                Action::Enable
+            ]
+        );
+    }
+
+    #[test]
+    fn a_drag_is_cancelled_when_capture_stops_or_the_pointer_is_shown() {
+        let mut s = State::new(StageMap::IDENTITY);
+        let now = Instant::now();
+        crossed_drag(&mut s, 18, now);
+        assert_eq!(
+            s.handle(Input::Hide(false), now),
+            [Action::Release { id: Some(18) }, Action::CancelDrag]
+        );
+        crossed_drag(&mut s, 19, now);
+        assert_eq!(
+            s.stop(),
+            [Action::Release { id: Some(19) }, Action::CancelDrag]
+        );
+    }
+
+    #[test]
+    fn a_button_with_no_capture_running_is_ignored() {
+        let mut s = State::new(StageMap::IDENTITY);
+        let now = Instant::now();
+        assert!(s.handle(button(BTN_LEFT, false), now).is_empty());
+        s.handle(activated(20, 0.0, 0.0), now);
+        s.handle(Input::Swallow(true), now);
+        assert_eq!(
+            s.handle(Input::Swallow(false), now),
+            [Action::Release { id: Some(20) }]
+        );
     }
 
     #[test]

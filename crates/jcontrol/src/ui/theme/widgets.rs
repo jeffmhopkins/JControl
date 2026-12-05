@@ -93,6 +93,10 @@ pub(crate) enum Pill {
     Plain,
     /// The accent: the action a card is for.
     Primary,
+    /// Chip background, text in the destructive colour: Remove.
+    Danger,
+    /// The destructive colour: the confirm of a Remove.
+    DangerPrimary,
 }
 
 /// A pill button: fully rounded, semibold, no border.
@@ -100,6 +104,8 @@ pub(crate) fn pill_button(ui: &mut Ui, pal: &Palette, text: &str, kind: Pill) ->
     let (fill, ink) = match kind {
         Pill::Plain => (pal.chip, pal.text),
         Pill::Primary => (pal.accent, pal.on_accent),
+        Pill::Danger => (pal.chip, pal.bad),
+        Pill::DangerPrimary => (pal.bad, Color32::WHITE),
     };
     let galley = ui
         .painter()
@@ -122,7 +128,6 @@ pub(crate) fn pill_button(ui: &mut Ui, pal: &Palette, text: &str, kind: Pill) ->
 }
 
 /// A switch, 46 by 26, accent when on. Flips `on` when clicked.
-#[expect(dead_code, reason = "for M1-9's Discoverable switch")]
 pub(crate) fn switch(ui: &mut Ui, pal: &Palette, on: &mut bool) -> Response {
     let (rect, mut response) = ui.allocate_exact_size(vec2(46.0, 26.0), Sense::click());
     if response.clicked() {
@@ -166,16 +171,28 @@ pub(crate) fn status_dot(ui: &mut Ui, pal: &Palette, connected: bool) {
 }
 
 /// A fingerprint: 8 hex characters in two groups in Geist Mono, then its four colour squares.
+///
+/// Inside a right-to-left layout, such as a row's right side, `horizontal` lays out right to
+/// left too, so the parts are added in the other order to read the same.
 pub(crate) fn fingerprint(ui: &mut Ui, pal: &Palette, fp: ShownFingerprint, size: f32) {
     ui.horizontal(|ui| {
-        ui.add(Label::new(
-            RichText::new(format_fingerprint(fp.hex))
-                .font(mono(size))
-                .color(pal.text)
-                .extra_letter_spacing(size * 0.06),
-        ));
-        ui.add_space(8.0);
-        colour_squares(ui, pal, fp.squares);
+        let text = |ui: &mut Ui| {
+            ui.add(Label::new(
+                RichText::new(format_fingerprint(fp.hex))
+                    .font(mono(size))
+                    .color(pal.text)
+                    .extra_letter_spacing(size * 0.06),
+            ));
+        };
+        if ui.layout().prefer_right_to_left() {
+            colour_squares(ui, pal, fp.squares);
+            ui.add_space(8.0);
+            text(ui);
+        } else {
+            text(ui);
+            ui.add_space(8.0);
+            colour_squares(ui, pal, fp.squares);
+        }
     });
 }
 
