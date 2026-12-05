@@ -14,7 +14,9 @@
 //! - **[`Holder::Away`]**: this PC's mouse and keyboard drive a peer. Their events go to it
 //!   as [`Input`] messages. When the peer sends [`Input::Leave`], the position is mapped
 //!   through the layout: onto this PC the pointer comes home there, onto a third connected PC
-//!   it enters that one, and anywhere else it comes home where it left.
+//!   it enters that one, and anywhere else it comes home where it left. If the local capture
+//!   stops swallowing by itself ([`CapturedEvent::CaptureLost`]), the pointer is already
+//!   local again: the peer gets [`Input::Leave`] and the pointer comes home where it left.
 //! - **[`Holder::Controlled`]**: a peer's mouse and keyboard drive this PC. The pointer's
 //!   position is kept here and moved by the peer's motion, so this PC sees it reach its own
 //!   edge: past an edge where the layout has another PC, it sends [`Input::Leave`] with the
@@ -266,6 +268,15 @@ impl Crossing {
             (Holder::Here, CapturedEvent::Button(button)) => {
                 self.pressed.button(button);
             }
+            (Holder::Away { peer, from }, CapturedEvent::CaptureLost) => {
+                // The local pointer is already shown and local again: tell the peer and come
+                // home where it left, so the crossing agrees with what the user sees.
+                effects.push(Effect::Send {
+                    to: peer,
+                    input: Input::Leave(self.home_point()),
+                });
+                self.come_home(from, effects);
+            }
             (Holder::Away { peer, .. }, event) => self.forward(peer, event, effects),
             (Holder::Controlled { .. }, CapturedEvent::PointerAt(at)) => {
                 self.take_echo(at);
@@ -287,7 +298,10 @@ impl Crossing {
                 self.take_echo(at);
                 return;
             }
-            CapturedEvent::Key(_) | CapturedEvent::Button(_) => return,
+            // A lost capture is handled before forwarding ([`Crossing::captured`]).
+            CapturedEvent::Key(_) | CapturedEvent::Button(_) | CapturedEvent::CaptureLost => {
+                return;
+            }
         };
         effects.push(Effect::Send { to: peer, input });
     }

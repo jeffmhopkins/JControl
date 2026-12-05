@@ -199,15 +199,15 @@ impl Open {
     }
 
     /// Moves the barriers: the portal changes them only while the session is disabled.
-    async fn rebarrier(&mut self) -> Result<(), PlatformError> {
-        self.portal
-            .disable(&self.session, Default::default())
-            .await
-            .map_err(|e| portal_error("InputCapture.Disable", e))?;
+    /// Returns whether the session was disabled, which ends any capture, with the result.
+    async fn rebarrier(&mut self) -> (bool, Result<(), PlatformError>) {
+        if let Err(e) = self.portal.disable(&self.session, Default::default()).await {
+            return (false, Err(portal_error("InputCapture.Disable", e)));
+        }
         let result = self.apply_barriers().await;
         // Enabled again even when the barriers were refused, so the old ones still work.
-        self.enable().await?;
-        result
+        let result = self.enable().await.and(result);
+        (true, result)
     }
 
     async fn release(&self, id: Option<u32>) {
@@ -224,6 +224,15 @@ impl Open {
     async fn close(&self) {
         let _ = self.portal.disable(&self.session, Default::default()).await;
         let _ = self.session.close().await;
+    }
+}
+
+/// Tells `state` that JControl's own disable ended any capture, if the session was disabled.
+fn ended_by_disable(state: &mut State, disabled: bool) -> Vec<Action> {
+    if disabled {
+        state.handle(Input::Deactivated { id: None }, Instant::now())
+    } else {
+        Vec::new()
     }
 }
 
@@ -342,8 +351,9 @@ async fn run(
                 }
                 Some(Command::Edges(edges, reply)) => {
                     open.crossing = edges;
-                    let _ = reply.send(open.rebarrier().await);
-                    Vec::new()
+                    let (disabled, result) = open.rebarrier().await;
+                    let _ = reply.send(result);
+                    ended_by_disable(&mut state, disabled)
                 }
                 Some(Command::Input(input)) => state.handle(input, Instant::now()),
             },
@@ -393,9 +403,11 @@ async fn run(
                 translator.set_factor(open.map.factor());
                 if open.read_zones().await.is_ok() {
                     // Refused barriers leave the old ones, which still mostly fit.
-                    let _ = open.rebarrier().await;
+                    let (disabled, _) = open.rebarrier().await;
+                    ended_by_disable(&mut state, disabled)
+                } else {
+                    Vec::new()
                 }
-                Vec::new()
             },
             () = async {
                 match deadline {
