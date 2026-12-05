@@ -10,21 +10,25 @@
 //!   ([`crate::wire::transfer`], M4-4).
 //! - **Monitors.** This PC's monitor list goes to each peer when its session opens, and to
 //!   every connected peer when the display settings change. A peer's list replaces its last
-//!   one, once it is [checked](checked): at most [`MAX_MONITORS`], each with a usable size
-//!   and position and a short name. A deleted pairing takes its PC out of the layout; a
-//!   session that closes keeps its monitors, so the layout doesn't shift while it reconnects.
-//! - **Layout.** Every PC builds the layout the same way from the same lists: the PCs are
-//!   placed in fingerprint order, each right of the ones before it and snapped
-//!   ([`Layout::set_monitors`]). So two PCs agree on where each other is with nothing more
-//!   sent, and the edge one PC crosses at is the one the other comes back across.
+//!   one, once it is [checked](crate::wire::layout::checked). A deleted pairing takes its PC
+//!   out of the layout; a session that closes keeps its monitors, so the layout doesn't shift
+//!   while it reconnects.
+//! - **Layout.** The monitor task keeps the [`LayoutBook`] (M2-9,
+//!   [`crate::wire::layout`]): it sends this PC's arrangement to each peer when its session
+//!   opens, takes a newer one from a peer and passes it on, and takes the user's drops from
+//!   the Layout page ([`InputWire::edit_layout`]). Each new layout goes to the forwarding,
+//!   the settings file and the page. Every PC builds it the same way from the same
+//!   arrangement and lists, so the edge one PC crosses at is the one the other comes back
+//!   across.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::future::Future;
+use std::sync::Arc;
 use std::time::Duration;
 
 use jc_core::drag::Dropped;
 use jc_core::layout::Layout;
-use jc_core::msg::{Message, Monitor, Monitors};
+use jc_core::msg::{Arrangement, Message, Monitors};
 use jc_core::platform::{
     Displays, DisplaysChanged, DragDrop, InputCapture, InputInject, PlatformError, sink,
 };
@@ -34,17 +38,7 @@ use jc_core::settings::Fingerprint;
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio::task::JoinHandle;
 
-/// The most monitors taken from one peer's list; the rest are dropped.
-pub(crate) const MAX_MONITORS: usize = 16;
-
-/// The longest side, in pixels, a monitor may have: past any panel sold (16K is 15 360).
-pub(crate) const MAX_SIDE: u32 = 32_768;
-
-/// How far from its desktop's origin a monitor may sit, in pixels, either way.
-pub(crate) const MAX_ORIGIN: i32 = 1 << 20;
-
-/// The longest monitor name kept, in bytes; a longer one is cut at a character boundary.
-pub(crate) const MAX_MONITOR_NAME: usize = 64;
+use crate::wire::layout::{ArrangementLink, LayoutBook, LayoutStore, LayoutView, LayoutWiring};
 
 /// How many display changes may wait before more are dropped; one is enough to re-read.
 const DISPLAY_CHANGES: usize = 8;
@@ -69,88 +63,6 @@ impl MonitorLink for Peers {
     }
 }
 
-/// A peer's monitor list as it may enter the layout: monitors with no size, too large or too
-/// far out are dropped, at most [`MAX_MONITORS`] are kept, and long names are cut.
-pub(crate) fn checked(monitors: Monitors) -> Monitors {
-    let usable = |m: &Monitor| {
-        (1..=MAX_SIDE).contains(&m.width)
-            && (1..=MAX_SIDE).contains(&m.height)
-            && (-MAX_ORIGIN..=MAX_ORIGIN).contains(&m.origin.x)
-            && (-MAX_ORIGIN..=MAX_ORIGIN).contains(&m.origin.y)
-    };
-    Monitors(
-        monitors
-            .0
-            .into_iter()
-            .filter(usable)
-            .take(MAX_MONITORS)
-            .map(|mut m| {
-                let mut end = m.name.len().min(MAX_MONITOR_NAME);
-                while !m.name.is_char_boundary(end) {
-                    end -= 1;
-                }
-                m.name.truncate(end);
-                m
-            })
-            .collect(),
-    )
-}
-
-/// Every PC's last monitor list, this PC's included, and the layout built from them.
-#[derive(Debug)]
-pub(crate) struct MonitorBook {
-    me: Fingerprint,
-    lists: HashMap<Fingerprint, Monitors>,
-}
-
-impl MonitorBook {
-    /// The book of the PC `me`, whose own monitors are `local`.
-    pub(crate) fn new(me: Fingerprint, local: Monitors) -> Self {
-        let mut lists = HashMap::new();
-        lists.insert(me, checked(local));
-        Self { me, lists }
-    }
-
-    /// This PC's own monitors.
-    pub(crate) fn local(&self) -> Monitors {
-        self.lists
-            .get(&self.me)
-            .cloned()
-            .unwrap_or_else(|| Monitors(Vec::new()))
-    }
-
-    /// Records `pc`'s monitors, checked. Returns whether the list changed.
-    pub(crate) fn set(&mut self, pc: Fingerprint, monitors: Monitors) -> bool {
-        let monitors = checked(monitors);
-        if self.lists.get(&pc) == Some(&monitors) {
-            return false;
-        }
-        self.lists.insert(pc, monitors);
-        true
-    }
-
-    /// Forgets a peer, when its pairing is deleted. Returns whether it was known.
-    pub(crate) fn forget(&mut self, pc: &Fingerprint) -> bool {
-        *pc != self.me && self.lists.remove(pc).is_some()
-    }
-
-    /// The layout: every PC with a monitor, placed in fingerprint order, so every PC that
-    /// holds the same lists builds the same layout.
-    pub(crate) fn layout(&self) -> Layout {
-        let mut pcs: Vec<(&Fingerprint, &Monitors)> = self
-            .lists
-            .iter()
-            .filter(|(_, monitors)| !monitors.0.is_empty())
-            .collect();
-        pcs.sort_by_key(|pc| pc.0.0);
-        let mut layout = Layout::new();
-        for (pc, monitors) in pcs {
-            layout.set_monitors(pc, monitors.clone());
-        }
-        layout
-    }
-}
-
 /// What the monitor task is told.
 #[derive(Debug)]
 enum Note {
@@ -161,6 +73,11 @@ enum Note {
         from: Fingerprint,
         monitors: Monitors,
     },
+    Arrangement {
+        from: Fingerprint,
+        arrangement: Arrangement,
+    },
+    Edited(Layout),
 }
 
 /// The running input wiring. Dropping it without [`InputWire::stop`] stops the forwarding
@@ -189,10 +106,24 @@ impl InputWire {
                 from: *from,
                 monitors: monitors.clone(),
             },
+            Event::Received {
+                from,
+                message: Message::Arrangement(arrangement),
+            } => Note::Arrangement {
+                from: *from,
+                arrangement: arrangement.clone(),
+            },
             _ => return,
         };
         // A stopped task has nothing left to do with it.
         let _ = self.notes.send(note);
+    }
+
+    /// Takes the layout the user changed on the Layout page: it is saved and shared with the
+    /// paired PCs.
+    pub(crate) fn edit_layout(&self, layout: Layout) {
+        // A stopped task has nothing left to do with it.
+        let _ = self.notes.send(Note::Edited(layout));
     }
 
     /// Takes the pointer home, tells the peers, stops the capture and waits, for at most
@@ -215,8 +146,14 @@ pub(crate) type DragWire = (Box<dyn DragDrop>, UnboundedSender<Dropped>);
 
 /// Starts input sharing on this OS's backend and `peers`, sending through `link` (the
 /// peers' sessions, as the clipboard wiring watches them), with `drag` if this desktop can
-/// read one, or says why it is off. Pairing runs either way.
-pub(crate) fn start_os<L>(peers: &Peers, link: L, drag: Option<DragWire>) -> Option<InputWire>
+/// read one, and the layout shown through `view`, or says why it is off. Pairing runs either
+/// way.
+pub(crate) fn start_os<L>(
+    peers: &Peers,
+    link: L,
+    drag: Option<DragWire>,
+    view: LayoutView,
+) -> Option<InputWire>
 where
     L: InputLink + MonitorLink + Clone,
 {
@@ -234,6 +171,11 @@ where
         backend.displays,
         link,
         drag,
+        LayoutWiring {
+            link: peers.clone(),
+            store: Arc::clone(peers.store()),
+            view,
+        },
     ) {
         Ok(wire) => Some(wire),
         Err(e) => {
@@ -244,26 +186,29 @@ where
 }
 
 /// Starts the forwarding of the PC `me` on `capture` and `inject`, with the file `drag` if
-/// given, and the monitor task on `displays`, sending through `link`. Must be called inside a
-/// tokio runtime.
+/// given, and the monitor task on `displays`, sending through `link`, with the `layout`
+/// wiring. Must be called inside a tokio runtime.
 ///
 /// # Errors
 ///
 /// When the monitors can't be watched or capture can't start: [`InputCapture::start`],
 /// [`Displays::watch`].
-pub(crate) fn start<C, I, D, L>(
+pub(crate) fn start<C, I, D, L, A, S>(
     me: Fingerprint,
     capture: C,
     inject: I,
     mut displays: D,
     link: L,
     drag: Option<DragWire>,
+    layout: LayoutWiring<A, S>,
 ) -> Result<InputWire, PlatformError>
 where
     C: InputCapture + 'static,
     I: InputInject + 'static,
     D: Displays + 'static,
     L: InputLink + MonitorLink + Clone,
+    A: ArrangementLink,
+    S: LayoutStore,
 {
     let (changes, changed) = sink(DISPLAY_CHANGES);
     displays.watch(changes)?;
@@ -271,8 +216,8 @@ where
         eprintln!("jcontrol: this PC's monitors couldn't be read: {e}");
         Monitors(Vec::new())
     });
-    let book = MonitorBook::new(me, local);
-    let mut forwarding = InputForwarding::new(me, book.layout(), capture, inject);
+    let book = LayoutBook::new(me, local, &layout.store.layout());
+    let mut forwarding = InputForwarding::new(me, book.layout().clone(), capture, inject);
     if let Some((platform, drops)) = drag {
         forwarding = forwarding.with_drag(platform, drops);
     }
@@ -299,16 +244,22 @@ where
             op: "spawn the display relay thread",
             message: e.to_string(),
         })?;
-    let monitors = tokio::spawn(
-        MonitorTask {
-            book,
-            displays,
-            handle: handle.clone(),
-            link,
-            connected: HashSet::new(),
-        }
-        .run(notes_rx, local_rx),
-    );
+    let task = MonitorTask {
+        me,
+        book,
+        displays,
+        handle: handle.clone(),
+        link,
+        arrangements: layout.link,
+        store: layout.store,
+        view: layout.view,
+        connected: HashSet::new(),
+    };
+    // The layout as it starts: saved, since the monitors may have changed while JControl was
+    // off, and shown.
+    task.store.save_layout(task.book.layout());
+    task.show();
+    let monitors = tokio::spawn(task.run(notes_rx, local_rx));
     Ok(InputWire {
         handle,
         notes,
@@ -317,17 +268,21 @@ where
     })
 }
 
-/// Keeps the monitor lists: sends this PC's, takes the peers', and hands the forwarding each
-/// new layout.
-struct MonitorTask<D, L> {
-    book: MonitorBook,
+/// Keeps the monitor lists and the arrangement: sends this PC's, takes the peers', and hands
+/// each new layout to the forwarding, the settings file and the Layout page.
+struct MonitorTask<D, L, A, S> {
+    me: Fingerprint,
+    book: LayoutBook,
     displays: D,
     handle: InputHandle,
     link: L,
+    arrangements: A,
+    store: S,
+    view: LayoutView,
     connected: HashSet<Fingerprint>,
 }
 
-impl<D: Displays, L: MonitorLink> MonitorTask<D, L> {
+impl<D: Displays, L: MonitorLink, A: ArrangementLink, S: LayoutStore> MonitorTask<D, L, A, S> {
     async fn run(mut self, mut notes: UnboundedReceiver<Note>, mut local: UnboundedReceiver<()>) {
         loop {
             tokio::select! {
@@ -345,22 +300,82 @@ impl<D: Displays, L: MonitorLink> MonitorTask<D, L> {
             Note::Connected(peer) => {
                 self.connected.insert(peer);
                 self.link.send_monitors(peer, self.book.local()).await;
+                if let Some(arrangement) = self.book.arrangement() {
+                    self.arrangements.send_arrangement(peer, arrangement).await;
+                }
+                self.show();
             }
             Note::Disconnected(peer) => {
                 self.connected.remove(&peer);
+                self.show();
             }
             Note::Unpaired(peer) => {
                 self.connected.remove(&peer);
                 if self.book.forget(&peer) {
-                    self.handle.set_layout(self.book.layout());
+                    self.changed();
+                } else {
+                    self.show();
                 }
             }
             Note::Monitors { from, monitors } => {
                 // Only a paired PC's session carries a message here (R-NET-003); this PC's
                 // own fingerprint never comes from one.
-                if from != self.book.me && self.book.set(from, monitors) {
-                    self.handle.set_layout(self.book.layout());
+                if from != self.me && self.book.set(from, monitors) {
+                    self.changed();
                 }
+            }
+            Note::Arrangement { from, arrangement } => {
+                if from == self.me {
+                    return;
+                }
+                let paired = self.store.paired();
+                if !self
+                    .book
+                    .adopt(arrangement, |pc: &Fingerprint| paired.contains_key(pc))
+                {
+                    return;
+                }
+                self.changed();
+                // Passed on, so a PC that this one's peer isn't connected to gets it too.
+                self.share(Some(from)).await;
+            }
+            Note::Edited(layout) => {
+                if self.book.edit(&layout).is_some() {
+                    self.changed();
+                    self.share(None).await;
+                } else {
+                    // The page keeps the drop it drew; put it back to the layout as it is.
+                    self.show();
+                }
+            }
+        }
+    }
+
+    /// Hands the new layout to the forwarding, saves it and shows it.
+    fn changed(&self) {
+        self.handle.set_layout(self.book.layout().clone());
+        self.store.save_layout(self.book.layout());
+        self.show();
+    }
+
+    /// Shows the layout on the Layout page.
+    fn show(&self) {
+        let pcs = self
+            .book
+            .view(&self.store.name(), &self.store.paired(), &self.connected);
+        (self.view)(self.book.layout().clone(), pcs);
+    }
+
+    /// Sends the arrangement to every connected peer but `except`.
+    async fn share(&mut self, except: Option<Fingerprint>) {
+        let Some(arrangement) = self.book.arrangement() else {
+            return;
+        };
+        for peer in &self.connected {
+            if Some(*peer) != except {
+                self.arrangements
+                    .send_arrangement(*peer, arrangement.clone())
+                    .await;
             }
         }
     }
@@ -373,10 +388,10 @@ impl<D: Displays, L: MonitorLink> MonitorTask<D, L> {
                 return;
             }
         };
-        if !self.book.set(self.book.me, monitors) {
+        if !self.book.set(self.me, monitors) {
             return;
         }
-        self.handle.set_layout(self.book.layout());
+        self.changed();
         let local = self.book.local();
         for peer in self.connected.clone() {
             self.link.send_monitors(peer, local.clone()).await;
@@ -386,10 +401,12 @@ impl<D: Displays, L: MonitorLink> MonitorTask<D, L> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
     use std::net::{Ipv4Addr, SocketAddr};
+    use std::sync::Mutex;
 
     use jc_core::layout::Offset;
-    use jc_core::msg::{Input, Orientation, Position};
+    use jc_core::msg::{Input, Monitor, Orientation, Position};
     use jc_core::platform::CapturedEvent;
     use jc_core::platform::fake::{FakeCapture, FakeDisplays, FakeInject, Injected};
 
@@ -421,68 +438,6 @@ mod tests {
         Monitors(vec![monitor("main", 0, 0, width, height)])
     }
 
-    #[test]
-    fn a_peers_list_is_checked_before_it_enters_the_layout() {
-        let mut list = vec![
-            monitor("ok", 0, 0, 1920, 1080),
-            monitor("no width", 1920, 0, 0, 1080),
-            monitor("too tall", 1920, 0, 1080, MAX_SIDE + 1),
-            monitor("far out", MAX_ORIGIN + 1, 0, 1920, 1080),
-            monitor(&"é".repeat(MAX_MONITOR_NAME), -1920, 0, 1920, 1080),
-        ];
-        list.extend((0..MAX_MONITORS).map(|i| {
-            let x = i32::try_from(i).expect("small") * 100 + 4000;
-            monitor("extra", x, 0, 100, 100)
-        }));
-        let checked = checked(Monitors(list));
-        assert_eq!(checked.0.len(), MAX_MONITORS);
-        assert_eq!(checked.0[0].name, "ok");
-        // The two-byte name is cut on a character boundary, at or under the limit.
-        assert_eq!(checked.0[1].name, "é".repeat(MAX_MONITOR_NAME / 2));
-        assert!(
-            checked
-                .0
-                .iter()
-                .all(|m| m.width > 0 && m.height <= MAX_SIDE)
-        );
-        assert!(checked.0.iter().all(|m| m.origin.x <= MAX_ORIGIN));
-    }
-
-    #[test]
-    fn both_pcs_build_the_same_layout_whichever_learns_first() {
-        // A and B know the same lists; each learned its own first, and the PCs differ in
-        // which fingerprint is lower.
-        for (a, b) in [(fp(1), fp(2)), (fp(9), fp(3))] {
-            let mut on_a = MonitorBook::new(a, one(1920, 1080));
-            assert!(on_a.set(b, one(2560, 1440)));
-            let mut on_b = MonitorBook::new(b, one(2560, 1440));
-            assert!(on_b.set(a, one(1920, 1080)));
-            assert_eq!(on_a.layout(), on_b.layout());
-            let first = if a.0 < b.0 { a } else { b };
-            let placed = on_a.layout();
-            assert_eq!(
-                placed.pc(&first).map(|p| p.offset()),
-                Some(Offset::default())
-            );
-            assert_eq!(placed.edges().len(), 1, "they meet at one edge");
-        }
-    }
-
-    #[test]
-    fn the_same_list_again_changes_nothing_and_a_deleted_pairing_leaves() {
-        let mut book = MonitorBook::new(fp(1), one(1920, 1080));
-        assert!(book.set(fp(2), one(1920, 1080)));
-        assert!(!book.set(fp(2), one(1920, 1080)));
-        assert_eq!(book.layout().pcs().len(), 2);
-        assert!(book.forget(&fp(2)));
-        assert!(!book.forget(&fp(2)));
-        assert!(!book.forget(&fp(1)), "this PC never leaves its own layout");
-        assert_eq!(book.layout().pcs().len(), 1);
-        // A PC with no monitor isn't placed.
-        assert!(book.set(fp(3), Monitors(Vec::new())));
-        assert_eq!(book.layout().pcs().len(), 1);
-    }
-
     /// An in-memory network: every message sent, with who sent it and to whom.
     #[derive(Clone)]
     struct Wire {
@@ -502,12 +457,61 @@ mod tests {
         }
     }
 
+    impl ArrangementLink for Wire {
+        async fn send_arrangement(&self, to: Fingerprint, arrangement: Arrangement) {
+            let _ = self
+                .sent
+                .send((self.from, to, Message::Arrangement(arrangement)));
+        }
+    }
+
+    /// The settings in memory: the saved layout, and every other test PC paired.
+    #[derive(Clone)]
+    struct Shelf {
+        me: Fingerprint,
+        saved: Arc<Mutex<Layout>>,
+    }
+
+    impl LayoutStore for Shelf {
+        fn layout(&self) -> Layout {
+            self.saved.lock().expect("unpoisoned").clone()
+        }
+
+        fn save_layout(&self, layout: &Layout) {
+            *self.saved.lock().expect("unpoisoned") = layout.clone();
+        }
+
+        fn name(&self) -> String {
+            format!("PC {}", self.me.0[0])
+        }
+
+        fn paired(&self) -> HashMap<Fingerprint, String> {
+            (1..=9)
+                .map(fp)
+                .filter(|pc| *pc != self.me)
+                .map(|pc| (pc, format!("PC {}", pc.0[0])))
+                .collect()
+        }
+    }
+
     struct Pc {
         me: Fingerprint,
         wire: InputWire,
         capture: FakeCapture,
         inject: FakeInject,
         displays: FakeDisplays,
+        saved: Arc<Mutex<Layout>>,
+        shown: Arc<Mutex<Option<Layout>>>,
+    }
+
+    impl Pc {
+        fn saved(&self) -> Layout {
+            self.saved.lock().expect("unpoisoned").clone()
+        }
+
+        fn shown(&self) -> Option<Layout> {
+            self.shown.lock().expect("unpoisoned").clone()
+        }
     }
 
     fn pc(
@@ -515,6 +519,23 @@ mod tests {
         monitors: Monitors,
         net: &UnboundedSender<(Fingerprint, Fingerprint, Message)>,
     ) -> Pc {
+        pc_with(me, monitors, net, Layout::new())
+    }
+
+    fn pc_with(
+        me: Fingerprint,
+        monitors: Monitors,
+        net: &UnboundedSender<(Fingerprint, Fingerprint, Message)>,
+        saved: Layout,
+    ) -> Pc {
+        let saved = Arc::new(Mutex::new(saved));
+        let shown = Arc::new(Mutex::new(None));
+        let view: LayoutView = {
+            let shown = Arc::clone(&shown);
+            Box::new(move |layout, _pcs| {
+                *shown.lock().expect("unpoisoned") = Some(layout);
+            })
+        };
         let (capture, inject, displays) = (
             FakeCapture::default(),
             FakeInject::default(),
@@ -531,6 +552,17 @@ mod tests {
                 sent: net.clone(),
             },
             None,
+            LayoutWiring {
+                link: Wire {
+                    from: me,
+                    sent: net.clone(),
+                },
+                store: Shelf {
+                    me,
+                    saved: Arc::clone(&saved),
+                },
+                view,
+            },
         )
         .expect("starts");
         Pc {
@@ -539,6 +571,8 @@ mod tests {
             capture,
             inject,
             displays,
+            saved,
+            shown,
         }
     }
 
@@ -686,6 +720,109 @@ mod tests {
                 .any(|(t, m)| *t == high && matches!(m, Message::Input(Input::Leave(_))))
         })
         .await;
+        b.wire.stop().await;
+    }
+
+    /// Pushes A's pointer off `toward` from `at` until it enters B.
+    async fn cross_until_entered(
+        pcs: &[&Pc],
+        net: &mut UnboundedReceiver<(Fingerprint, Fingerprint, Message)>,
+        log: &mut Vec<(Fingerprint, Message)>,
+        (from, to): (&Pc, Fingerprint),
+        (at, past): (Position, Position),
+    ) {
+        deliver_until(pcs, net, log, |log| {
+            if !crossed(log, to) {
+                from.capture.emit(CapturedEvent::PointerAt(at));
+                from.capture.emit(CapturedEvent::PointerAt(past));
+            }
+            crossed(log, to)
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn an_edit_on_one_pc_is_saved_shared_and_crossed_on_both() {
+        let (sent, mut net) = mpsc::unbounded_channel();
+        let (low, high) = (fp(1), fp(2));
+        let a = pc(low, one(1920, 1080), &sent);
+        let b = pc(high, one(1920, 1080), &sent);
+        let mut log = Vec::new();
+        a.wire.event(&connected(high));
+        b.wire.event(&connected(low));
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| {
+            monitors_to(log, low) == 1 && monitors_to(log, high) == 1
+        })
+        .await;
+        // Shown on the page, by fingerprint until the user moves a PC.
+        tokio::time::timeout(GUARD, async {
+            while a.shown().is_none_or(|l| l.pcs().len() < 2) {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .expect("A shows both PCs");
+
+        // On A, the user drags B above A.
+        let mut edited = a.shown().expect("shown");
+        edited
+            .move_pc(&high, Offset { x: 0, y: -1080 })
+            .expect("moves");
+        a.wire.edit_layout(edited);
+        deliver_until(&[&a, &b], &mut net, &mut log, |_| {
+            b.saved().revision().is_some()
+        })
+        .await;
+        let on_a = a.saved();
+        assert_eq!(
+            on_a.pc(&high).map(|p| p.offset()),
+            Some(Offset { x: 0, y: -1080 })
+        );
+        assert_eq!(b.saved(), on_a, "both PCs keep the same layout");
+        assert_eq!(b.shown(), Some(on_a));
+
+        // A's pointer pushed off its top edge enters B.
+        cross_until_entered(
+            &[&a, &b],
+            &mut net,
+            &mut log,
+            (&a, high),
+            (Position { x: 500, y: 20 }, Position { x: 500, y: -10 }),
+        )
+        .await;
+        a.wire.stop().await;
+        b.wire.stop().await;
+    }
+
+    #[tokio::test]
+    async fn a_saved_arrangement_reaches_a_peer_when_they_meet() {
+        let (sent, mut net) = mpsc::unbounded_channel();
+        let (low, high) = (fp(1), fp(2));
+        // A was arranged with B on its left before a restart; B lost its settings.
+        let saved = Layout::arranged(
+            Some(jc_core::msg::Revision {
+                number: 3,
+                editor: low.0,
+            }),
+            &[(low, Offset::default()), (high, Offset { x: -1920, y: 0 })],
+            [(low, one(1920, 1080)), (high, one(1920, 1080))],
+        );
+        let a = pc_with(low, one(1920, 1080), &sent, saved.clone());
+        let b = pc(high, one(1920, 1080), &sent);
+        assert_eq!(a.saved(), saved, "the restart kept it");
+        let mut log = Vec::new();
+        a.wire.event(&connected(high));
+        b.wire.event(&connected(low));
+        deliver_until(&[&a, &b], &mut net, &mut log, |_| b.saved() == saved).await;
+        cross_until_entered(
+            &[&a, &b],
+            &mut net,
+            &mut log,
+            (&a, high),
+            (Position { x: 20, y: 500 }, Position { x: -10, y: 500 }),
+        )
+        .await;
+        a.wire.stop().await;
         b.wire.stop().await;
     }
 }

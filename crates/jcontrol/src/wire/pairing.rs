@@ -115,10 +115,17 @@ fn run(link: CoreLink) -> Result<(), StartError> {
         // which also lands the files peers send and feeds the Transfers page.
         let (drops, dropped) = mpsc::unbounded_channel();
         let drag = crate::wire::transfer::drag_os().map(|reader| (reader, drops));
+        // M2-9: the Layout page shows the layout the input wiring keeps, and its drops go
+        // back to it.
+        let shown = updates.clone();
         let input = crate::wire::input::start_os(
             &peers,
             crate::wire::clipboard::watched(&peers, clipboard.as_ref()),
             drag,
+            Box::new(move |layout, pcs| {
+                // A window that closed doesn't need telling.
+                let _ = shown.send(ShellUpdate::Layout { layout, pcs });
+            }),
         );
         let discovery = match Discovery::new() {
             Ok(d) => Some(d),
@@ -509,6 +516,11 @@ impl Core {
             ShellCommand::Transfer(action) => {
                 if let Some(transfers) = &self.transfers {
                     transfers.action(action);
+                }
+            }
+            ShellCommand::Layout(layout) => {
+                if let Some(input) = &self.input {
+                    input.edit_layout(layout);
                 }
             }
             // The other wiring rows answer these.

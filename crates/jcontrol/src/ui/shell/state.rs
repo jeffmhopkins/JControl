@@ -241,7 +241,7 @@ impl ShellState {
                 }
             }
             // The page keeps its list in the window's memory: the shell hands it over.
-            ShellUpdate::Transfers { .. } => {}
+            ShellUpdate::Transfers { .. } | ShellUpdate::Layout { .. } => {}
         }
         WindowEffect::None
     }

@@ -12,7 +12,14 @@
 //! monitor of another, the pointer crosses ([`Layout::edges`], [`Layout::cross`]); on the
 //! rest of a longer edge it stops.
 //!
-//! The layout is kept in the settings file ([`crate::settings`]), this PC included.
+//! Where each PC sits is the user's: an edit in the layout editor on any PC is an
+//! [`Arrangement`], numbered by its [`Revision`] and shared with the paired PCs, so every PC
+//! [builds](Layout::arranged) the same layout from it and the same monitor lists. A PC the
+//! arrangement doesn't place yet, and every PC before the user's first edit, is placed by
+//! fingerprint, each right of the ones before it.
+//!
+//! The layout is kept in the settings file ([`crate::settings`]), this PC included, with the
+//! revision of the arrangement it was built from.
 
 mod rect;
 mod stored;
@@ -20,7 +27,7 @@ mod stored;
 #[cfg(test)]
 mod tests;
 
-use jc_proto::msg::{Monitor, Monitors, Position};
+use jc_proto::msg::{Arrangement, Monitor, Monitors, Place, Position, Revision};
 use serde::{Deserialize, Serialize};
 
 pub use rect::Rect;
@@ -183,6 +190,8 @@ pub enum LayoutError {
 #[serde(try_from = "stored::LayoutFile", into = "stored::LayoutFile")]
 pub struct Layout {
     pcs: Vec<PlacedPc>,
+    /// The arrangement the PCs' places come from; `None` until the user first moves a PC.
+    revision: Option<Revision>,
 }
 
 impl Layout {
@@ -190,6 +199,100 @@ impl Layout {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Builds the layout every PC builds from the same arrangement and monitor lists.
+    ///
+    /// With a `revision`, each PC that `places` names sits at its place. Taken in fingerprint
+    /// order, one whose monitors now overlap a PC before it snaps from there, and then one
+    /// that meets no other PC does. Every
+    /// other PC, and every PC when `revision` is `None`, is placed by the fallback: in
+    /// fingerprint order, right of the ones before it, snapped ([`Layout::set_monitors`]). A
+    /// PC with no monitor isn't placed.
+    #[must_use]
+    pub fn arranged(
+        revision: Option<Revision>,
+        places: &[(Fingerprint, Offset)],
+        lists: impl IntoIterator<Item = (Fingerprint, Monitors)>,
+    ) -> Self {
+        let mut lists: Vec<(Fingerprint, Monitors)> = lists
+            .into_iter()
+            .filter(|(_, monitors)| !monitors.0.is_empty())
+            .collect();
+        lists.sort_by_key(|(pc, _)| pc.0);
+        lists.dedup_by_key(|(pc, _)| pc.0);
+        let mut layout = Self {
+            pcs: Vec::new(),
+            revision,
+        };
+        let place = |pc: &Fingerprint| {
+            revision?;
+            places
+                .iter()
+                .find(|(p, _)| p == pc)
+                .map(|(_, offset)| *offset)
+        };
+        let (placed, rest): (Vec<_>, Vec<_>) =
+            lists.into_iter().partition(|(pc, _)| place(pc).is_some());
+        // Each placed PC that overlaps one before it snaps from its place; once all are in,
+        // one that meets no other snaps too.
+        for (pc, monitors) in placed {
+            let offset = place(&pc).unwrap_or_default();
+            layout.pcs.push(PlacedPc {
+                fingerprint: pc,
+                offset,
+                monitors: monitors.0,
+            });
+            let index = layout.pcs.len() - 1;
+            if layout.overlapped_by(index, offset).is_some() {
+                layout.settle(index);
+            }
+        }
+        for index in 0..layout.pcs.len() {
+            layout.settle(index);
+        }
+        for (pc, monitors) in rest {
+            layout.set_monitors(&pc, monitors);
+        }
+        layout
+    }
+
+    /// The arrangement this layout comes from, or `None` before the user first moved a PC.
+    #[must_use]
+    pub fn revision(&self) -> Option<Revision> {
+        self.revision
+    }
+
+    /// Records that the PCs' places come from the arrangement at `revision`.
+    pub fn set_revision(&mut self, revision: Option<Revision>) {
+        self.revision = revision;
+    }
+
+    /// Every PC's place, in layout order.
+    #[must_use]
+    pub fn places(&self) -> Vec<(Fingerprint, Offset)> {
+        self.pcs
+            .iter()
+            .map(|pc| (pc.fingerprint, pc.offset))
+            .collect()
+    }
+
+    /// The arrangement to share: the revision and every PC's place. `None` before the user
+    /// first moved a PC, when every PC places them all by the fallback.
+    #[must_use]
+    pub fn arrangement(&self) -> Option<Arrangement> {
+        Some(Arrangement {
+            revision: self.revision?,
+            places: self
+                .pcs
+                .iter()
+                .map(|pc| Place {
+                    pc: pc.fingerprint,
+                    x: pc.offset.x,
+                    y: pc.offset.y,
+                })
+                .collect(),
+        })
     }
 
     /// Whether no PC is in it.
