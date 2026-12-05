@@ -265,7 +265,7 @@ hardware = false
 id = "M5-6"
 milestone = "M5"
 title = "Wire Linux into the app; M1 to M4 demos between Windows and Ubuntu"
-deps = ["M3-3", "M4-4", "M5-1", "M5-2", "M5-3", "M5-4", "M5-5", "M5-7"]
+deps = ["M3-3", "M4-4", "M5-1", "M5-2", "M5-3", "M5-4", "M5-5", "M5-7", "M5-8"]
 hardware = true
 
 [[item]]
@@ -273,6 +273,13 @@ id = "M5-7"
 milestone = "M5"
 title = "Wayland capture lost: tell the runtime and return control locally"
 deps = ["M2-3", "M5-1"]
+hardware = false
+
+[[item]]
+id = "M5-8"
+milestone = "M5"
+title = "Wayland: cancel a drag left live in the source app after capture ends"
+deps = ["M5-1", "M5-2", "M5-7"]
 hardware = false
 
 [[milestone]]
