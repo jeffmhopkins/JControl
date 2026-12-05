@@ -116,3 +116,14 @@ relevant `Event`s), and messages go out through an `InputLink`, which `Peers` im
 each session's control stream. `benches/latency.rs` (`cargo bench -p jc-core --bench
 latency`) measures the latency added from capture to injection over loopback QUIC against
 [PRODUCT › Performance bars](../PRODUCT.md#performance).
+
+File drag between PCs is in `src/drag/`. `FileDrag` follows the crossing step by step and
+reads the local drag through `DragDrop`. When a local event takes the pointer away while a
+mouse button is held, it asks the platform for the dragged files and, if there are some,
+ends the drag on this PC before the crossing's effects run, so the crossing's release of
+that button drops nothing at the edge; the files go with the pointer, onto a third PC too.
+The release of that button while away answers `Dropped`, and `send_dropped` starts one
+transfer per file to the PC the pointer is on, each on a stream of its own through
+`OpenTransfer` (a session's `Connection`), with a `TransferControl` for the Transfers page; a
+folder is not sent. Escape while away, or the pointer coming home before the release, sends
+nothing, so a drag that comes back leaves nothing on the other PC.

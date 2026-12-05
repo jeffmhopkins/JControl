@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:60896d27f85362c3", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:c5fbfdd0d02c23e3", by = "agent:builder-M2-3", note = "Re-read the table after the jc-core overview gained edge crossing and input forwarding (M2-3): the jc-core row already lists edge crossing and still never calls an OS API; the merge of main brought #52 (Wayland clipboard portal), which the jc-platform-linux row's portals already cover" }
+stamp = { hash = "b3:60532326e18070a4", by = "agent:builder-M4-2", note = "Re-read the components table after the jc-core and jc-platform-windows overviews gained file drag: jc-core's drag logic calls no OS API (DragDrop trait, jc-transfer streams), and jc-platform-windows already lists drag; the table holds unchanged." }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -115,7 +115,7 @@ stamp = { hash = "b3:88fc051f08e33980", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:be7e56da760bdff6", by = "agent:builder-M5-3", note = "Re-read the components table: jc-platform-linux row (portals and libei on Wayland) already covers the portal clipboard; nothing in it changed with M5-3." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:7a30eec7ec8d090a", by = "agent:builder-M2-8", note = "Re-read the jc-platform-windows row after M2-8: what it owns and never does is unchanged; the change is inside capture and injection and drops jc-proto, which the table doesn't list." }
+stamp = { hash = "b3:84557274659dbb5f", by = "agent:builder-M4-2", note = "Re-read the components table after the jc-core and jc-platform-windows overviews gained file drag: jc-core's drag logic calls no OS API (DragDrop trait, jc-transfer streams), and jc-platform-windows already lists drag; the table holds unchanged." }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:bd01a46571221a23", by = "agent:builder-M4-1", note = "re-read after the M4-1 crate docs changed: jc-transfer still owns chunked streams, progress, cancel and the landing folder and touches no input or clipboard; jc-proto row unchanged by the new transfer frames" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:a90795a8b2fb7ea8", by = "agent:drift-batch", note = "Intake outputs gained item 14 (SECURITY.md contact on a private repo); which-repo only says intake owns the product docs until its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:c5fbfdd0d02c23e3", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
+stamp = { hash = "b3:60532326e18070a4", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -179,6 +179,15 @@ stamp = { hash = "b3:ce5fa23c9cb37ca5", by = "agent:builder-M2-3", note = "Added
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/tests.rs"]
 stamp = { hash = "b3:ce3524e3a9f21bfa", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/mod.rs"]
+stamp = { hash = "b3:342da78e7b71faa6", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/send.rs"]
+stamp = { hash = "b3:a935ee003ad537ab", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/tests.rs"]
+stamp = { hash = "b3:d439775b9d8ff72d", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/mod.rs"]
 stamp = { hash = "b3:5e3635110660afd1", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
@@ -193,7 +202,7 @@ stamp = { hash = "b3:1521089682d08e70", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:edcd1f4bf9dd56c0", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/lib.rs"]
-stamp = { hash = "b3:fceebbece38e789d", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
+stamp = { hash = "b3:cb830dd42bd5f1a0", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/mod.rs"]
 stamp = { hash = "b3:be576925cea53a7c", by = "agent:builder-M1-11", note = "Re-read against M1-11: added MAX_OPEN_PROMPTS (one per asker), late-answer pairing, and PairingStore::pair undoing an unsaved pairing with the asker telling the approver to unpair; the rest of the pairing/session text still matches the code." }
@@ -451,7 +460,7 @@ stamp = { hash = "b3:203de61498adb006", by = "agent:builder-M5-3", note = "Re-re
 stamp = { hash = "b3:93789fa28d15a198", by = "agent:builder-M5-2", note = "Session bullet rewritten for B1: token in the credential store under remote-desktop-token, unreadable counts as none; checked against token.rs and portal.rs. Other bullets unchanged and still match ei.rs, pointer.rs and keys.rs." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:7a30eec7ec8d090a", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
+stamp = { hash = "b3:84557274659dbb5f", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -483,6 +492,18 @@ stamp = { hash = "b3:6b8204a92f753c19", by = "agent:builder-M3-2", note = "Rewro
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/displays.rs"]
 stamp = { hash = "b3:7385ecdd06495fc1", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/drag/mod.rs"]
+stamp = { hash = "b3:56434ac79d4db51f", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/drag/target.rs"]
+stamp = { hash = "b3:3dd89d34815bb354", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/drag/tests.rs"]
+stamp = { hash = "b3:ac771ff26863f314", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/drag/win32.rs"]
+stamp = { hash = "b3:72223727c0181273", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
+
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/desktop.rs"]
 stamp = { hash = "b3:80e8319e49a8c1a4", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
@@ -502,7 +523,7 @@ stamp = { hash = "b3:f1c15c00a6bca8c6", by = "agent:builder-M2-8", note = "Re-re
 stamp = { hash = "b3:c5d3b933fdb4b4a9", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/lib.rs"]
-stamp = { hash = "b3:38a7ae5c3132613b", by = "agent:builder-M3-2", note = "This branch: the clipboard bullet, where its Win32 wrappers live, png under Depends on. The merge of #31 added capture, pointer-hiding and monitor bullets; kept them, clipboard bullet after them, and checked lib.rs exports all four types under one unsafe_code expectation" }
+stamp = { hash = "b3:a16729ae467d21ea", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
 
 ["CRATE-JC-PROTO#overview"."body"]
 stamp = { hash = "b3:bd01a46571221a23", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
