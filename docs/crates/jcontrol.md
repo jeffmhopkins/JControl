@@ -46,6 +46,12 @@ depends_on = ["ADR-0014", "ADR-0015"]
     its countdown, then the discoverable PCs nearby with Connect and the wait for the other
     PC's answer. `paired.rs` shows every pairing expanded, with its status, address and
     fingerprint, "Arrange in layout", and Remove behind a confirm.
+  - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
+    colour, a drag that moves a whole PC and snaps on drop through `jc_core::layout`, the
+    crossing edges drawn bold and listed with their pixels, and the simulated pointer. It
+    keeps its state in the window's memory: the core hands it the layout with `set` and
+    takes a layout the user changed with `take_edited`. Until a monitor is known it shows
+    the shell's placeholder.
   - `src/ui/prompt/`: the approve prompt over the window, "<name> wants to connect" with
     the asking PC's fingerprint and Approve or Decline, then its result. Only a button
     answers it. A request brings the window up from the tray.
