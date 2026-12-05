@@ -41,6 +41,7 @@ use crate::ui::shell::link::{
     AskOutcome, CoreLink, NearbyPc, PairPrompt, PcSummary, ShellCommand, ShellUpdate,
     ShownFingerprint, Updates,
 };
+use crate::wire::clipboard::ClipboardWire;
 use crate::wire::input::InputWire;
 use crate::wire::transfer::TransferWire;
 
@@ -106,12 +107,26 @@ fn run(link: CoreLink) -> Result<(), StartError> {
             store.clone(),
         )?;
         let (peers, events) = Peers::start(endpoint, store);
+        // M3-3: the clipboard follows the pointer, so it watches what input sends; it runs
+        // beside pairing, or is off.
+        let clipboard = crate::wire::clipboard::start_os(&peers);
         // M2-7: input sharing reads the same sessions; it runs beside pairing, or is off.
         // M4-4: files dragged off an edge go from the forwarding to the transfer wiring,
         // which also lands the files peers send and feeds the Transfers page.
         let (drops, dropped) = mpsc::unbounded_channel();
         let drag = crate::wire::transfer::drag_os().map(|reader| (reader, drops));
-        let input = crate::wire::input::start_os(&peers, drag);
+        let input = crate::wire::input::start_os(
+            &peers,
+            crate::wire::clipboard::watched(&peers, clipboard.as_ref()),
+            drag,
+        );
+        let discovery = match Discovery::new() {
+            Ok(d) => Some(d),
+            Err(e) => {
+                eprintln!("jcontrol: no discovery: {e}");
+                None
+            }
+        };
         let shown = updates.clone();
         let transfers = crate::wire::transfer::start(
             peers.clone(),
@@ -122,16 +137,10 @@ fn run(link: CoreLink) -> Result<(), StartError> {
             },
             Some(dropped),
         );
-        let discovery = match Discovery::new() {
-            Ok(d) => Some(d),
-            Err(e) => {
-                eprintln!("jcontrol: no discovery: {e}");
-                None
-            }
-        };
-        Core::new(peers, updates, discovery, input, Some(transfers))
-            .run(events, commands)
-            .await;
+        let mut core = Core::new(peers, updates, discovery, input);
+        core.clipboard = clipboard;
+        core.transfers = Some(transfers);
+        core.run(events, commands).await;
         Ok(())
     })
 }
@@ -356,6 +365,9 @@ struct Core {
     discovery: Option<Discovery>,
     /// Input sharing (M2-7), which every session event is passed to; `None` while it is off.
     input: Option<InputWire>,
+    /// Clipboard sharing (M3-3), which every session event is passed to; `None` while it is
+    /// off.
+    clipboard: Option<ClipboardWire>,
     /// File transfers (M4-4), which every session event is passed to as well.
     transfers: Option<TransferWire>,
     /// Every JControl service heard, by its DNS-SD full name.
@@ -378,7 +390,6 @@ impl Core {
         updates: Updates,
         discovery: Option<Discovery>,
         input: Option<InputWire>,
-        transfers: Option<TransferWire>,
     ) -> Self {
         let (done_tx, done_rx) = mpsc::unbounded_channel();
         Self {
@@ -386,7 +397,8 @@ impl Core {
             updates,
             discovery,
             input,
-            transfers,
+            clipboard: None,
+            transfers: None,
             found: HashMap::new(),
             prompts: HashMap::new(),
             next_prompt: 0,
@@ -442,6 +454,7 @@ impl Core {
         if let Some(transfers) = self.transfers.take() {
             transfers.stop().await;
         }
+        drop(self.clipboard.take());
         self.peers.close();
     }
 
@@ -533,6 +546,9 @@ impl Core {
     fn event(&mut self, event: Event) {
         if let Some(input) = &self.input {
             input.event(&event);
+        }
+        if let Some(clipboard) = &self.clipboard {
+            clipboard.event(&event);
         }
         if let Some(transfers) = &self.transfers {
             transfers.event(&event);
@@ -982,7 +998,7 @@ mod tests {
             let port = peers.local_addr().expect("address").port();
             let (shell, core_link) = link::pair();
             let CoreLink { updates, commands } = core_link;
-            let mut core = Core::new(peers, updates, None, None, None);
+            let mut core = Core::new(peers, updates, None, None);
             for f in heard {
                 core.found.insert(f.fullname.clone(), f);
             }

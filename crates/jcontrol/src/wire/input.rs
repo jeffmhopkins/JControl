@@ -213,9 +213,13 @@ impl InputWire {
 /// The file drag the forwarding runs: this OS's drag reader, and where the dropped files go.
 pub(crate) type DragWire = (Box<dyn DragDrop>, UnboundedSender<Dropped>);
 
-/// Starts input sharing on this OS's backend and `peers`, with `drag` if this desktop can
+/// Starts input sharing on this OS's backend and `peers`, sending through `link` (the
+/// peers' sessions, as the clipboard wiring watches them), with `drag` if this desktop can
 /// read one, or says why it is off. Pairing runs either way.
-pub(crate) fn start_os(peers: &Peers, drag: Option<DragWire>) -> Option<InputWire> {
+pub(crate) fn start_os<L>(peers: &Peers, link: L, drag: Option<DragWire>) -> Option<InputWire>
+where
+    L: InputLink + MonitorLink + Clone,
+{
     let backend = match crate::platform::input() {
         Ok(backend) => backend,
         Err(e) => {
@@ -228,7 +232,7 @@ pub(crate) fn start_os(peers: &Peers, drag: Option<DragWire>) -> Option<InputWir
         backend.capture,
         backend.inject,
         backend.displays,
-        peers.clone(),
+        link,
         drag,
     ) {
         Ok(wire) => Some(wire),

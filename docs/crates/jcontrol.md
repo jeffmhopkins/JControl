@@ -72,9 +72,9 @@ depends_on = ["ADR-0014", "ADR-0015"]
     starts, and every credential store call runs on a thread of its own with no tokio
     runtime current, since zbus would otherwise build the Secret Service connection on the
     runtime whose thread is blocked in the call; the runtime has two workers, so sessions
-    keep running while the core waits on the store. It starts `input.rs` and
-    `transfer.rs` beside `Peers`, passes them every session event, and stops them before
-    closing the sessions.
+    keep running while the core waits on the store. It starts `input.rs`, `clipboard.rs`
+    and `transfer.rs` beside `Peers`, passes them every session event, and stops them
+    before closing the sessions.
     `input.rs` runs `jc-core`'s input forwarding on the OS backend, and keeps the monitor
     lists: this PC's goes to each peer when its session opens and to every connected peer
     when the display settings change; a peer's list is checked (at most 16 monitors, each
@@ -84,6 +84,14 @@ depends_on = ["ADR-0014", "ADR-0015"]
     between them with nothing more sent; the saved layout and the Layout page's edits
     aren't wired to it yet. If no backend is wired for the desktop, or capture
     can't start, input sharing is off and pairing still runs.
+    `clipboard.rs` runs `jc-core`'s clipboard sync on the OS clipboard, on a thread of its
+    own since an image's conversion can take a while. A copy goes to the PC this mouse
+    drives, or to the PC driving this one: it follows `Enter` and `Leave` both ways,
+    watching the ones the input wiring sends through the link it hands `input.rs`. A copy
+    made before crossing goes once the pointer crosses. Each copy is sent from a task per
+    peer one frame every 8 ms (about 8 MiB/s), so input on the same control stream waits
+    behind at most one 64 KiB chunk; a newer copy replaces one still being sent. Without a
+    clipboard backend, clipboard sharing is off and the rest runs.
     `transfer.rs` sends and receives files. The forwarding hands it the files a drag
     dropped on a peer, and it sends each on its own stream of that peer's session; while a
     session is open it accepts the peer's transfer streams and lands each file in
@@ -95,8 +103,9 @@ depends_on = ["ADR-0014", "ADR-0015"]
     the sessions move to the runtime's other worker while the forwarding waits; Linux has
     no drag reader until its desktop rows.
   - `src/platform.rs`: which backend of `jc-core`'s platform traits this build hands the
-    core, each boxed so the wiring takes one type: `jc-platform-windows` on Windows; none
-    yet on Linux, where input sharing is off until its wiring rows land.
+    core, each boxed so the wiring takes one type: `jc-platform-windows` on Windows (input,
+    monitors and the clipboard); none yet on Linux, where input and clipboard sharing are
+    off until its wiring rows land.
   - `src/autostart/`: Start at sign-in, per user and with no admin rights: the value
     `JControl` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` on Windows,
     through `windows-registry`, and `jcontrol.desktop` in the XDG autostart folder on Linux.
