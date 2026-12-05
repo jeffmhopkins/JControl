@@ -4,6 +4,7 @@
 
 pub mod clipboard;
 pub mod crossing;
+pub mod drag;
 pub mod layout;
 pub mod pairing;
 pub mod platform;
