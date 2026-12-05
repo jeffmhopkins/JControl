@@ -1,0 +1,6 @@
+//! Wiring the crates together: the core thread that answers the window's commands and sends
+//! it updates (ARCHITECTURE › Process model). Each wiring row adds its module here.
+//!
+//! Shared-append: rows add lines here, never change or remove another row's.
+
+pub(crate) mod pairing;
