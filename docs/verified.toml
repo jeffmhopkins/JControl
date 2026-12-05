@@ -256,7 +256,7 @@ stamp = { hash = "b3:5808c735980ff507", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:1b79c1a54617ec2c", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/schema.rs"]
-stamp = { hash = "b3:9591ee16779cca83", by = "agent:M2-2", note = "Lane-value change: SETTINGS_SCHEMA is 3 (lane settings-schema held by #27); the section names the lane and the file without a number, so it holds; settings and layout paragraphs unchanged." }
+stamp = { hash = "b3:54b89431fd2c4263", by = "agent:builder-M2-9", note = "Re-read: Layout::arranged, Layout::arrangement, the [layout] revision and editor, and PairingStore::set_layout as before; now also SETTINGS_SCHEMA 3 to 4 in the lane file, which the section names without a value; still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/secrets.rs"]
 stamp = { hash = "b3:4e86804c439ca29e", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
@@ -622,7 +622,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:cd465b826e408d09", by = "agent:builder-M3-1", note = "Re-read for the protocol lane value: PROTOCOL_VERSION goes 4 to 5 for the Clipboard message (LANE-HOLD protocol 5 #51); the overview names the constant, not its value, and the msg::clipboard bullet still holds." }
+stamp = { hash = "b3:30e220b095d8d0b6", by = "agent:builder-M2-9", note = "Re-read: Arrangement, Place and Revision and Message::Arrangement as before; now also PROTOCOL_VERSION 5 to 6 through the protocol lane, as the section says; still holds" }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
@@ -652,7 +652,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:c3ec7ab6dcfddfef", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs, wire/input.rs, pairing.rs and the shell: LayoutBook in the monitor task, edits numbered and shared, newer arrangements adopted and passed on, saved with peers' monitors, ShellUpdate::Layout and ShellCommand::Layout; replaced the 'not wired yet' line" }
+stamp = { hash = "b3:cccbaf408b1f8d6c", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -778,7 +778,7 @@ stamp = { hash = "b3:44633db3a029ff63", by = "agent:builder-M3-3", note = "Edite
 stamp = { hash = "b3:e4d1ff899a59345f", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs, wire/input.rs, pairing.rs and the shell: LayoutBook in the monitor task, edits numbered and shared, newer arrangements adopted and passed on, saved with peers' monitors, ShellUpdate::Layout and ShellCommand::Layout; replaced the 'not wired yet' line" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/layout.rs"]
-stamp = { hash = "b3:efffcab3e22f907c", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs, wire/input.rs, pairing.rs and the shell: LayoutBook in the monitor task, edits numbered and shared, newer arrangements adopted and passed on, saved with peers' monitors, ShellUpdate::Layout and ShellCommand::Layout; replaced the 'not wired yet' line" }
+stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/mod.rs"]
 stamp = { hash = "b3:28527aafda403a0f", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs, wire/input.rs, pairing.rs and the shell: LayoutBook in the monitor task, edits numbered and shared, newer arrangements adopted and passed on, saved with peers' monitors, ShellUpdate::Layout and ShellCommand::Layout; replaced the 'not wired yet' line" }

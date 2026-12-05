@@ -48,6 +48,10 @@ pub(crate) const MAX_PLACES: usize = 64;
 /// How far from the layout's origin a PC may be placed, in pixels, either way.
 pub(crate) const MAX_OFFSET: i32 = 1 << 24;
 
+/// The highest revision number taken from a peer. Edits never get near it, so a peer can't
+/// push the number to where this PC's next edit could no longer beat it.
+pub(crate) const MAX_REVISION: u64 = 1 << 48;
+
 /// Where the arrangements go: the control stream of a peer's session.
 pub(crate) trait ArrangementLink: Send + Sync + 'static {
     /// Sends `arrangement` to `to`. A peer without a session drops it: it gets the arrangement
@@ -244,17 +248,18 @@ impl LayoutBook {
         self.arrangement()
     }
 
-    /// Takes a peer's arrangement when it is newer than this one. Places of PCs that aren't
-    /// `paired` (nor this PC) are ignored; a PC it doesn't place keeps its place here.
-    /// Returns whether it was taken.
+    /// Takes a peer's arrangement when it is newer than this one and its number is at most
+    /// [`MAX_REVISION`]. Places of PCs that aren't `paired` (nor this PC) are ignored; a PC it
+    /// doesn't place keeps its place here. Returns whether it was taken.
     pub(crate) fn adopt(
         &mut self,
         arrangement: Arrangement,
         paired: impl Fn(&Fingerprint) -> bool,
     ) -> bool {
-        if self
-            .revision
-            .is_some_and(|mine| arrangement.revision <= mine)
+        if arrangement.revision.number > MAX_REVISION
+            || self
+                .revision
+                .is_some_and(|mine| arrangement.revision <= mine)
         {
             return false;
         }
@@ -496,6 +501,28 @@ mod tests {
         // B's far-out place was dropped: it keeps where it was, beside A.
         assert_eq!(offset(&on_a, a), Some(Offset { x: 0, y: 500 }));
         assert_eq!(on_a.layout().edges().len(), 1);
+    }
+
+    #[test]
+    fn a_revision_past_the_cap_is_refused_so_later_edits_still_win() {
+        let (a, b) = (fp(1), fp(2));
+        let mut on_a = LayoutBook::new(a, one(1920, 1080), &Layout::new());
+        on_a.set(b, one(1920, 1080));
+        let far = |number| Arrangement {
+            revision: Revision {
+                number,
+                editor: b.0,
+            },
+            places: vec![Place {
+                pc: b,
+                x: -1920,
+                y: 0,
+            }],
+        };
+        assert!(!on_a.adopt(far(u64::MAX), |_| true));
+        assert!(!on_a.adopt(far(MAX_REVISION + 1), |_| true));
+        assert!(on_a.adopt(far(MAX_REVISION), |_| true));
+        assert_eq!(offset(&on_a, b), Some(Offset { x: -1920, y: 0 }));
     }
 
     #[test]

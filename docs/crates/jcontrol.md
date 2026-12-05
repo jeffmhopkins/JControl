@@ -85,7 +85,8 @@ depends_on = ["ADR-0014", "ADR-0015"]
     them. A drop on the Layout page numbers a new revision and goes to every connected
     peer; a peer's arrangement is taken only when its revision is newer, then passed on to
     the other peers, and each PC sends its own when a session opens, so PCs edited apart
-    agree once they meet. Places of PCs that aren't paired are ignored. Each new layout goes
+    agree once they meet. Places of PCs that aren't paired are ignored, and so is a revision
+    numbered past 2^48, so a peer can't push the number where later edits can't beat it. Each new layout goes
     to the forwarding, the settings file (with the peers' monitors, so an offline PC is
     still drawn) and the page. Until the user first moves a PC, and for a PC the
     arrangement doesn't place yet, PCs go left to right by fingerprint. If no backend is
