@@ -841,7 +841,7 @@ stamp = { hash = "b3:0c7cd60fc114a801", by = "agent:drift-batch", note = "New CI
 stamp = { hash = "b3:fbf887268466cf56", by = "agent:drift-batch", note = "New CI section covering ci.yml, main-health, progress, after-review, the four composite actions, the node tests and the session hook; each paragraph checked against its file, including the pack-driven stack setup and main-health's main-only check_suite filter" }
 
 ["DESIGN#ci"."dep:DOCS#governance"]
-stamp = { hash = "b3:ca0d9e09b340a206", by = "agent:reviewer-fix", note = "Added that governance.yml and review-gate.yml fail closed off main and wave/*, the review-gate paragraph's base check, and the YAML test's guard assertions" }
+stamp = { hash = "b3:cfa1c0473dde5557", by = "agent:builder-issue-50", note = "governance still runs from the base in governance.yml; nothing about suppression matching here; holds" }
 
 ["DESIGN#ci"."dep:DOCS#ttl"]
 stamp = { hash = "b3:a76af3ef4f29267a", by = "agent:drift-batch", note = "New CI section covering ci.yml, main-health, progress, after-review, the four composite actions, the node tests and the session hook; each paragraph checked against its file, including the pack-driven stack setup and main-health's main-only check_suite filter" }
@@ -853,7 +853,7 @@ stamp = { hash = "b3:f1874217e7679e9e", by = "agent:reviewer-fix", note = "REVIE
 stamp = { hash = "b3:a7ac95a8d51a7f8e", by = "agent:drift-batch", note = "New CI section covering ci.yml, main-health, progress, after-review, the four composite actions, the node tests and the session hook; each paragraph checked against its file, including the pack-driven stack setup and main-health's main-only check_suite filter" }
 
 ["DESIGN#ci"."dep:STACKS#pack-toml"]
-stamp = { hash = "b3:6dcd8ccade7b0134", by = "agent:drift-batch", note = "New CI section covering ci.yml, main-health, progress, after-review, the four composite actions, the node tests and the session hook; each paragraph checked against its file, including the pack-driven stack setup and main-health's main-only check_suite filter" }
+stamp = { hash = "b3:4b1dc779c97950b8", by = "agent:builder-issue-50", note = "governance still runs from the base in governance.yml; nothing about suppression matching here; holds" }
 
 ["DESIGN#ci"."file:.claude/hooks/session-start.sh"]
 stamp = { hash = "b3:2eebb8f5d266e82c", by = "agent:drift-batch", note = "New CI section covering ci.yml, main-health, progress, after-review, the four composite actions, the node tests and the session hook; each paragraph checked against its file, including the pack-driven stack setup and main-health's main-only check_suite filter" }
@@ -940,7 +940,7 @@ stamp = { hash = "b3:f21d56d03b176583", by = "agent:drift-batch", note = "Replac
 stamp = { hash = "b3:f7cca0d3f120337c", by = "agent:drift-batch", note = "Replaced the layout, rule list and tool table copies with a top-level layout and pointers to docs/README, RULES.md and DOCS#tool; ADR numbering now says how template and project ADRs coexist; tool rules list the pack keys in STACKS#pack-toml; no prebuilt-release or dependency-lint claims" }
 
 ["DESIGN#repo"."dep:STACKS#pack-toml"]
-stamp = { hash = "b3:6dcd8ccade7b0134", by = "agent:drift-batch", note = "Replaced the layout, rule list and tool table copies with a top-level layout and pointers to docs/README, RULES.md and DOCS#tool; ADR numbering now says how template and project ADRs coexist; tool rules list the pack keys in STACKS#pack-toml; no prebuilt-release or dependency-lint claims" }
+stamp = { hash = "b3:4b1dc779c97950b8", by = "agent:builder-issue-50", note = "layout and tool overview name no suppression matching detail; holds" }
 
 ["DESIGN#setup"."body"]
 stamp = { hash = "b3:17d82092751f7725", by = "agent:intake", note = "Re-read; added 'no extra approval for unattributed changes' to the main ruleset line so the design matches bootstrap and the runbook" }
@@ -952,7 +952,7 @@ stamp = { hash = "b3:24d059ced02301ec", by = "agent:drift-batch", note = "New de
 stamp = { hash = "b3:e43fb28ec900f55d", by = "agent:intake", note = "Re-read; added 'no extra approval for unattributed changes' to the main ruleset line so the design matches bootstrap and the runbook" }
 
 ["DOCS#governance"."body"]
-stamp = { hash = "b3:ca0d9e09b340a206", by = "agent:reviewer-fix", note = "Workflow paragraph now says it runs only on a main or wave/* base and fails closed otherwise; matches the guard step added to the tool job in governance.yml" }
+stamp = { hash = "b3:cfa1c0473dde5557", by = "agent:builder-issue-50", note = "added that a suppression split over several lines is found, linking the pack-toml section; the rest of the list and the command text still hold" }
 
 ["DOCS#governance"."dep:ADR-0002"]
 stamp = { hash = "b3:3afd307de4726119", by = "agent:trust-batch", note = "Added the R-GOV rule bullet, the path#rule maintainer-only output line and the paragraph that accepted ADR edits fail whatever the labels; checked against classify, decision_rules and hard_problems in governance.rs and ADR-0002's pointer to repo.toml." }
@@ -1009,7 +1009,7 @@ stamp = { hash = "b3:1c22ea8917bc0be1", by = "agent:trust-fixer", note = "Table 
 stamp = { hash = "b3:ddc6d36f0bffe580", by = "agent:skeleton-verifier", note = "Compared the command table with main.rs dispatch/USAGE and each module's arg parsing; added docs log --rev, lane-guard --wave, plan check --row; exit codes 0/1/2, deny_unknown_fields config, git::root resolution hold" }
 
 ["DOCS#tool"."file:tools/repo/src/governance.rs"]
-stamp = { hash = "b3:61b3a8f982dd66b4", by = "agent:reviewer-fix", note = "governance.rs adds AWAITING_MAINTAINER and awaits_maintainer(); the command table row and its link to Governance changes still describe the command and flags unchanged." }
+stamp = { hash = "b3:44fc8563b0adea8b", by = "agent:builder-issue-50", note = "governance.rs now matches suppression patterns per joined statement; the tool's commands, flags and table are unchanged" }
 
 ["DOCS#tool"."file:tools/repo/src/heads.rs"]
 stamp = { hash = "b3:0f870b5fbd65fc45", by = "agent:drift-batch", note = "heads-changed row now says it watches main and wave/* by default, takes --refs globs, and replaces the state file in one step, matching heads.rs and the usage line" }
@@ -1144,7 +1144,7 @@ stamp = { hash = "b3:f7cca0d3f120337c", by = "agent:drift-batch", note = "DOCS#t
 stamp = { hash = "b3:0e4f39d1ebe7d47b", by = "agent:reviewer-fix", note = "Dependabot re-pin bullet now checks each new SHA against the upstream tag with git ls-remote under R-DEP-003, and treats the changelog as data" }
 
 ["REVIEW#governance"."dep:DOCS#governance"]
-stamp = { hash = "b3:ca0d9e09b340a206", by = "agent:reviewer-fix", note = "DOCS#governance now says the workflow fails closed off main and wave/*; the governance checks here make no claim about the base and still hold" }
+stamp = { hash = "b3:cfa1c0473dde5557", by = "agent:builder-issue-50", note = "how the reviewer judges governance changes is unchanged; only what the suppression scan finds grew" }
 
 ["REVIEW#governance"."dep:RULES#R-GOV-002"]
 stamp = { hash = "b3:d61bd36d515c40f1", by = "agent:drift-batch", note = "The review-override bullet now says the gate accepts any link and the reviewer checks it leads to the maintainer's own message about the PR, matching the R-GOV-002 text and its new review enforcer" }
@@ -1483,16 +1483,16 @@ stamp = { hash = "b3:0d42bdb64178a8be", by = "agent:skeleton-verifier", note = "
 stamp = { hash = "b3:48ffdf9209ff7796", by = "agent:drift-batch", note = "Steps 6 and 7 now set up CI through [ci].setup and [[sweep]] instead of editing ci.yml; renumbered later steps; matches the pack-toml table" }
 
 ["STACKS#adding"."dep:STACKS#pack-toml"]
-stamp = { hash = "b3:6dcd8ccade7b0134", by = "agent:drift-batch", note = "Steps 6 and 7 now set up CI through [ci].setup and [[sweep]] instead of editing ci.yml; renumbered later steps; matches the pack-toml table" }
+stamp = { hash = "b3:4b1dc779c97950b8", by = "agent:builder-issue-50", note = "says only to add suppression patterns; still holds with statement matching" }
 
 ["STACKS#examples"."body"]
 stamp = { hash = "b3:3ccadc1b34545016", by = "agent:skeleton-lead", note = "Both examples use only the keys in STACKS#pack-toml, with reason_required false per that section's note, and roots and prefix in each language's comment syntax" }
 
 ["STACKS#examples"."dep:STACKS#pack-toml"]
-stamp = { hash = "b3:6dcd8ccade7b0134", by = "agent:drift-batch", note = "pack-toml gained optional [ci] and [[sweep]] keys; the Node and Python examples stay valid without them, and the note says tools come from the setup action" }
+stamp = { hash = "b3:4b1dc779c97950b8", by = "agent:builder-issue-50", note = "Node and Python pattern examples still match as before: single-line markers are statements of their own unless a bracket is left open, and then still match" }
 
 ["STACKS#pack-toml"."body"]
-stamp = { hash = "b3:6dcd8ccade7b0134", by = "agent:drift-batch", note = "Added [ci].setup, [ci].deps_paths and [[sweep]] rows and the new config check rules; they match Ci, SweepItem and ci_problems in config.rs and setup/sweep in stack.rs" }
+stamp = { hash = "b3:4b1dc779c97950b8", by = "agent:builder-issue-50", note = "patterns and reason_required rows now describe statements joined over open brackets, the 30-line cap and what is not counted, matching statements() and bracket_depth()" }
 
 ["STACKS#pack-toml"."file:tools/repo/src/config.rs"]
 stamp = { hash = "b3:d4fc94b8a3074a1d", by = "agent:drift-batch", note = "Added [ci].setup, [ci].deps_paths and [[sweep]] rows and the new config check rules; they match Ci, SweepItem and ci_problems in config.rs and setup/sweep in stack.rs" }
