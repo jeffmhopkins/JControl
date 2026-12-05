@@ -159,7 +159,8 @@ depends_on = ["CRATE-JCONTROL#overview"]
 - **Files.** Drag files from one PC's screen across the crossing edge and let go on the other
   PC. They land in a `JControl` folder in that PC's Downloads folder. Progress shows as a ring
   on the tray icon and on the **Transfers** page, where you can cancel a transfer, retry one
-  that failed, or open the folder.
+  that failed, or open the folder. In this alpha you can drag files off a Windows PC only;
+  an Ubuntu PC receives them but can't send them yet.
 - **Tray icon.** Left click opens the window. Right click shows each paired PC and whether
   it's connected, **Pause sharing**, **Make discoverable**, **Settings…** and **Quit
   JControl**. In this alpha **Pause sharing** doesn't stop sharing yet; to stop it, quit
