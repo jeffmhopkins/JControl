@@ -3,6 +3,7 @@
 //! Docs: CRATE-JC-CORE#overview
 
 pub mod clipboard;
+pub mod crossing;
 pub mod layout;
 pub mod pairing;
 pub mod platform;

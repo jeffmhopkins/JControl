@@ -85,7 +85,37 @@ PCs meet, with how many pixels cross; `cross` maps a pointer pushing past an edg
 other PC's desktop, and returns nothing where the pointer stops or the OS moves it between
 its own monitors; `locate` names the monitor under a layout point for the editor's simulated
 pointer. The settings file keeps the layout under `[[layout.pc]]`, in its own serde shape so
-a message change never reshapes the file. Edge crossing holds no code yet.
+a message change never reshapes the file.
+
+Edge crossing is in `src/crossing/`: `Crossing` is each PC's state machine, with no I/O. It
+takes the local mouse and keyboard, a peer's `Input` messages, sessions opening and closing,
+and layout changes, and answers with `Effect`s in order. Its `Holder` says who has the
+pointer: `Here` (local), `Away` (this PC's devices drive a peer) or `Controlled` (a peer's
+devices drive this PC). The local pointer crosses when it pushes past an edge where
+`Layout::cross` finds a connected peer's monitor: keys and buttons held locally are released
+first, then input is swallowed and the peer gets `Enter`. While away, motion, buttons, wheel
+and keys go to the peer, an `Up` only for a `Down` that went. A controlled PC keeps the
+pointer's position itself, injects absolute moves, and at its own edge sends `Leave` with the
+point past the edge, releasing everything it injected; the controller maps that point through
+the layout: home, onto a third connected PC, or, if it lands nowhere, home where it left.
+`Leave` from the PC controlling this one means it took its pointer back. An `Enter` always
+wins, so two PCs crossing into each other at once both end at home. A session that closes or
+is replaced resets what this PC had with that peer: away, the pointer comes home; controlled,
+everything injected is released ([R-INPUT-001](../RULES.md#R-INPUT-001)). Pointer visibility
+(`Visibility`) is each PC's own, from its `Holder` alone: hidden only while away, forced shown
+while controlled, the OS's own rule while at home; no message hides or shows a pointer. Moves
+this PC injected are remembered so their echo from the capture never counts as a push at an
+edge.
+
+`session::input` runs it: `InputForwarding` carries out the effects on an `InputCapture` and
+an `InputInject` wrapped in `HeldInput`, and keeps the visibility the platform last accepted,
+trying a refused call again (swallow before hide going away, show before giving input back
+coming home). `spawn` runs one on the tokio runtime: captured events cross from their `Sink`
+on a thread of their own, session events come through an `InputHandle` (`event` takes the
+relevant `Event`s), and messages go out through an `InputLink`, which `Peers` implements on
+each session's control stream. `benches/latency.rs` (`cargo bench -p jc-core --bench
+latency`) measures the latency added from capture to injection over loopback QUIC against
+[PRODUCT › Performance bars](../PRODUCT.md#performance).
 
 The shared clipboard is in `src/clipboard/`: `ClipboardSync` holds its rules and no I/O. A
 local copy goes to the active peer, which the app sets as control moves; a copy made with no
