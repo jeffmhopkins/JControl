@@ -31,3 +31,11 @@ License: Apache-2.0 and ISC and MIT and BSD-3-Clause
  AWS-LC, the TLS crypto library, is built into the jcontrol binary through
  the aws-lc-rs and aws-lc-sys crates. Its full notice, with every licence
  text it names, is in /usr/share/doc/jcontrol/licences/AWS-LC.txt.
+
+Files: rust-crates/*
+Copyright: The authors of each crate, as given in its notice
+License: MIT and Apache-2.0 and BSD-3-Clause and ISC and Zlib and Unicode-3.0
+ The other Rust crates built into the jcontrol binary, each under one of
+ these licences. Their copyright notices and full licence texts, with the
+ list of crates under each, are in
+ /usr/share/doc/jcontrol/THIRD-PARTY-NOTICES.txt.

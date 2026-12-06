@@ -412,3 +412,140 @@ fn a_schema_2_file_without_a_layout_migrates_forward() {
     assert!(loaded.settings.layout.is_empty());
     assert_eq!(loaded.settings.paired(), &[pc('a', "Laptop")]);
 }
+
+fn paired_agent(digit: char, name: &str) -> PairedAgent {
+    PairedAgent {
+        fingerprint: fp(digit),
+        name: name.to_owned(),
+        pc: fp('e'),
+        pc_name: "Desk".to_owned(),
+    }
+}
+
+#[test]
+fn agents_are_off_and_left_out_of_the_file_on_install() {
+    let settings = Settings::new("Desk");
+    assert_eq!(settings.agents, AgentSettings::default());
+    let text = settings.to_toml().expect("encodes");
+    assert!(!text.contains("agents"), "{text}");
+}
+
+#[test]
+fn agent_settings_round_trip() {
+    let mut settings = Settings::new("Desk");
+    settings.agents.switches = AgentSwitches {
+        allow: true,
+        screenshots: true,
+        mouse: false,
+        keyboard: true,
+        other_pcs: false,
+    };
+    settings.agents.pair(paired_agent('a', "Claude Desktop"));
+    settings.agents.pair(paired_agent('b', "Claude Code"));
+
+    let text = settings.to_toml().expect("encodes");
+    assert!(text.contains("[agents]"), "{text}");
+    assert!(text.contains("[[agents.paired]]"), "{text}");
+    assert!(
+        text.contains(&format!("pc = \"{}\"", "e".repeat(64))),
+        "{text}"
+    );
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert_eq!(loaded.settings, settings);
+}
+
+#[test]
+fn a_file_from_before_agents_loads_with_everything_off() {
+    // Schema 4 had no agent settings; adding them needs no migration step.
+    let text = "schema = 4\nname = \"Desk\"\n";
+    let loaded = Settings::from_toml(text).expect("decodes");
+    assert_eq!(loaded.settings, Settings::new("Desk"));
+    assert_eq!(
+        loaded.migrated_from,
+        (SETTINGS_SCHEMA > 4).then_some(4),
+        "migrated only once the schema moved past 4"
+    );
+}
+
+#[test]
+fn a_hand_written_agents_table_fills_missing_switches_with_off() {
+    let text = format!(
+        "schema = {SETTINGS_SCHEMA}\nname = \"Desk\"\n[agents]\nallow = true\n[[agents.paired]]\nfingerprint = \"{}\"\nname = \"Claude\"\npc = \"{}\"\npc_name = \"Laptop\"\n",
+        "A".repeat(64),
+        "b".repeat(64)
+    );
+    let agents = Settings::from_toml(&text).expect("decodes").settings.agents;
+    assert_eq!(
+        agents.switches,
+        AgentSwitches {
+            allow: true,
+            ..AgentSwitches::default()
+        }
+    );
+    assert_eq!(
+        agents.paired(),
+        &[PairedAgent {
+            fingerprint: fp('a'),
+            name: "Claude".to_owned(),
+            pc: fp('b'),
+            pc_name: "Laptop".to_owned(),
+        }]
+    );
+}
+
+#[test]
+fn a_duplicate_agent_is_refused() {
+    let entry = format!(
+        "[[agents.paired]]\nfingerprint = \"{}\"\nname = \"x\"\npc = \"{}\"\npc_name = \"D\"\n",
+        "a".repeat(64),
+        "b".repeat(64)
+    );
+    let text = format!("schema = {SETTINGS_SCHEMA}\nname = \"D\"\n{entry}{entry}");
+    assert!(matches!(
+        Settings::from_toml(&text),
+        Err(InvalidSettings::DuplicateAgent(fingerprint)) if fingerprint == fp('a')
+    ));
+}
+
+#[test]
+fn the_landing_folder_round_trips_through_the_file() {
+    let dir = tempfile::tempdir().expect("scratch folder");
+    let mut settings = Settings::new("Desk");
+    settings.transfers.landing = Some(dir.path().join("Inbox"));
+
+    let text = settings.to_toml().expect("encodes");
+    assert!(text.contains("[transfers]"), "{text}");
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert_eq!(loaded.settings, settings);
+}
+
+#[test]
+fn a_file_without_a_landing_folder_keeps_the_default_and_writes_none() {
+    let text = format!("schema = {SETTINGS_SCHEMA}\nname = \"Desk\"\n");
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert_eq!(loaded.settings.transfers.landing, None);
+    assert!(
+        !loaded
+            .settings
+            .to_toml()
+            .expect("encodes")
+            .contains("transfers")
+    );
+}
+
+#[test]
+fn the_store_saves_the_landing_folder() {
+    let dir = tempfile::tempdir().expect("scratch folder");
+    let path = dir.path().join(SETTINGS_FILE);
+    let store = crate::pairing::PairingStore::new(
+        Settings::new("Desk"),
+        std::sync::Arc::new(MemorySecretStore::new()),
+        Some(path.clone()),
+    );
+    assert_eq!(store.landing_folder(), None);
+    let inbox = dir.path().join("Inbox");
+    store.set_landing_folder(inbox.clone()).expect("saves");
+    assert_eq!(store.landing_folder(), Some(inbox.clone()));
+    let loaded = Settings::load(&path).expect("reads").expect("exists");
+    assert_eq!(loaded.settings.transfers.landing, Some(inbox));
+}

@@ -127,11 +127,16 @@ depends_on = ["ADR-0014", "ADR-0017"]
     clipboard backend, clipboard sharing is off and the rest runs.
     `transfer.rs` sends and receives files. The forwarding hands it the files a drag
     dropped on a peer, and it sends each on its own stream of that peer's session; while a
-    session is open it accepts the peer's transfer streams and lands each file in
-    `Downloads/JControl` with no prompt. Every transfer is one row on the Transfers page,
+    session is open it accepts the peer's transfer streams and lands each file, with no
+    prompt, in the landing folder: the one saved in the settings, or else
+    `Downloads/JControl`. Every transfer is one row on the Transfers page,
     sent as a whole list when one starts or ends and every 250 ms while any runs; Cancel
     stops it on both PCs, Retry sends a cancelled or failed file again, Show in folder opens
-    its folder (on Windows with the file selected), and Change folder isn't wired yet. On
+    its folder (on Windows with the file selected), and Change folder opens the OS's own
+    folder picker (`rfd`: the common item dialog on Windows, the desktop portal's
+    FileChooser on Linux) on a thread of its own, so quitting never waits for the dialog,
+    saves the folder picked and lands every
+    transfer that starts after it there. On
     Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
     the sessions move to the runtime's other worker while the forwarding waits, and so
     does X11's, which can take as long; on GNOME Wayland a drag can't be read (M5-4), so
@@ -206,8 +211,9 @@ depends_on = ["ADR-0013", "ADR-0016"]
 -->
 
 The `.deb` is built with [`cargo-deb`](https://github.com/kornelski/cargo-deb):
-`cargo deb -p jcontrol` on Ubuntu, from `[package.metadata.deb]` in the crate's
-`Cargo.toml`. It is unsigned and goes out only as a GitHub Releases asset
+`packaging/linux/build.sh` on Ubuntu runs `cargo deb -p jcontrol --locked`, from
+`[package.metadata.deb]` in the crate's `Cargo.toml`, once `packaging/notices/check.sh` has
+passed (below). It is unsigned and goes out only as a GitHub Releases asset
 ([ADR-0013](../adr/0013-distribution-and-compatibility.md)). `packaging/linux/` holds what it
 installs besides the binary:
 
@@ -226,6 +232,15 @@ installs besides the binary:
   ([ADR-0016](../adr/0016-bundled-font-licences.md)), and the notice of AWS-LC, the TLS
   crypto library built into the binary. Its full text, `packaging/licences/AWS-LC.txt`, goes
   to `/usr/share/doc/jcontrol/licences/`, and the Windows installer carries it too.
+
+`packaging/notices/THIRD-PARTY-NOTICES.txt` → `/usr/share/doc/jcontrol/`: the copyright
+notices and licence texts of every other crate built into the binary, which the MIT, BSD and
+ISC licences ask a binary to carry. The Windows installer puts it in its `licences` folder.
+`packaging/notices/generate.sh` writes it from `Cargo.lock` with cargo-about (pinned in the
+script; MIT OR Apache-2.0, as [ADR-0011](../adr/0011-licence-and-dependency-licences.md)
+allows), for both targets, and lists in it the crates it covers. `check.sh` recomputes that
+list with `cargo tree` alone and fails when the two differ or the file is missing, so after a
+dependency change both package builds stop until the file is regenerated and committed.
 
 The windowing libraries (EGL, GL, Wayland, X11, xkbcommon) are loaded at run time, so
 `dpkg-shlibdeps` can't find them; `depends` lists them by hand. The tray's AppIndicator

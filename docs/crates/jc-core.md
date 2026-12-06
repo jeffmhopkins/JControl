@@ -20,7 +20,7 @@ covers = ["crates/jc-core/src/**"]
 depends_on = ["ADR-0014", "ADR-0017"]
 -->
 
-- **Owns:** the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, and the platform traits `InputCapture`, `InputInject`, `ScreenCapture`, `Clipboard`, `DragDrop` and `Displays`.
+- **Owns:** the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, the agent audit log, and the platform traits `InputCapture`, `InputInject`, `ScreenCapture`, `Clipboard`, `DragDrop` and `Displays`.
 - **Never:** calls an OS API.
 - **Depends on:** `jc-proto`, `jc-net`, `jc-discovery` and `jc-transfer` ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
@@ -32,7 +32,9 @@ Changing the settings file's `schema` goes through the `settings-schema` serial 
 The settings file and the pairing store are in `src/settings/`: `Settings` loads and saves the
 TOML file, migrating an older `schema` forward and refusing a newer one untouched, and holds
 this PC's name, one entry per paired PC and the screen layout, from which unpairing drops
-the PC. The `schema` number is `SETTINGS_SCHEMA` in
+the PC. `Settings::transfers` (`src/settings/transfers.rs`) holds the landing folder the user
+picked, written under `[transfers]` only once they pick one; `checked_landing` refuses a
+relative path or one that names a file. The `schema` number is `SETTINGS_SCHEMA` in
 `src/settings/schema.rs`, the lane's file. Each pairing's tag secret goes through the
 `SecretStore` trait, since the crate never calls an OS API: the binary hands in the store
 backed by the OS credential store, and tests use `MemorySecretStore`. Fingerprints and tag
@@ -40,10 +42,23 @@ secrets are `jc_proto::Fingerprint` and `jc_proto::TagSecret`; the file keeps a 
 as 64 lowercase hex digits (`settings::fingerprint_hex`) and the credential store files a
 secret under `pairing-tag:<hex>`.
 
+The agent settings ([ADR-0017](../adr/0017-agent-control-in-alpha.md)) are `Settings::agents`,
+in `src/settings/agents.rs`: this PC's `AgentSwitches` (allow agents, screenshots, mouse,
+keyboard and agents on other PCs, all off on install, and the whole `[agents]` table left out
+of the file while they are) and one `PairedAgent` per agent (its fingerprint, name, and the
+PC it runs on), each fingerprint at most once. `AgentSwitches::refusing` names the switch
+that refuses an ability, checking allow first, then other PCs for an agent running
+elsewhere, then the ability's own switch. The audit log is in `src/audit/`: `AuditLog`
+appends one tab-separated line per agent request acted on or refused (time, agent, source
+PC, action, target, outcome) to `agent-audit.log` in the user's data folder
+(`%LOCALAPPDATA%\JControl`, or `~/.local/share/jcontrol`), `0600` on Unix. An entry holds a
+screenshot's size and the number of characters typed, never pixels or text. `latest` reads
+the newest entries for the MCP page, and `prune` deletes those older than 30 days.
+
 The pairing flow and peer sessions are in `src/pairing/` and `src/session/`.
 `PairingStore` holds the settings and the secret store behind one lock, saves on every
 change (`set_name` renames this PC, refusing an empty name or one an advertisement can't
-carry), and is the transport's `Pins`, so a deleted pairing is refused at once, open
+carry; `set_landing_folder` keeps the folder received files land in), and is the transport's `Pins`, so a deleted pairing is refused at once, open
 connections included. `Peers` runs on the endpoint: `set_discoverable` opens the
 discoverable window and turns pairing requests on, and `tick` shuts it once its time is up
 (it also shuts when a PC pairs); `ask_to_pair` connects to a discoverable PC with

@@ -4,11 +4,13 @@
 //! ([`SETTINGS_SCHEMA`]). A file at an older schema is migrated forward on load, never back;
 //! one at a newer schema is refused and left as it is. The file holds this PC's name, one
 //! entry per paired PC (its fingerprint, name and last address) and the screen layout
-//! ([`Layout`], where each PC sits, this one included). Each pairing's tag secret is kept in
-//! the credential store ([`SecretStore`]), never in the file.
+//! ([`Layout`], where each PC sits, this one included), then the agent switches and paired
+//! agents ([`AgentSettings`], left out while they are as on install) and the folder received
+//! files land in ([`TransferSettings`], left out until the user picks one). Each pairing's tag
+//! secret is kept in the credential store ([`SecretStore`]), never in the file.
 //!
 //! ```toml
-//! schema = 3
+//! schema = 6
 //! name = "Desk"
 //!
 //! [[paired]]
@@ -20,12 +22,21 @@
 //! fingerprint = "<64 hex digits>"
 //! x = 1920
 //! y = 0
+//!
+//! [agents]
+//! allow = true
+//! screenshots = true
+//!
+//! [transfers]
+//! landing = "D:\\Inbox"
 //! ```
 
+mod agents;
 mod migrate;
 mod paths;
 pub mod schema;
 mod secrets;
+mod transfers;
 
 use std::fs;
 use std::io::{self, Write as _};
@@ -36,12 +47,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::layout::Layout;
 
+pub use agents::{AgentAbility, AgentSettings, AgentSwitch, AgentSwitches, PairedAgent};
 pub use paths::{SETTINGS_FILE, config_dir, settings_path};
 pub use schema::SETTINGS_SCHEMA;
 pub use secrets::{
     CREDENTIAL_SERVICE, MemorySecretStore, SecretStore, SecretStoreError, TAG_SECRET_LEN,
     TagSecret, tag_secret_account,
 };
+pub use transfers::{InvalidLanding, TransferSettings, checked_landing};
 
 /// A PC's id: the SHA-256 fingerprint of its identity certificate. `jc_proto`'s, the one type
 /// for it; the settings file writes it as 64 lowercase hex digits ([`fingerprint_hex`]).
@@ -102,6 +115,12 @@ pub struct Settings {
     /// Where each PC's monitors sit, this PC's included. A PC leaves it when it is unpaired.
     #[serde(default, skip_serializing_if = "Layout::is_empty")]
     pub layout: Layout,
+    /// The agent switches and paired agents (ADR-0017), all off and empty on install.
+    #[serde(default, skip_serializing_if = "AgentSettings::is_default")]
+    pub agents: AgentSettings,
+    /// Where received files land.
+    #[serde(default, skip_serializing_if = "TransferSettings::is_default")]
+    pub transfers: TransferSettings,
 }
 
 /// Settings read from a file or text.
@@ -146,6 +165,9 @@ pub enum InvalidSettings {
     /// The same PC is listed twice.
     #[error("PC {} is listed twice", hex(.0))]
     DuplicatePairing(Fingerprint),
+    /// The same agent is listed twice.
+    #[error("agent {} is listed twice", hex(.0))]
+    DuplicateAgent(Fingerprint),
 }
 
 /// A settings file failure.
@@ -214,6 +236,8 @@ impl Settings {
             name: name.into(),
             paired: Vec::new(),
             layout: Layout::new(),
+            agents: AgentSettings::default(),
+            transfers: TransferSettings::default(),
         }
     }
 
@@ -420,7 +444,7 @@ impl Settings {
                 return Err(InvalidSettings::DuplicatePairing(pc.fingerprint));
             }
         }
-        Ok(())
+        self.agents.check_unique()
     }
 }
 

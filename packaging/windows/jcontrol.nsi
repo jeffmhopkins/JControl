@@ -12,8 +12,9 @@
 ;   VERSION     the workspace version, such as 0.1.0 (shown under Settings > Apps)
 ;   VI_VERSION  the same as four numbers, such as 0.1.0.0 (the file's version resource)
 ;   BINARY      the release jcontrol.exe to install
-;   LICENCES    the folder holding LICENSE-MIT, LICENSE-APACHE, the fonts' OFL texts and
-;               AWS-LC.txt, the notice of the TLS library built into the binary
+;   LICENCES    the folder holding LICENSE-MIT, LICENSE-APACHE, the fonts' OFL texts,
+;               AWS-LC.txt, the notice of the TLS library built into the binary, and
+;               THIRD-PARTY-NOTICES.txt, those of the Rust crates built into it
 ;   OUTFILE     where to write the installer
 ;
 ; Switches: /NOLAUNCH installs without starting JControl (for scripts and CI).
@@ -127,6 +128,7 @@ Section "Install"
   File "${LICENCES}\OFL-Figtree.txt"
   File "${LICENCES}\OFL-GeistMono.txt"
   File "${LICENCES}\AWS-LC.txt"
+  File "${LICENCES}\THIRD-PARTY-NOTICES.txt"
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
@@ -168,6 +170,7 @@ Section "Uninstall"
   Delete "$INSTDIR\licences\OFL-Figtree.txt"
   Delete "$INSTDIR\licences\OFL-GeistMono.txt"
   Delete "$INSTDIR\licences\AWS-LC.txt"
+  Delete "$INSTDIR\licences\THIRD-PARTY-NOTICES.txt"
   RMDir "$INSTDIR\licences"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"

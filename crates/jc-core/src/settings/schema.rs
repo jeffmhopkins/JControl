@@ -6,4 +6,4 @@
 //! [`super::migrate`] when the old shape doesn't load as the new one.
 
 /// The settings file schema this build writes, and the newest one it can load.
-pub const SETTINGS_SCHEMA: u32 = 4;
+pub const SETTINGS_SCHEMA: u32 = 6;
