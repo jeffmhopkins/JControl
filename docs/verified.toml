@@ -124,7 +124,7 @@ stamp = { hash = "b3:c67a18b3ded890e3", by = "agent:builder-M9-2", note = "Re-re
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
+stamp = { hash = "b3:3939bfdfa89fcc98", by = "agent:builder-M7-8", note = "M7-8: re-read the crate table; the autostart change stays inside jcontrol's binary wiring, no crate's ownership changed" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -673,7 +673,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read the Linux wiring paragraph against wire/linux.rs: added that on KDE Plasma the monitors and stage factor come from PlasmaDisplays and barriers follow KWin's whole-edge rule, with GNOME's path unchanged elsewhere; the rest holds." }
+stamp = { hash = "b3:3939bfdfa89fcc98", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -682,13 +682,13 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:2f2944055aa8d0d3", by = "agent:planner", note = "re-read after ADR-0017 superseded ADR-0015 (#104): only the ADR link and depends_on moved to ADR-0017; ADR-0017's decision is ADR-0015's word for word except Delivery, so the owns, channel, pairing and audit claims still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/linux.rs"]
-stamp = { hash = "b3:63fe076bf0210bd9", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
+stamp = { hash = "b3:c3aea566566a0bdb", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/mod.rs"]
-stamp = { hash = "b3:e9804675ac65d564", by = "agent:builder-M7-1", note = "Re-read after the tray-only start: autostart bullet now says --autostart starts the window hidden in the tray, shown only without a tray icon (shell::run / Shell::new); rest unchanged" }
+stamp = { hash = "b3:46b10f79ac0b2154", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/windows.rs"]
-stamp = { hash = "b3:d25693510741b864", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
+stamp = { hash = "b3:72fee0a8683c76d1", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/dbusmenu.rs"]
 stamp = { hash = "b3:eb23754a3dadb98d", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
@@ -817,7 +817,7 @@ stamp = { hash = "b3:ab9c21d2eed2cd19", by = "agent:builder-M6-3", note = "earli
 stamp = { hash = "b3:4d10eb498d99b146", by = "agent:builder-M6-3", note = "earlier: X11 wired via wire/x11.rs, session picking in platform.rs. Now also: transfer.rs paragraph says X11's drag reader runs off the runtime like Windows', and only GNOME Wayland crosses without files; x11.rs paragraph names X11DragDrop for transfer.rs" }
 
 ["CRATE-JCONTROL#package"."body"]
-stamp = { hash = "b3:674aeb29bffc920d", by = "agent:builder-pqc", note = "Re-read the Ubuntu package section against the copyright change: added the AWS-LC stanza for the aws-lc TLS library now linked into the binary, with its notice installed to /usr/share/doc/jcontrol/licences/ (deb assets) and in the Windows installer; the section now says so." }
+stamp = { hash = "b3:646245f5c5f65bab", by = "agent:builder-M7-8", note = "M7-8: re-read the autostart.desktop bullet; added that while on, the packaged binary removes a user entry rather than repeat the system one (linux.rs set/repeats_system); off still writes Hidden=true and hides it" }
 
 ["CRATE-JCONTROL#package"."dep:ADR-0013"]
 stamp = { hash = "b3:073f4b9b23a04b08", by = "agent:builder-M7-3", note = "New section: packaging/linux files and their install paths match the built .deb (dpkg-deb -c), depends list matches the binary's dlopen'd libraries, recommends and licence notices as in Cargo.toml" }
@@ -1531,35 +1531,35 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
+stamp = { hash = "b3:3939bfdfa89fcc98", by = "agent:builder-M7-8", note = "M7-8: re-read; describes the portal questions and tray, nothing about the sign-in entry, unaffected" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
+stamp = { hash = "b3:3939bfdfa89fcc98", by = "agent:builder-M7-8", note = "M7-8: re-read; the Layout page, unaffected by the sign-in entry change" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
+stamp = { hash = "b3:3939bfdfa89fcc98", by = "agent:builder-M7-8", note = "M7-8: re-read; This PC's name and fingerprint, unaffected by the sign-in entry change" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
+stamp = { hash = "b3:3939bfdfa89fcc98", by = "agent:builder-M7-8", note = "M7-8: re-read; pairing steps, unaffected by the sign-in entry change" }
 
 ["USER-GUIDE#sign-in"."body"]
-stamp = { hash = "b3:eb2a2de3f5ad6f27", by = "agent:builder-M7-5", note = "Checked against autostart/mod.rs: on by default on first run, marker keeps the user's choice, switch on This PC" }
+stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
+stamp = { hash = "b3:3939bfdfa89fcc98", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:d95bf9ee3db628cc", by = "agent:docs-staleness", note = "Files bullet: drag off works from Windows and X11 (X11DragDrop); on any Wayland desktop WaylandDragDrop answers Unsupported, so GNOME and KDE receive but can't send (issue #79 N1)" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
+stamp = { hash = "b3:3939bfdfa89fcc98", by = "agent:builder-M7-8", note = "M7-8: re-read; sharing, tray and appearance, unaffected by the sign-in entry change" }
 

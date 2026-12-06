@@ -149,9 +149,15 @@ depends_on = ["ADR-0014", "ADR-0017"]
     The entry is the setting, and runs the program with `--autostart`, so the shell starts
     the window hidden in the tray, showing it only when no tray icon came up. It is on by default:
     `main.rs` applies the default once at start, and a marker file in the config folder keeps
-    a later run from turning it back on after the user turned it off. Off on Linux keeps the
-    file with `Hidden=true`, so it also hides a system-wide autostart file of the same name;
-    on Windows a Task Manager "Disabled" reads as off, and turning the switch on clears it.
+    a later run from turning it back on after the user turned it off. Each later start that
+    finds the entry on but running another path rewrites it to run this program, so moving
+    or installing JControl doesn't leave it pointing at the old copy. A build under a Cargo
+    target folder (a `target` folder beside a `Cargo.toml`, or any folder with Cargo's
+    `CACHEDIR.TAG`) never writes the entry or the marker, and the switch refuses to turn it
+    on there. Off on Linux keeps the file with `Hidden=true`, so it also hides a system-wide
+    autostart file of the same name; on, when a system-wide entry in `XDG_CONFIG_DIRS`
+    already runs this program, is no user file at all, so the package's entry isn't masked.
+    On Windows a Task Manager "Disabled" reads as off, and turning the switch on clears it.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
     menu, built from one OS-neutral model. Windows uses `tray-icon`; Linux uses
     `src/linux/`. Where there is no tray area, closing the window quits. While a transfer
@@ -185,7 +191,8 @@ installs besides the binary:
   `jcontrol --autostart` at every user's sign-in, the same command as the per-user entry
   `src/autostart/` writes. The two share a file name, so the user's
   `~/.config/autostart/jcontrol.desktop` wins: once This PC's switch turns start at sign-in
-  off, that entry's `Hidden=true` hides the system one too.
+  off, that entry's `Hidden=true` hides the system one too. While it is on, the packaged
+  binary removes a user entry rather than repeat the system one.
 - `jcontrol.svg` → `/usr/share/icons/hicolor/scalable/apps/`: the window icon drawn as a
   vector, the same geometry and accent as `app_icon` in `src/tray/icon.rs`.
 - `copyright` → `/usr/share/doc/jcontrol/copyright`: JControl's dual licence and the

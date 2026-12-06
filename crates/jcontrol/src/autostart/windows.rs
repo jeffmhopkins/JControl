@@ -7,6 +7,8 @@
 //! Reading honours that, and turning the entry on removes it, so the switch and Task
 //! Manager agree.
 
+use std::path::PathBuf;
+
 use windows_registry::{CURRENT_USER, Key};
 use windows_result::HRESULT;
 
@@ -77,6 +79,24 @@ impl Entry for RunEntry {
         }
         Ok(())
     }
+
+    fn program(&self) -> Result<Option<PathBuf>, AutostartError> {
+        let Some(run) = open(&self.run)? else {
+            return Ok(None);
+        };
+        Ok(absent(run.get_string(VALUE))?.and_then(|line| program(&line)))
+    }
+}
+
+/// The program a command line runs: the text inside its leading quotes, or up to the first
+/// space when it isn't quoted. The reverse of [`command_line`].
+fn program(line: &str) -> Option<PathBuf> {
+    let line = line.trim_start();
+    let program = match line.strip_prefix('"') {
+        Some(quoted) => quoted.split_once('"')?.0,
+        None => line.split_whitespace().next()?,
+    };
+    (!program.is_empty()).then(|| PathBuf::from(program))
 }
 
 /// The value's data: the program's path in quotes, then [`AUTOSTART_ARG`].
@@ -105,8 +125,6 @@ fn absent<T>(result: windows_registry::Result<T>) -> Result<Option<T>, Autostart
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-
     use super::*;
 
     /// A scratch key under `HKEY_CURRENT_USER\Software`, removed when dropped.
@@ -145,8 +163,10 @@ mod tests {
             run.get_string(VALUE).expect("value"),
             r#""C:\Users\me\AppData\Local\JControl\jcontrol.exe" --autostart"#
         );
+        assert_eq!(entry.program().expect("read"), Some(command().exe));
         entry.set(false, &command()).expect("off");
         assert!(!entry.is_on().expect("read"));
+        assert_eq!(entry.program().expect("read"), None);
         // Off twice is still fine.
         entry.set(false, &command()).expect("off again");
     }
@@ -163,5 +183,16 @@ mod tests {
         assert!(!entry.is_on().expect("read"));
         entry.set(true, &command()).expect("on");
         assert!(entry.is_on().expect("read"));
+    }
+
+    #[test]
+    fn the_program_is_read_back_from_the_command_line() {
+        assert_eq!(program(&command_line(&command())), Some(command().exe));
+        assert_eq!(
+            program(r"C:\Tools\jcontrol.exe --autostart"),
+            Some(PathBuf::from(r"C:\Tools\jcontrol.exe"))
+        );
+        assert_eq!(program(r#""C:\unclosed"#), None);
+        assert_eq!(program("  "), None);
     }
 }
