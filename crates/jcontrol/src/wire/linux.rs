@@ -35,7 +35,8 @@
 //! - **Agents** ([`agents`], M9-7) act through the same RemoteDesktop session as input
 //!   sharing, take screenshots through the Screenshot portal, and see the user's own input
 //!   through GNOME's idle time, since the capture reports it only while the pointer is away.
-//!   On Plasma they wait for M9-8.
+//!   On Plasma (M9-8) the screenshot is cut by KWin's monitors and the idle time comes from
+//!   KWin's `ext_idle_notify_v1`.
 //! - **Drags off this PC** carry nothing on GNOME (M5-4): the transfer wiring has no drag
 //!   reader here, so a drag crosses as a plain pointer. Files dropped here from another PC
 //!   land as usual.
@@ -55,6 +56,8 @@ use jc_platform_linux::wayland::clipboard::WaylandClipboard;
 use jc_platform_linux::wayland::displays::{GnomeDisplays, read_stage_map};
 use jc_platform_linux::wayland::idle::GnomeIdle;
 use jc_platform_linux::wayland::inject::{RemoteDesktopPortal, RestoreToken, WaylandInject};
+use jc_platform_linux::wayland::kde::idle::PlasmaIdle;
+use jc_platform_linux::wayland::kde::screen::PlasmaScreen;
 use jc_platform_linux::wayland::kde::{self, displays::PlasmaDisplays};
 use jc_platform_linux::wayland::screen::PortalScreen;
 
@@ -468,43 +471,61 @@ pub(crate) fn input() -> Result<crate::platform::Input, PlatformError> {
     ))
 }
 
-/// What agents act through on GNOME Wayland (M9-7): the injector input sharing uses, so the
-/// one RemoteDesktop session serves both, the Screenshot portal, and GNOME's idle time to
-/// see the user's own input. KDE Plasma waits for its own row (M9-8).
+/// What agents act through on Wayland: the injector input sharing uses, so the one
+/// RemoteDesktop session serves both, and the Screenshot portal; GNOME's idle time (M9-7),
+/// or on KDE Plasma KWin's monitors and idle notifications (M9-8), to see the user's own
+/// input.
 ///
 /// # Errors
 ///
-/// [`PlatformError::Unsupported`] on Plasma or without GNOME's idle monitor, and the
-/// monitor list's own error when it can't start.
+/// [`PlatformError::Unsupported`] without the desktop's idle time, and the monitor list's
+/// own error when it can't start.
 pub(crate) fn agents() -> Result<crate::platform::AgentBackend, PlatformError> {
+    let wayland = Wayland::get();
+    let inject = LateInject(Arc::clone(&wayland.inject));
     if kde::running_plasma() {
-        return Err(PlatformError::Unsupported(
-            "agent control on KDE Plasma, which a later release adds",
+        let idle = PlasmaIdle::connect()?;
+        return Ok(crate::platform::AgentBackend::new(
+            inject,
+            PlasmaScreen::new(PlasmaDisplays::new()?),
+            ScaledDisplays {
+                displays: Box::new(PlasmaDisplays::new()?),
+                wayland,
+            },
+            Some(Box::new(Idle::Plasma(idle))),
         ));
     }
     let idle = GnomeIdle::connect()?;
-    let wayland = Wayland::get();
     Ok(crate::platform::AgentBackend::new(
-        LateInject(Arc::clone(&wayland.inject)),
+        inject,
         PortalScreen::new(GnomeDisplays::new()?),
         ScaledDisplays {
             displays: Box::new(GnomeDisplays::new()?),
             wayland,
         },
-        Some(Box::new(Idle(idle))),
+        Some(Box::new(Idle::Gnome(idle))),
     ))
 }
 
-/// GNOME's idle time, for the agent wiring.
-struct Idle(GnomeIdle);
+/// The desktop's idle time, for the agent wiring.
+enum Idle {
+    Gnome(GnomeIdle),
+    Plasma(PlasmaIdle),
+}
 
 impl crate::platform::IdleClock for Idle {
     fn idle(&mut self) -> Result<std::time::Duration, PlatformError> {
-        self.0.idle()
+        match self {
+            Self::Gnome(idle) => idle.idle(),
+            Self::Plasma(idle) => idle.idle(),
+        }
     }
 
     fn echo(&self) -> std::time::Duration {
-        GnomeIdle::ECHO
+        match self {
+            Self::Gnome(_) => GnomeIdle::ECHO,
+            Self::Plasma(_) => PlasmaIdle::ECHO,
+        }
     }
 }
 

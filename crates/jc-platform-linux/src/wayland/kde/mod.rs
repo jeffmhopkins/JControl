@@ -9,6 +9,9 @@
 //!   outside edge.
 //! - **Monitors** ([`displays`]): KWin has no `org.gnome.Mutter.DisplayConfig`, so the
 //!   monitor list and the stage factor come from the compositor's Wayland outputs.
+//! - **Agents** (M9-8): screenshots go through the same Screenshot portal, cut by KWin's
+//!   monitor list ([`screen`]), and the user's own input is seen through KWin's
+//!   `ext_idle_notify_v1` ([`idle`]), since there is no Mutter idle monitor.
 //!
 //! The rest needs nothing new, and is checked on hardware: KWin hides the pointer while a
 //! capture runs and shows it again when the capture ends or the session closes, as GNOME
@@ -19,6 +22,8 @@
 
 pub mod barriers;
 pub mod displays;
+pub mod idle;
+pub mod screen;
 
 /// Whether `XDG_CURRENT_DESKTOP`, a colon-separated list, names KDE.
 #[must_use]

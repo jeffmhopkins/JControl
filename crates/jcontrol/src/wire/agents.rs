@@ -27,7 +27,7 @@
 //!   the agent's injector records each position it moves to ([`Recorded`]) and the service
 //!   thread drops a reported position only when it matches one of those. A paired PC's user
 //!   sending input here counts too.
-//! - **Where the capture can't see the user** (GNOME Wayland, M9-7): the portal capture
+//! - **Where the capture can't see the user** (Wayland, M9-7 and M9-8): the portal capture
 //!   reports input only while the pointer is away, so the desktop's idle time
 //!   ([`IdleClock`]) stands in for it. Input the desktop saw more than the clock's
 //!   [`echo`](IdleClock::echo) after the agent's own last injected input ([`Recorded`] stamps
@@ -40,8 +40,8 @@
 //!   input ends the control as the capture's report would, and so does a read that fails.
 //! - **Platforms.** [`crate::platform::agents`] picks the injector, screenshots and monitor
 //!   list: `jc-platform-windows`' on Windows, the RemoteDesktop session and the Screenshot
-//!   portal on GNOME Wayland. Elsewhere this PC can still host an agent and relay its calls
-//!   to paired PCs, but refuses to act on itself until its desktop's row (M9-8) adds it.
+//!   portal on Wayland, XTest and `GetImage` on X11. Without a desktop session this PC can
+//!   still host an agent and relay its calls to paired PCs, but refuses to act on itself.
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
