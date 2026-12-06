@@ -1,0 +1,140 @@
+//! The pixel layouts, and screenshots of a real X server: each X test starts its own `Xvfb`.
+
+use jc_core::msg::{Monitor, Orientation, Position};
+use x11rb::COPY_DEPTH_FROM_PARENT;
+use x11rb::protocol::xproto::{
+    ChangeWindowAttributesAux, ConnectionExt as _, CreateWindowAux, WindowClass,
+};
+use x11rb::wrapper::ConnectionExt as _;
+
+use super::*;
+use crate::x11::clipboard::tests::Xvfb;
+
+const BGRX: Layout = Layout {
+    bits_per_pixel: 32,
+    scanline_pad: 32,
+    msb_first: false,
+    red: 0x00ff_0000,
+    green: 0x0000_ff00,
+    blue: 0x0000_00ff,
+};
+
+fn monitor(x: i32, y: i32, width: u32, height: u32) -> Monitor {
+    Monitor {
+        name: String::from("Xvfb"),
+        origin: Position { x, y },
+        width,
+        height,
+        orientation: Orientation::Landscape,
+        primary: true,
+    }
+}
+
+fn decode(png: &[u8]) -> Rgb {
+    crate::wayland::screen::image::decode_png(png).expect("a PNG")
+}
+
+fn at(image: &Rgb, x: u32, y: u32) -> [u8; 3] {
+    let i = ((y * image.width + x) * 3) as usize;
+    [image.pixels[i], image.pixels[i + 1], image.pixels[i + 2]]
+}
+
+#[test]
+fn bgrx_pixels_read_as_rgb() {
+    let data = [3, 2, 1, 0, 30, 20, 10, 0xff];
+    let rgb = to_rgb(&BGRX, 2, 1, &data).expect("pixels");
+    assert_eq!(rgb.pixels, vec![1, 2, 3, 10, 20, 30]);
+}
+
+#[test]
+fn msb_first_pixels_read_as_rgb() {
+    let layout = Layout {
+        msb_first: true,
+        ..BGRX
+    };
+    let rgb = to_rgb(&layout, 1, 1, &[0, 1, 2, 3]).expect("pixels");
+    assert_eq!(rgb.pixels, vec![1, 2, 3]);
+}
+
+#[test]
+fn rows_skip_their_scanline_padding() {
+    // 24 bits a pixel, rows padded to 32 bits: one pixel takes 3 bytes and its row 4.
+    let layout = Layout {
+        bits_per_pixel: 24,
+        ..BGRX
+    };
+    let data = [3, 2, 1, 0xee, 6, 5, 4, 0xee];
+    let rgb = to_rgb(&layout, 1, 2, &data).expect("pixels");
+    assert_eq!(rgb.pixels, vec![1, 2, 3, 4, 5, 6]);
+    assert!(to_rgb(&layout, 1, 3, &data).is_none());
+}
+
+#[test]
+fn channels_scale_to_eight_bits() {
+    assert_eq!(channel(0x00ab_0000, 0x00ff_0000), 0xab);
+    // 5-bit red of 16-bit colour, full and half.
+    assert_eq!(channel(0xf800, 0xf800), 255);
+    assert_eq!(channel(0x8000, 0xf800), 131);
+    // 10-bit channel of 30-bit colour.
+    assert_eq!(channel(0x3ff << 20, 0x3ff << 20), 255);
+}
+
+#[test]
+fn a_monitor_captures_at_its_place_on_the_root() {
+    let x = Xvfb::start();
+    let (conn, root) = open(Some(&x.display)).expect("connected");
+    let screen = &conn.setup().roots[0];
+    let (white, black) = (screen.white_pixel, screen.black_pixel);
+    // A white root with one black 10x10 window at (150, 60).
+    conn.change_window_attributes(
+        root,
+        &ChangeWindowAttributesAux::new().background_pixel(white),
+    )
+    .expect("background");
+    conn.clear_area(false, root, 0, 0, 0, 0).expect("clear");
+    let window = conn.generate_id().expect("an id");
+    conn.create_window(
+        COPY_DEPTH_FROM_PARENT,
+        window,
+        root,
+        150,
+        60,
+        10,
+        10,
+        0,
+        WindowClass::INPUT_OUTPUT,
+        0,
+        &CreateWindowAux::new()
+            .background_pixel(black)
+            .override_redirect(1),
+    )
+    .expect("window");
+    conn.map_window(window).expect("mapped");
+    conn.sync().expect("synced");
+
+    let mut screen = X11Screen::connect(Some(&x.display)).expect("a screen");
+    let shot = screen
+        .capture(&monitor(100, 50, 200, 100))
+        .expect("a screenshot");
+    assert_eq!((shot.width, shot.height), (200, 100));
+    let image = decode(&shot.png);
+    assert_eq!((image.width, image.height), (200, 100));
+    assert_eq!(at(&image, 0, 0), [255, 255, 255]);
+    assert_eq!(at(&image, 50, 10), [0, 0, 0]);
+    assert_eq!(at(&image, 59, 19), [0, 0, 0]);
+    assert_eq!(at(&image, 60, 20), [255, 255, 255]);
+}
+
+#[test]
+fn an_area_off_the_root_is_an_os_error() {
+    let x = Xvfb::start();
+    let mut screen = X11Screen::connect(Some(&x.display)).expect("a screen");
+    assert!(matches!(
+        screen.capture(&monitor(1280, 0, 100, 100)),
+        Err(PlatformError::Os { .. })
+    ));
+    assert!(matches!(
+        screen.capture(&monitor(0, 0, 0, 100)),
+        Err(PlatformError::Unsupported(_))
+    ));
+}

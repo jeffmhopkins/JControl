@@ -12,7 +12,7 @@ use super::{WindowsClipboard, convert};
 const NOTICE: Duration = Duration::from_secs(10);
 
 #[test]
-fn the_clipboard_round_trips_text_and_images_and_reports_only_other_writers() {
+fn the_clipboard_round_trips_text_images_and_files_and_reports_only_other_writers() {
     let mut ours = WindowsClipboard::new().expect("starts");
     let mut theirs = WindowsClipboard::new().expect("starts");
     let (changes, received) = sink(8);
@@ -40,6 +40,23 @@ fn the_clipboard_round_trips_text_and_images_and_reports_only_other_writers() {
     theirs.write(&image).expect("writes");
     assert_eq!(received.recv_timeout(NOTICE), Ok(ClipboardChanged));
     assert_eq!(ours.read().expect("reads"), Some(image));
+
+    // Files: a peer's landed files, written by us, read back as the same paths, not
+    // reported, and not seen as text.
+    let paths = vec![
+        std::path::PathBuf::from(r"C:\Users\me\Downloads\JControl\report.pdf"),
+        std::path::PathBuf::from(r"C:\Users\me\Downloads\JControl\été.jpg"),
+    ];
+    ours.write_files(&paths).expect("writes files");
+    assert_eq!(theirs.read_files().expect("reads files"), Some(paths));
+    assert_eq!(theirs.read().expect("reads"), None);
+    assert!(
+        received.try_recv().is_err(),
+        "our own file write was reported"
+    );
+    theirs.write(&image).expect("writes");
+    assert_eq!(received.recv_timeout(NOTICE), Ok(ClipboardChanged));
+    assert_eq!(ours.read_files().expect("reads files"), None);
 
     // Dropping one clipboard leaves the other working.
     drop(theirs);

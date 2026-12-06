@@ -1,10 +1,13 @@
 //! Conversions between the clipboard's Windows formats and [`ClipboardContent`]'s: UTF-16
-//! text, and device-independent bitmaps (`CF_DIB`, `CF_DIBV5`) to and from PNG. Pure Rust,
-//! no OS calls, so every case is unit-tested.
+//! text, device-independent bitmaps (`CF_DIB`, `CF_DIBV5`) to and from PNG, and `CF_HDROP`
+//! file lists to and from paths. Pure Rust, no OS calls, so every case is unit-tested.
 //!
 //! [`ClipboardContent`]: jc_core::platform::ClipboardContent
 
+use std::ffi::OsString;
 use std::io::Cursor;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
+use std::path::PathBuf;
 
 /// The largest image, in pixels, converted from a bitmap: 8K by 4K. Bigger bitmaps are left
 /// unshared rather than allocated.
@@ -27,6 +30,61 @@ const V5_HEADER_SIZE: usize = 124;
 const LCS_SRGB: u32 = 0x7352_4742;
 /// `LCS_GM_IMAGES`: the perceptual rendering intent.
 const LCS_GM_IMAGES: u32 = 4;
+
+/// The size of `DROPFILES`, the header of a `CF_HDROP` buffer: `pFiles` (the list's
+/// offset), `pt` (two `LONG`s), `fNC` and `fWide`.
+const DROPFILES_SIZE: usize = 20;
+
+/// The paths in a `CF_HDROP` buffer: a `DROPFILES` header, then the paths, each ended by a
+/// NUL, with one more NUL after the last. Wide (UTF-16) lists are read; the old ANSI form,
+/// which no current app writes, is read as Latin-1. `None` for a buffer too short for its
+/// header or offset.
+pub(super) fn paths_from_hdrop(bytes: &[u8]) -> Option<Vec<PathBuf>> {
+    let header = bytes.get(..DROPFILES_SIZE)?;
+    let offset = usize::try_from(u32::from_le_bytes(header[0..4].try_into().ok()?)).ok()?;
+    let wide = u32::from_le_bytes(header[16..20].try_into().ok()?) != 0;
+    let list = bytes.get(offset..)?;
+    let mut paths = Vec::new();
+    if wide {
+        let units: Vec<u16> = list
+            .chunks_exact(2)
+            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+            .collect();
+        for path in units.split(|&unit| unit == 0) {
+            if path.is_empty() {
+                break;
+            }
+            paths.push(PathBuf::from(OsString::from_wide(path)));
+        }
+    } else {
+        for path in list.split(|&byte| byte == 0) {
+            if path.is_empty() {
+                break;
+            }
+            paths.push(PathBuf::from(
+                path.iter().map(|&b| char::from(b)).collect::<String>(),
+            ));
+        }
+    }
+    Some(paths)
+}
+
+/// A wide `CF_HDROP` buffer listing `paths`.
+pub(super) fn hdrop_from_paths(paths: &[PathBuf]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(DROPFILES_SIZE + 2);
+    // `DROPFILES_SIZE` is 20, so it fits a `u32`.
+    bytes.extend_from_slice(&(DROPFILES_SIZE as u32).to_le_bytes());
+    bytes.extend_from_slice(&[0; 12]); // pt and fNC
+    bytes.extend_from_slice(&1_u32.to_le_bytes()); // fWide
+    for path in paths {
+        for unit in path.as_os_str().encode_wide() {
+            bytes.extend_from_slice(&unit.to_le_bytes());
+        }
+        bytes.extend_from_slice(&[0, 0]);
+    }
+    bytes.extend_from_slice(&[0, 0]);
+    bytes
+}
 
 /// The text in a `CF_UNICODETEXT` buffer: little-endian UTF-16, up to its first NUL.
 pub(super) fn text_from_utf16(bytes: &[u8]) -> String {
@@ -390,6 +448,40 @@ impl<'a> Dib<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_list_round_trips_through_hdrop() {
+        let paths = vec![
+            PathBuf::from(r"C:\Users\me\report.pdf"),
+            PathBuf::from(r"D:\Fotos\été 2026.jpg"),
+        ];
+        let bytes = hdrop_from_paths(&paths);
+        assert_eq!(&bytes[..4], &20_u32.to_le_bytes());
+        assert_eq!(&bytes[16..20], &1_u32.to_le_bytes());
+        assert!(bytes.ends_with(&[0, 0, 0, 0]));
+        assert_eq!(paths_from_hdrop(&bytes), Some(paths));
+    }
+
+    #[test]
+    fn an_ansi_hdrop_is_read() {
+        let mut bytes = 20_u32.to_le_bytes().to_vec();
+        bytes.extend_from_slice(&[0; 16]); // pt, fNC and fWide = 0
+        bytes.extend_from_slice(b"C:\\a.txt\0C:\\b.txt\0\0");
+        assert_eq!(
+            paths_from_hdrop(&bytes),
+            Some(vec![PathBuf::from(r"C:\a.txt"), PathBuf::from(r"C:\b.txt")])
+        );
+    }
+
+    #[test]
+    fn a_short_or_bad_hdrop_is_refused() {
+        assert_eq!(paths_from_hdrop(&[0; 19]), None);
+        let mut bytes = 400_u32.to_le_bytes().to_vec();
+        bytes.extend_from_slice(&[0; 16]);
+        assert_eq!(paths_from_hdrop(&bytes), None, "an offset past the end");
+        let empty = hdrop_from_paths(&[]);
+        assert_eq!(paths_from_hdrop(&empty), Some(Vec::new()));
+    }
 
     /// Decodes `png` to (width, height, RGBA pixels).
     fn decode(png: &[u8]) -> (u32, u32, Vec<u8>) {
