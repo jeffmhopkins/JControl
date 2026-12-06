@@ -53,8 +53,8 @@ covers = ["tools/repo/src/config.rs", "tools/repo/src/stack.rs"]
 |---|---|---|
 | `detect` | yes | a file at the repo root that means the stack is in use, such as `Cargo.toml` or `package.json`. While it is absent, `scripts/repo stack run <job>` prints `skip: no <detect>` and passes |
 | `[jobs]` | no | job name → shell command. `scripts/repo stack run fmt` runs the `fmt` command from the repo root, and so on for `lint`, `test` and `deps` |
-| `[suppressions].patterns` | no | regular expressions; an added line that matches one is a lint suppression, which `scripts/repo governance` reports as a governance change |
-| `[suppressions].reason_required` | no | when `true`, a matching line must also contain `reason =`, or it is a finding |
+| `[suppressions].patterns` | no | regular expressions; an added statement that matches one is a lint suppression, which `scripts/repo governance` reports as a governance change. A statement is a line, joined to the lines after it while it leaves a `(` or `[` open (up to 30 lines, brackets in strings, character literals and `//` comments not counted), with its whitespace collapsed, so an attribute a formatter splits over several lines is matched as one |
+| `[suppressions].reason_required` | no | when `true`, a matching statement must also contain `reason =`, or it is a finding |
 | `[suppressions].files` | no | globs of the files to scan for suppressions; empty means every file that isn't Markdown |
 | `[protected_tables]` | no | manifest glob → list of dotted table names, such as `"**/Cargo.toml" = ["lints", "workspace.lints"]`. Any edit to one of those tables, including adding or removing it, is a governance change. A manifest whose new version doesn't parse is one too |
 | `[lockfiles]` | no | lockfile glob → the shell command that relocks it, run in the lockfile's directory, such as `"**/Cargo.lock" = "cargo metadata --format-version 1 > /dev/null"`. `scripts/repo docs merge-main` resolves a conflict in a matching file by taking the merged branch's side and running the command |

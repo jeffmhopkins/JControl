@@ -417,7 +417,8 @@ non-empty `## Governance change` section saying what is loosened or tightened, a
   `repo.toml`;
 - edits to the manifest tables the stack pack protects (`[protected_tables]`, for Rust the
   `[lints]` and `[workspace.lints]` of every `Cargo.toml`);
-- new lint suppressions, found with the stack pack's suppression patterns.
+- new lint suppressions, found with the stack pack's suppression patterns, including one a
+  formatter split over several lines ([stack packs](../stacks/README.md#pack-toml)).
 
 `scripts/repo governance --base <rev>` lists the changes between the merge base and `HEAD`.
 With `--pr-body` and `--labels` it also fails when the label or the section is missing. It

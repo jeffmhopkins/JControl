@@ -449,17 +449,83 @@ fn adr_edits(p: &str, base: &Doc, head: &Doc, out: &mut Vec<Change>) {
     }
 }
 
-/// Suppression lines in `head` that `base` doesn't have (compared as a multiset of
-/// whitespace-collapsed lines).
+/// Longest run of lines [`statements`] joins into one.
+const MAX_JOINED: usize = 30;
+
+/// The text's lines, with a line that leaves `(` or `[` open joined to the following lines
+/// until they close (at most [`MAX_JOINED`] lines), so that an attribute a formatter split
+/// over several lines, such as rustfmt's
+/// `#[cfg_attr(\n    not(windows),\n    expect(dead_code)\n)]`, is matched as one. Brackets
+/// inside `"..."` strings don't count. Each item is the whitespace-collapsed text and the
+/// 1-based number of its first line.
+fn statements(text: &str) -> Vec<(String, usize)> {
+    let mut out = Vec::new();
+    let mut lines = text.lines().enumerate().peekable();
+    while let Some((i, first)) = lines.next() {
+        let mut joined = first.to_owned();
+        let mut depth = bracket_depth(first, 0);
+        let mut n = 1;
+        while depth > 0 && n < MAX_JOINED {
+            let Some((_, next)) = lines.next() else { break };
+            joined.push(' ');
+            joined.push_str(next);
+            depth = bracket_depth(next, depth);
+            n += 1;
+        }
+        out.push((collapse(&joined), i + 1));
+    }
+    out
+}
+
+/// `text` with runs of whitespace made one space, and none just inside brackets or before a
+/// closing one's trailing comma, so the one-line and split forms of an attribute are equal.
+fn collapse(text: &str) -> String {
+    let mut s = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    for (from, to) in [
+        ("( ", "("),
+        ("[ ", "["),
+        (" )", ")"),
+        (" ]", "]"),
+        (",)", ")"),
+        (",]", "]"),
+    ] {
+        s = s.replace(from, to);
+    }
+    s
+}
+
+/// `depth` after the open and close round and square brackets of `line`, never below zero.
+/// Brackets in `"..."` strings, in one-character literals such as `'('`, and after a `//`
+/// comment marker don't count.
+fn bracket_depth(line: &str, mut depth: usize) -> usize {
+    let chars: Vec<char> = line.chars().collect();
+    let mut in_str = false;
+    let mut i = 0;
+    while i < chars.len() {
+        match (in_str, chars[i]) {
+            (true, '\\') => i += 1,
+            (_, '"') => in_str = !in_str,
+            (false, '/') if chars.get(i + 1) == Some(&'/') => break,
+            (false, '\'') if chars.get(i + 2) == Some(&'\'') => i += 2,
+            (false, '(' | '[') => depth += 1,
+            (false, ')' | ']') => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        i += 1;
+    }
+    depth
+}
+
+/// Suppressions in `head` that `base` doesn't have, compared as a multiset of
+/// whitespace-collapsed [`statements`], so a suppression split over several lines counts.
 fn new_suppressions(rules: &Rules, p: &str, base: Option<&str>, head: &str, out: &mut Vec<Change>) {
     if rules.patterns.is_empty() {
         return;
     }
     let hits = |text: &str| -> Vec<(String, usize)> {
-        text.lines()
-            .enumerate()
-            .filter(|(_, l)| rules.patterns.iter().any(|r| r.is_match(l)))
-            .map(|(i, l)| (l.split_whitespace().collect::<Vec<_>>().join(" "), i + 1))
+        statements(text)
+            .into_iter()
+            .filter(|(l, _)| rules.patterns.iter().any(|r| r.is_match(l)))
             .collect()
     };
     let mut old: BTreeMap<String, usize> = BTreeMap::new();
@@ -1081,6 +1147,41 @@ mod tests {
             got[0].contains("line 1") && got[1].contains("line 4"),
             "{got:?}"
         );
+    }
+
+    #[test]
+    fn suppressions_split_over_lines() {
+        // rustfmt's form of a long `cfg_attr` (issue #50).
+        let split = "#[cfg_attr(\n    not(target_os = \"windows\"),\n    expect(dead_code)\n)]\nfn a() {}\n";
+        let got = whats(&[change("src/a.rs", Some(""), Some(split))]);
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(
+            got[0].contains("line 1")
+                && got[0].contains("expect(dead_code)")
+                && got[0].contains("missing `reason"),
+            "{got:?}"
+        );
+        // Its reason may sit on a later line.
+        let reasoned = split.replace(
+            "expect(dead_code)",
+            "expect(\n        dead_code,\n        reason = \"x\"\n    )",
+        );
+        let got = whats(&[change("src/a.rs", Some(""), Some(&reasoned))]);
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(!got[0].contains("missing"), "{got:?}");
+        // Reformatting an existing suppression onto one line isn't new.
+        let one = "#[cfg_attr(not(target_os = \"windows\"), expect(dead_code),)]\nfn a() {}\n";
+        assert!(whats(&[change("src/a.rs", Some(split), Some(one))]).is_empty());
+        // Brackets in strings, char literals and comments don't join lines, and the next
+        // line is still scanned.
+        for open in ["let s = \"(\";", "let c = '(';", "/// Opens a `(`."] {
+            let s = format!("{open}\n#[allow(unused)]\nfn b() {{}}\n");
+            let got = whats(&[change("src/a.rs", Some(""), Some(&s))]);
+            assert!(
+                got.len() == 1 && got[0].contains("line 2"),
+                "{open}: {got:?}"
+            );
+        }
     }
 
     #[test]
