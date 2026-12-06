@@ -8,8 +8,12 @@
 //!   and the clipboard.
 //! - **Linux, Wayland:** `jc-platform-linux`'s GNOME backends through the portals, started
 //!   as the first-start page asks ([`crate::wire::linux`], M5-6).
-//! - **Linux, X11:** not wired yet (ROADMAP › M6); input and clipboard sharing are off and
+//! - **Linux, X11:** `jc-platform-linux`'s X11 backends: XInput2 capture, XTest injection,
+//!   RandR monitors and the `CLIPBOARD` selection ([`crate::wire::x11`], M6-3).
+//! - **Linux, neither:** with no desktop session, input and clipboard sharing are off and
 //!   pairing still runs.
+//!
+//! [`Session::current`] tells the Linux sessions apart.
 
 use jc_core::layout::Layout;
 use jc_core::msg::{ButtonEvent, KeyEvent, Monitors, PointerMotion, Position, Wheel};
@@ -70,7 +74,7 @@ pub(crate) fn input() -> Result<Input, PlatformError> {
     }
     #[cfg(target_os = "linux")]
     {
-        linux_input(crate::wire::linux::Session::current())
+        linux_input(Session::current())
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     {
@@ -80,34 +84,80 @@ pub(crate) fn input() -> Result<Input, PlatformError> {
     }
 }
 
-/// The input backend for a Linux `session`: GNOME's portals on Wayland; X11 isn't wired
-/// yet (M6-3).
+/// The Linux desktop session this process runs in, which picks its backends.
 #[cfg(target_os = "linux")]
-fn linux_input(session: crate::wire::linux::Session) -> Result<Input, PlatformError> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Session {
+    /// A Wayland session: GNOME's portals ([`crate::wire::linux`]).
+    Wayland,
+    /// An X11 session ([`crate::wire::x11`]).
+    X11,
+    /// No desktop session, such as a text console or SSH without a forwarded display.
+    None,
+}
+
+#[cfg(target_os = "linux")]
+impl Session {
+    /// This process's session, from the environment the desktop gave it.
+    pub(crate) fn current() -> Self {
+        Self::detect(
+            crate::wire::linux::Session::current(),
+            std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
+            std::env::var_os("DISPLAY").is_some_and(|display| !display.is_empty()),
+        )
+    }
+
+    /// The session, given what the Wayland wiring found (`wayland`), `XDG_SESSION_TYPE`
+    /// and whether `DISPLAY` is set.
+    ///
+    /// Wayland is decided by [`crate::wire::linux::Session`] alone, so the first-start
+    /// page's portals and these backends always agree; a Wayland session's `DISPLAY` is
+    /// Xwayland's, not an X11 session. Otherwise it is X11 when `XDG_SESSION_TYPE` says so,
+    /// or when `DISPLAY` is set: `startx` from a console leaves `XDG_SESSION_TYPE` as `tty`.
+    fn detect(
+        wayland: crate::wire::linux::Session,
+        session_type: Option<&str>,
+        display: bool,
+    ) -> Self {
+        if wayland == crate::wire::linux::Session::Wayland {
+            return Self::Wayland;
+        }
+        match session_type.map(str::trim) {
+            Some(kind) if kind.eq_ignore_ascii_case("x11") => Self::X11,
+            _ if display => Self::X11,
+            _ => Self::None,
+        }
+    }
+}
+
+/// The input backend for a Linux `session`: GNOME's portals on Wayland, XInput2 and XTest
+/// on X11.
+#[cfg(target_os = "linux")]
+fn linux_input(session: Session) -> Result<Input, PlatformError> {
     match session {
-        crate::wire::linux::Session::Wayland => crate::wire::linux::input(),
-        crate::wire::linux::Session::Other => Err(PlatformError::Unsupported(
-            "input sharing on X11, which isn't wired yet",
+        Session::Wayland => crate::wire::linux::input(),
+        Session::X11 => crate::wire::x11::input(),
+        Session::None => Err(PlatformError::Unsupported(
+            "input sharing without a desktop session",
         )),
     }
 }
 
 /// The clipboard for a Linux `session`, as [`linux_input`].
 #[cfg(target_os = "linux")]
-fn linux_clipboard(session: crate::wire::linux::Session) -> Result<OsClipboard, PlatformError> {
+fn linux_clipboard(session: Session) -> Result<OsClipboard, PlatformError> {
     match session {
-        crate::wire::linux::Session::Wayland => {
-            Ok(OsClipboard::new(crate::wire::linux::clipboard()))
-        }
-        crate::wire::linux::Session::Other => Err(PlatformError::Unsupported(
-            "clipboard sharing on X11, which isn't wired yet",
+        Session::Wayland => Ok(OsClipboard::new(crate::wire::linux::clipboard())),
+        Session::X11 => crate::wire::x11::clipboard(),
+        Session::None => Err(PlatformError::Unsupported(
+            "clipboard sharing without a desktop session",
         )),
     }
 }
 
 /// Tells the backend the layout the PC `me` is in, as it changes: on GNOME Wayland the
-/// capture puts its barriers only where the pointer crosses to another PC. Other backends
-/// see every edge themselves and need nothing.
+/// capture puts its barriers only where the pointer crosses to another PC. Other backends,
+/// X11's included, see every edge themselves and need nothing.
 pub(crate) fn layout_changed(me: &Fingerprint, layout: &Layout) {
     #[cfg(target_os = "linux")]
     crate::wire::linux::set_layout(me, layout);
@@ -140,7 +190,7 @@ pub(crate) fn clipboard() -> Result<OsClipboard, PlatformError> {
     }
     #[cfg(target_os = "linux")]
     {
-        linux_clipboard(crate::wire::linux::Session::current())
+        linux_clipboard(Session::current())
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     {
@@ -291,14 +341,55 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     #[test]
-    fn x11_has_no_backend_wired_yet() {
-        use crate::wire::linux::Session;
+    fn wayland_is_whatever_the_portal_wiring_says() {
+        use crate::wire::linux::Session as Portals;
+        assert_eq!(
+            Session::detect(Portals::Wayland, Some("wayland"), true),
+            Session::Wayland
+        );
+        // A Wayland session the portal wiring found by `WAYLAND_DISPLAY` alone, with
+        // Xwayland's `DISPLAY` beside it.
+        assert_eq!(
+            Session::detect(Portals::Wayland, None, true),
+            Session::Wayland
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn x11_is_told_by_the_session_type_or_by_display() {
+        use crate::wire::linux::Session as Portals;
+        assert_eq!(
+            Session::detect(Portals::Other, Some("x11"), true),
+            Session::X11
+        );
+        assert_eq!(
+            Session::detect(Portals::Other, Some(" X11 "), false),
+            Session::X11
+        );
+        // `startx` from a console.
+        assert_eq!(
+            Session::detect(Portals::Other, Some("tty"), true),
+            Session::X11
+        );
+        assert_eq!(Session::detect(Portals::Other, None, true), Session::X11);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn no_display_is_no_session() {
+        use crate::wire::linux::Session as Portals;
+        assert_eq!(
+            Session::detect(Portals::Other, Some("tty"), false),
+            Session::None
+        );
+        assert_eq!(Session::detect(Portals::Other, None, false), Session::None);
         assert!(matches!(
-            linux_input(Session::Other),
+            linux_input(Session::None),
             Err(PlatformError::Unsupported(_))
         ));
         assert!(matches!(
-            linux_clipboard(Session::Other),
+            linux_clipboard(Session::None),
             Err(PlatformError::Unsupported(_))
         ));
     }

@@ -84,6 +84,9 @@ will ask. Neither one appears until you press the button for it.
 
 Ubuntu remembers both answers, so JControl doesn't ask again.
 
+If you sign in to **Ubuntu on Xorg** (chosen with the gear on the sign-in screen), Ubuntu
+asks nothing: JControl opens on **This PC** and sharing works straight away.
+
 - **Set up later** skips the page. This PC then shows **Ubuntu still needs your OK** until
   you press **Set up now**.
 - If you say no to one, the page says what still works and offers **Continue anyway** and
@@ -161,8 +164,9 @@ depends_on = ["CRATE-JCONTROL#overview"]
 - **Files.** Drag files from one PC's screen across the crossing edge and let go on the other
   PC. They land in a `JControl` folder in that PC's Downloads folder. Progress shows as a ring
   on the tray icon and on the **Transfers** page, where you can cancel a transfer, retry one
-  that failed, or open the folder. In this alpha you can drag files off a Windows PC only;
-  an Ubuntu PC receives them but can't send them yet.
+  that failed, or open the folder. In this alpha you can drag files off a Windows PC, or off
+  an Ubuntu PC signed in to **Ubuntu on Xorg**; on Ubuntu's default session a PC receives
+  them but can't send them yet.
 - **Tray icon.** Left click opens the window. Right click shows each paired PC and whether
   it's connected, **Pause sharing**, **Make discoverable**, **Settings…** and **Quit
   JControl**. In this alpha **Pause sharing** doesn't stop sharing yet; to stop it, quit
