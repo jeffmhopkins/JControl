@@ -24,6 +24,7 @@ pub use clipboard::{
     CLIPBOARD_CHUNK_LEN, Clipboard, ClipboardChunk, ClipboardFormat, ClipboardStart,
     MAX_CLIPBOARD_LEN,
 };
+pub use clipboard::{ClipboardFile, ClipboardFiles, MAX_CLIPBOARD_FILES, MAX_CLIPBOARD_FILES_LEN};
 pub use hello::{Hello, HelloRefused, VersionMismatch};
 pub use input::{
     Button, ButtonEvent, Input, KeyEvent, PointerMotion, Position, Press, ScanCode, WHEEL_NOTCH,
