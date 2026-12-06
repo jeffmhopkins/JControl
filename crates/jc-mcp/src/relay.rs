@@ -2,7 +2,7 @@
 //!
 //! An agent's MCP client starts `jcontrol mcp`, which holds no state: each tool call becomes
 //! one [`Call`] to the running JControl process, which acts on it (or relays it to a peer
-//! over its existing session) and answers with one [`Reply`] (ADR-0015 › Decision).
+//! over its existing session) and answers with one [`Reply`] (ADR-0017 › Decision).
 //!
 //! Before any call, the agent proves it holds its key: [`ToMain::Hello`] names its public
 //! key, the process answers [`FromMain::Challenge`], and [`ToMain::Proof`] signs it
@@ -11,7 +11,7 @@
 //!
 //! These types never leave the PC: the messages a PC relays to a peer are `jc-proto`'s.
 
-use jc_proto::msg::{Button, Monitor, ScanCode};
+use jc_proto::msg::{AgentAction, AgentRefusal, Monitors};
 use serde::{Deserialize, Serialize};
 
 /// The local channel's own version, which [`ToMain::Hello`] carries. The process refuses a
@@ -21,9 +21,6 @@ pub const LOCAL_VERSION: u16 = 1;
 
 /// The longest agent name the process accepts, in characters.
 pub const MAX_NAME_CHARS: usize = 64;
-
-/// The longest text one `type_text` call types, in characters.
-pub const MAX_TEXT_CHARS: usize = 4096;
 
 /// Sent by `jcontrol mcp` to the JControl process.
 ///
@@ -89,119 +86,26 @@ pub enum AgentStatus {
     BadProof,
 }
 
-/// A point on one monitor, in physical pixels from its top-left corner.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct Point {
-    /// Pixels right of the monitor's left edge.
-    pub x: u32,
-    /// Pixels below the monitor's top edge.
-    pub y: u32,
-}
-
 /// A PC, as named in a tool call: its name or its id from `list_pcs`. The process resolves
 /// it among this PC and its paired PCs.
 pub type PcRef = String;
 
-/// One tool call. Every call but [`Call::ListPcs`] names its target PC, and every pointer
-/// call its monitor, by its index in [`Reply::Monitors`].
+/// One tool call.
 ///
 /// New variants go at the end, so the ones before keep their encoding.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Call {
-    /// This PC and the paired PCs.
+    /// This PC and the paired PCs, which the process answers itself.
     ListPcs,
-    /// A PC's monitors.
-    ListMonitors {
+    /// Every other tool: one of `jc-proto`'s agent actions for one PC. The process acts on
+    /// it when the PC is this one, and otherwise sends it to that PC as an
+    /// [`AgentRequest`](jc_proto::msg::AgentRequest) over its session.
+    Act {
         /// The PC.
         pc: PcRef,
+        /// What to do there.
+        action: AgentAction,
     },
-    /// One still image of one monitor, as PNG. Never a stream.
-    Screenshot {
-        /// The PC.
-        pc: PcRef,
-        /// The monitor's index.
-        monitor: u32,
-    },
-    /// Moves the pointer.
-    MouseMove {
-        /// The PC.
-        pc: PcRef,
-        /// The monitor's index.
-        monitor: u32,
-        /// Where to.
-        to: Point,
-    },
-    /// Clicks a button, at a point or where the pointer is.
-    MouseClick {
-        /// The PC.
-        pc: PcRef,
-        /// The monitor's index.
-        monitor: u32,
-        /// Where to click; `None` clicks where the pointer is.
-        at: Option<Point>,
-        /// Which button.
-        button: Button,
-        /// 1 for a click, 2 for a double click, 3 for a triple click.
-        clicks: u8,
-    },
-    /// Presses a button at one point, moves to another and releases it there.
-    MouseDrag {
-        /// The PC.
-        pc: PcRef,
-        /// The monitor's index.
-        monitor: u32,
-        /// Where the button goes down.
-        from: Point,
-        /// Where it comes up.
-        to: Point,
-        /// Which button.
-        button: Button,
-    },
-    /// Turns the wheel, at a point or where the pointer is.
-    Scroll {
-        /// The PC.
-        pc: PcRef,
-        /// The monitor's index.
-        monitor: u32,
-        /// Where to scroll; `None` scrolls where the pointer is.
-        at: Option<Point>,
-        /// Notches right; negative is left.
-        dx: i32,
-        /// Notches down, which scrolls the page down; negative is up.
-        dy: i32,
-    },
-    /// Presses keys together, in order, then releases them in reverse, such as Ctrl+C.
-    KeyPress {
-        /// The PC.
-        pc: PcRef,
-        /// The keys, modifiers first ([`crate::keys::parse_chord`]).
-        keys: Vec<ScanCode>,
-    },
-    /// Types text as the PC's user would, whatever its keyboard layout.
-    TypeText {
-        /// The PC.
-        pc: PcRef,
-        /// The text, at most [`MAX_TEXT_CHARS`] characters.
-        text: String,
-    },
-}
-
-impl Call {
-    /// The PC the call is for, or `None` for [`Call::ListPcs`].
-    #[must_use]
-    pub fn pc(&self) -> Option<&str> {
-        match self {
-            Self::ListPcs => None,
-            Self::ListMonitors { pc }
-            | Self::Screenshot { pc, .. }
-            | Self::MouseMove { pc, .. }
-            | Self::MouseClick { pc, .. }
-            | Self::MouseDrag { pc, .. }
-            | Self::Scroll { pc, .. }
-            | Self::KeyPress { pc, .. }
-            | Self::TypeText { pc, .. } => Some(pc),
-        }
-    }
 }
 
 /// A PC an agent can name.
@@ -217,7 +121,7 @@ pub struct PcInfo {
     pub online: bool,
 }
 
-/// One monitor's still image.
+/// One monitor's still image, put back together from its chunks.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Screenshot {
     /// The image, as PNG.
@@ -237,75 +141,28 @@ pub enum Reply {
     Done,
     /// The answer to [`Call::ListPcs`].
     Pcs(Vec<PcInfo>),
-    /// The answer to [`Call::ListMonitors`], in index order.
-    Monitors(Vec<Monitor>),
-    /// The answer to [`Call::Screenshot`].
+    /// The answer to [`AgentAction::ListMonitors`], in index order.
+    Monitors(Monitors),
+    /// The answer to [`AgentAction::Screenshot`].
     Screenshot(Screenshot),
     /// The target PC refused the call.
     Refused {
         /// The target PC's name.
         pc: String,
-        /// Why.
-        why: Refusal,
+        /// Why, naming the switch when one refused.
+        why: AgentRefusal,
     },
-    /// The call failed, for a reason the process gives as text.
+    /// The call failed, such as for a PC no one has named or one that isn't connected, for
+    /// a reason the process gives as text.
     Failed(String),
-}
-
-/// Why a PC refused an agent's call. Each names the switch, or what else, refused it.
-///
-/// New variants go at the end, so the ones before keep their encoding.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Refusal {
-    /// "Allow agents to control this PC" is off.
-    AgentsOff,
-    /// Its "Screenshots" switch is off.
-    ScreenshotsOff,
-    /// Its "Mouse" switch is off.
-    MouseOff,
-    /// Its "Keyboard" switch is off.
-    KeyboardOff,
-    /// Its "Agents on my other PCs" switch is off, and the agent runs on another PC.
-    OtherPcsOff,
-    /// The agent isn't approved on any PC this one is paired with.
-    NotApproved,
-    /// No PC has that name or id.
-    UnknownPc,
-    /// The PC has no monitor with that index.
-    UnknownMonitor,
-    /// The point is outside the monitor.
-    OutsideMonitor,
-    /// The PC isn't connected.
-    Offline,
-    /// The PC's user took control back (Stop, `Ctrl+Alt+Esc`, or their own mouse or
-    /// keyboard). The agent may try again.
-    StoppedByUser,
-}
-
-impl Refusal {
-    /// Why, in words an agent can act on, naming the switch.
-    #[must_use]
-    pub const fn explain(self) -> &'static str {
-        match self {
-            Self::AgentsOff => "its \"Allow agents to control this PC\" switch is off",
-            Self::ScreenshotsOff => "its \"Screenshots\" switch for agents is off",
-            Self::MouseOff => "its \"Mouse\" switch for agents is off",
-            Self::KeyboardOff => "its \"Keyboard\" switch for agents is off",
-            Self::OtherPcsOff => "its \"Agents on my other PCs\" switch is off",
-            Self::NotApproved => "this agent isn't approved on any PC it is paired with",
-            Self::UnknownPc => "no PC has that name or id; call list_pcs",
-            Self::UnknownMonitor => "it has no monitor with that index; call list_monitors",
-            Self::OutsideMonitor => "the point is outside the monitor; call list_monitors",
-            Self::Offline => "it isn't connected",
-            Self::StoppedByUser => "its user took back control; try again if they agree",
-        }
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use jc_proto::codec::{decode, encode};
-    use jc_proto::msg::{Orientation, Position};
+    use jc_proto::msg::{
+        AgentText, Button, Monitor, MonitorPoint, Orientation, Position, ScanCode, Wheel,
+    };
 
     use super::*;
 
@@ -326,51 +183,35 @@ mod tests {
             ask_to_pair: true,
         }));
         round_trip(&ToMain::Proof(vec![1, 2, 3]));
-        let pc = || "Desk".to_owned();
-        let at = Point { x: 10, y: 20 };
-        for call in [
-            Call::ListPcs,
-            Call::ListMonitors { pc: pc() },
-            Call::Screenshot {
-                pc: pc(),
-                monitor: 1,
-            },
-            Call::MouseMove {
-                pc: pc(),
-                monitor: 0,
-                to: at,
-            },
-            Call::MouseClick {
-                pc: pc(),
-                monitor: 0,
-                at: None,
+        round_trip(&ToMain::Call(Call::ListPcs));
+        let at = MonitorPoint {
+            monitor: 1,
+            x: 10,
+            y: 20,
+        };
+        for action in [
+            AgentAction::ListMonitors,
+            AgentAction::Screenshot { monitor: 1 },
+            AgentAction::MouseClick {
+                at,
                 button: Button::Right,
-                clicks: 2,
+                count: 2,
             },
-            Call::MouseDrag {
-                pc: pc(),
-                monitor: 0,
-                from: at,
-                to: Point { x: 0, y: 0 },
-                button: Button::Left,
+            AgentAction::Scroll {
+                at,
+                wheel: Wheel { dx: 0, dy: -240 },
             },
-            Call::Scroll {
-                pc: pc(),
-                monitor: 0,
-                at: Some(at),
-                dx: 0,
-                dy: -3,
-            },
-            Call::KeyPress {
-                pc: pc(),
+            AgentAction::KeyPress {
                 keys: vec![ScanCode(0x1D), ScanCode(0x2E)],
             },
-            Call::TypeText {
-                pc: pc(),
-                text: "héllo".into(),
+            AgentAction::TypeText {
+                text: AgentText("héllo".into()),
             },
         ] {
-            round_trip(&ToMain::Call(call));
+            round_trip(&ToMain::Call(Call::Act {
+                pc: "Desk".into(),
+                action,
+            }));
         }
         round_trip(&FromMain::Challenge([7; 32]));
         round_trip(&FromMain::Status(AgentStatus::WrongVersion(9)));
@@ -380,14 +221,14 @@ mod tests {
             this_pc: true,
             online: true,
         }])));
-        round_trip(&FromMain::Reply(Reply::Monitors(vec![Monitor {
+        round_trip(&FromMain::Reply(Reply::Monitors(Monitors(vec![Monitor {
             name: "DELL".into(),
             origin: Position { x: -1920, y: 0 },
             width: 1920,
             height: 1080,
             orientation: Orientation::Landscape,
             primary: false,
-        }])));
+        }]))));
         round_trip(&FromMain::Reply(Reply::Screenshot(Screenshot {
             png: vec![0x89, b'P', b'N', b'G'],
             width: 1,
@@ -395,34 +236,8 @@ mod tests {
         })));
         round_trip(&FromMain::Reply(Reply::Refused {
             pc: "Desk".into(),
-            why: Refusal::MouseOff,
+            why: AgentRefusal::MouseOff,
         }));
         round_trip(&FromMain::Reply(Reply::Failed("no".into())));
-    }
-
-    #[test]
-    fn every_call_but_list_pcs_names_its_pc() {
-        assert_eq!(Call::ListPcs.pc(), None);
-        assert_eq!(
-            Call::TypeText {
-                pc: "Desk".into(),
-                text: String::new()
-            }
-            .pc(),
-            Some("Desk")
-        );
-    }
-
-    #[test]
-    fn every_refusal_says_why() {
-        for why in [
-            Refusal::AgentsOff,
-            Refusal::ScreenshotsOff,
-            Refusal::MouseOff,
-            Refusal::KeyboardOff,
-            Refusal::OtherPcsOff,
-        ] {
-            assert!(why.explain().contains("switch"), "{why:?} names its switch");
-        }
     }
 }

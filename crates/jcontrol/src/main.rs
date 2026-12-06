@@ -20,7 +20,7 @@ mod ui {
 }
 
 fn main() -> eframe::Result {
-    // `jcontrol mcp`: an agent's MCP server, with no window or tray (ADR-0015).
+    // `jcontrol mcp`: an agent's MCP server, with no window or tray (ADR-0017).
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some(mcp_cmd::SUBCOMMAND) {
         std::process::exit(mcp_cmd::main(&args[1..]));

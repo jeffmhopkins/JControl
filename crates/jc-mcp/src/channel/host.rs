@@ -3,22 +3,20 @@
 //! approved agent's calls to the [`AgentHost`], which acts on them.
 //!
 //! The host, `jc-core`'s agent service once wired, checks the target PC's switches on every
-//! call (ADR-0015 › Decision). This side checks only what the channel can: the proof, the
+//! call (ADR-0017 › Decision). This side checks only what the channel can: the proof, the
 //! agent's standing, and that a call is well formed.
 
 use std::future::Future;
 use std::time::Duration;
 
-use jc_proto::msg::Fingerprint;
+use jc_proto::msg::{AgentAction, Fingerprint, MAX_CHORD_KEYS, MAX_TYPED_TEXT_LEN, WHEEL_NOTCH};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::oneshot;
 
 use super::{ChannelError, MAX_FROM_MAIN, MAX_TO_MAIN, read_frame, write_frame};
 use crate::agent_key::{fingerprint_of, new_challenge, verify_challenge};
-use crate::keys::MAX_CHORD_KEYS;
 use crate::relay::{
-    AgentStatus, Call, FromMain, Hello, LOCAL_VERSION, MAX_NAME_CHARS, MAX_TEXT_CHARS, Reply,
-    ToMain,
+    AgentStatus, Call, FromMain, Hello, LOCAL_VERSION, MAX_NAME_CHARS, Reply, ToMain,
 };
 
 /// How long a new connection has to say hello and answer the challenge.
@@ -29,6 +27,9 @@ pub const MAX_CLICKS: u8 = 3;
 
 /// The most notches one `scroll` turns, each way.
 pub const MAX_SCROLL_NOTCHES: i32 = 50;
+
+/// [`MAX_SCROLL_NOTCHES`] in wheel units.
+const MAX_SCROLL: i32 = MAX_SCROLL_NOTCHES * WHEEL_NOTCH;
 
 /// An agent that proved it holds the key behind its fingerprint.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -147,27 +148,34 @@ where
     write_frame(stream, &FromMain::Status(status), MAX_FROM_MAIN).await
 }
 
-/// Whether a call is well formed; `Err` says what isn't. The host still checks it against
-/// the target PC's monitors and switches.
+/// Whether a call is well formed, by `jc-proto`'s limits; `Err` says what isn't. The host
+/// still checks it against the target PC's monitors and switches, as a peer does.
 fn check(call: &Call) -> Result<(), String> {
-    match call {
-        Call::MouseClick { clicks, .. } if !(1..=MAX_CLICKS).contains(clicks) => {
+    let Call::Act { action, .. } = call else {
+        return Ok(());
+    };
+    match action {
+        AgentAction::MouseClick { count, .. } if !(1..=MAX_CLICKS).contains(count) => {
             Err(format!("clicks must be 1 to {MAX_CLICKS}"))
         }
-        Call::Scroll { dx, dy, .. }
-            if dx.abs() > MAX_SCROLL_NOTCHES || dy.abs() > MAX_SCROLL_NOTCHES =>
+        AgentAction::Scroll { wheel, .. }
+            if wheel.dx.abs() > MAX_SCROLL || wheel.dy.abs() > MAX_SCROLL =>
         {
             Err(format!(
                 "scroll at most {MAX_SCROLL_NOTCHES} notches each way"
             ))
         }
-        Call::Scroll { dx: 0, dy: 0, .. } => Err("scroll by at least one notch".into()),
-        Call::KeyPress { keys, .. } if keys.is_empty() || keys.len() > MAX_CHORD_KEYS => {
+        AgentAction::Scroll { wheel, .. } if wheel.dx == 0 && wheel.dy == 0 => {
+            Err("scroll by at least one notch".into())
+        }
+        AgentAction::KeyPress { keys } if keys.is_empty() || keys.len() > MAX_CHORD_KEYS => {
             Err(format!("press 1 to {MAX_CHORD_KEYS} keys"))
         }
-        Call::TypeText { text, .. } if text.is_empty() => Err("there is no text to type".into()),
-        Call::TypeText { text, .. } if text.chars().count() > MAX_TEXT_CHARS => Err(format!(
-            "type at most {MAX_TEXT_CHARS} characters at a time"
+        AgentAction::TypeText { text } if text.0.is_empty() => {
+            Err("there is no text to type".into())
+        }
+        AgentAction::TypeText { text } if text.0.len() > MAX_TYPED_TEXT_LEN => Err(format!(
+            "type at most {MAX_TYPED_TEXT_LEN} bytes of text at a time"
         )),
         _ => Ok(()),
     }
@@ -177,7 +185,7 @@ fn check(call: &Call) -> Result<(), String> {
 mod tests {
     use std::sync::Mutex;
 
-    use jc_proto::msg::ScanCode;
+    use jc_proto::msg::{AgentText, Button, MonitorPoint, ScanCode, Wheel};
 
     use super::*;
     use crate::agent_key::AgentKey;
@@ -395,54 +403,52 @@ mod tests {
 
     #[test]
     fn malformed_calls_never_reach_the_host() {
-        let pc = || "Desk".to_owned();
-        for call in [
-            Call::MouseClick {
-                pc: pc(),
-                monitor: 0,
-                at: None,
-                button: jc_proto::msg::Button::Left,
-                clicks: 0,
+        let act = |action| Call::Act {
+            pc: "Desk".into(),
+            action,
+        };
+        let at = MonitorPoint {
+            monitor: 0,
+            x: 0,
+            y: 0,
+        };
+        for action in [
+            AgentAction::MouseClick {
+                at,
+                button: Button::Left,
+                count: 0,
             },
-            Call::Scroll {
-                pc: pc(),
-                monitor: 0,
-                at: None,
-                dx: 0,
-                dy: MAX_SCROLL_NOTCHES + 1,
+            AgentAction::Scroll {
+                at,
+                wheel: Wheel {
+                    dx: 0,
+                    dy: MAX_SCROLL + 1,
+                },
             },
-            Call::Scroll {
-                pc: pc(),
-                monitor: 0,
-                at: None,
-                dx: 0,
-                dy: 0,
+            AgentAction::Scroll {
+                at,
+                wheel: Wheel { dx: 0, dy: 0 },
             },
-            Call::KeyPress {
-                pc: pc(),
-                keys: vec![],
-            },
-            Call::KeyPress {
-                pc: pc(),
+            AgentAction::KeyPress { keys: vec![] },
+            AgentAction::KeyPress {
                 keys: vec![ScanCode(1); MAX_CHORD_KEYS + 1],
             },
-            Call::TypeText {
-                pc: pc(),
-                text: String::new(),
+            AgentAction::TypeText {
+                text: AgentText(String::new()),
             },
-            Call::TypeText {
-                pc: pc(),
-                text: "x".repeat(MAX_TEXT_CHARS + 1),
+            AgentAction::TypeText {
+                text: AgentText("x".repeat(MAX_TYPED_TEXT_LEN + 1)),
             },
         ] {
+            let call = act(action);
             assert!(check(&call).is_err(), "{call:?}");
         }
         assert!(
-            check(&Call::TypeText {
-                pc: pc(),
-                text: "é".repeat(MAX_TEXT_CHARS)
-            })
+            check(&act(AgentAction::TypeText {
+                text: AgentText("x".repeat(MAX_TYPED_TEXT_LEN))
+            }))
             .is_ok()
         );
+        assert!(check(&Call::ListPcs).is_ok());
     }
 }

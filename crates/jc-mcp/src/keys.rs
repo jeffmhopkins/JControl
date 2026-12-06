@@ -5,10 +5,7 @@
 //! Z is on a US keyboard. Text goes through `type_text` instead, which follows the PC's own
 //! layout.
 
-use jc_proto::msg::ScanCode;
-
-/// The most keys one chord presses.
-pub const MAX_CHORD_KEYS: usize = 6;
+use jc_proto::msg::{MAX_CHORD_KEYS, ScanCode};
 
 /// Why a chord can't be pressed.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -195,7 +192,7 @@ mod tests {
             Err(ChordError::Repeated("control".into()))
         );
         assert_eq!(
-            parse_chord("ctrl+shift+alt+win+a+b+c"),
+            parse_chord("ctrl+shift+alt+win+a+b+c+d+e"),
             Err(ChordError::TooMany)
         );
     }

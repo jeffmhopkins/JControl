@@ -8,7 +8,7 @@ review_every = "90d"
 
 # Crate `jc-mcp`
 
-> The MCP server: its tools, the user-only local channel, agent pairing requests and the audit log.
+> The MCP server: its tools, the user-only local channel and agent pairing requests.
 
 The package doc for [`crates/jc-mcp`](../../crates/jc-mcp/). [ARCHITECTURE › Components](../ARCHITECTURE.md#components)
 summarizes it.
@@ -20,9 +20,45 @@ covers = ["crates/jc-mcp/src/**"]
 depends_on = ["ADR-0014", "ADR-0017"]
 -->
 
-- **Owns:** the MCP server ([ADR-0017](../adr/0017-agent-control-in-alpha.md)): its tools, the user-only local channel `jcontrol mcp` connects to, agent pairing requests, and the audit log.
+- **Owns:** the MCP server ([ADR-0017](../adr/0017-agent-control-in-alpha.md)): its tools, the user-only local channel `jcontrol mcp` connects to, and agent pairing requests.
 - **Never:** opens a network listener.
 - **Depends on:** `jc-core` and `jc-proto` only; an agent's request for another PC goes through `jc-core`'s session with that peer ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
-The crate holds no code yet beyond its root.
+- **Layout:**
+  - `src/server.rs`: the MCP server, on the official Rust SDK (`rmcp`, Apache-2.0). Nine
+    tools: `list_pcs`, `list_monitors`, `screenshot`, `mouse_move`, `mouse_click`,
+    `mouse_drag`, `scroll`, `key_press` and `type_text`. Each but `list_pcs` names its PC
+    (by name or id) and becomes one of `jc-proto`'s `AgentAction`s; pointer tools take
+    pixels from the monitor's top-left corner, the pixels `screenshot` returns. A refusal or
+    failure is a tool error naming the PC and the switch that refused, so the agent can tell
+    its user.
+  - `src/keys.rs`: `key_press`'s key names (`ctrl+c`, `alt+f4`, `enter`) and their PC/AT
+    scan codes.
+  - `src/relay.rs`: the local channel's messages. `ToMain::Hello` names the agent and its
+    public key, the process answers `FromMain::Challenge`, `ToMain::Proof` signs it, and
+    `FromMain::Status` says where the agent stands (approved, not paired, prompt shown,
+    Agent pairing off, declined). Then each `Call` (`ListPcs`, or `Act` with a PC and an
+    `AgentAction`) gets one `Reply`. These never leave the PC; the process relays an action
+    for a peer as `jc-proto`'s `AgentRequest`.
+  - `src/agent_key.rs`: the agent's ECDSA P-384 key pair, one per agent name, kept in the
+    OS credential store under `mcp-agent:<name>` and made on the first start. Its
+    fingerprint is the SHA-256 of its public key.
+  - `src/channel/`: the user-only channel: a `0600` Unix socket at
+    `$XDG_RUNTIME_DIR/jcontrol-mcp.sock` whose listener also checks each caller's user id, or
+    the named pipe `\\.\pipe\jcontrol-mcp-<user>` with the security descriptor
+    `D:P(A;;GA;;;OW)` (its owner only), refusing remote clients. Frames are a `u32` length and
+    a `postcard` body, at most 64 KiB towards the process and 64 MiB back, for a
+    screenshot. `agent.rs` is `jcontrol mcp`'s side; `host.rs` is the process's: it checks
+    the proof within 10 seconds, raises the pairing prompt only for an agent that asks to
+    pair while Agent pairing is on, checks each call against `jc-proto`'s limits, and hands
+    an approved agent's calls to an `AgentHost`, which `jc-core`'s agent service implements
+    once wired.
+  - `src/run.rs`: `jcontrol mcp` itself. It holds no state: once the MCP client has
+    started, it loads or makes the key for the agent's name (`--name`, else the name the
+    client gives) and asks to pair once, reporting each step for the binary to print; each
+    tool call then opens its own connection, proves the key without asking to pair, and
+    sends one call.
+- **Unsafe:** only `src/channel/windows.rs`, which makes the pipe's security descriptor from
+  SDDL and passes it to the pipe; the crate root declares it for Windows builds only.
+- **Not here:** the audit log, which `jc-core` writes as the process acts on each request (M9-1, M9-2).

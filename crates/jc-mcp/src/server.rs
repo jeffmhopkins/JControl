@@ -3,7 +3,7 @@
 //!
 //! Every tool names its target PC, and every pointer tool its monitor, with coordinates in
 //! that monitor's pixels, the same pixels `screenshot` returns. A refused call is a tool
-//! error that says which switch refused it, so the agent can tell the user (ADR-0015).
+//! error that says which switch refused it, so the agent can tell the user (ADR-0017).
 
 use std::future::Future;
 use std::pin::Pin;
@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use jc_proto::msg::{Button, Monitor};
+use jc_proto::msg::{AgentAction, AgentText, Button, Monitor, MonitorPoint, WHEEL_NOTCH, Wheel};
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
@@ -20,7 +20,7 @@ use rmcp::{ErrorData, ServerHandler, schemars, tool, tool_handler, tool_router};
 use serde::{Deserialize, Serialize};
 
 use crate::keys::parse_chord;
-use crate::relay::{Call, Point, Reply};
+use crate::relay::{Call, Reply};
 
 /// A boxed future, so [`Relay`] can be used as a trait object.
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -70,7 +70,7 @@ pub struct MonitorArgs {
     /// The PC: its name or its id from list_pcs.
     pub pc: String,
     /// The monitor's index from list_monitors.
-    pub monitor: u32,
+    pub monitor: u16,
 }
 
 /// Where to move the pointer.
@@ -79,7 +79,7 @@ pub struct MoveArgs {
     /// The PC: its name or its id from list_pcs.
     pub pc: String,
     /// The monitor's index from list_monitors.
-    pub monitor: u32,
+    pub monitor: u16,
     /// Pixels from the monitor's left edge.
     pub x: u32,
     /// Pixels from the monitor's top edge.
@@ -121,12 +121,11 @@ pub struct ClickArgs {
     /// The PC: its name or its id from list_pcs.
     pub pc: String,
     /// The monitor's index from list_monitors.
-    pub monitor: u32,
-    /// Pixels from the monitor's left edge; with y, or leave both out to click where the
-    /// pointer is.
-    pub x: Option<u32>,
+    pub monitor: u16,
+    /// Pixels from the monitor's left edge.
+    pub x: u32,
     /// Pixels from the monitor's top edge.
-    pub y: Option<u32>,
+    pub y: u32,
     /// The button: left (the default), right, middle, back or forward.
     #[serde(default)]
     pub button: ButtonArg,
@@ -140,7 +139,7 @@ pub struct DragArgs {
     /// The PC: its name or its id from list_pcs.
     pub pc: String,
     /// The monitor's index from list_monitors.
-    pub monitor: u32,
+    pub monitor: u16,
     /// Where the button goes down: pixels from the monitor's left edge.
     pub from_x: u32,
     /// Where the button goes down: pixels from the monitor's top edge.
@@ -160,12 +159,11 @@ pub struct ScrollArgs {
     /// The PC: its name or its id from list_pcs.
     pub pc: String,
     /// The monitor's index from list_monitors.
-    pub monitor: u32,
-    /// Pixels from the monitor's left edge; with y, or leave both out to scroll where the
-    /// pointer is.
-    pub x: Option<u32>,
+    pub monitor: u16,
+    /// Pixels from the monitor's left edge.
+    pub x: u32,
     /// Pixels from the monitor's top edge.
-    pub y: Option<u32>,
+    pub y: u32,
     /// Wheel notches down; negative scrolls up.
     #[serde(default)]
     pub down: i32,
@@ -235,7 +233,7 @@ impl McpServer {
         &self,
         Parameters(PcArgs { pc }): Parameters<PcArgs>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.send(Call::ListMonitors { pc }).await
+        self.act(pc, AgentAction::ListMonitors).await
     }
 
     #[tool(
@@ -246,7 +244,7 @@ impl McpServer {
         &self,
         Parameters(MonitorArgs { pc, monitor }): Parameters<MonitorArgs>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.send(Call::Screenshot { pc, monitor }).await
+        self.act(pc, AgentAction::Screenshot { monitor }).await
     }
 
     #[tool(description = "Move the mouse pointer to a point on a monitor of a PC.")]
@@ -254,30 +252,28 @@ impl McpServer {
         &self,
         Parameters(MoveArgs { pc, monitor, x, y }): Parameters<MoveArgs>,
     ) -> Result<CallToolResult, ErrorData> {
-        let to = Point { x, y };
-        self.send(Call::MouseMove { pc, monitor, to }).await
+        let to = MonitorPoint { monitor, x, y };
+        self.act(pc, AgentAction::MouseMove { to }).await
     }
 
     #[tool(
-        description = "Click a mouse button at a point on a monitor of a PC, or where \
-        the pointer is. Set clicks to 2 for a double click."
+        description = "Click a mouse button at a point on a monitor of a PC. Set clicks to \
+        2 for a double click."
     )]
     async fn mouse_click(
         &self,
         Parameters(args): Parameters<ClickArgs>,
     ) -> Result<CallToolResult, ErrorData> {
-        let at = match point(args.x, args.y) {
-            Ok(at) => at,
-            Err(e) => return Ok(e),
-        };
-        self.send(Call::MouseClick {
-            pc: args.pc,
-            monitor: args.monitor,
-            at,
+        let action = AgentAction::MouseClick {
+            at: MonitorPoint {
+                monitor: args.monitor,
+                x: args.x,
+                y: args.y,
+            },
             button: args.button.into(),
-            clicks: args.clicks.unwrap_or(1),
-        })
-        .await
+            count: args.clicks.unwrap_or(1),
+        };
+        self.act(args.pc, action).await
     }
 
     #[tool(
@@ -288,42 +284,43 @@ impl McpServer {
         &self,
         Parameters(args): Parameters<DragArgs>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.send(Call::MouseDrag {
-            pc: args.pc,
+        let point = |x, y| MonitorPoint {
             monitor: args.monitor,
-            from: Point {
-                x: args.from_x,
-                y: args.from_y,
-            },
-            to: Point {
-                x: args.to_x,
-                y: args.to_y,
-            },
+            x,
+            y,
+        };
+        let action = AgentAction::MouseDrag {
+            from: point(args.from_x, args.from_y),
+            to: point(args.to_x, args.to_y),
             button: args.button.into(),
-        })
-        .await
+        };
+        self.act(args.pc, action).await
     }
 
     #[tool(
-        description = "Turn the mouse wheel by whole notches, at a point on a monitor of a \
-        PC or where the pointer is: down is positive, up negative."
+        description = "Turn the mouse wheel by whole notches at a point on a monitor of a \
+        PC: down is positive, up negative."
     )]
     async fn scroll(
         &self,
         Parameters(args): Parameters<ScrollArgs>,
     ) -> Result<CallToolResult, ErrorData> {
-        let at = match point(args.x, args.y) {
-            Ok(at) => at,
-            Err(e) => return Ok(e),
+        let (Some(dx), Some(dy)) = (
+            args.right.checked_mul(WHEEL_NOTCH),
+            args.down.checked_mul(-WHEEL_NOTCH),
+        ) else {
+            return Ok(failed("scroll by fewer notches"));
         };
-        self.send(Call::Scroll {
-            pc: args.pc,
-            monitor: args.monitor,
-            at,
-            dx: args.right,
-            dy: args.down,
-        })
-        .await
+        let action = AgentAction::Scroll {
+            at: MonitorPoint {
+                monitor: args.monitor,
+                x: args.x,
+                y: args.y,
+            },
+            // A wheel's positive dy turns away from the user, which scrolls the page up.
+            wheel: Wheel { dx, dy },
+        };
+        self.act(args.pc, action).await
     }
 
     #[tool(
@@ -335,7 +332,7 @@ impl McpServer {
         Parameters(KeyArgs { pc, keys }): Parameters<KeyArgs>,
     ) -> Result<CallToolResult, ErrorData> {
         match parse_chord(&keys) {
-            Ok(keys) => self.send(Call::KeyPress { pc, keys }).await,
+            Ok(keys) => self.act(pc, AgentAction::KeyPress { keys }).await,
             Err(e) => Ok(failed(e.to_string())),
         }
     }
@@ -345,15 +342,24 @@ impl McpServer {
         &self,
         Parameters(TypeArgs { pc, text }): Parameters<TypeArgs>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.send(Call::TypeText { pc, text }).await
+        let text = AgentText(text);
+        self.act(pc, AgentAction::TypeText { text }).await
     }
 }
 
 impl McpServer {
+    /// Sends one action for `pc`.
+    async fn act(&self, pc: String, action: AgentAction) -> Result<CallToolResult, ErrorData> {
+        self.send(Call::Act { pc, action }).await
+    }
+
     /// Sends one call through the relay and turns its reply into a tool result.
     async fn send(&self, call: Call) -> Result<CallToolResult, ErrorData> {
         let monitor = match &call {
-            Call::Screenshot { monitor, .. } => Some(*monitor),
+            Call::Act {
+                action: AgentAction::Screenshot { monitor },
+                ..
+            } => Some(*monitor),
             _ => None,
         };
         match self.relay.call(call).await {
@@ -363,27 +369,18 @@ impl McpServer {
     }
 }
 
-/// A point from optional coordinates: both or neither.
-fn point(x: Option<u32>, y: Option<u32>) -> Result<Option<Point>, CallToolResult> {
-    match (x, y) {
-        (Some(x), Some(y)) => Ok(Some(Point { x, y })),
-        (None, None) => Ok(None),
-        _ => Err(failed("give both x and y, or neither")),
-    }
-}
-
 /// A tool error with this message.
 fn failed(message: impl Into<String>) -> CallToolResult {
     CallToolResult::error(vec![ContentBlock::text(message)])
 }
 
 /// The tool result for a reply. `monitor` is the screenshot's monitor, to describe it.
-fn result(reply: Reply, monitor: Option<u32>) -> Result<CallToolResult, ErrorData> {
+fn result(reply: Reply, monitor: Option<u16>) -> Result<CallToolResult, ErrorData> {
     let ok = |text: String| Ok(CallToolResult::success(vec![ContentBlock::text(text)]));
     match reply {
         Reply::Done => ok("done".into()),
         Reply::Pcs(pcs) => ok(json(&pcs)?),
-        Reply::Monitors(monitors) => ok(json(&monitor_views(&monitors))?),
+        Reply::Monitors(monitors) => ok(json(&monitor_views(&monitors.0))?),
         Reply::Screenshot(shot) => {
             let about = format!(
                 "monitor {}: {} by {} pixels, the coordinates the mouse tools take",
@@ -396,7 +393,7 @@ fn result(reply: Reply, monitor: Option<u32>) -> Result<CallToolResult, ErrorDat
                 ContentBlock::text(about),
             ]))
         }
-        Reply::Refused { pc, why } => Ok(failed(format!("{pc} refused: {}", why.explain()))),
+        Reply::Refused { pc, why } => Ok(failed(format!("{pc} refused: {why}"))),
         Reply::Failed(why) => Ok(failed(why)),
     }
 }
@@ -445,14 +442,14 @@ mod tests {
     use std::sync::Mutex;
     use std::time::Duration;
 
-    use jc_proto::msg::{Orientation, Position, ScanCode};
+    use jc_proto::msg::{AgentRefusal, Monitors, Orientation, Position, ScanCode};
     use rmcp::model::{CallToolRequestParams, ClientCapabilities, ClientConfig};
     use rmcp::service::RunningService;
     use rmcp::{ClientHandler, RoleClient, ServiceExt as _};
     use serde_json::{Value, json};
 
     use super::*;
-    use crate::relay::{PcInfo, Refusal, Screenshot};
+    use crate::relay::{PcInfo, Screenshot};
 
     /// How the fake relay answers a call.
     type Answer = Box<dyn Fn(&Call) -> Result<Reply, String> + Send + Sync>;
@@ -571,7 +568,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn each_tool_sends_its_call() {
+    async fn each_tool_sends_its_action() {
         let (relay, client) = start(|_| Ok(Reply::Done)).await;
         call(&client, "list_monitors", json!({"pc": "Desk"})).await;
         call(
@@ -580,7 +577,12 @@ mod tests {
             json!({"pc": "Desk", "monitor": 1, "x": 5, "y": 6}),
         )
         .await;
-        call(&client, "mouse_click", json!({"pc": "Desk", "monitor": 0})).await;
+        call(
+            &client,
+            "mouse_click",
+            json!({"pc": "Desk", "monitor": 0, "x": 1, "y": 2}),
+        )
+        .await;
         call(
             &client,
             "mouse_click",
@@ -596,7 +598,7 @@ mod tests {
         call(
             &client,
             "scroll",
-            json!({"pc": "Desk", "monitor": 0, "down": -3}),
+            json!({"pc": "Desk", "monitor": 0, "x": 7, "y": 8, "down": 3}),
         )
         .await;
         call(
@@ -608,67 +610,58 @@ mod tests {
         let done = call(&client, "type_text", json!({"pc": "Desk", "text": "hi"})).await;
         assert_eq!(done.is_error, Some(false));
         assert_eq!(text(&done), "done");
-        let pc = || "Desk".to_owned();
+        let at = |monitor, x, y| MonitorPoint { monitor, x, y };
+        let actions: Vec<AgentAction> = relay
+            .calls
+            .lock()
+            .expect("lock")
+            .iter()
+            .map(|call| match call {
+                Call::Act { pc, action } if pc == "Desk" => action.clone(),
+                other => panic!("unexpected {other:?}"),
+            })
+            .collect();
         assert_eq!(
-            *relay.calls.lock().expect("lock"),
+            actions,
             [
-                Call::ListMonitors { pc: pc() },
-                Call::MouseMove {
-                    pc: pc(),
-                    monitor: 1,
-                    to: Point { x: 5, y: 6 }
-                },
-                Call::MouseClick {
-                    pc: pc(),
-                    monitor: 0,
-                    at: None,
+                AgentAction::ListMonitors,
+                AgentAction::MouseMove { to: at(1, 5, 6) },
+                AgentAction::MouseClick {
+                    at: at(0, 1, 2),
                     button: Button::Left,
-                    clicks: 1
+                    count: 1
                 },
-                Call::MouseClick {
-                    pc: pc(),
-                    monitor: 0,
-                    at: Some(Point { x: 1, y: 2 }),
+                AgentAction::MouseClick {
+                    at: at(0, 1, 2),
                     button: Button::Right,
-                    clicks: 2
+                    count: 2
                 },
-                Call::MouseDrag {
-                    pc: pc(),
-                    monitor: 0,
-                    from: Point { x: 1, y: 2 },
-                    to: Point { x: 3, y: 4 },
+                AgentAction::MouseDrag {
+                    from: at(0, 1, 2),
+                    to: at(0, 3, 4),
                     button: Button::Left
                 },
-                Call::Scroll {
-                    pc: pc(),
-                    monitor: 0,
-                    at: None,
-                    dx: 0,
-                    dy: -3
+                // Three notches down: the wheel turns towards the user.
+                AgentAction::Scroll {
+                    at: at(0, 7, 8),
+                    wheel: Wheel {
+                        dx: 0,
+                        dy: -3 * WHEEL_NOTCH
+                    }
                 },
-                Call::KeyPress {
-                    pc: pc(),
+                AgentAction::KeyPress {
                     keys: vec![ScanCode(0x1D), ScanCode(0x2E)]
                 },
-                Call::TypeText {
-                    pc: pc(),
-                    text: "hi".into()
+                AgentAction::TypeText {
+                    text: AgentText("hi".into())
                 },
             ]
         );
     }
 
     #[tokio::test]
-    async fn bad_arguments_are_refused_before_any_call() {
+    async fn a_bad_key_name_is_refused_before_any_call() {
         let (relay, client) = start(|_| Ok(Reply::Done)).await;
-        let half = call(
-            &client,
-            "mouse_click",
-            json!({"pc": "Desk", "monitor": 0, "x": 1}),
-        )
-        .await;
-        assert_eq!(half.is_error, Some(true));
-        assert!(text(&half).contains("both x and y"));
         let keys = call(
             &client,
             "key_press",
@@ -685,7 +678,7 @@ mod tests {
         let (_, client) = start(|_| {
             Ok(Reply::Refused {
                 pc: "Desk".into(),
-                why: Refusal::KeyboardOff,
+                why: AgentRefusal::KeyboardOff,
             })
         })
         .await;
@@ -693,7 +686,7 @@ mod tests {
         assert_eq!(refused.is_error, Some(true));
         assert_eq!(
             text(&refused),
-            "Desk refused: its \"Keyboard\" switch for agents is off"
+            "Desk refused: the \"Keyboard\" switch is off on that PC"
         );
     }
 
@@ -737,14 +730,14 @@ mod tests {
                     this_pc: true,
                     online: true,
                 }]),
-                _ => Reply::Monitors(vec![Monitor {
+                _ => Reply::Monitors(Monitors(vec![Monitor {
                     name: "DELL U2720Q".into(),
                     origin: Position { x: -2560, y: 0 },
                     width: 2560,
                     height: 1440,
                     orientation: Orientation::Landscape,
                     primary: false,
-                }]),
+                }])),
             })
         })
         .await;

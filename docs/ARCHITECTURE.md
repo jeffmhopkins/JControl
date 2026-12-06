@@ -34,7 +34,7 @@ One Rust workspace. Each crate owns one thing:
 | `jc-discovery` | mDNS-SD advertising and browsing (`_jcontrol._udp`): name and fingerprint only while discoverable, hourly pairing tags otherwise | connects to anything |
 | `jc-transfer` | chunked file streams, progress, cancel, the landing folder | touches input or the clipboard |
 | `jc-core` | the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, and the platform traits | calls an OS API |
-| `jc-mcp` | the MCP server ([ADR-0017](adr/0017-agent-control-in-alpha.md)): its tools, the user-only local channel `jcontrol mcp` connects to, agent pairing requests, and the audit log | opens a network listener |
+| `jc-mcp` | the MCP server ([ADR-0017](adr/0017-agent-control-in-alpha.md)): its tools, the user-only local channel `jcontrol mcp` connects to, and agent pairing requests; the audit log is written by `jc-core` as it acts | opens a network listener |
 | `jc-platform-windows` | input hooks and injection, screen capture, clipboard, drag and the monitor list on Windows | holds session state |
 | `jc-platform-linux` | the same on Linux: portals and libei on Wayland, XInput2, XTest and XGetImage on X11 | holds session state |
 | `jcontrol` | the binary: tray icon, settings window, the agent banner, wiring the crates together, and the `jcontrol mcp` subcommand | holds logic a test needs |

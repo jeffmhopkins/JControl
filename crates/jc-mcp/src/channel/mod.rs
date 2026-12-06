@@ -1,5 +1,5 @@
 //! The local channel between `jcontrol mcp` and the running JControl process: one only the
-//! signed-in user can open, and never a network listener (ADR-0015 › Decision).
+//! signed-in user can open, and never a network listener (ADR-0017 › Decision).
 //!
 //! - **Linux:** a Unix socket at `$XDG_RUNTIME_DIR/jcontrol-mcp.sock`, mode `0600`, in a
 //!   folder only the user can enter; the process also checks each caller's user id.
@@ -138,9 +138,11 @@ mod tests {
     #[tokio::test]
     async fn a_frame_over_the_limit_is_never_sent() {
         let (mut a, _b) = tokio::io::duplex(1024);
-        let call = ToMain::Call(Call::TypeText {
+        let call = ToMain::Call(Call::Act {
             pc: "Desk".into(),
-            text: "x".repeat(100),
+            action: jc_proto::msg::AgentAction::TypeText {
+                text: jc_proto::msg::AgentText("x".repeat(100)),
+            },
         });
         assert!(matches!(
             write_frame(&mut a, &call, 10).await,

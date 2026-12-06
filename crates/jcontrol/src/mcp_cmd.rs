@@ -1,4 +1,4 @@
-//! `jcontrol mcp`: the MCP server an agent's MCP client starts (ADR-0015).
+//! `jcontrol mcp`: the MCP server an agent's MCP client starts (ADR-0017).
 //!
 //! It runs `jc-mcp`'s server on stdio, relaying to the JControl process already running for
 //! this user, and keeps the agent's key in the OS credential store. Stdout carries MCP, so

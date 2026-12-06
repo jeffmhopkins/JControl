@@ -1,6 +1,6 @@
 [package]
 name = "jc-mcp"
-description = "JControl's MCP server: its tools, the user-only local channel, agent pairing requests and the audit log."
+description = "JControl's MCP server: its tools, the user-only local channel, and agent pairing requests."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,7 +15,7 @@ jc-core.workspace = true
 # default features: they pull in chrono for timestamps no tool uses. `server` brings
 # schemars for the tool schemas; `base64` carries the screenshot's PNG.
 rmcp = { version = "3.12.1", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
-base64 = "0.22"
+base64 = "0.23"
 serde.workspace = true
 serde_json = "1"
 thiserror.workspace = true

@@ -1,6 +1,6 @@
 //! The agent's key pair: made on `jcontrol mcp`'s first start, kept in the OS credential
 //! store (R-SEC-001), and used to prove to the JControl process that a connection comes from
-//! the agent the user approved (ADR-0015 › Decision).
+//! the agent the user approved (ADR-0017 › Decision).
 //!
 //! It is ECDSA P-384, like a PC's identity (ARCHITECTURE › Data model). The agent's
 //! fingerprint is the SHA-256 of its public key, the same 32 bytes a PC's is, so the pairing
