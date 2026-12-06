@@ -115,7 +115,7 @@ stamp = { hash = "b3:ef6ed29addbbe2c1", by = "agent:builder-pqc", note = "Re-rea
 stamp = { hash = "b3:9cadbdd6de211b5c", by = "agent:builder-M6-4", note = "Re-read the components table: jc-platform-linux is still 'portals and libei on Wayland, XInput2, XTest and XGetImage on X11'; the KDE module uses the same portals and libei, with a Wayland output reader only for monitors, so the row holds." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:45533e5a0fe4c349", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
+stamp = { hash = "b3:0bcb24de65f82100", by = "agent:builder-M3-5", note = "Re-read after M3-5's jc-platform-windows overview edit (CF_HDROP files on the clipboard): its row still owns hooks, injection, capture, clipboard and drag on Windows; no change." }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:42c4dd3627626484", by = "agent:builder-M3-4", note = "Re-read the components table against M3-4's jc-core and jc-proto overview edits: jc-proto still owns the wire messages (now with the clipboard Files format) and never does I/O; jc-core still owns the platform traits (Clipboard gains read_files/write_files) and reads file sizes through std::fs as drag/send.rs already does, calling no OS API directly; no row changes. Merge of main brought ADR-0020 only." }
