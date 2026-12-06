@@ -439,13 +439,13 @@ stamp = { hash = "b3:e18d0390339728b4", by = "agent:builder-M5-1", note = "Re-re
 stamp = { hash = "b3:1504252a2b79fb18", by = "agent:builder-M5-3", note = "Re-read against M5-3: added the wayland::clipboard module line; owns/never/depends-on still hold (ashpd gains its clipboard feature, no new crate); lib.rs Docs line names the new section." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/clipboard/mod.rs"]
-stamp = { hash = "b3:67e0367f71a02124", by = "agent:m3-7-builder", note = "Owns line still covers the clipboard on Linux; module list's wayland::clipboard entry still accurate with files added (detail in its own section); new x11/clipboard/files.rs is within the crate" }
+stamp = { hash = "b3:bf4994d4faadd9c7", by = "agent:m3-7-builder", note = "Review fixes (doc comments, Wayland file-list fallback) change nothing the overview says" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/clipboard/pipe.rs"]
 stamp = { hash = "b3:63aa21fecd49728e", by = "agent:builder-M5-3", note = "Re-read against M5-3: added the wayland::clipboard module line; owns/never/depends-on still hold (ashpd gains its clipboard feature, no new crate); lib.rs Docs line names the new section." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/clipboard/selection.rs"]
-stamp = { hash = "b3:f5a4d85b79bfb868", by = "agent:m3-7-builder", note = "Owns line still covers the clipboard on Linux; module list's wayland::clipboard entry still accurate with files added (detail in its own section); new x11/clipboard/files.rs is within the crate" }
+stamp = { hash = "b3:bbcf7025bbd7e2aa", by = "agent:m3-7-builder", note = "Review fixes (doc comments, Wayland file-list fallback) change nothing the overview says" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/displays.rs"]
 stamp = { hash = "b3:65243f9b51a97c82", by = "agent:builder-M5-1", note = "Re-read after switching the crate's jc_proto::msg imports to jc_core::msg and dropping its jc-proto dependency (review B1): Depends-on line now names jc-core only; the module list, capture behaviour (PointerAt on activation, 250 ms release, show wins) and StageMap rule still hold" }
@@ -508,7 +508,7 @@ stamp = { hash = "b3:f00fb7284dc90baa", by = "agent:claude-m9-7", note = "Added 
 stamp = { hash = "b3:b6c9ef20d8b4b813", by = "agent:m3-7-builder", note = "Owns line still covers the clipboard on Linux; module list's wayland::clipboard entry still accurate with files added (detail in its own section); new x11/clipboard/files.rs is within the crate" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/mod.rs"]
-stamp = { hash = "b3:44a7e35b1cdc1e6e", by = "agent:m3-7-builder", note = "Owns line still covers the clipboard on Linux; module list's wayland::clipboard entry still accurate with files added (detail in its own section); new x11/clipboard/files.rs is within the crate" }
+stamp = { hash = "b3:e288f175f3a79488", by = "agent:m3-7-builder", note = "Review fixes (doc comments, Wayland file-list fallback) change nothing the overview says" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/targets.rs"]
 stamp = { hash = "b3:569741c356eab931", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
@@ -556,7 +556,7 @@ stamp = { hash = "b3:71b757060b0ea2a2", by = "agent:claude-m9-8", note = "Added 
 stamp = { hash = "b3:7d37c71aaa392392", by = "agent:claude-m9-8", note = "Added wayland::kde::screen, wayland::kde::idle (ext_idle_notify, 50 ms timeout, ECHO 90 ms, v2 input notification) and x11::screen (GetImage by visual masks); staging feature covered by the existing wayland-protocols line" }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-clipboard"."body"]
-stamp = { hash = "b3:134b53094a22d683", by = "agent:m3-7-builder", note = "Added Files bullet: write_files offers gnome-copied-files and text/uri-list via SetSelection, read_files asks the first offered and parses via x11::clipboard::files; own files read as no text, own text as no files; checked against mod.rs and selection.rs" }
+stamp = { hash = "b3:a2c4161f2269f9ae", by = "agent:m3-7-builder", note = "Review N2: Files bullet now says read_files tries GNOME's list then text/uri-list when the first names no files; matches read_files_from_owner loop" }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-clipboard"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M5-3", note = "New section, checked line by line against clipboard/mod.rs, mime.rs, pipe.rs and selection.rs: start order, thread and 15 s answer wait, echo suppression via session_is_owner, text-then-PNG read order and type list, 32 MiB and 5 s limits, SetSelection types and transfer handling." }
@@ -565,13 +565,13 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M5-3", note = "New s
 stamp = { hash = "b3:1504252a2b79fb18", by = "agent:builder-M5-3", note = "New section, checked line by line against clipboard/mod.rs, mime.rs, pipe.rs and selection.rs: start order, thread and 15 s answer wait, echo suppression via session_is_owner, text-then-PNG read order and type list, 32 MiB and 5 s limits, SetSelection types and transfer handling." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-clipboard"."file:crates/jc-platform-linux/src/wayland/clipboard/mod.rs"]
-stamp = { hash = "b3:67e0367f71a02124", by = "agent:m3-7-builder", note = "Added Files bullet: write_files offers gnome-copied-files and text/uri-list via SetSelection, read_files asks the first offered and parses via x11::clipboard::files; own files read as no text, own text as no files; checked against mod.rs and selection.rs" }
+stamp = { hash = "b3:bf4994d4faadd9c7", by = "agent:m3-7-builder", note = "Review N2: Files bullet now says read_files tries GNOME's list then text/uri-list when the first names no files; matches read_files_from_owner loop" }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-clipboard"."file:crates/jc-platform-linux/src/wayland/clipboard/pipe.rs"]
 stamp = { hash = "b3:63aa21fecd49728e", by = "agent:builder-M5-3", note = "New section, checked line by line against clipboard/mod.rs, mime.rs, pipe.rs and selection.rs: start order, thread and 15 s answer wait, echo suppression via session_is_owner, text-then-PNG read order and type list, 32 MiB and 5 s limits, SetSelection types and transfer handling." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-clipboard"."file:crates/jc-platform-linux/src/wayland/clipboard/selection.rs"]
-stamp = { hash = "b3:f5a4d85b79bfb868", by = "agent:m3-7-builder", note = "Added Files bullet: write_files offers gnome-copied-files and text/uri-list via SetSelection, read_files asks the first offered and parses via x11::clipboard::files; own files read as no text, own text as no files; checked against mod.rs and selection.rs" }
+stamp = { hash = "b3:bbcf7025bbd7e2aa", by = "agent:m3-7-builder", note = "Review N2: Files bullet now says read_files tries GNOME's list then text/uri-list when the first names no files; matches read_files_from_owner loop" }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-inject"."body"]
 stamp = { hash = "b3:6021c89740b96d0c", by = "agent:builder-M5-8", note = "Re-read against M5-8: added cancel_drag, which taps evdev KEY_ESC press and release and holds nothing after; session, input, coordinates, wheel, pointer and releasing still match ei.rs and mod.rs." }
@@ -607,7 +607,7 @@ stamp = { hash = "b3:d4ef0b8968ca6474", by = "agent:m3-7-builder", note = "Added
 stamp = { hash = "b3:b6c9ef20d8b4b813", by = "agent:m3-7-builder", note = "Added Files bullet: write_files answers gnome-copied-files and text/uri-list in TARGETS/convert_for, read_files asks TARGETS then the first file list offered; own files read as no text; checked against mod.rs, files.rs and the Xvfb test" }
 
 ["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."file:crates/jc-platform-linux/src/x11/clipboard/mod.rs"]
-stamp = { hash = "b3:44a7e35b1cdc1e6e", by = "agent:m3-7-builder", note = "Added Files bullet: write_files answers gnome-copied-files and text/uri-list in TARGETS/convert_for, read_files asks TARGETS then the first file list offered; own files read as no text; checked against mod.rs, files.rs and the Xvfb test" }
+stamp = { hash = "b3:e288f175f3a79488", by = "agent:m3-7-builder", note = "Review N1 only moved two doc comments (Owned, convert) in mod.rs; the Files bullet still matches" }
 
 ["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."file:crates/jc-platform-linux/src/x11/clipboard/targets.rs"]
 stamp = { hash = "b3:569741c356eab931", by = "agent:builder-M6-2", note = "New section, checked line by line against x11/clipboard/mod.rs, targets.rs and transfer.rs: XFixes owner reports, TARGETS then best text then PNG, UTF8_STRING/STRING fallback, Latin-1 STRING, INCR both ways, 32 MiB / 5 s limits, server timestamp for SetSelectionOwner, refusals" }

@@ -129,7 +129,6 @@ struct Shared {
     changed: Condvar,
 }
 
-/// JControl's write, while its window owns the selection.
 /// What JControl put on the clipboard: text or an image, or copied files (ADR-0020).
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Held {
@@ -137,6 +136,7 @@ enum Held {
     Files(Vec<PathBuf>),
 }
 
+/// JControl's write, while its window owns the selection.
 #[derive(Debug, Clone)]
 struct Owned {
     held: Held,
@@ -305,8 +305,6 @@ impl Shared {
         Ok(None)
     }
 
-    /// Asks the selection's owner for `target` and waits for its bytes, or `None` when it
-    /// refused.
     /// The files the clipboard holds: GNOME's copied-files list when the owner offers it,
     /// else its `text/uri-list`; `None` when it offers neither.
     fn read_files(&self) -> Result<Option<Vec<PathBuf>>, PlatformError> {
@@ -347,6 +345,8 @@ impl Shared {
         Ok(None)
     }
 
+    /// Asks the selection's owner for `target` and waits for its bytes, or `None` when it
+    /// refused.
     fn convert(&self, target: Atom) -> Result<Option<Vec<u8>>, PlatformError> {
         let deadline = Instant::now() + TRANSFER_TIMEOUT;
         self.state().reading = Some((target, Reading::Waiting));
