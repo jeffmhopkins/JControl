@@ -179,8 +179,11 @@ depends_on = ["CRATE-JCONTROL#overview"]
   Plasma) a PC receives files but can't send them by dragging.
 - **Tray icon.** Left click opens the window. Right click shows each paired PC and whether
   it's connected, **Pause sharing**, **Make discoverable**, **Settings…** and **Quit
-  JControl**. In this alpha **Pause sharing** doesn't stop sharing yet; to stop it, quit
-  JControl.
+  JControl**. **Pause sharing** keeps your mouse and keyboard on this PC: the pointer no
+  longer crosses at the edges, and if it was on another PC it comes back. Copies made on this
+  PC stay here, and copies from your other PCs aren't pasted here. The menu then says
+  **Sharing paused** and ticks **Pause sharing**; choose it again to carry on. Another PC's mouse can
+  still cross onto a paused PC, and pairing and files carry on.
 - **Appearance.** JControl follows the light or dark setting of your OS. To choose one, use
   **Appearance** on **This PC**.
 
@@ -192,7 +195,8 @@ depends_on = ["CRATE-JCONTROL#overview"]
 
 JControl starts by itself when you sign in, so your PCs reconnect without you opening it. To
 change that, use the **Start at sign-in** switch on **This PC**. Once you turn it off,
-JControl leaves it off.
+JControl leaves it off. If you move JControl or install it after running a downloaded copy,
+the next time it starts, sign-in starts that copy instead of the old one.
 
 <a id="uninstall"></a>
 ## Uninstall

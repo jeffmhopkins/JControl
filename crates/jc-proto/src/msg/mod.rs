@@ -5,6 +5,7 @@
 //! would change the encoding of every one after it. Any change here bumps
 //! [`PROTOCOL_VERSION`](crate::PROTOCOL_VERSION) (R-NET-002).
 
+mod agent;
 mod clipboard;
 mod hello;
 mod input;
@@ -14,6 +15,11 @@ mod transfer;
 
 use serde::{Deserialize, Serialize};
 
+pub use agent::{
+    Agent, AgentAction, AgentRefusal, AgentReply, AgentRequest, AgentText, ApprovedAgent,
+    MAX_CHORD_KEYS, MAX_SCREENSHOT_LEN, MAX_TYPED_TEXT_LEN, MonitorPoint, SCREENSHOT_CHUNK_LEN,
+    ScreenshotChunk, ScreenshotStart,
+};
 pub use clipboard::{
     CLIPBOARD_CHUNK_LEN, Clipboard, ClipboardChunk, ClipboardFormat, ClipboardStart,
     MAX_CLIPBOARD_LEN,
@@ -51,6 +57,9 @@ pub enum Message {
     Clipboard(Clipboard),
     /// Where every PC the sender knows sits, as the user last arranged them.
     Arrangement(Arrangement),
+    /// An agent's request relayed from the PC it runs on, the answer, and agent approvals
+    /// and removals (ADR-0015).
+    Agent(Agent),
 }
 
 #[cfg(test)]
@@ -106,6 +115,12 @@ mod tests {
                     y: 0,
                 }],
             }),
+            Message::Agent(Agent::Request(AgentRequest {
+                id: 1,
+                agent: Fingerprint([4; FINGERPRINT_LEN]),
+                action: AgentAction::Screenshot { monitor: 0 },
+            })),
+            Message::Agent(Agent::Removed(Fingerprint([4; FINGERPRINT_LEN]))),
         ];
         let mut stream = Vec::new();
         for message in &messages {

@@ -17,7 +17,7 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jcontrol/src/**"]
-depends_on = ["ADR-0014", "ADR-0015"]
+depends_on = ["ADR-0014", "ADR-0017"]
 -->
 
 - **Owns:** the binary: the tray icon, the settings window, the agent banner, wiring the crates together, and the `jcontrol mcp` subcommand.
@@ -75,7 +75,13 @@ depends_on = ["ADR-0014", "ADR-0015"]
     runtime whose thread is blocked in the call; the runtime has two workers, so sessions
     keep running while the core waits on the store. It starts `input.rs`, `clipboard.rs`
     and `transfer.rs` beside `Peers`, passes them every session event, and stops them
-    before closing the sessions.
+    before closing the sessions. The tray's Pause sharing (`ShellCommand::SetPaused`)
+    pauses input and the clipboard and is answered with `ShellUpdate::Paused`: the input
+    wiring takes the pointer home from a peer, or sends a peer's pointer on this PC home
+    (telling it, keys and buttons released), and
+    keeps the capture's pointer positions from the crossing until resumed, so nothing
+    crosses out at an edge, while a peer may still cross in; the clipboard stops its sends
+    and drops what peers send. Pairing, discovery and transfers carry on.
     `input.rs` runs `jc-core`'s input forwarding on the OS backend, and keeps the monitor
     lists: this PC's goes to each peer when its session opens and to every connected peer
     when the display settings change; a peer's list is checked (at most 16 monitors, each
@@ -153,9 +159,15 @@ depends_on = ["ADR-0014", "ADR-0015"]
     The entry is the setting, and runs the program with `--autostart`, so the shell starts
     the window hidden in the tray, showing it only when no tray icon came up. It is on by default:
     `main.rs` applies the default once at start, and a marker file in the config folder keeps
-    a later run from turning it back on after the user turned it off. Off on Linux keeps the
-    file with `Hidden=true`, so it also hides a system-wide autostart file of the same name;
-    on Windows a Task Manager "Disabled" reads as off, and turning the switch on clears it.
+    a later run from turning it back on after the user turned it off. Each later start that
+    finds the entry on but running another path rewrites it to run this program, so moving
+    or installing JControl doesn't leave it pointing at the old copy. A build under a Cargo
+    target folder (a `target` folder beside a `Cargo.toml`, or any folder with Cargo's
+    `CACHEDIR.TAG`) never writes the entry or the marker, and the switch refuses to turn it
+    on there. Off on Linux keeps the file with `Hidden=true`, so it also hides a system-wide
+    autostart file of the same name; on, when a system-wide entry in `XDG_CONFIG_DIRS`
+    already runs this program, is no user file at all, so the package's entry isn't masked.
+    On Windows a Task Manager "Disabled" reads as off, and turning the switch on clears it.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
     menu, built from one OS-neutral model. Windows uses `tray-icon`; Linux uses
     `src/linux/`. Where there is no tray area, closing the window quits. While a transfer
@@ -189,7 +201,8 @@ installs besides the binary:
   `jcontrol --autostart` at every user's sign-in, the same command as the per-user entry
   `src/autostart/` writes. The two share a file name, so the user's
   `~/.config/autostart/jcontrol.desktop` wins: once This PC's switch turns start at sign-in
-  off, that entry's `Hidden=true` hides the system one too.
+  off, that entry's `Hidden=true` hides the system one too. While it is on, the packaged
+  binary removes a user entry rather than repeat the system one.
 - `jcontrol.svg` → `/usr/share/icons/hicolor/scalable/apps/`: the window icon drawn as a
   vector, the same geometry and accent as `app_icon` in `src/tray/icon.rs`.
 - `copyright` → `/usr/share/doc/jcontrol/copyright`: JControl's dual licence and the

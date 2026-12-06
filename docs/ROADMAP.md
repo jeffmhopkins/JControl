@@ -86,7 +86,7 @@ Linux on X11, then KDE Plasma on Wayland, for everything M1 to M4 delivered.
 <!-- @section
 -->
 
-Installers (a Windows installer and an Ubuntu `.deb`), start at sign-in, and release notes, published as an alpha on GitHub Releases on the maintainer's word. An alpha can go out earlier, on the maintainer's word, once Windows to Windows works.
+Installers (a Windows installer and an Ubuntu `.deb`), start at sign-in, and release notes, published as an alpha on GitHub Releases on the maintainer's word. The alpha includes agent control over MCP on Windows ([M9](#m9)), so it waits for the M9 demo on two Windows PCs. It can go out earlier than the Linux demos, on the maintainer's word, once Windows to Windows works.
 
 **Demo:** A fresh Windows PC and a fresh Ubuntu PC install from the release page and pass the M1 to M4 demos.
 
@@ -104,7 +104,7 @@ Every feature works across the maintainer's three PCs (two Windows, one Ubuntu),
 <!-- @section
 -->
 
-The optional MCP server of [ADR-0015](adr/0015-agent-control-over-mcp.md): the MCP tab, agent pairing, screenshots, mouse and keyboard, the on-screen banner and Stop, and the audit log, on Windows first; each Linux desktop follows once M5 or M6 brings it. It can start once M2 works and isn't needed for the alpha or beta.
+The optional MCP server of [ADR-0017](adr/0017-agent-control-in-alpha.md): the MCP tab, agent pairing, screenshots, mouse and keyboard, the on-screen banner and Stop, and the audit log, on Windows first; each Linux desktop follows once M5 or M6 brings it. It can start once M2 works. Windows agent control is part of the alpha; each Linux desktop is part of the beta with the rest of Linux.
 
 **Demo:** With MCP off, an agent's call is refused. The user turns it on and pairs Claude Desktop on one Windows PC; the agent takes a screenshot of the other paired PC, clicks into Notepad there and types, while that PC shows the banner; moving the real mouse stops it, and the log lists each step.
 
