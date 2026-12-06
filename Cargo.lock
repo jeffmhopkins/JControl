@@ -1402,6 +1402,9 @@ dependencies = [
  "reis",
  "rustix 1.1.6",
  "tokio",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-protocols-plasma",
  "x11rb 0.14.0",
  "zbus",
 ]

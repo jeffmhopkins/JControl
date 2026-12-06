@@ -11,6 +11,7 @@ pub mod wayland {
     pub mod displays;
     pub mod drag;
     pub mod inject;
+    pub mod kde;
 }
 
 /// X11: XInput2 capture, XTest injection, RandR monitors, the `CLIPBOARD` selection and

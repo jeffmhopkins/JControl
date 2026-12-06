@@ -22,6 +22,7 @@ use super::state::{Action, Input, State};
 use super::translate::{EiInput, Translator};
 use super::{Command, DragCanceller};
 use crate::wayland::displays::{self, StageMap};
+use crate::wayland::kde;
 
 /// The name JControl gives libei.
 const EI_NAME: &str = "JControl";
@@ -72,6 +73,8 @@ struct Open {
     zone_set: u32,
     crossing: Option<Vec<Edge>>,
     map: StageMap,
+    /// KDE Plasma: KWin's barrier rule, and the stage map from its Wayland outputs.
+    plasma: bool,
 }
 
 impl Open {
@@ -111,14 +114,12 @@ impl Open {
             Err(e) => return Err(portal_error("InputCapture.CreateSession2", e)),
         };
         // Without Mutter's display settings (another desktop), stage and desktop are taken
-        // to be the same.
+        // to be the same; on Plasma the map comes from KWin's outputs.
+        let plasma = kde::running_plasma();
         let bus = zbus::Connection::session().await.ok();
-        let map = match &bus {
-            Some(bus) => displays::read_stage_map(bus)
-                .await
-                .unwrap_or(StageMap::IDENTITY),
-            None => StageMap::IDENTITY,
-        };
+        let map = read_map(plasma, bus.as_ref())
+            .await
+            .unwrap_or(StageMap::IDENTITY);
         let mut open = Self {
             portal,
             session,
@@ -127,6 +128,7 @@ impl Open {
             zone_set: 0,
             crossing: None,
             map,
+            plasma,
         };
         open.read_zones().await?;
         open.apply_barriers().await?;
@@ -166,22 +168,23 @@ impl Open {
     }
 
     async fn refresh_map(&mut self) {
-        if let Some(bus) = &self.bus
-            && let Ok(map) = displays::read_stage_map(bus).await
-        {
+        if let Ok(map) = read_map(self.plasma, self.bus.as_ref()).await {
             self.map = map;
         }
     }
 
     async fn apply_barriers(&self) -> Result<(), PlatformError> {
-        let barriers: Vec<Barrier> =
-            barriers::barriers(&self.zones, self.crossing.as_deref(), self.map)
-                .into_iter()
-                .zip(1_u32..)
-                .filter_map(|(position, id)| {
-                    BarrierID::new(id).map(|id| Barrier::new(id, position))
-                })
-                .collect();
+        // KWin refuses any barrier that isn't a whole screen edge (`kde::barriers`).
+        let plan = if self.plasma {
+            kde::barriers::barriers
+        } else {
+            barriers::barriers
+        };
+        let barriers: Vec<Barrier> = plan(&self.zones, self.crossing.as_deref(), self.map)
+            .into_iter()
+            .zip(1_u32..)
+            .filter_map(|(position, id)| BarrierID::new(id).map(|id| Barrier::new(id, position)))
+            .collect();
         self.portal
             .set_pointer_barriers(&self.session, &barriers, self.zone_set, Default::default())
             .await
@@ -224,6 +227,20 @@ impl Open {
     async fn close(&self) {
         let _ = self.portal.disable(&self.session, Default::default()).await;
         let _ = self.session.close().await;
+    }
+}
+
+/// The stage map: Mutter's on GNOME, KWin's outputs on Plasma (read off this thread, so
+/// the capture thread doesn't wait on the compositor).
+async fn read_map(plasma: bool, bus: Option<&zbus::Connection>) -> Result<StageMap, PlatformError> {
+    if plasma {
+        return tokio::task::spawn_blocking(|| kde::displays::PlasmaDisplays::new()?.stage_map())
+            .await
+            .map_err(|e| os_error("Plasma's outputs", e))?;
+    }
+    match bus {
+        Some(bus) => displays::read_stage_map(bus).await,
+        None => Err(os_error("session bus", "not connected")),
     }
 }
 
