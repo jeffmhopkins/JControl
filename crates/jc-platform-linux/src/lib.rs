@@ -16,11 +16,12 @@ pub mod wayland {
     pub mod screen;
 }
 
-/// X11: XInput2 capture, XTest injection, RandR monitors, the `CLIPBOARD` selection and
-/// XDND drags, through `x11rb`.
+/// X11: XInput2 capture, XTest injection, RandR monitors, `GetImage` screenshots, the
+/// `CLIPBOARD` selection and XDND drags, through `x11rb`.
 pub mod x11 {
     pub mod clipboard;
     pub mod displays;
     pub mod drag;
     pub mod input;
+    pub mod screen;
 }

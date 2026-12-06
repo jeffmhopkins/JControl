@@ -197,8 +197,8 @@ JControl has a built-in [MCP](https://modelcontextprotocol.io/specification) ser
 agent such as Claude Desktop can take a screenshot of one of your PCs, move and click the
 mouse, scroll, press keys and type there, put text or an image on its clipboard to paste, and
 send it a file. It is off on every PC until you turn it on. In this
-alpha an agent can act on Windows PCs and on Ubuntu PCs running GNOME on Wayland, Ubuntu's
-default desktop; Ubuntu on X11 or KDE Plasma can't be controlled by an agent yet.
+alpha an agent can act on Windows PCs and on Ubuntu PCs, on Ubuntu's default desktop, on
+**Ubuntu on Xorg** and on KDE Plasma.
 
 **Turn it on.** On each PC an agent may use, open **MCP** in the rail and turn on **Allow
 agents to control this PC**, then the switches for what agents may do there: **Screenshots**,
@@ -244,10 +244,12 @@ naming the agent with **Stop**, and a dot on the tray icon. Moving your own mous
 key, **Stop** or `Ctrl+Alt+Esc` takes control back at once, and the agent waits until you've
 left the PC alone for a few seconds.
 
-On Ubuntu, GNOME doesn't let an app put windows where it wants or keep them on top, so there
-is no border, and the banner is a small window wherever GNOME places it; the tray icon's dot
-shows, and its menu starts with **Stop agent**. Your own mouse and keys still take control
-back. The first screenshot may ask you to allow JControl to take screenshots; it asks once.
+On Ubuntu's default desktop and on KDE Plasma, which don't let an app put windows where it
+wants or keep them on top, there is no border, and the banner is a small window wherever the
+desktop places it; the tray icon's dot shows, and its menu starts with **Stop agent**. Your
+own mouse and keys still take control back. The first screenshot may ask you to allow
+JControl to take screenshots; it asks once. On **Ubuntu on Xorg** the border and banner show
+as on Windows.
 
 **Pasting and files.** With **Paste text** on, an agent can put text or an image on this
 PC's clipboard, replacing what you copied, and paste it with `Ctrl+V`; it stays on this PC
