@@ -27,6 +27,11 @@
 //!   own, so the capture thread never waits (R-INPUT-002).
 //! - **The desktop factor.** Absolute moves are scaled by GNOME's stage factor, read when
 //!   injection starts and again whenever the monitors are read.
+//! - **KDE Plasma** (`XDG_CURRENT_DESKTOP` names KDE, M6-4): the same portals and libei, but
+//!   the monitors and the stage factor come from KWin's Wayland outputs
+//!   ([`PlasmaDisplays`]), and the capture plans barriers by KWin's whole-edge rule
+//!   (`jc_platform_linux::wayland::kde::barriers`). Every other desktop takes the GNOME
+//!   path unchanged.
 //! - **Drags off this PC** carry nothing on GNOME (M5-4): the transfer wiring has no drag
 //!   reader here, so a drag crosses as a plain pointer. Files dropped here from another PC
 //!   land as usual.
@@ -45,6 +50,7 @@ use jc_platform_linux::wayland::capture::{Edge, PortalCapture, Side};
 use jc_platform_linux::wayland::clipboard::WaylandClipboard;
 use jc_platform_linux::wayland::displays::{GnomeDisplays, read_stage_map};
 use jc_platform_linux::wayland::inject::{RemoteDesktopPortal, RestoreToken, WaylandInject};
+use jc_platform_linux::wayland::kde::{self, displays::PlasmaDisplays};
 
 use crate::ui::pages::onboarding::{Answer, Prompt};
 
@@ -276,9 +282,23 @@ impl Wayland {
         });
     }
 
-    /// Reads GNOME's stage factor for the injector's absolute moves, on a thread of its own.
+    /// Reads GNOME's stage factor for the injector's absolute moves, on a thread of its own;
+    /// on Plasma, KWin's from its Wayland outputs.
     fn refresh_factor(&self) {
         let inject = Arc::clone(&self.inject);
+        if kde::running_plasma() {
+            spawn("jc-plasma-factor", move || {
+                match PlasmaDisplays::new().and_then(|displays| displays.stage_map()) {
+                    Ok(map) => {
+                        if let Some(inject) = lock(&inject).as_mut() {
+                            inject.set_desktop_factor(map.factor());
+                        }
+                    }
+                    Err(e) => eprintln!("jcontrol: Plasma's display scale couldn't be read: {e}"),
+                }
+            });
+            return;
+        }
         spawn("jc-wayland-factor", move || {
             let map = zruntime::block_on(async {
                 let bus = zbus::Connection::session()
@@ -432,7 +452,11 @@ pub(crate) fn input() -> Result<crate::platform::Input, PlatformError> {
         LateCapture(Arc::clone(&wayland)),
         LateInject(Arc::clone(&wayland.inject)),
         ScaledDisplays {
-            displays: GnomeDisplays::new()?,
+            displays: if kde::running_plasma() {
+                Box::new(PlasmaDisplays::new()?)
+            } else {
+                Box::new(GnomeDisplays::new()?)
+            },
             wayland,
         },
     ))
@@ -535,9 +559,10 @@ impl InputInject for LateInject {
     }
 }
 
-/// GNOME's monitors; each read also reads the stage factor again for the injector.
+/// GNOME's monitors, or KWin's on Plasma; each read also reads the stage factor again for
+/// the injector.
 struct ScaledDisplays {
-    displays: GnomeDisplays,
+    displays: Box<dyn Displays>,
     wayland: Arc<Wayland>,
 }
 

@@ -124,7 +124,10 @@ depends_on = ["ADR-0014", "ADR-0015"]
     pointer is away the move waits until it comes home, since moving barriers ends a
     capture (issue #61). A drag whose release a capture swallowed is cancelled with an
     Escape tapped through the injector on a thread of its own (M5-8). Absolute moves use
-    GNOME's stage factor, read when injection starts and at each monitor read.
+    GNOME's stage factor, read when injection starts and at each monitor read. On KDE
+    Plasma (`XDG_CURRENT_DESKTOP` names KDE) the same wiring runs, but the monitors and that
+    factor come from `jc-platform-linux`'s `PlasmaDisplays`, KWin's Wayland outputs, and the
+    capture plans barriers by KWin's whole-edge rule; every other desktop keeps GNOME's path.
     `x11.rs` wires an X11 session: XInput2 capture and XTest injection over two
     connections from `jc-platform-linux`'s `X11Input`, RandR monitors and the `CLIPBOARD`
     selection, each on its own connection to `$DISPLAY`, and the drag reader

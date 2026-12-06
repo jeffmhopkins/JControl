@@ -159,7 +159,7 @@ impl PlasmaDisplays {
     ///
     /// # Errors
     /// [`PlatformError::Os`] when the compositor could not be reached.
-    pub fn stage_map(&mut self) -> Result<StageMap, PlatformError> {
+    pub fn stage_map(&self) -> Result<StageMap, PlatformError> {
         let (reply, answer) = mpsc::channel();
         self.requests.send(Request::StageMap(reply))?;
         answer
