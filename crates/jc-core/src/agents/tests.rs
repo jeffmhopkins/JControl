@@ -1,0 +1,1051 @@
+use super::*;
+use crate::platform::fake::{FakeInject, FakeScreen, Injected};
+use crate::settings::AgentSwitches;
+use jc_proto::msg::{AgentText, Orientation, ScanCode, Wheel};
+
+const HOST: Fingerprint = Fingerprint([0xa0; 32]);
+const TARGET: Fingerprint = Fingerprint([0xb0; 32]);
+const THIRD: Fingerprint = Fingerprint([0xc0; 32]);
+const AGENT: Fingerprint = Fingerprint([0x11; 32]);
+const STRANGER: Fingerprint = Fingerprint([0x22; 32]);
+
+const ALL_ON: AgentSwitches = AgentSwitches {
+    allow: true,
+    screenshots: true,
+    mouse: true,
+    keyboard: true,
+    other_pcs: true,
+};
+
+fn agent_on(pc: Fingerprint) -> PairedAgent {
+    PairedAgent {
+        fingerprint: AGENT,
+        name: String::from("Claude Desktop"),
+        pc,
+        pc_name: String::from("pc"),
+    }
+}
+
+struct Pc {
+    service: AgentService<FakeInject, FakeScreen>,
+    store: Arc<MemoryAgentStore>,
+    inject: FakeInject,
+    screen: FakeScreen,
+    _dir: tempfile::TempDir,
+    audit: AuditLog,
+}
+
+/// A PC `me`, paired with `peers`, with `switches` and the agent approved on `agent_host`.
+fn pc(
+    me: Fingerprint,
+    peers: &[Fingerprint],
+    switches: AgentSwitches,
+    agent_host: Option<Fingerprint>,
+) -> Pc {
+    let mut agents = AgentSettings::default();
+    agents.switches = switches;
+    if let Some(host) = agent_host {
+        agents.pair(agent_on(host));
+    }
+    let pcs: Vec<_> = peers.iter().map(|p| (*p, "peer")).collect();
+    let store = Arc::new(MemoryAgentStore::new("me", &pcs, agents));
+    let dir = tempfile::tempdir().expect("temp dir");
+    let audit = AuditLog::at(dir.path().join("audit.log"));
+    let inject = FakeInject::default();
+    let screen = FakeScreen::default();
+    let mut service = AgentService::new(
+        me,
+        Arc::clone(&store) as Arc<dyn AgentStore>,
+        audit.clone(),
+        inject.clone(),
+        screen.clone(),
+    );
+    service.set_monitors(monitors());
+    Pc {
+        service,
+        store,
+        inject,
+        screen,
+        _dir: dir,
+        audit,
+    }
+}
+
+fn monitors() -> Monitors {
+    Monitors(vec![
+        Monitor {
+            name: String::from("left"),
+            origin: Position { x: -1920, y: 0 },
+            width: 1920,
+            height: 1080,
+            orientation: Orientation::Landscape,
+            primary: false,
+        },
+        Monitor {
+            name: String::from("main"),
+            origin: Position { x: 0, y: 0 },
+            width: 2560,
+            height: 1440,
+            orientation: Orientation::Landscape,
+            primary: true,
+        },
+    ])
+}
+
+fn point(monitor: u16, x: u32, y: u32) -> MonitorPoint {
+    MonitorPoint { monitor, x, y }
+}
+
+fn completed(out: &[Output]) -> Vec<AgentResult> {
+    out.iter()
+        .filter_map(|o| match o {
+            Output::Completed { result, .. } => Some(result.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn sent(out: &[Output]) -> Vec<(Fingerprint, Agent)> {
+    out.iter()
+        .filter_map(|o| match o {
+            Output::Send {
+                to,
+                message: Message::Agent(agent),
+            } => Some((*to, agent.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+fn local(pc: &mut Pc, action: AgentAction, now: Instant) -> (AgentResult, Vec<Output>) {
+    let mut out = Vec::new();
+    pc.service
+        .request(Ticket(1), AGENT, HOST, action, now, &mut out);
+    let result = completed(&out).pop().expect("answered at once");
+    (result, out)
+}
+
+/// Relays one request from `host` to `target` and back, returning what `jcontrol mcp` gets.
+fn relayed(host: &mut Pc, target: &mut Pc, action: AgentAction, now: Instant) -> AgentResult {
+    let mut out = Vec::new();
+    host.service
+        .request(Ticket(7), AGENT, TARGET, action, now, &mut out);
+    let mut back = Vec::new();
+    for (to, message) in sent(&out) {
+        assert_eq!(to, TARGET);
+        target.service.received(HOST, message, now, &mut back);
+    }
+    let mut answer = Vec::new();
+    for (to, message) in sent(&back) {
+        assert_eq!(to, HOST);
+        host.service.received(TARGET, message, now, &mut answer);
+    }
+    let mut results = completed(&answer);
+    assert_eq!(results.len(), 1, "{answer:?}");
+    results.remove(0)
+}
+
+fn connected_pair(host_switches: AgentSwitches, target_switches: AgentSwitches) -> (Pc, Pc) {
+    let mut host = pc(HOST, &[TARGET], host_switches, Some(HOST));
+    let mut target = pc(TARGET, &[HOST], target_switches, Some(HOST));
+    let mut out = Vec::new();
+    host.service.connected(TARGET, &mut out);
+    target.service.connected(HOST, &mut out);
+    (host, target)
+}
+
+#[test]
+fn a_local_click_lands_on_the_monitor_it_names() {
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    let now = Instant::now();
+    let (result, out) = local(
+        &mut host,
+        AgentAction::MouseClick {
+            at: point(0, 100, 50),
+            button: Button::Left,
+            count: 2,
+        },
+        now,
+    );
+    assert_eq!(result, AgentResult::Done);
+    let at = Position { x: -1820, y: 50 };
+    let down = Injected::Button(ButtonEvent {
+        button: Button::Left,
+        press: Press::Down,
+    });
+    let up = Injected::Button(ButtonEvent {
+        button: Button::Left,
+        press: Press::Up,
+    });
+    assert_eq!(
+        host.inject.take(),
+        vec![Injected::MoveTo(at), down, up, down, up]
+    );
+    assert!(out.contains(&Output::ControlStarted {
+        agent: AGENT,
+        name: String::from("Claude Desktop"),
+        from: HOST,
+    }));
+}
+
+#[test]
+fn every_switch_refuses_by_name_and_is_logged() {
+    let now = Instant::now();
+    let cases = [
+        (AgentSwitches::default(), AgentRefusal::AgentsOff),
+        (
+            AgentSwitches {
+                mouse: false,
+                ..ALL_ON
+            },
+            AgentRefusal::MouseOff,
+        ),
+    ];
+    for (switches, expected) in cases {
+        let mut host = pc(HOST, &[], switches, Some(HOST));
+        let (result, _) = local(
+            &mut host,
+            AgentAction::MouseMove { to: point(1, 0, 0) },
+            now,
+        );
+        assert_eq!(result, AgentResult::Refused(expected));
+        assert!(host.inject.take().is_empty());
+        let logged = host.audit.entries().expect("log reads");
+        assert_eq!(logged.len(), 1);
+        assert!(matches!(logged[0].outcome, AuditOutcome::Refused(_)));
+    }
+    let mut host = pc(
+        HOST,
+        &[],
+        AgentSwitches {
+            keyboard: false,
+            ..ALL_ON
+        },
+        Some(HOST),
+    );
+    let (result, _) = local(
+        &mut host,
+        AgentAction::TypeText {
+            text: AgentText(String::from("hi")),
+        },
+        now,
+    );
+    assert_eq!(result, AgentResult::Refused(AgentRefusal::KeyboardOff));
+    let mut host = pc(
+        HOST,
+        &[],
+        AgentSwitches {
+            screenshots: false,
+            ..ALL_ON
+        },
+        Some(HOST),
+    );
+    let (result, _) = local(&mut host, AgentAction::Screenshot { monitor: 0 }, now);
+    assert_eq!(result, AgentResult::Refused(AgentRefusal::ScreenshotsOff));
+    assert!(host.screen.asked().is_empty());
+}
+
+#[test]
+fn an_agent_not_approved_here_is_refused_and_logged() {
+    let mut host = pc(HOST, &[], ALL_ON, None);
+    let mut out = Vec::new();
+    host.service.request(
+        Ticket(1),
+        STRANGER,
+        HOST,
+        AgentAction::ListMonitors,
+        Instant::now(),
+        &mut out,
+    );
+    assert_eq!(
+        completed(&out),
+        vec![AgentResult::Refused(AgentRefusal::NotApproved)]
+    );
+    let logged = host.audit.entries().expect("log reads");
+    assert_eq!(logged[0].outcome, AuditOutcome::NotApproved);
+    assert!(host.service.list_pcs(STRANGER, &mut out).is_err());
+}
+
+#[test]
+fn a_relayed_screenshot_arrives_whole() {
+    let (mut host, mut target) = connected_pair(ALL_ON, ALL_ON);
+    let png: Vec<u8> = (0..SCREENSHOT_CHUNK_LEN * 2 + 10)
+        .map(|i| u8::try_from(i % 251).expect("small"))
+        .collect();
+    target.screen.answer(Ok(Screenshot {
+        width: 2560,
+        height: 1440,
+        png: png.clone(),
+    }));
+    let result = relayed(
+        &mut host,
+        &mut target,
+        AgentAction::Screenshot { monitor: 1 },
+        Instant::now(),
+    );
+    assert_eq!(
+        result,
+        AgentResult::Screenshot(Screenshot {
+            width: 2560,
+            height: 1440,
+            png,
+        })
+    );
+    assert_eq!(target.screen.asked(), vec![monitors().0[1].clone()]);
+    let logged = target.audit.entries().expect("log reads");
+    assert_eq!(logged.len(), 1);
+    assert_eq!(logged[0].source_pc, HOST);
+    assert_eq!(logged[0].target.pc, TARGET);
+    assert_eq!(
+        logged[0].action,
+        AuditAction::Screenshot {
+            size: Some(ImageSize {
+                width: 2560,
+                height: 1440
+            })
+        }
+    );
+}
+
+#[test]
+fn the_target_checks_its_own_switches_and_the_agents_host() {
+    let other_pcs_off = AgentSwitches {
+        other_pcs: false,
+        ..ALL_ON
+    };
+    let (mut host, mut target) = connected_pair(ALL_ON, other_pcs_off);
+    let now = Instant::now();
+    assert_eq!(
+        relayed(&mut host, &mut target, AgentAction::ListMonitors, now),
+        AgentResult::Refused(AgentRefusal::OtherPcsOff)
+    );
+    // The same agent relayed by a PC it wasn't approved on is refused.
+    let mut third = pc(TARGET, &[HOST, THIRD], ALL_ON, Some(HOST));
+    let mut out = Vec::new();
+    third.service.received(
+        THIRD,
+        Agent::Request(AgentRequest {
+            id: 3,
+            agent: AGENT,
+            action: AgentAction::ListMonitors,
+        }),
+        now,
+        &mut out,
+    );
+    assert_eq!(
+        sent(&out),
+        vec![(
+            THIRD,
+            Agent::Reply(AgentReply::Refused {
+                id: 3,
+                refusal: AgentRefusal::NotApproved
+            })
+        )]
+    );
+}
+
+#[test]
+fn the_users_own_input_ends_control_and_releases_what_is_held() {
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    let now = Instant::now();
+    // The agent holds a button when the user moves the mouse.
+    let _ = local(
+        &mut host,
+        AgentAction::MouseMove { to: point(1, 1, 1) },
+        now,
+    );
+    host.inject.take();
+    host.service
+        .inject
+        .button(ButtonEvent {
+            button: Button::Left,
+            press: Press::Down,
+        })
+        .expect("fake presses");
+    host.inject.take();
+    let mut out = Vec::new();
+    host.service.user_input(now, &mut out);
+    assert_eq!(out, vec![Output::ControlEnded { agent: AGENT }]);
+    assert_eq!(
+        host.inject.take(),
+        vec![Injected::Button(ButtonEvent {
+            button: Button::Left,
+            press: Press::Up
+        })]
+    );
+    assert_eq!(host.service.controlled_by(), None);
+    // Agents stay refused while the user is active, and may act once they are idle.
+    let (result, _) = local(
+        &mut host,
+        AgentAction::MouseMove { to: point(1, 1, 1) },
+        now,
+    );
+    assert_eq!(result, AgentResult::Refused(AgentRefusal::StoppedByUser));
+    let later = now + USER_QUIET;
+    let (result, _) = local(
+        &mut host,
+        AgentAction::MouseMove { to: point(1, 1, 1) },
+        later,
+    );
+    assert_eq!(result, AgentResult::Done);
+}
+
+#[test]
+fn control_ends_after_idle_time() {
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    let now = Instant::now();
+    let _ = local(
+        &mut host,
+        AgentAction::KeyPress {
+            keys: vec![ScanCode(0x1E)],
+        },
+        now,
+    );
+    let mut out = Vec::new();
+    host.service.tick(now + CONTROL_IDLE / 2, &mut out);
+    assert!(out.is_empty());
+    host.service.tick(now + CONTROL_IDLE, &mut out);
+    assert_eq!(out, vec![Output::ControlEnded { agent: AGENT }]);
+}
+
+#[test]
+fn a_chord_goes_down_in_order_and_up_in_reverse() {
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    let ctrl = ScanCode(0x1D);
+    let c = ScanCode(0x2E);
+    let (result, _) = local(
+        &mut host,
+        AgentAction::KeyPress {
+            keys: vec![ctrl, c],
+        },
+        Instant::now(),
+    );
+    assert_eq!(result, AgentResult::Done);
+    let key = |key, press| Injected::Key(KeyEvent { key, press });
+    assert_eq!(
+        host.inject.take(),
+        vec![
+            key(ctrl, Press::Down),
+            key(c, Press::Down),
+            key(c, Press::Up),
+            key(ctrl, Press::Up)
+        ]
+    );
+}
+
+#[test]
+fn typed_text_is_logged_by_length_only() {
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    let (result, _) = local(
+        &mut host,
+        AgentAction::TypeText {
+            text: AgentText(String::from("Hi!")),
+        },
+        Instant::now(),
+    );
+    assert_eq!(result, AgentResult::Done);
+    // Shift+H, i, Shift+1: each key down and up.
+    assert_eq!(host.inject.take().len(), 4 + 2 + 4);
+    let logged = host.audit.entries().expect("log reads");
+    assert_eq!(logged[0].action, AuditAction::TypeText { chars: 3 });
+    let file = std::fs::read_to_string(host.audit.path()).expect("log file");
+    assert!(!file.contains("Hi!"));
+}
+
+#[test]
+fn limits_and_bad_points_are_refused_before_any_input() {
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    let now = Instant::now();
+    let refused = [
+        (
+            AgentAction::MouseMove {
+                to: point(1, 2560, 0),
+            },
+            AgentRefusal::NoSuchMonitor,
+        ),
+        (
+            AgentAction::Screenshot { monitor: 2 },
+            AgentRefusal::NoSuchMonitor,
+        ),
+        (
+            AgentAction::MouseClick {
+                at: point(0, 0, 0),
+                button: Button::Left,
+                count: 0,
+            },
+            AgentRefusal::TooLarge,
+        ),
+        (
+            AgentAction::KeyPress {
+                keys: vec![ScanCode(0x1E); MAX_CHORD_KEYS + 1],
+            },
+            AgentRefusal::TooLarge,
+        ),
+        (
+            AgentAction::TypeText {
+                text: AgentText("a".repeat(MAX_TYPED_TEXT_LEN + 1)),
+            },
+            AgentRefusal::TooLarge,
+        ),
+    ];
+    for (action, expected) in refused {
+        let (result, _) = local(&mut host, action, now);
+        assert_eq!(result, AgentResult::Refused(expected));
+    }
+    let (result, _) = local(
+        &mut host,
+        AgentAction::TypeText {
+            text: AgentText(String::from("é")),
+        },
+        now,
+    );
+    assert!(matches!(result, AgentResult::Failed(_)));
+    assert!(
+        host.inject.take().is_empty(),
+        "nothing typed before refusing"
+    );
+}
+
+/// An injector that records like [`FakeInject`] but fails its `n`th call (from 0).
+struct FailAt {
+    inner: FakeInject,
+    calls: usize,
+    fail: usize,
+}
+
+impl FailAt {
+    fn step(&mut self) -> Result<(), PlatformError> {
+        self.calls += 1;
+        if self.calls - 1 == self.fail {
+            return Err(PlatformError::Denied("failed on purpose"));
+        }
+        Ok(())
+    }
+}
+
+impl InputInject for FailAt {
+    fn move_to(&mut self, at: Position) -> Result<(), PlatformError> {
+        self.step()?;
+        self.inner.move_to(at)
+    }
+    fn motion(&mut self, by: jc_proto::msg::PointerMotion) -> Result<(), PlatformError> {
+        self.step()?;
+        self.inner.motion(by)
+    }
+    fn button(&mut self, event: ButtonEvent) -> Result<(), PlatformError> {
+        self.step()?;
+        self.inner.button(event)
+    }
+    fn wheel(&mut self, wheel: Wheel) -> Result<(), PlatformError> {
+        self.step()?;
+        self.inner.wheel(wheel)
+    }
+    fn key(&mut self, event: KeyEvent) -> Result<(), PlatformError> {
+        self.step()?;
+        self.inner.key(event)
+    }
+    fn set_pointer_shown(&mut self, shown: bool) -> Result<(), PlatformError> {
+        self.inner.set_pointer_shown(shown)
+    }
+}
+
+#[test]
+fn a_failed_injection_releases_what_it_pressed() {
+    let mut agents = AgentSettings::default();
+    agents.switches = ALL_ON;
+    agents.pair(agent_on(HOST));
+    let store = Arc::new(MemoryAgentStore::new("me", &[], agents));
+    let dir = tempfile::tempdir().expect("temp dir");
+    let fake = FakeInject::default();
+    // The drag's move and press work; its first step fails.
+    let inject = FailAt {
+        inner: fake.clone(),
+        calls: 0,
+        fail: 2,
+    };
+    let mut service = AgentService::new(
+        HOST,
+        store as Arc<dyn AgentStore>,
+        AuditLog::at(dir.path().join("audit.log")),
+        inject,
+        FakeScreen::default(),
+    );
+    service.set_monitors(monitors());
+    let mut out = Vec::new();
+    service.request(
+        Ticket(1),
+        AGENT,
+        HOST,
+        AgentAction::MouseDrag {
+            from: point(1, 0, 0),
+            to: point(1, 80, 0),
+            button: Button::Left,
+        },
+        Instant::now(),
+        &mut out,
+    );
+    assert!(matches!(
+        completed(&out).as_slice(),
+        [AgentResult::Failed(_)]
+    ));
+    let down = Injected::Button(ButtonEvent {
+        button: Button::Left,
+        press: Press::Down,
+    });
+    let up = Injected::Button(ButtonEvent {
+        button: Button::Left,
+        press: Press::Up,
+    });
+    assert_eq!(
+        fake.take(),
+        vec![Injected::MoveTo(Position { x: 0, y: 0 }), down, up]
+    );
+}
+
+#[test]
+fn a_disconnect_fails_what_is_pending() {
+    let (mut host, _target) = connected_pair(ALL_ON, ALL_ON);
+    let mut out = Vec::new();
+    host.service.request(
+        Ticket(9),
+        AGENT,
+        TARGET,
+        AgentAction::ListMonitors,
+        Instant::now(),
+        &mut out,
+    );
+    assert!(completed(&out).is_empty());
+    let mut out = Vec::new();
+    host.service.disconnected(TARGET, &mut out);
+    assert!(matches!(
+        completed(&out).as_slice(),
+        [AgentResult::Failed(_)]
+    ));
+    let mut out = Vec::new();
+    host.service.request(
+        Ticket(10),
+        AGENT,
+        TARGET,
+        AgentAction::ListMonitors,
+        Instant::now(),
+        &mut out,
+    );
+    assert!(matches!(
+        completed(&out).as_slice(),
+        [AgentResult::Failed(_)]
+    ));
+}
+
+#[test]
+fn approval_reaches_peers_with_the_sender_as_host() {
+    let mut host = pc(HOST, &[TARGET], ALL_ON, None);
+    let mut target = pc(TARGET, &[HOST], ALL_ON, None);
+    let mut out = Vec::new();
+    host.service.connected(TARGET, &mut out);
+    host.service
+        .approve_here(AGENT, &"x".repeat(200), &mut out)
+        .expect("approves");
+    let now = Instant::now();
+    let mut seen = Vec::new();
+    for (_, message) in sent(&out) {
+        target.service.received(HOST, message, now, &mut seen);
+    }
+    let entry = target
+        .store
+        .agent_settings()
+        .paired_agent(&AGENT)
+        .cloned()
+        .expect("recorded");
+    assert_eq!(entry.pc, HOST);
+    assert_eq!(entry.name.len(), MAX_AGENT_NAME_LEN);
+    assert!(seen.contains(&Output::AgentsChanged));
+}
+
+#[test]
+fn a_removal_reaches_every_pc_once_and_does_not_loop() {
+    // Three PCs, each paired and connected with the other two.
+    let mut pcs = [
+        pc(HOST, &[TARGET, THIRD], ALL_ON, Some(HOST)),
+        pc(TARGET, &[HOST, THIRD], ALL_ON, Some(HOST)),
+        pc(THIRD, &[HOST, TARGET], ALL_ON, Some(HOST)),
+    ];
+    let ids = [HOST, TARGET, THIRD];
+    for (i, pc) in pcs.iter_mut().enumerate() {
+        let mut out = Vec::new();
+        for (j, id) in ids.iter().enumerate() {
+            if i != j {
+                pc.service.connected(*id, &mut out);
+            }
+        }
+    }
+    // The user removes the agent on the target.
+    let mut queue: Vec<(Fingerprint, Fingerprint, Agent)> = Vec::new();
+    let mut out = Vec::new();
+    pcs[1].service.remove(AGENT, &mut out);
+    queue.extend(sent(&out).into_iter().map(|(to, m)| (TARGET, to, m)));
+    let now = Instant::now();
+    let mut delivered = 0;
+    while let Some((from, to, message)) = queue.pop() {
+        delivered += 1;
+        assert!(delivered < 20, "the removal loops");
+        let index = ids.iter().position(|id| *id == to).expect("known PC");
+        let mut out = Vec::new();
+        pcs[index].service.received(from, message, now, &mut out);
+        queue.extend(sent(&out).into_iter().map(|(next, m)| (to, next, m)));
+    }
+    for pc in &pcs {
+        assert!(pc.store.agent_settings().paired_agent(&AGENT).is_none());
+    }
+    // After a restart (a new service over the same settings), a host that reconnects and
+    // announces the agent again doesn't bring it back, and the removal is repeated to it.
+    let restarted = Arc::clone(&pcs[1].store);
+    pcs[1].service = AgentService::new(
+        TARGET,
+        restarted as Arc<dyn AgentStore>,
+        pcs[1].audit.clone(),
+        pcs[1].inject.clone(),
+        pcs[1].screen.clone(),
+    );
+    let mut out = Vec::new();
+    pcs[1].service.connected(HOST, &mut out);
+    assert_eq!(sent(&out), vec![(HOST, Agent::Removed(AGENT))]);
+    let mut out = Vec::new();
+    pcs[1].service.received(
+        HOST,
+        Agent::Approved(ApprovedAgent {
+            agent: AGENT,
+            name: String::from("again"),
+        }),
+        now,
+        &mut out,
+    );
+    assert!(pcs[1].store.agent_settings().paired_agent(&AGENT).is_none());
+}
+
+#[test]
+fn removing_the_agent_in_control_ends_its_control() {
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    let _ = local(
+        &mut host,
+        AgentAction::Scroll {
+            at: point(1, 5, 5),
+            wheel: Wheel { dx: 0, dy: 120 },
+        },
+        Instant::now(),
+    );
+    assert_eq!(host.service.controlled_by(), Some(AGENT));
+    let mut out = Vec::new();
+    host.service.remove(AGENT, &mut out);
+    assert!(out.contains(&Output::ControlEnded { agent: AGENT }));
+}
+
+#[test]
+fn messages_from_an_unpaired_pc_are_ignored() {
+    let mut target = pc(TARGET, &[HOST], ALL_ON, Some(HOST));
+    let mut out = Vec::new();
+    target
+        .service
+        .received(STRANGER, Agent::Removed(AGENT), Instant::now(), &mut out);
+    assert!(out.is_empty());
+    assert!(target.store.agent_settings().paired_agent(&AGENT).is_some());
+}
+
+#[test]
+fn list_pcs_names_this_pc_and_the_connected_ones() {
+    let (mut host, _target) = connected_pair(ALL_ON, ALL_ON);
+    let mut out = Vec::new();
+    let pcs = host.service.list_pcs(AGENT, &mut out).expect("approved");
+    assert_eq!(
+        pcs.iter().map(|p| (p.pc, p.this_pc)).collect::<Vec<_>>(),
+        vec![(HOST, true), (TARGET, false)]
+    );
+}
+
+#[test]
+fn names_and_reasons_are_capped_at_a_character_boundary() {
+    assert_eq!(cap("ab\u{7}c", 10), "abc");
+    assert_eq!(cap("éé", 3), "é");
+}
+
+#[test]
+fn pruning_goes_through_the_service() {
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    let _ = local(&mut host, AgentAction::ListMonitors, Instant::now());
+    let later = SystemTime::now() + crate::audit::RETENTION + Duration::from_secs(60);
+    assert_eq!(host.service.prune_audit(later).expect("prunes"), 1);
+    assert!(host.audit.entries().expect("log reads").is_empty());
+}
+
+#[test]
+fn the_pairing_store_keeps_agents_and_saves_them() {
+    use crate::settings::{MemorySecretStore, Settings};
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("settings.toml");
+    let store = crate::pairing::PairingStore::new(
+        Settings::new("desk"),
+        Arc::new(MemorySecretStore::default()),
+        Some(path.clone()),
+    );
+    let store: &dyn AgentStore = &store;
+    store.pair_agent(agent_on(HOST)).expect("saves");
+    assert_eq!(store.agent_settings().paired(), [agent_on(HOST)]);
+    let saved = Settings::load(&path)
+        .expect("loads")
+        .expect("was saved")
+        .settings;
+    assert_eq!(saved.agents.paired(), [agent_on(HOST)]);
+    assert_eq!(
+        store.remove_agent(&AGENT).expect("saves"),
+        Some(agent_on(HOST))
+    );
+    assert_eq!(store.remove_agent(&AGENT).expect("nothing to save"), None);
+    assert_eq!(store.name(), "desk");
+    assert_eq!(store.paired_pc_name(&TARGET), None);
+}
+
+#[test]
+fn a_removal_made_while_the_host_is_away_survives_a_restart() {
+    // B removes the agent while its host A is away, then restarts.
+    let target = pc(TARGET, &[HOST], ALL_ON, Some(HOST));
+    let mut out = Vec::new();
+    let mut service = target.service;
+    service.remove(AGENT, &mut out);
+    drop(service);
+    let mut restarted = AgentService::new(
+        TARGET,
+        Arc::clone(&target.store) as Arc<dyn AgentStore>,
+        target.audit.clone(),
+        target.inject.clone(),
+        target.screen.clone(),
+    );
+    restarted.set_monitors(monitors());
+    // A comes back, announces the agent and relays a request for it.
+    let now = Instant::now();
+    let mut out = Vec::new();
+    restarted.connected(HOST, &mut out);
+    assert_eq!(sent(&out), vec![(HOST, Agent::Removed(AGENT))]);
+    restarted.received(
+        HOST,
+        Agent::Approved(ApprovedAgent {
+            agent: AGENT,
+            name: String::from("Claude Desktop"),
+        }),
+        now,
+        &mut out,
+    );
+    assert!(target.store.agent_settings().paired_agent(&AGENT).is_none());
+    let mut out = Vec::new();
+    restarted.received(
+        HOST,
+        Agent::Request(AgentRequest {
+            id: 1,
+            agent: AGENT,
+            action: AgentAction::ListMonitors,
+        }),
+        now,
+        &mut out,
+    );
+    assert_eq!(
+        sent(&out),
+        vec![(
+            HOST,
+            Agent::Reply(AgentReply::Refused {
+                id: 1,
+                refusal: AgentRefusal::NotApproved
+            })
+        )]
+    );
+    // The removed key is never approved again, not even by this PC's own user.
+    let mut out = Vec::new();
+    assert!(restarted.is_removed(&AGENT));
+    assert!(matches!(
+        restarted.approve_here(AGENT, "Claude Desktop", &mut out),
+        Err(ApproveError::Removed)
+    ));
+    assert!(out.is_empty());
+}
+
+#[test]
+fn a_peer_cannot_take_over_an_agent_hosted_here() {
+    let mut host = pc(HOST, &[TARGET], ALL_ON, Some(HOST));
+    let mut out = Vec::new();
+    host.service.received(
+        TARGET,
+        Agent::Approved(ApprovedAgent {
+            agent: AGENT,
+            name: String::from("impostor"),
+        }),
+        Instant::now(),
+        &mut out,
+    );
+    assert_eq!(
+        host.store.agent_settings().paired_agent(&AGENT),
+        Some(&agent_on(HOST))
+    );
+}
+
+#[test]
+fn a_request_that_fails_its_checks_takes_no_control() {
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    let (result, out) = local(
+        &mut host,
+        AgentAction::MouseMove { to: point(5, 0, 0) },
+        Instant::now(),
+    );
+    assert_eq!(result, AgentResult::Refused(AgentRefusal::NoSuchMonitor));
+    assert!(
+        !out.iter()
+            .any(|o| matches!(o, Output::ControlStarted { .. }))
+    );
+    assert_eq!(host.service.controlled_by(), None);
+}
+
+#[test]
+fn an_unanswered_request_times_out() {
+    let (mut host, _target) = connected_pair(ALL_ON, ALL_ON);
+    let now = Instant::now();
+    let mut out = Vec::new();
+    host.service.request(
+        Ticket(4),
+        AGENT,
+        TARGET,
+        AgentAction::ListMonitors,
+        now,
+        &mut out,
+    );
+    let mut out = Vec::new();
+    host.service.tick(now + REPLY_TIMEOUT / 2, &mut out);
+    assert!(completed(&out).is_empty());
+    host.service.tick(now + REPLY_TIMEOUT, &mut out);
+    assert!(matches!(
+        completed(&out).as_slice(),
+        [AgentResult::Failed(_)]
+    ));
+}
+
+#[test]
+fn removed_agents_are_saved_in_the_settings_file() {
+    use crate::settings::{MemorySecretStore, Settings};
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("settings.toml");
+    let store = crate::pairing::PairingStore::new(
+        Settings::new("desk"),
+        Arc::new(MemorySecretStore::default()),
+        Some(path.clone()),
+    );
+    store.pair_agent(agent_on(TARGET)).expect("saves");
+    store.remove_agent(&AGENT).expect("saves");
+    let saved = Settings::load(&path)
+        .expect("loads")
+        .expect("was saved")
+        .settings;
+    assert!(saved.agents.is_removed(&AGENT));
+    assert!(saved.agents.paired_agent(&AGENT).is_none());
+    // An agent never paired here can be recorded as removed too.
+    store.remove_agent(&STRANGER).expect("saves");
+    let saved = Settings::load(&path)
+        .expect("loads")
+        .expect("was saved")
+        .settings;
+    assert_eq!(saved.agents.removed().count(), 2);
+}
+
+#[test]
+fn an_agent_paired_again_with_a_fresh_key_stays_approved_after_a_reconnect() {
+    const FRESH: Fingerprint = Fingerprint([0x33; 32]);
+    let (mut host, mut target) = connected_pair(ALL_ON, ALL_ON);
+    let now = Instant::now();
+    // The user removes the agent on the target; the host hears of it.
+    let mut out = Vec::new();
+    target.service.remove(AGENT, &mut out);
+    for (_, message) in sent(&out) {
+        host.service.received(TARGET, message, now, &mut Vec::new());
+    }
+    assert!(host.service.is_removed(&AGENT));
+    // Re-approving the old key on its host is refused, so jcontrol mcp pairs a fresh key.
+    let mut out = Vec::new();
+    assert!(matches!(
+        host.service.approve_here(AGENT, "Claude Desktop", &mut out),
+        Err(ApproveError::Removed)
+    ));
+    host.service
+        .approve_here(FRESH, "Claude Desktop", &mut out)
+        .expect("a fresh key pairs");
+    for (_, message) in sent(&out) {
+        target.service.received(HOST, message, now, &mut Vec::new());
+    }
+    // The two reconnect: each repeats what it knows.
+    let mut out = Vec::new();
+    host.service.disconnected(TARGET, &mut out);
+    target.service.disconnected(HOST, &mut out);
+    let mut to_host = Vec::new();
+    target.service.connected(HOST, &mut to_host);
+    let mut to_target = Vec::new();
+    host.service.connected(TARGET, &mut to_target);
+    for (_, message) in sent(&to_host) {
+        host.service.received(TARGET, message, now, &mut Vec::new());
+    }
+    for (_, message) in sent(&to_target) {
+        target.service.received(HOST, message, now, &mut Vec::new());
+    }
+    for pc in [&host, &target] {
+        let settings = pc.store.agent_settings();
+        assert_eq!(settings.paired_agent(&FRESH).map(|a| a.pc), Some(HOST));
+        assert!(settings.paired_agent(&AGENT).is_none());
+    }
+    // And the fresh key acts on the target.
+    assert_eq!(
+        {
+            let mut out = Vec::new();
+            host.service.request(
+                Ticket(1),
+                FRESH,
+                TARGET,
+                AgentAction::ListMonitors,
+                now,
+                &mut out,
+            );
+            let mut back = Vec::new();
+            for (_, message) in sent(&out) {
+                target.service.received(HOST, message, now, &mut back);
+            }
+            let mut done = Vec::new();
+            for (_, message) in sent(&back) {
+                host.service.received(TARGET, message, now, &mut done);
+            }
+            completed(&done)
+        },
+        vec![AgentResult::Monitors(monitors())]
+    );
+}
+
+#[test]
+fn a_peer_cannot_fill_the_removed_list() {
+    let mut target = pc(TARGET, &[HOST], ALL_ON, Some(HOST));
+    let mut out = Vec::new();
+    for byte in 0..=255_u8 {
+        target.service.received(
+            HOST,
+            Agent::Removed(Fingerprint([byte; 32])),
+            Instant::now(),
+            &mut out,
+        );
+    }
+    // Only the agent paired here was recorded.
+    let settings = target.store.agent_settings();
+    assert_eq!(settings.removed().copied().collect::<Vec<_>>(), vec![AGENT]);
+}
+
+#[test]
+fn the_removed_list_keeps_the_newest_records() {
+    // `settings::agents::MAX_REMOVED_AGENTS`.
+    const MAX_REMOVED_AGENTS: usize = 256;
+    let mut settings = AgentSettings::default();
+    for i in 0..=MAX_REMOVED_AGENTS {
+        let mut bytes = [0; 32];
+        bytes[..8].copy_from_slice(&u64::try_from(i).expect("small").to_le_bytes());
+        settings.remove(&Fingerprint(bytes));
+    }
+    assert_eq!(settings.removed().count(), MAX_REMOVED_AGENTS);
+    assert!(!settings.is_removed(&Fingerprint([0; 32])));
+}
