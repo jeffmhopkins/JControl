@@ -30,8 +30,8 @@ each one once, and everything between them is encrypted.
 
 ![The Layout page: Ubuntu-Box's monitor in green and Desk-PC's in red, side by side, with the shared edge drawn bold and listed below as 1080 pixels where the pointer crosses](docs/media/readme-layout.png)
 
-<sub>Every screenshot here is the real app, running on Ubuntu on Xorg. The window looks the
-same on Windows and Ubuntu; only the title bar and the tray follow the OS.</sub>
+<sub>Every screenshot here is the real app, on Ubuntu on Xorg unless it says Windows. The window
+looks the same on Windows and Ubuntu; only the title bar and the tray follow the OS.</sub>
 
 <a id="features"></a>
 ## What it does
@@ -75,7 +75,8 @@ dark setting, or the one you pick, and JControl starts at sign-in unless you tur
 
 | | |
 |---|---|
-| ![Paired PCs: Desk-PC connected, with its address, its fingerprint, Arrange in layout and Remove](docs/media/readme-paired.png) | ![This PC in the dark theme: the PC's name, its fingerprint, Appearance, Start at sign-in and Discoverable](docs/media/readme-this-pc-dark.png) |
+| ![This PC on Windows 11 in the dark theme, with the Windows title bar: Office PC's name, its fingerprint, Appearance, Start at sign-in and Discoverable](docs/media/windows-this-pc-dark.png) | ![This PC on Ubuntu in the dark theme: Ubuntu-Box's name, its fingerprint, Appearance, Start at sign-in and Discoverable](docs/media/readme-this-pc-dark.png) |
+| ![Paired PCs: Desk-PC connected, with its address, its fingerprint, Arrange in layout and Remove](docs/media/readme-paired.png) | |
 
 <a id="platforms"></a>
 ## Platforms
