@@ -76,7 +76,7 @@ and reports changes. A platform hands events on through a `Sink`, a bounded chan
 and button still held, in reverse order, when control leaves
 ([R-INPUT-001](../RULES.md#R-INPUT-001)). `platform::fake` holds in-memory fakes of every
 trait for tests (`FakeCapture::lose` plays a lost capture), built only for this crate's tests and with the `fakes` feature, which other
-crates enable in their `[dev-dependencies]`. `ScreenCapture` comes with the agent rows.
+crates enable in their `[dev-dependencies]`. `ScreenCapture` takes one still image of one monitor, as a `Screenshot` (its size and PNG bytes, whose `Debug` form shows only the size), each time it is asked and never as a stream; `platform::fake::FakeScreen` is its fake.
 
 The screen layout is in `src/layout/`: `Layout` holds every PC, this one included, as its
 monitors (each at its real size in physical pixels, so portrait monitors stand tall) and one

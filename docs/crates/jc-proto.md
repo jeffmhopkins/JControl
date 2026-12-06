@@ -64,6 +64,18 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   `TransferReply`: `Accept` or `Refuse`, then `Done`, `Cancel` or `Failed`. A chunk encodes
   as its length and its raw bytes; `chunk_frame_header` and `chunk_data` frame and find
   them without copying the data.
+- `msg::agent`: an AI agent's requests (ADR-0015), relayed by the PC the agent runs on to
+  the paired PC it targets over their session; a request for the agent's own PC never
+  crosses the wire. An `AgentRequest` carries an id, the agent's `Fingerprint` (the digest of
+  its public key) and an `AgentAction`: list monitors, a screenshot of one monitor, a mouse
+  move, click, drag or scroll at a `MonitorPoint` (a monitor's index and a pixel on it, as in
+  its screenshot), a key chord by scan code (at most `MAX_CHORD_KEYS`), or text to type (at
+  most `MAX_TYPED_TEXT_LEN` bytes). The target answers with one `AgentReply` carrying the id:
+  done, its monitors, a `ScreenshotStart` followed by `ScreenshotChunk`s of at most
+  `SCREENSHOT_CHUNK_LEN` bytes (a PNG of at most `MAX_SCREENSHOT_LEN`), failed, or refused
+  with an `AgentRefusal`, which names the switch that refused when one did.
+  `Approved` tells paired PCs about an agent approved on the sender, and `Removed` that one
+  was removed. Typed text and screenshot chunks show only their size in a `Debug` form.
 - `ids`: the canonical ids every crate shares, re-exported at the crate root.
   `Fingerprint` is the 32-byte SHA-256 certificate digest (defined in `msg::pairing`, which
   carries it); `jc-net` computes it and owns its display form. `TagSecret` is a pairing's
