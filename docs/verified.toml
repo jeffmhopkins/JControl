@@ -124,7 +124,7 @@ stamp = { hash = "b3:c67a18b3ded890e3", by = "agent:builder-M9-2", note = "Re-re
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:1cc4741ffba31b6e", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page (with the same-user caveat) and agent prompt (optional launcher line), the banner and the tray dot, citing ADR-0017; the core wiring is M9-6. The jcontrol row still covers it; #116 and #120 changed no row" }
+stamp = { hash = "b3:4cd6e450a681e85d", by = "agent:builder-M7-11", note = "M7-11 changed only where the picker is made. Merge of main brought #111 (MCP page, agent pairing prompt, banner, tray dot): new mcp.rs and banner bullets in the jcontrol overview. The components table already lists the agent banner; holds." }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -736,7 +736,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:1cc4741ffba31b6e", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page (with the same-user caveat) and agent prompt (optional launcher line), the banner and the tray dot, citing ADR-0017; the core wiring is M9-6. The merge added #116's mcp_cmd.rs line (jcontrol mcp on stdio, stderr only, fingerprint printed to compare with the pairing prompt), which agrees with this branch's prompt showing the agent's fingerprint" }
+stamp = { hash = "b3:4cd6e450a681e85d", by = "agent:builder-M7-11", note = "M7-11: the Transfers page bullet says the shell turns Change folder into the picker parented to the window, and transfer.rs awaits it. Merge of main brought #111 (MCP page, agent pairing prompt, banner, tray dot): new mcp.rs and banner bullets in the jcontrol overview. Resolved the conflict by keeping both; the MCP bullets don't touch transfers." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -829,7 +829,7 @@ stamp = { hash = "b3:567c9ea56c431431", by = "agent:builder-M1-9", note = "Re-re
 stamp = { hash = "b3:3e2bcce5a2da7d42", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/transfers.rs"]
-stamp = { hash = "b3:23364524161899c2", by = "agent:builder-M4-4", note = "Re-read against the M4-4 wiring: pairing.rs now starts and stops transfer.rs beside input.rs; added transfer.rs (send dropped files, accept and land, page list every 250 ms, Cancel/Retry/Show in folder, Change folder not wired, block_in_place look on Windows). Shell and Transfers page text still holds: the shell hands ShellUpdate::Transfers to the page's set and sends take_actions back." }
+stamp = { hash = "b3:72ebbf7ad42403f1", by = "agent:builder-M7-11", note = "M7-11: the Transfers page bullet now says the shell turns Change folder into the OS picker parented to the window (FolderPick::over); transfer.rs's sentence says it awaits that picker, or its own without one, on a thread of its own. The shell bullet and the rest hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/prompt/mod.rs"]
 stamp = { hash = "b3:b7d87bbf7f6a9236", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
@@ -838,7 +838,7 @@ stamp = { hash = "b3:b7d87bbf7f6a9236", by = "agent:builder-M1-9", note = "Re-re
 stamp = { hash = "b3:d88bef5cc289a8cc", by = "agent:builder-M7-9", note = "Re-read the whole overview against the pause change: added how SetPaused reaches input.rs (pointer home, positions held back, peers may still cross in) and clipboard.rs (sends stopped, peer copies dropped), answered with ShellUpdate::Paused; link.rs only lost a stale dead_code expectation, so its description holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
-stamp = { hash = "b3:a4fa864de1bf6095", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs, wire/input.rs, pairing.rs and the shell: LayoutBook in the monitor task, edits numbered and shared, newer arrangements adopted and passed on, saved with peers' monitors, ShellUpdate::Layout and ShellCommand::Layout; replaced the 'not wired yet' line" }
+stamp = { hash = "b3:4d991dda7dc59f73", by = "agent:builder-M7-11", note = "M7-11: the Transfers page bullet now says the shell turns Change folder into the OS picker parented to the window (FolderPick::over); transfer.rs's sentence says it awaits that picker, or its own without one, on a thread of its own. The shell bullet and the rest hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/placeholder.rs"]
 stamp = { hash = "b3:d425ebe3116e1219", by = "agent:builder-M9-5", note = "Re-read after adding MCP to the rail: the shell's rail list now names MCP, and the MCP page note says the rail item shows the placeholder until M9-6 wires the core; the module lines for mcp.rs, banner/ and tray/agent.rs match the diff (agent icon now in theme/icons.rs)" }
@@ -886,7 +886,7 @@ stamp = { hash = "b3:b03e88b8356db02e", by = "agent:builder-M6-3", note = "platf
 stamp = { hash = "b3:1d120bf224e66cd4", by = "agent:builder-M7-9", note = "Re-read the whole overview against the pause change: added how SetPaused reaches input.rs (pointer home, positions held back, peers may still cross in) and clipboard.rs (sends stopped, peer copies dropped), answered with ShellUpdate::Paused; link.rs only lost a stale dead_code expectation, so its description holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
-stamp = { hash = "b3:3018c7fc20ab2320", by = "agent:builder-M7-7", note = "This branch: transfer.rs lands files in the saved landing folder or Downloads/JControl; Change folder opens rfd's OS folder picker, saves and uses the folder for new transfers. Round 1 fix: the folder picker now runs on a thread of its own instead of the blocking pool, so quitting never waits for an open dialog; the merge of main brought #118 (packaging notices only). Edited the sentence to say so." }
+stamp = { hash = "b3:6f4c842221bf95bc", by = "agent:builder-M7-11", note = "M7-11: the Transfers page bullet now says the shell turns Change folder into the OS picker parented to the window (FolderPick::over); transfer.rs's sentence says it awaits that picker, or its own without one, on a thread of its own. The shell bullet and the rest hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/x11.rs"]
 stamp = { hash = "b3:4d10eb498d99b146", by = "agent:builder-M6-3", note = "earlier: X11 wired via wire/x11.rs, session picking in platform.rs. Now also: transfer.rs paragraph says X11's drag reader runs off the runtime like Windows', and only GNOME Wayland crosses without files; x11.rs paragraph names X11DragDrop for transfer.rs" }
@@ -1609,35 +1609,35 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:1cc4741ffba31b6e", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page (with the same-user caveat) and agent prompt (optional launcher line), the banner and the tray dot, citing ADR-0017; the core wiring is M9-6. This section (first-start-ubuntu) covers nothing MCP, and #116 and #120 didn't change it" }
+stamp = { hash = "b3:4cd6e450a681e85d", by = "agent:builder-M7-11", note = "M7-11 only changed the overview's Change folder text, which this section doesn't cover. Merge of main brought #111 (MCP page, agent pairing prompt, banner, tray dot): new mcp.rs and banner bullets in the jcontrol overview. Re-read; holds." }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:1cc4741ffba31b6e", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page (with the same-user caveat) and agent prompt (optional launcher line), the banner and the tray dot, citing ADR-0017; the core wiring is M9-6. This section (layout) covers nothing MCP, and #116 and #120 didn't change it" }
+stamp = { hash = "b3:4cd6e450a681e85d", by = "agent:builder-M7-11", note = "M7-11 only changed the overview's Change folder text, which this section doesn't cover. Merge of main brought #111 (MCP page, agent pairing prompt, banner, tray dot): new mcp.rs and banner bullets in the jcontrol overview. Re-read; holds." }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:1cc4741ffba31b6e", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page (with the same-user caveat) and agent prompt (optional launcher line), the banner and the tray dot, citing ADR-0017; the core wiring is M9-6. This section (name) covers nothing MCP, and #116 and #120 didn't change it" }
+stamp = { hash = "b3:4cd6e450a681e85d", by = "agent:builder-M7-11", note = "M7-11 only changed the overview's Change folder text, which this section doesn't cover. Merge of main brought #111 (MCP page, agent pairing prompt, banner, tray dot): new mcp.rs and banner bullets in the jcontrol overview. Re-read; holds." }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:1cc4741ffba31b6e", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page (with the same-user caveat) and agent prompt (optional launcher line), the banner and the tray dot, citing ADR-0017; the core wiring is M9-6. This section (pair) covers nothing MCP, and #116 and #120 didn't change it" }
+stamp = { hash = "b3:4cd6e450a681e85d", by = "agent:builder-M7-11", note = "M7-11 only changed the overview's Change folder text, which this section doesn't cover. Merge of main brought #111 (MCP page, agent pairing prompt, banner, tray dot): new mcp.rs and banner bullets in the jcontrol overview. Re-read; holds." }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:1cc4741ffba31b6e", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page (with the same-user caveat) and agent prompt (optional launcher line), the banner and the tray dot, citing ADR-0017; the core wiring is M9-6. This section (sign-in) covers nothing MCP, and #116 and #120 didn't change it" }
+stamp = { hash = "b3:4cd6e450a681e85d", by = "agent:builder-M7-11", note = "M7-11 only changed the overview's Change folder text, which this section doesn't cover. Merge of main brought #111 (MCP page, agent pairing prompt, banner, tray dot): new mcp.rs and banner bullets in the jcontrol overview. Re-read; holds." }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:9537fd583c9d2bdf", by = "agent:builder-M7-7", note = "This branch rewrote the Files bullet: Change beside the landing folder on Transfers opens the OS's folder picker, later files land there on every start, a running one finishes where it began. Merge of main brought M7-8 (#109, autostart follows the binary), M7-9 (#112, pause), M9-1 (#108, agent settings), #106/#107 (screen capture, agent messages): the Pause sharing bullet now says what pausing does; both agree with the code." }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:1cc4741ffba31b6e", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page (with the same-user caveat) and agent prompt (optional launcher line), the banner and the tray dot, citing ADR-0017; the core wiring is M9-6. This section (use) covers nothing MCP, and #116 and #120 didn't change it" }
+stamp = { hash = "b3:4cd6e450a681e85d", by = "agent:builder-M7-11", note = "M7-11: Change still opens the OS's own folder picker, now in front of the window. Merge of main brought #111 (MCP page, agent pairing prompt, banner, tray dot): new mcp.rs and banner bullets in the jcontrol overview. Use it doesn't describe the MCP page; holds." }
 

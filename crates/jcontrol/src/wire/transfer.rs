@@ -26,7 +26,8 @@ use std::collections::HashMap;
 use std::future::Future;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use jc_core::drag::{Dropped, OpenTransfer, send_dropped};
@@ -202,20 +203,76 @@ impl Sessions for Peers {
 /// when they cancel. It blocks, so the wire runs it on a thread of its own ([`Task::pick_folder`]).
 pub(crate) type Picker = Arc<dyn Fn(Option<PathBuf>) -> Option<PathBuf> + Send + Sync>;
 
-/// The OS's own folder picker: the common item dialog on Windows, the desktop portal's
-/// FileChooser on Linux (or `zenity` where there is no portal). It opens in `from`, or the
-/// nearest folder above it that exists, since the landing folder is only made when the first
-/// file arrives.
+/// The folder picker's title.
+const PICKER_TITLE: &str = "Choose where received files land";
+
+/// Where the picker opens: `from`, or the nearest folder above it that exists, since the
+/// landing folder is only made when the first file arrives.
+fn opens_in(from: Option<&Path>) -> Option<&Path> {
+    from.and_then(|from| from.ancestors().find(|a| a.is_dir()))
+}
+
+/// The OS's own folder picker, with no window to stay in front of: the common item dialog on
+/// Windows, the desktop portal's FileChooser on Linux (or `zenity` where there is no portal).
+/// The wire falls back to it when a Change folder press comes without a [`FolderPick`].
 fn pick_folder_os(from: Option<PathBuf>) -> Option<PathBuf> {
-    let mut dialog = rfd::FileDialog::new().set_title("Choose where received files land");
-    if let Some(from) = from
-        .as_deref()
-        .and_then(|from| from.ancestors().find(|a| a.is_dir()))
-    {
-        dialog = dialog.set_directory(from);
+    let mut dialog = rfd::FileDialog::new().set_title(PICKER_TITLE);
+    if let Some(dir) = opens_in(from.as_deref()) {
+        dialog = dialog.set_directory(dir);
     }
     dialog.pick_folder()
 }
+
+/// The picker's answer, still to come.
+type Answer = Pin<Box<dyn Future<Output = Option<PathBuf>> + Send>>;
+
+/// A folder picker the window made, parented to it (M7-11), handed to the wire to open and
+/// await. Nothing shows until the wire awaits it, so one the wire drops (a second press while
+/// a picker is open) never opens. Clones share the one picker; it compares equal only to
+/// itself.
+#[derive(Clone)]
+pub(crate) struct FolderPick(Arc<Mutex<Option<Answer>>>);
+
+impl FolderPick {
+    /// A picker whose answer is `answer`.
+    pub(crate) fn new(answer: impl Future<Output = Option<PathBuf>> + Send + 'static) -> Self {
+        Self(Arc::new(Mutex::new(Some(Box::pin(answer)))))
+    }
+
+    /// The OS's own folder picker in front of `parent`, the JControl window, so on Windows it
+    /// can't open behind it; it opens in `from` as [`pick_folder_os`] does. Call it on the UI
+    /// thread, which owns the window: the dialog itself runs on a thread of its own once the
+    /// wire awaits it, so quitting never waits for it.
+    pub(crate) fn over(parent: &eframe::Frame, from: Option<PathBuf>) -> Self {
+        let mut dialog = rfd::AsyncFileDialog::new()
+            .set_title(PICKER_TITLE)
+            .set_parent(parent);
+        if let Some(dir) = opens_in(from.as_deref()) {
+            dialog = dialog.set_directory(dir);
+        }
+        let picked = dialog.pick_folder();
+        Self::new(async move { picked.await.map(|folder| folder.path().to_path_buf()) })
+    }
+
+    /// The answer, for the one caller that awaits it.
+    fn take(&self) -> Option<Answer> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
+    }
+}
+
+impl std::fmt::Debug for FolderPick {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("FolderPick")
+    }
+}
+
+impl PartialEq for FolderPick {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for FolderPick {}
 
 /// Where the page's list goes: the landing folder, as the page spells it, and every
 /// transfer, newest first.
@@ -597,11 +654,22 @@ impl<S: Sessions, U: Shown> Task<S, U> {
         }
     }
 
-    /// Opens the folder picker, in the landing folder, unless it is open already. It runs on
-    /// a detached thread rather than the runtime's blocking pool, so quitting while the
+    /// Opens the folder picker, unless one is open already: `pick`, the one the window made
+    /// in front of itself, or else this wire's own, in the landing folder. Either runs on a
+    /// thread of its own rather than the runtime's blocking pool, so quitting while the
     /// dialog is open doesn't wait for the user to close it.
-    fn pick_folder(&mut self) {
+    fn pick_folder(&mut self, pick: Option<FolderPick>) {
         if self.picking.is_some() {
+            // Dropped unawaited, the window's picker never opens.
+            return;
+        }
+        if let Some(answer) = pick.as_ref().and_then(FolderPick::take) {
+            let (sender, picking) = tokio::sync::oneshot::channel();
+            tokio::spawn(async move {
+                // A wire that stopped doesn't need the answer.
+                let _ = sender.send(answer.await);
+            });
+            self.picking = Some(picking);
             return;
         }
         let picker = self.picker.clone();
@@ -776,7 +844,7 @@ impl<S: Sessions, U: Shown> Task<S, U> {
                     tokio::task::spawn_blocking(move || show_in_folder(&path));
                 }
             }
-            TransferAction::ChangeFolder => self.pick_folder(),
+            TransferAction::ChangeFolder(pick) => self.pick_folder(pick),
         }
     }
 
@@ -844,9 +912,8 @@ fn open_folder(_path: &Path) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::{Arc, Mutex};
+    use std::sync::Mutex;
 
-    use std::pin::Pin;
     use std::task::{Context, Poll};
 
     use tokio::io::{AsyncWrite, DuplexStream, ReadHalf, WriteHalf, duplex, split};
@@ -1173,7 +1240,7 @@ mod tests {
         a.connect(fp(2), on_a);
         b.connect(fp(1), on_b);
 
-        b.wire.action(TransferAction::ChangeFolder);
+        b.wire.action(TransferAction::ChangeFolder(None));
         b.until_folder(&chosen).await;
         // The picker opened in the landing folder, and the folder picked was saved.
         assert_eq!(
@@ -1224,7 +1291,7 @@ mod tests {
                 open.clone(),
                 picker(answer.clone(), Arc::clone(&opened_in)),
             );
-            b.wire.action(TransferAction::ChangeFolder);
+            b.wire.action(TransferAction::ChangeFolder(None));
             tokio::time::timeout(GUARD, async {
                 while opened_in.lock().expect("not poisoned").is_empty() {
                     tokio::time::sleep(Duration::from_millis(5)).await;
@@ -1260,13 +1327,69 @@ mod tests {
             Some(answer.clone())
         });
         let b = pc_with(None, Open::default(), picker);
-        b.wire.action(TransferAction::ChangeFolder);
-        b.wire.action(TransferAction::ChangeFolder);
+        b.wire.action(TransferAction::ChangeFolder(None));
+        b.wire.action(TransferAction::ChangeFolder(None));
         tokio::time::sleep(Duration::from_millis(50)).await;
         release.send(()).expect("the picker waits");
         b.until_folder(&chosen).await;
         assert_eq!(*opened.lock().expect("not poisoned"), 1);
         b.wire.stop().await;
+    }
+
+    #[tokio::test]
+    async fn the_windows_picker_is_used_in_place_of_the_wires_own() {
+        let out = tempfile::tempdir().expect("scratch folder");
+        let chosen = out.path().join("Inbox");
+        let open = Open::default();
+        let b = pc_with(None, open.clone(), no_picker());
+        let answer = chosen.clone();
+        b.wire
+            .action(TransferAction::ChangeFolder(Some(FolderPick::new(
+                async move { Some(answer) },
+            ))));
+        b.until_folder(&chosen).await;
+        assert_eq!(open.landing_folder(), Some(chosen));
+        b.wire.stop().await;
+    }
+
+    #[tokio::test]
+    async fn a_windows_picker_sent_while_one_is_open_never_opens() {
+        let out = tempfile::tempdir().expect("scratch folder");
+        let chosen = out.path().join("Inbox");
+        let b = pc_with(None, Open::default(), no_picker());
+        let (release, held) = tokio::sync::oneshot::channel::<()>();
+        let answer = chosen.clone();
+        b.wire
+            .action(TransferAction::ChangeFolder(Some(FolderPick::new(
+                async move {
+                    let _ = held.await;
+                    Some(answer)
+                },
+            ))));
+        let opened = Arc::new(Mutex::new(false));
+        let flag = Arc::clone(&opened);
+        b.wire
+            .action(TransferAction::ChangeFolder(Some(FolderPick::new(
+                async move {
+                    *flag.lock().expect("not poisoned") = true;
+                    None
+                },
+            ))));
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        release.send(()).expect("the first picker waits");
+        b.until_folder(&chosen).await;
+        assert!(
+            !*opened.lock().expect("not poisoned"),
+            "the second never opened"
+        );
+        b.wire.stop().await;
+    }
+
+    #[test]
+    fn a_folder_pick_equals_only_itself() {
+        let pick = FolderPick::new(async { None });
+        assert_eq!(pick, pick.clone());
+        assert_ne!(pick, FolderPick::new(async { None }));
     }
 
     #[test]
@@ -1283,7 +1406,7 @@ mod tests {
         let runtime = tokio::runtime::Runtime::new().expect("a runtime");
         runtime.block_on(async {
             let b = pc_with(None, Open::default(), picker);
-            b.wire.action(TransferAction::ChangeFolder);
+            b.wire.action(TransferAction::ChangeFolder(None));
             tokio::task::spawn_blocking(move || opened_rx.recv_timeout(GUARD))
                 .await
                 .expect("joined")

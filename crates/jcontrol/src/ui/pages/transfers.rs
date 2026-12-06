@@ -20,6 +20,7 @@ use crate::ui::theme::fonts::{Weight, figtree, mono};
 use crate::ui::theme::icons::{self, Icon};
 use crate::ui::theme::widgets::{Pill, card, empty_note, page_header, pill_button, row_separator};
 use crate::ui::theme::{Palette, colour::format_fingerprint};
+use crate::wire::transfer::FolderPick;
 
 /// Which way a file travels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,7 +78,7 @@ pub(crate) struct TransferView {
 }
 
 /// What the user pressed on the page, for the core.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum TransferAction {
     /// Cancel a running transfer, on both PCs.
     Cancel(u64),
@@ -85,8 +86,9 @@ pub(crate) enum TransferAction {
     ShowInFolder(u64),
     /// Send a cancelled or failed outgoing transfer again.
     Retry(u64),
-    /// Pick another landing folder.
-    ChangeFolder,
+    /// Pick another landing folder. The page sends it with no picker; the shell opens the
+    /// OS's picker in front of the window and adds it before the core gets it.
+    ChangeFolder(Option<FolderPick>),
 }
 
 /// A transfer's speed, measured from the progress the core reports.
@@ -294,6 +296,11 @@ pub(crate) fn set(ctx: &Context, folder: String, transfers: Vec<TransferView>) {
     ctx.request_repaint();
 }
 
+/// The landing folder the page shows, as the core spelled it; `None` until the core sent it.
+pub(crate) fn folder(ctx: &Context) -> Option<String> {
+    load(ctx).folder
+}
+
 /// What the user pressed since the last call, oldest first.
 pub(crate) fn take_actions(ctx: &Context) -> Vec<TransferAction> {
     let mut page = load(ctx);
@@ -332,7 +339,7 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
             });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if pill_button(ui, pal, "Change", Pill::Plain).clicked() {
-                    page.press(TransferAction::ChangeFolder);
+                    page.press(TransferAction::ChangeFolder(None));
                 }
             });
         });
@@ -696,12 +703,12 @@ mod tests {
     fn actions_are_taken_once() {
         let ctx = Context::default();
         let mut page = TransfersPage::default();
-        page.press(TransferAction::ChangeFolder);
+        page.press(TransferAction::ChangeFolder(None));
         page.press(TransferAction::Retry(3));
         store(&ctx, page);
         assert_eq!(
             take_actions(&ctx),
-            [TransferAction::ChangeFolder, TransferAction::Retry(3)]
+            [TransferAction::ChangeFolder(None), TransferAction::Retry(3)]
         );
         assert!(take_actions(&ctx).is_empty());
     }
