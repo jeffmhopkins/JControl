@@ -136,7 +136,8 @@ depends_on = ["ADR-0014", "ADR-0019"]
     `transfer.rs` for copied files ([ADR-0020](../adr/0020-files-on-the-shared-clipboard.md)):
     once a copy's list has gone out, its paced task hands the files to the transfer wiring,
     and each file a peer sent is reported back once it has landed or failed, so the landed
-    files of a peer's copy go on the clipboard once all are settled. Pausing cancels the
+    files of a peer's copy go on the clipboard once all are settled. A newer local copy
+    cancels this PC's copied files still being sent, to every peer. Pausing cancels the
     copied files still being sent and keeps landed ones off the clipboard.
     `transfer.rs` sends and receives files. The forwarding hands it the files a drag
     dropped on a peer, and it sends each on its own stream of that peer's session; while a

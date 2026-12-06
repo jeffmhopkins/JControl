@@ -29,8 +29,10 @@
 //!   list's last frame is sent, its files go through the transfer wiring, each a row on the
 //!   Transfers page, so the peer has the list before any file lands. Each file a peer sent
 //!   is reported back once it has landed or failed, and once every file of the peer's list
-//!   is settled the landed ones go on this PC's clipboard. While paused, no files are sent
-//!   (those still going are cancelled) and none reach the clipboard.
+//!   is settled the landed ones go on this PC's clipboard. A newer copy made here cancels
+//!   the copied files still on their way, to every peer. While paused, no files are sent
+//!   (those still going are cancelled) and none reach the clipboard. An agent's
+//!   `set_clipboard` isn't a copy of the user's, so it cancels nothing.
 //! - **Only paired PCs.** The sync takes a copy only from a PC in the pairing store, and
 //!   sends only to one (R-NET-003). Nothing here logs a copy's content.
 
@@ -387,7 +389,16 @@ impl<C: Clipboard, L: ClipboardLink> SyncThread<C, L> {
         while let Ok(note) = inbox.recv() {
             let result = match note {
                 Note::Stop => break,
-                Note::Changed => self.sync.local_changed(),
+                Note::Changed => {
+                    // A newer copy here cancels any copied files still on their way, to every
+                    // peer (ADR-0020); its own files, if any, go once its list has. A change
+                    // the sync then skips as the echo of a peer's copy is that peer's newer
+                    // copy, which cancels them too.
+                    if let Some(files) = &self.files {
+                        files.cancel_all();
+                    }
+                    self.sync.local_changed()
+                }
                 Note::Sent { to, input } => {
                     let changed = self.active.sent(to, &input);
                     self.follow(changed)
@@ -482,7 +493,8 @@ impl<C: Clipboard, L: ClipboardLink> SyncThread<C, L> {
     /// needed.
     fn send(&mut self, outgoing: Outgoing) {
         let Outgoing { to, messages } = outgoing;
-        // Without the transfer wiring the list still goes, and its files never land.
+        // Without the transfer wiring the list still goes, and its files never land. Only tests
+        // run that way: the app connects the transfer wiring before any copy can be made.
         let files = self
             .sync
             .take_files(&to)
@@ -1043,7 +1055,10 @@ mod tests {
                         log.push(message.clone());
                         b_wire.event(&Event::Received { from, message });
                     }
-                    sent = a_sent.recv() => return sent.expect("recorded").expect("a send"),
+                    // The copy's cancel of what came before comes first.
+                    sent = a_sent.recv() => if let Some(sent) = sent.expect("recorded") {
+                        return sent;
+                    },
                 }
             }
         })
@@ -1104,6 +1119,51 @@ mod tests {
             .await
             .expect("in time");
         assert_eq!(cancelled, Some(None));
+    }
+
+    /// What the transfer wiring is told next.
+    async fn next(
+        sent: &mut UnboundedReceiver<crate::wire::transfer::Recorded>,
+    ) -> crate::wire::transfer::Recorded {
+        tokio::time::timeout(GUARD, sent.recv())
+            .await
+            .expect("in time")
+            .expect("recorded")
+    }
+
+    #[tokio::test]
+    async fn a_newer_copy_here_cancels_copied_files_still_going() {
+        let (net, mut wire) = mpsc::unbounded_channel();
+        let src = tempfile::tempdir().expect("scratch folder");
+        let path = src.path().join("big.iso");
+        std::fs::write(&path, b"lots").expect("writes");
+        let a_clip = FilesClipboard::default();
+        let a_wire =
+            start(a_clip.clone(), store(&[B]), Net { from: A, sent: net }).expect("starts");
+        let (a_files, mut a_sent) = ClipboardFiles::recording();
+        a_wire.notes.send(Note::Files(a_files)).expect("sends");
+        a_wire
+            .notes
+            .send(Note::Sent {
+                to: B,
+                input: ENTER,
+            })
+            .expect("sends");
+        *a_clip.files.lock().expect("lock") = Some(vec![path.clone()]);
+        a_clip.inner.user_copies(text("big.iso"));
+        // Drain the network so the paced sender runs.
+        tokio::spawn(async move { while wire.recv().await.is_some() {} });
+        assert_eq!(
+            next(&mut a_sent).await,
+            None,
+            "the copy first cancels what came before"
+        );
+        assert_eq!(next(&mut a_sent).await, Some((B, vec![path])));
+
+        // The user copies text: the files still going are cancelled.
+        *a_clip.files.lock().expect("lock") = None;
+        a_clip.inner.user_copies(text("just text"));
+        assert_eq!(next(&mut a_sent).await, None);
     }
 
     #[tokio::test]
