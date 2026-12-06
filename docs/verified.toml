@@ -124,7 +124,7 @@ stamp = { hash = "b3:bc0ce635c12afdb6", by = "agent:builder-M2-9", note = "Re-re
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:438a285c68cf2dd6", by = "agent:builder-M7-9", note = "Re-read the crate table: the pause wiring lives in jcontrol's wire modules and uses only jc-core's existing InputCapture and clipboard APIs, so every crate's Owns and Never still hold." }
+stamp = { hash = "b3:de413791f1e0fd7c", by = "agent:builder-M7-9", note = "The overview only gained that pausing also sends a peer's pointer on this PC home; no crate's Owns or Never changes." }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -667,7 +667,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:438a285c68cf2dd6", by = "agent:builder-M7-9", note = "Re-read the whole overview against the pause change: added how SetPaused reaches input.rs (pointer home, positions held back, peers may still cross in) and clipboard.rs (sends stopped, peer copies dropped), answered with ShellUpdate::Paused; link.rs only lost a stale dead_code expectation, so its description holds." }
+stamp = { hash = "b3:de413791f1e0fd7c", by = "agent:builder-M7-9", note = "Re-read the pause sentences after adding the controlled-case test: pausing also sends a peer's pointer on this PC home, so the overview now says so; the rest of the overview is unchanged by input.rs's new test." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -790,7 +790,7 @@ stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs
 stamp = { hash = "b3:e4f547f5fb2f7bc1", by = "agent:builder-M7-9", note = "Re-read the whole overview against the pause change: added how SetPaused reaches input.rs (pointer home, positions held back, peers may still cross in) and clipboard.rs (sends stopped, peer copies dropped), answered with ShellUpdate::Paused; link.rs only lost a stale dead_code expectation, so its description holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
-stamp = { hash = "b3:4a8cc6b489c6dfcd", by = "agent:builder-M7-9", note = "Re-read the whole overview against the pause change: added how SetPaused reaches input.rs (pointer home, positions held back, peers may still cross in) and clipboard.rs (sends stopped, peer copies dropped), answered with ShellUpdate::Paused; link.rs only lost a stale dead_code expectation, so its description holds." }
+stamp = { hash = "b3:9a8742e14b8a8ca1", by = "agent:builder-M7-9", note = "Re-read the pause sentences after adding the controlled-case test: pausing also sends a peer's pointer on this PC home, so the overview now says so; the rest of the overview is unchanged by input.rs's new test." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/layout.rs"]
 stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
@@ -1525,35 +1525,35 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:438a285c68cf2dd6", by = "agent:builder-M7-9", note = "Re-read the Ubuntu first-start steps: pausing adds nothing to the portal questions or what saying no to one does; unchanged." }
+stamp = { hash = "b3:de413791f1e0fd7c", by = "agent:builder-M7-9", note = "The overview only gained that pausing also sends a peer's pointer on this PC home; the portal steps are untouched." }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:438a285c68cf2dd6", by = "agent:builder-M7-9", note = "Re-read Arrange your PCs: pausing doesn't change the layout or the edges, only stops this PC crossing them, which Use it covers; holds." }
+stamp = { hash = "b3:de413791f1e0fd7c", by = "agent:builder-M7-9", note = "The overview only gained that pausing also sends a peer's pointer on this PC home; arranging is untouched." }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:438a285c68cf2dd6", by = "agent:builder-M7-9", note = "Re-read Name each PC: the overview change was the tray's pause wiring, which doesn't touch the name or fingerprint; holds." }
+stamp = { hash = "b3:de413791f1e0fd7c", by = "agent:builder-M7-9", note = "The overview only gained that pausing also sends a peer's pointer on this PC home; naming is untouched." }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:438a285c68cf2dd6", by = "agent:builder-M7-9", note = "Re-read Pair two PCs: pairing carries on while paused, as the overview now says, so the steps and Remove still hold." }
+stamp = { hash = "b3:de413791f1e0fd7c", by = "agent:builder-M7-9", note = "The overview only gained that pausing also sends a peer's pointer on this PC home; pairing steps are untouched." }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:eb2a2de3f5ad6f27", by = "agent:builder-M7-5", note = "Checked against autostart/mod.rs: on by default on first run, marker keeps the user's choice, switch on This PC" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:438a285c68cf2dd6", by = "agent:builder-M7-9", note = "Re-read Start at sign-in: pause isn't saved, and the sign-in switch is untouched; holds." }
+stamp = { hash = "b3:de413791f1e0fd7c", by = "agent:builder-M7-9", note = "The overview only gained that pausing also sends a peer's pointer on this PC home; sign-in is untouched." }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:430b516a1bf38f71", by = "agent:builder-M7-9", note = "Re-read Use it: replaced 'Pause sharing doesn't stop sharing yet' with what pausing does now (pointer stays/comes home, clipboard neither sent nor pasted, ticked menu item, peers can still cross in, pairing and files carry on); the other bullets don't touch the change." }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:438a285c68cf2dd6", by = "agent:builder-M7-9", note = "Re-read Use it: replaced 'Pause sharing doesn't stop sharing yet' with what pausing does now (pointer stays/comes home, clipboard neither sent nor pasted, ticked menu item, peers can still cross in, pairing and files carry on); the other bullets don't touch the change." }
+stamp = { hash = "b3:de413791f1e0fd7c", by = "agent:builder-M7-9", note = "The overview only gained that pausing also sends a peer's pointer on this PC home; Use it says another PC's mouse can still cross onto a paused PC, and Pause brings a pointer back, which still holds." }
 

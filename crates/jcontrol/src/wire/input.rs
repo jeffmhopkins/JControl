@@ -903,6 +903,50 @@ mod tests {
         b.wire.stop().await;
     }
 
+    /// M7-9: pausing A while B's pointer is on A, as when the user reaches A's tray with B's
+    /// mouse, sends B's pointer home, shown on B.
+    #[tokio::test]
+    async fn pausing_while_controlled_sends_the_peers_pointer_home() {
+        let (sent, mut net) = mpsc::unbounded_channel();
+        let (low, high) = (fp(1), fp(2));
+        let a = pc(low, one(1920, 1080), &sent);
+        let b = pc(high, one(1920, 1080), &sent);
+        let mut log = Vec::new();
+        a.wire.event(&connected(high));
+        b.wire.event(&connected(low));
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| {
+            monitors_to(log, low) == 1 && monitors_to(log, high) == 1
+        })
+        .await;
+        // B sits right of A: B's pointer pushed off its left edge enters A.
+        cross_until_entered(
+            &[&a, &b],
+            &mut net,
+            &mut log,
+            (&b, low),
+            (Position { x: 20, y: 500 }, Position { x: -10, y: 500 }),
+        )
+        .await;
+        assert!(b.capture.is_pointer_hidden(), "hidden on B while on A");
+
+        a.wire.set_paused(true);
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| {
+            log.iter()
+                .any(|(t, m)| *t == high && matches!(m, Message::Input(Input::Leave(_))))
+        })
+        .await;
+        tokio::time::timeout(GUARD, async {
+            while b.capture.is_pointer_hidden() || b.capture.is_swallowing() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .expect("B's pointer is home and shown");
+        assert!(!a.capture.is_pointer_hidden());
+        a.wire.stop().await;
+        b.wire.stop().await;
+    }
+
     /// Pushes A's pointer off `toward` from `at` until it enters B.
     async fn cross_until_entered(
         pcs: &[&Pc],
