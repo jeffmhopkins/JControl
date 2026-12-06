@@ -29,8 +29,8 @@ pub struct Selection {
 pub enum ReadFiles {
     /// JControl owns the clipboard: its own files, or `None` when it holds text or an image.
     Ours(Option<Vec<PathBuf>>),
-    /// Read this type from the owner, a file list.
-    Ask(String),
+    /// Read these file-list types from the owner, in turn, until one names files.
+    Ask(Vec<String>),
     /// The owner offers no file list, or hasn't said what it offers.
     None,
 }
@@ -89,14 +89,20 @@ impl Selection {
         let Some(offers) = &self.offers else {
             return ReadFiles::None;
         };
-        [files::GNOME_COPIED_FILES, files::URI_LIST]
+        let asks = [files::GNOME_COPIED_FILES, files::URI_LIST]
             .iter()
-            .find_map(|wanted| {
+            .filter_map(|wanted| {
                 offers
                     .iter()
                     .find(|offer| offer.eq_ignore_ascii_case(wanted))
             })
-            .map_or(ReadFiles::None, |offer| ReadFiles::Ask(offer.clone()))
+            .cloned()
+            .collect::<Vec<_>>();
+        if asks.is_empty() {
+            ReadFiles::None
+        } else {
+            ReadFiles::Ask(asks)
+        }
     }
 
     /// The bytes to hand an app that pastes as `mime`, or `None` when JControl doesn't own the
@@ -195,12 +201,15 @@ mod tests {
         selection.owner_changed(Some(false), &offers);
         assert_eq!(
             selection.read_files(),
-            ReadFiles::Ask("x-special/gnome-copied-files".to_owned())
+            ReadFiles::Ask(vec![
+                "x-special/gnome-copied-files".to_owned(),
+                "text/uri-list".to_owned()
+            ])
         );
         selection.owner_changed(Some(false), &offers[..2]);
         assert_eq!(
             selection.read_files(),
-            ReadFiles::Ask("text/uri-list".to_owned())
+            ReadFiles::Ask(vec!["text/uri-list".to_owned()])
         );
         selection.owner_changed(Some(false), &offers[..1]);
         assert_eq!(selection.read_files(), ReadFiles::None);

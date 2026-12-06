@@ -270,11 +270,11 @@ async fn run(
                     ReadFiles::None => {
                         let _ = reply.send(Ok(None));
                     }
-                    ReadFiles::Ask(mime) => {
+                    ReadFiles::Ask(mimes) => {
                         tokio::spawn(read_files_from_owner(
                             Arc::clone(&portal),
                             Arc::clone(session),
-                            mime,
+                            mimes,
                             reply,
                         ));
                     }
@@ -335,33 +335,45 @@ async fn set_selection(
     result
 }
 
-/// Reads the copied files from the clipboard's owner, as the file list `mime`.
+/// Reads the copied files from the clipboard's owner, trying each file list of `mimes` in
+/// turn until one names files, as X11 does.
 async fn read_files_from_owner(
     portal: Arc<ClipboardPortal>,
     session: Arc<Session<RemoteDesktop>>,
-    mime: String,
+    mimes: Vec<String>,
     reply: Reply<Option<Vec<PathBuf>>>,
 ) {
-    let answer = async {
-        let fd: OwnedFd = portal
-            .selection_read(&*session, &mime)
-            .await
-            .map_err(portal_error("reading the clipboard"))?
-            .into();
-        let bytes = tokio::task::spawn_blocking(move || {
-            pipe::read_all(fd, MAX_CONTENT_LEN, TRANSFER_TIMEOUT)
-        })
-        .await
-        .map_err(|error| PlatformError::Os {
-            op: "reading the clipboard",
-            message: error.to_string(),
-        })?
-        .map_err(|error| io_error("reading the clipboard", &error))?;
-        Ok(files::parse(&mime, &bytes))
+    let mut answer = Ok(None);
+    for mime in mimes {
+        answer = read_file_list(&portal, &session, &mime).await;
+        if matches!(&answer, Ok(Some(paths)) if !paths.is_empty()) {
+            break;
+        }
     }
-    .await;
     // The caller may have timed out; then nobody needs the answer.
     let _ = reply.send(answer);
+}
+
+/// Reads one file list, `mime`, from the clipboard's owner.
+async fn read_file_list(
+    portal: &ClipboardPortal,
+    session: &Session<RemoteDesktop>,
+    mime: &str,
+) -> Result<Option<Vec<PathBuf>>, PlatformError> {
+    let fd: OwnedFd = portal
+        .selection_read(session, mime)
+        .await
+        .map_err(portal_error("reading the clipboard"))?
+        .into();
+    let bytes =
+        tokio::task::spawn_blocking(move || pipe::read_all(fd, MAX_CONTENT_LEN, TRANSFER_TIMEOUT))
+            .await
+            .map_err(|error| PlatformError::Os {
+                op: "reading the clipboard",
+                message: error.to_string(),
+            })?
+            .map_err(|error| io_error("reading the clipboard", &error))?;
+    Ok(files::parse(mime, &bytes))
 }
 
 /// Tells the caller of [`WaylandClipboard::start`] that the portal can't be reached.
