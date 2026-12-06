@@ -10,3 +10,5 @@ pub(crate) mod layout;
 pub(crate) mod linux;
 pub(crate) mod pairing;
 pub(crate) mod transfer;
+#[cfg(target_os = "linux")]
+pub(crate) mod x11;

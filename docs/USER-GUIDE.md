@@ -84,6 +84,9 @@ will ask. Neither one appears until you press the button for it.
 
 Ubuntu remembers both answers, so JControl doesn't ask again.
 
+If you sign in to **Ubuntu on Xorg** (chosen with the gear on the sign-in screen), Ubuntu
+asks nothing: JControl opens on **This PC** and sharing works straight away.
+
 - **Set up later** skips the page. This PC then shows **Ubuntu still needs your OK** until
   you press **Set up now**.
 - If you say no to one, the page says what still works and offers **Continue anyway** and

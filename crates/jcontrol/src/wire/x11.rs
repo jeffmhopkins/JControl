@@ -1,0 +1,42 @@
+//! The X11 wiring (M6-3): `jc-platform-linux`'s X11 backends, handed to the app through
+//! [`crate::platform`] when the desktop session is X11.
+//!
+//! - **No prompts.** Unlike GNOME Wayland's portals, X11 asks nothing: every backend connects
+//!   to `$DISPLAY` when the core wires input and the clipboard, and works at once.
+//! - **Connections.** Input opens two connections, one for capture's events and grabs and
+//!   one for injection and the pointer's visibility; the monitor list and the clipboard each
+//!   open their own, so a slow clipboard transfer never holds up input (R-INPUT-002).
+//! - **Edges.** The capture sees every edge itself, so a layout change needs nothing here.
+//! - **The pointer.** The capture hides the local pointer while it swallows input and the
+//!   injector shows it while a peer drives this PC; both go through one X client, so the PC
+//!   the pointer is on always shows it, and the X server shows it again when JControl exits.
+
+use jc_core::platform::PlatformError;
+use jc_platform_linux::x11::clipboard::X11Clipboard;
+use jc_platform_linux::x11::displays::X11Displays;
+use jc_platform_linux::x11::input::X11Input;
+
+use crate::platform::{Input, OsClipboard};
+
+/// The X11 input backend: XInput2 capture, XTest injection and RandR monitors, on
+/// `$DISPLAY`.
+///
+/// # Errors
+///
+/// [`PlatformError::Unsupported`] naming an extension the X server lacks, or
+/// [`PlatformError::Os`] when it can't be reached.
+pub(crate) fn input() -> Result<Input, PlatformError> {
+    let input = X11Input::connect(None)?;
+    let displays = X11Displays::connect(None)?;
+    Ok(Input::new(input.capture(), input.inject(), displays))
+}
+
+/// The X11 clipboard: the `CLIPBOARD` selection on `$DISPLAY`, text and images.
+///
+/// # Errors
+///
+/// [`PlatformError::Unsupported`] without XFixes, or [`PlatformError::Os`] when the X server
+/// can't be reached.
+pub(crate) fn clipboard() -> Result<OsClipboard, PlatformError> {
+    Ok(OsClipboard::new(X11Clipboard::connect(None)?))
+}
