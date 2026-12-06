@@ -10,8 +10,10 @@ pub mod wayland {
     pub mod clipboard;
     pub mod displays;
     pub mod drag;
+    pub mod idle;
     pub mod inject;
     pub mod kde;
+    pub mod screen;
 }
 
 /// X11: XInput2 capture, XTest injection, RandR monitors, the `CLIPBOARD` selection and

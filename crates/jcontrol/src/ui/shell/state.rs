@@ -482,6 +482,7 @@ impl ShellState {
                 self.quitting = true;
                 (WindowEffect::Quit, Some(ShellCommand::Quit))
             }
+            TrayAction::StopAgent => (WindowEffect::None, Some(ShellCommand::StopAgent)),
         }
     }
 
@@ -534,6 +535,8 @@ impl ShellState {
         TrayMenu {
             pcs,
             paused: self.paused,
+            #[cfg(any(target_os = "linux", test))]
+            agent: self.agent.is_some(),
         }
     }
 }

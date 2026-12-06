@@ -1557,6 +1557,7 @@ dependencies = [
  "ashpd",
  "futures-util",
  "jc-core",
+ "png",
  "reis",
  "rustix 1.1.6",
  "tokio",

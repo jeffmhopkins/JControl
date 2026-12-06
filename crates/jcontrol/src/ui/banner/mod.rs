@@ -8,6 +8,12 @@
 //! transparent round the pill. Only the banner takes clicks, for Stop. Stop, `Ctrl+Alt+Esc` and any move
 //! of the user's own mouse or keyboard all end the agent's control: the core does that, and
 //! the banner only asks it to.
+//!
+//! **On Wayland** (GNOME and KDE Plasma, M9-7) an app can't place its own windows or keep
+//! them on top, so, as the maintainer chose: there is no border, and the banner opens as a
+//! small ordinary window wherever the desktop puts it, with the same pill on the window's
+//! ground. The tray's dot and its menu's "Stop agent" are always there
+//! ([`crate::linux::dbusmenu`]).
 
 use eframe::egui::{
     self, Align2, Color32, Context, CornerRadius, CursorIcon, Frame, Rect, Sense, Stroke,
@@ -151,32 +157,77 @@ fn measure(ctx: &Context, pal: &Palette, agent: &str) -> Measure {
     }
 }
 
+/// The margin round the pill in the banner's ordinary window on Wayland.
+const WINDOW_MARGIN: f32 = 12.0;
+
+/// The banner window's title.
+const BANNER_TITLE: &str = "JControl: agent in control";
+
+/// Whether this desktop lets JControl place its own windows and keep them on top: every
+/// desktop but a Wayland one.
+pub(crate) fn overlays_placed() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        static PLACED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *PLACED.get_or_init(|| {
+            crate::wire::linux::Session::current() != crate::wire::linux::Session::Wayland
+        })
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        true
+    }
+}
+
 /// Draws the border and the banner while an agent is in control, or nothing with `None`.
 /// Returns `true` when the user pressed Stop.
 pub(crate) fn show(ctx: &Context, pal: &Palette, control: Option<&InControl>) -> bool {
     let Some(control) = control else {
         return false;
     };
-    for (i, monitor) in control.monitors.iter().enumerate() {
-        border(ctx, pal, i, *monitor);
+    let placed = overlays_placed();
+    if placed {
+        for (i, monitor) in control.monitors.iter().enumerate() {
+            border(ctx, pal, i, *monitor);
+        }
     }
-    let Some(first) = control.monitors.first() else {
-        return false;
-    };
     let m = measure(ctx, pal, &control.agent);
-    let rect = banner_rect(*first, m.size);
-    let builder = overlay(rect, "JControl: agent in control").with_mouse_passthrough(false);
+    let (builder, frame) = if placed {
+        let Some(first) = control.monitors.first() else {
+            return false;
+        };
+        let rect = banner_rect(*first, m.size);
+        (
+            overlay(rect, BANNER_TITLE).with_mouse_passthrough(false),
+            Frame::NONE,
+        )
+    } else {
+        (
+            window(m.size),
+            Frame::NONE.fill(pal.bg).inner_margin(WINDOW_MARGIN),
+        )
+    };
     ctx.show_viewport_immediate(
         ViewportId::from_hash_of("jcontrol.agent-banner"),
         builder,
         |ui, _| {
             let mut stop = false;
             egui::CentralPanel::default()
-                .frame(Frame::NONE)
+                .frame(frame)
                 .show(ui, |ui| stop = pill(ui, pal, &m));
             stop
         },
     )
+}
+
+/// The banner as an ordinary window round a pill of `size`, for a desktop that places it
+/// itself: decorated, so the user can move it, and never taking the focus.
+fn window(size: egui::Vec2) -> ViewportBuilder {
+    ViewportBuilder::default()
+        .with_title(BANNER_TITLE)
+        .with_inner_size(size + egui::Vec2::splat(2.0 * WINDOW_MARGIN))
+        .with_resizable(false)
+        .with_active(false)
 }
 
 /// A borderless, always-on-top window with a transparent ground, covering `rect`.
