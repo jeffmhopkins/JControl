@@ -20,7 +20,7 @@ covers = ["crates/jc-core/src/**"]
 depends_on = ["ADR-0014", "ADR-0017"]
 -->
 
-- **Owns:** the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, and the platform traits `InputCapture`, `InputInject`, `ScreenCapture`, `Clipboard`, `DragDrop` and `Displays`.
+- **Owns:** the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, the agent audit log, and the platform traits `InputCapture`, `InputInject`, `ScreenCapture`, `Clipboard`, `DragDrop` and `Displays`.
 - **Never:** calls an OS API.
 - **Depends on:** `jc-proto`, `jc-net`, `jc-discovery` and `jc-transfer` ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
@@ -39,6 +39,19 @@ backed by the OS credential store, and tests use `MemorySecretStore`. Fingerprin
 secrets are `jc_proto::Fingerprint` and `jc_proto::TagSecret`; the file keeps a fingerprint
 as 64 lowercase hex digits (`settings::fingerprint_hex`) and the credential store files a
 secret under `pairing-tag:<hex>`.
+
+The agent settings ([ADR-0017](../adr/0017-agent-control-in-alpha.md)) are `Settings::agents`,
+in `src/settings/agents.rs`: this PC's `AgentSwitches` (allow agents, screenshots, mouse,
+keyboard and agents on other PCs, all off on install, and the whole `[agents]` table left out
+of the file while they are) and one `PairedAgent` per agent (its fingerprint, name, and the
+PC it runs on), each fingerprint at most once. `AgentSwitches::refusing` names the switch
+that refuses an ability, checking allow first, then other PCs for an agent running
+elsewhere, then the ability's own switch. The audit log is in `src/audit/`: `AuditLog`
+appends one tab-separated line per agent request acted on or refused (time, agent, source
+PC, action, target, outcome) to `agent-audit.log` in the user's data folder
+(`%LOCALAPPDATA%\JControl`, or `~/.local/share/jcontrol`), `0600` on Unix. An entry holds a
+screenshot's size and the number of characters typed, never pixels or text. `latest` reads
+the newest entries for the MCP page, and `prune` deletes those older than 30 days.
 
 The pairing flow and peer sessions are in `src/pairing/` and `src/session/`.
 `PairingStore` holds the settings and the secret store behind one lock, saves on every
