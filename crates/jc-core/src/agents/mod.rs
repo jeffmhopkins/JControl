@@ -59,7 +59,9 @@ use jc_proto::msg::{
 use crate::audit::{AuditAction, AuditEntry, AuditLog, AuditOutcome, AuditTarget, ImageSize};
 use crate::pairing::StoreError;
 use crate::platform::{HeldInput, InputInject, PlatformError, ScreenCapture, Screenshot};
-use crate::settings::{AgentAbility, AgentSettings, AgentSwitch, Fingerprint, PairedAgent};
+use crate::settings::{
+    AgentAbility, AgentLauncher, AgentSettings, AgentSwitch, Fingerprint, PairedAgent,
+};
 
 /// The longest agent name kept, in bytes. A longer one from a peer or from `jcontrol mcp`
 /// is cut at a character boundary before it is stored, shown or logged.
@@ -465,8 +467,9 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
 
     // ---- approval and removal ----
 
-    /// This PC's user approved `agent`, which runs on this PC: record it and tell every
-    /// connected peer.
+    /// This PC's user approved `agent`, which runs on this PC and was started by `launcher`:
+    /// record it, bound to that launcher (ADR-0018), and tell every connected peer. Peers
+    /// aren't told the launcher: only this PC sees the agent's connections.
     ///
     /// # Errors
     /// [`ApproveError::Removed`] when the fingerprint was removed, here or on a paired PC: a
@@ -476,6 +479,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         &mut self,
         agent: Fingerprint,
         name: &str,
+        launcher: AgentLauncher,
         out: &mut Vec<Output>,
     ) -> Result<(), ApproveError> {
         if self.is_removed(&agent) {
@@ -487,6 +491,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             name: name.clone(),
             pc: self.me,
             pc_name: self.store.name(),
+            launcher: Some(launcher),
         };
         self.store.pair_agent(entry).map_err(ApproveError::Save)?;
         out.push(Output::AgentsChanged);
@@ -669,6 +674,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             name: cap(&approved.name, MAX_AGENT_NAME_LEN),
             pc: from,
             pc_name: self.store.paired_pc_name(&from).unwrap_or_default(),
+            launcher: None,
         };
         if settings.paired_agent(&approved.agent) == Some(&entry) {
             return;

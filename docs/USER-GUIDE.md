@@ -223,11 +223,19 @@ path:
 
 **Pair the agent.** On the PC the agent runs on, turn on **Agent pairing** on the **MCP**
 page; it stays on for two minutes. Then restart the agent (quit Claude Desktop and open it
-again). JControl asks **"<agent> wants to control your PCs"**, naming the agent and showing
-its fingerprint and colour squares. The agent writes the same fingerprint to its MCP log;
-check they match, then press **Approve**. Agent pairing turns itself off once you approve.
-An agent paired on one PC is known to all your paired PCs, and each PC still decides with
-its own switches what the agent may do there.
+again). JControl asks **"<agent> wants to control your PCs"**, naming the agent, the program
+that started it (such as "Started by Claude.exe, signed by Anthropic, PBC") and showing its
+fingerprint and colour squares. The agent writes the same fingerprint to its MCP log; check
+they match, then press **Approve**. Agent pairing turns itself off once you approve. An agent
+paired on one PC is known to all your paired PCs, and each PC still decides with its own
+switches what the agent may do there.
+
+The agent stays bound to the program that started it when you approved it. If another
+program starts `jcontrol mcp` under that agent's name, JControl refuses it and the log says
+so. An update of that program, signed by the same publisher (or, on Ubuntu, at the same
+path), needs nothing from you. To use the agent from another program, remove it and pair it
+again from there. JControl knows the program, not what it runs: an agent paired from an
+interpreter such as `node` or `python3` is bound to that interpreter, whatever script it runs.
 
 **While an agent acts.** The PC shows an accent border round every screen, a banner at the top
 naming the agent with **Stop**, and a dot on the tray icon. Moving your own mouse, pressing a
@@ -248,8 +256,9 @@ PCs, and its key is never accepted again; to use the agent again, pair it again.
   network. Turn on **Screenshots** only where that's fine.
 - The agent talks to JControl only on this PC, over a channel only your Windows account (or
   Ubuntu account) can open; JControl opens no network port for it. Your OS user account is
-  the boundary: approving an agent keeps out other people and other PCs, but a program that
-  already runs under your account could start `jcontrol mcp` as an agent you approved.
+  the boundary: approving an agent keeps out other people and other PCs, and binding it to
+  the program that started it keeps out casual reuse by other programs, but a program that
+  already runs under your account could still start or imitate the approved program.
 
 <a id="sign-in"></a>
 ## Start at sign-in

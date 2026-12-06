@@ -419,6 +419,7 @@ fn paired_agent(digit: char, name: &str) -> PairedAgent {
         name: name.to_owned(),
         pc: fp('e'),
         pc_name: "Desk".to_owned(),
+        launcher: None,
     }
 }
 
@@ -489,6 +490,7 @@ fn a_hand_written_agents_table_fills_missing_switches_with_off() {
             name: "Claude".to_owned(),
             pc: fp('b'),
             pc_name: "Laptop".to_owned(),
+            launcher: None,
         }]
     );
 }
@@ -548,4 +550,21 @@ fn the_store_saves_the_landing_folder() {
     assert_eq!(store.landing_folder(), Some(inbox.clone()));
     let loaded = Settings::load(&path).expect("reads").expect("exists");
     assert_eq!(loaded.settings.transfers.landing, Some(inbox));
+}
+
+#[test]
+fn a_schema_7_agent_loads_without_a_launcher() {
+    // Schema 8 added the launcher an agent paired here is bound to (M9-9); an older entry
+    // has none, so the agent pairs again once.
+    let text = format!(
+        "schema = 7\nname = \"Desk\"\n[[agents.paired]]\nfingerprint = \"{}\"\nname = \"Claude\"\npc = \"{}\"\npc_name = \"Desk\"\n",
+        "a".repeat(64),
+        "e".repeat(64)
+    );
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert_eq!(loaded.migrated_from, Some(7));
+    assert_eq!(
+        loaded.settings.agents.paired(),
+        &[paired_agent('a', "Claude")]
+    );
 }

@@ -2,9 +2,11 @@
 //! stands, ask the user to pair it when it asks and **Agent pairing** is on, then hand an
 //! approved agent's calls to the [`AgentHost`], which acts on them.
 //!
-//! The host, `jc-core`'s agent service once wired, checks the target PC's switches on every
-//! call (ADR-0017 › Decision). This side checks only what the channel can: the proof, the
-//! agent's standing, and that a call is well formed.
+//! The host, `jc-core`'s agent service, checks the target PC's switches on every call, and
+//! that the program that started this `jcontrol mcp` is the one the agent was paired from
+//! (ADR-0018 › Decision). This side checks only what the channel can: the proof, the
+//! agent's standing, that an agent whose launcher is unknown is never paired, and that a
+//! call is well formed.
 
 use std::future::Future;
 use std::time::Duration;
@@ -13,6 +15,7 @@ use jc_proto::msg::{AgentAction, Fingerprint, MAX_CHORD_KEYS, MAX_TYPED_TEXT_LEN
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::oneshot;
 
+use super::launcher::AgentLauncher;
 use super::{ChannelError, MAX_FROM_MAIN, MAX_TO_MAIN, read_frame, write_frame};
 use crate::agent_key::{fingerprint_of, new_challenge, verify_challenge};
 use crate::relay::{
@@ -38,37 +41,47 @@ pub struct Agent {
     pub fingerprint: Fingerprint,
     /// The name it gave, checked to be short and printable.
     pub name: String,
+    /// The program that started its `jcontrol mcp` ([`super::launcher::find`]), or `None`
+    /// when it couldn't be found, in which case the agent is never trusted.
+    pub launcher: Option<AgentLauncher>,
 }
 
 /// What the JControl process does for the channel.
 pub trait AgentHost: Send + Sync {
-    /// Whether `agent` is paired: [`AgentStatus::Approved`], [`AgentStatus::NotPaired`], or
+    /// Whether `agent` is paired: [`AgentStatus::Approved`], [`AgentStatus::NotPaired`],
     /// [`AgentStatus::Removed`] for a fingerprint the user removed, which is never approved
-    /// again.
+    /// again, or [`AgentStatus::WrongLauncher`] or [`AgentStatus::UnknownLauncher`] for a
+    /// paired agent whose launcher isn't the one it was paired from, which the host logs.
     fn status(&self, agent: &Agent) -> AgentStatus;
 
     /// Asks the user to pair `agent`, if **Agent pairing** is on: the receiver gets `true`
     /// for Approve, and `false` for Decline or a prompt that closed unanswered. `None` when
-    /// Agent pairing is off.
+    /// Agent pairing is off. Only asked for an agent whose launcher was found; approving it
+    /// binds it to that launcher.
     fn ask_to_pair(&self, agent: &Agent) -> Option<oneshot::Receiver<bool>>;
 
     /// Acts on one call from an approved agent, checking the target PC's switches.
     fn call(&self, agent: &Agent, call: Call) -> impl Future<Output = Reply> + Send;
 }
 
-/// Serves one connection until `jcontrol mcp` closes it.
+/// Serves one connection until `jcontrol mcp` closes it. `launcher` is the program that
+/// started it ([`super::launcher::find`]), or `None` when it couldn't be found.
 ///
 /// # Errors
 ///
 /// [`ChannelError`] if the channel fails, the agent is too slow to prove its key, or it
 /// breaks the protocol. A refused agent is not an error: it is told why, and the connection
 /// ends.
-pub async fn serve<S, H>(mut stream: S, host: &H) -> Result<(), ChannelError>
+pub async fn serve<S, H>(
+    mut stream: S,
+    launcher: Option<AgentLauncher>,
+    host: &H,
+) -> Result<(), ChannelError>
 where
     S: AsyncRead + AsyncWrite + Unpin,
     H: AgentHost,
 {
-    let handshake = tokio::time::timeout(HANDSHAKE_TIMEOUT, handshake(&mut stream));
+    let handshake = tokio::time::timeout(HANDSHAKE_TIMEOUT, handshake(&mut stream, launcher));
     let (agent, ask_to_pair) = match handshake.await.map_err(|_| ChannelError::TimedOut)?? {
         Ok(found) => found,
         Err(refused) => return send_status(&mut stream, refused).await,
@@ -76,8 +89,15 @@ where
     match host.status(&agent) {
         AgentStatus::Approved => send_status(&mut stream, AgentStatus::Approved).await?,
         // A removed key never raises a prompt: the agent makes a new key and asks with it.
-        AgentStatus::Removed => return send_status(&mut stream, AgentStatus::Removed).await,
+        // Nor does a paired agent started by another program: it is refused (ADR-0018).
+        refused @ (AgentStatus::Removed
+        | AgentStatus::WrongLauncher
+        | AgentStatus::UnknownLauncher) => return send_status(&mut stream, refused).await,
         _ if !ask_to_pair => return send_status(&mut stream, AgentStatus::NotPaired).await,
+        // An agent whose launcher is unknown is never offered to the user to pair.
+        _ if agent.launcher.is_none() => {
+            return send_status(&mut stream, AgentStatus::UnknownLauncher).await;
+        }
         _ => {
             let Some(answer) = host.ask_to_pair(&agent) else {
                 return send_status(&mut stream, AgentStatus::PairingOff).await;
@@ -106,7 +126,10 @@ where
 
 /// Reads the hello, challenges the key and checks the proof. The inner `Err` is the status
 /// a refused agent is told.
-async fn handshake<S>(stream: &mut S) -> Result<Result<(Agent, bool), AgentStatus>, ChannelError>
+async fn handshake<S>(
+    stream: &mut S,
+    launcher: Option<AgentLauncher>,
+) -> Result<Result<(Agent, bool), AgentStatus>, ChannelError>
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
@@ -131,6 +154,7 @@ where
     let agent = Agent {
         fingerprint: fingerprint_of(&hello.public_key),
         name,
+        launcher,
     };
     Ok(Ok((agent, hello.ask_to_pair)))
 }
@@ -195,7 +219,8 @@ mod tests {
     use crate::agent_key::AgentKey;
     use crate::channel::agent::AgentConnection;
 
-    /// A host that approves the agents it is told to, and records what it acts on.
+    /// A host that approves the agents it is told to, each bound to [`claude`], and records
+    /// what it acts on.
     #[derive(Default)]
     struct FakeHost {
         approved: Mutex<Vec<Fingerprint>>,
@@ -204,17 +229,28 @@ mod tests {
         calls: Mutex<Vec<Call>>,
     }
 
+    fn claude() -> AgentLauncher {
+        AgentLauncher {
+            name: "Claude.exe".into(),
+            publisher: Some("Anthropic, PBC".into()),
+            path: None,
+        }
+    }
+
     impl AgentHost for FakeHost {
         fn status(&self, agent: &Agent) -> AgentStatus {
-            if self
+            if !self
                 .approved
                 .lock()
                 .expect("lock")
                 .contains(&agent.fingerprint)
             {
-                AgentStatus::Approved
-            } else {
-                AgentStatus::NotPaired
+                return AgentStatus::NotPaired;
+            }
+            match &agent.launcher {
+                Some(launcher) if claude().matches(launcher) => AgentStatus::Approved,
+                Some(_) => AgentStatus::WrongLauncher,
+                None => AgentStatus::UnknownLauncher,
             }
         }
 
@@ -233,8 +269,18 @@ mod tests {
     }
 
     async fn connect(host: &FakeHost, key: &AgentKey, name: &str, ask: bool) -> AgentStatus {
+        connect_from(host, key, name, ask, Some(claude())).await
+    }
+
+    async fn connect_from(
+        host: &FakeHost,
+        key: &AgentKey,
+        name: &str,
+        ask: bool,
+        launcher: Option<AgentLauncher>,
+    ) -> AgentStatus {
         let (agent_side, host_side) = tokio::io::duplex(64 * 1024);
-        let serving = serve(host_side, host);
+        let serving = serve(host_side, launcher, host);
         let opening = async {
             let (mut connection, status) = AgentConnection::open(agent_side, key, name, ask)
                 .await
@@ -303,7 +349,8 @@ mod tests {
             asked,
             [Agent {
                 fingerprint: key.fingerprint(),
-                name: "Claude".into()
+                name: "Claude".into(),
+                launcher: Some(claude()),
             }]
         );
         let host = FakeHost {
@@ -313,6 +360,42 @@ mod tests {
         let status = connect(&host, &key, "Claude", true).await;
         assert_eq!(status, AgentStatus::Declined);
         assert!(host.calls.lock().expect("lock").is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_paired_agent_started_by_another_program_is_refused() {
+        let key = AgentKey::generate().expect("key");
+        let host = FakeHost {
+            pairing: Some(true),
+            ..FakeHost::default()
+        };
+        host.approved.lock().expect("lock").push(key.fingerprint());
+        let script = AgentLauncher {
+            name: "python.exe".into(),
+            publisher: None,
+            path: Some(r"C:\Users\u\python.exe".into()),
+        };
+        // Asking to pair again doesn't help: no prompt, no calls.
+        for ask in [false, true] {
+            let status = connect_from(&host, &key, "Claude", ask, Some(script.clone())).await;
+            assert_eq!(status, AgentStatus::WrongLauncher);
+            let status = connect_from(&host, &key, "Claude", ask, None).await;
+            assert_eq!(status, AgentStatus::UnknownLauncher);
+        }
+        assert!(host.asked.lock().expect("lock").is_empty());
+        assert!(host.calls.lock().expect("lock").is_empty());
+    }
+
+    #[tokio::test]
+    async fn an_agent_whose_launcher_is_unknown_is_never_offered_to_pair() {
+        let key = AgentKey::generate().expect("key");
+        let host = FakeHost {
+            pairing: Some(true),
+            ..FakeHost::default()
+        };
+        let status = connect_from(&host, &key, "Claude", true, None).await;
+        assert_eq!(status, AgentStatus::UnknownLauncher);
+        assert!(host.asked.lock().expect("lock").is_empty());
     }
 
     #[tokio::test]
@@ -337,7 +420,7 @@ mod tests {
         let host = FakeHost::default();
         host.approved.lock().expect("lock").push(key.fingerprint());
         let (mut agent_side, host_side) = tokio::io::duplex(64 * 1024);
-        let serving = serve(host_side, &host);
+        let serving = serve(host_side, Some(claude()), &host);
         let stealing = async {
             let hello = Hello {
                 version: LOCAL_VERSION,
@@ -372,7 +455,7 @@ mod tests {
     async fn another_version_is_told_this_one() {
         let host = FakeHost::default();
         let (mut agent_side, host_side) = tokio::io::duplex(64 * 1024);
-        let serving = serve(host_side, &host);
+        let serving = serve(host_side, Some(claude()), &host);
         let talking = async {
             let hello = Hello {
                 version: LOCAL_VERSION + 1,
@@ -400,7 +483,7 @@ mod tests {
         let host = FakeHost::default();
         let (_agent_side, host_side) = tokio::io::duplex(1024);
         assert!(matches!(
-            serve(host_side, &host).await,
+            serve(host_side, Some(claude()), &host).await,
             Err(ChannelError::TimedOut)
         ));
     }
