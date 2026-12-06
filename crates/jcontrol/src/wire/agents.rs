@@ -1652,15 +1652,8 @@ mod tests {
         let agent = claude();
         let pc = Pc::start(&[&agent]);
         pc.page(|u| matches!(u, McpUpdate::Log(_)).then_some(()));
-        // An update in a new folder, signed by the same publisher, still matches.
-        let updated = Agent {
-            launcher: Some(launcher::AgentLauncher {
-                name: String::from("claude.exe"),
-                ..claude_desktop()
-            }),
-            ..claude()
-        };
-        assert_eq!(pc.host.status(&updated), AgentStatus::Approved);
+        // An update in a new folder, signed by the same publisher, is the same launcher.
+        assert_eq!(pc.host.status(&claude()), AgentStatus::Approved);
         let script = Agent {
             launcher: Some(launcher::AgentLauncher {
                 name: String::from("python.exe"),

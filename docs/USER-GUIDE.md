@@ -234,7 +234,8 @@ The agent stays bound to the program that started it when you approved it. If an
 program starts `jcontrol mcp` under that agent's name, JControl refuses it and the log says
 so. An update of that program, signed by the same publisher (or, on Ubuntu, at the same
 path), needs nothing from you. To use the agent from another program, remove it and pair it
-again from there.
+again from there. JControl knows the program, not what it runs: an agent paired from an
+interpreter such as `node` or `python3` is bound to that interpreter, whatever script it runs.
 
 **While an agent acts.** The PC shows an accent border round every screen, a banner at the top
 naming the agent with **Stop**, and a dot on the tray icon. Moving your own mouse, pressing a
@@ -256,8 +257,8 @@ PCs, and its key is never accepted again; to use the agent again, pair it again.
 - The agent talks to JControl only on this PC, over a channel only your Windows account (or
   Ubuntu account) can open; JControl opens no network port for it. Your OS user account is
   the boundary: approving an agent keeps out other people and other PCs, and binding it to
-  the program that started it keeps out other programs reusing it, but a program that
-  already runs under your account could still start the approved program itself.
+  the program that started it keeps out casual reuse by other programs, but a program that
+  already runs under your account could still start or imitate the approved program.
 
 <a id="sign-in"></a>
 ## Start at sign-in

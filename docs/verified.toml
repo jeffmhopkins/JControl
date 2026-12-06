@@ -271,7 +271,7 @@ stamp = { hash = "b3:f23dca9f8a623cbb", by = "agent:builder-M4-4", note = "Re-re
 stamp = { hash = "b3:314feb9b7e3d2fc3", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/agents.rs"]
-stamp = { hash = "b3:547a582181adf42e", by = "agent:m9-9-builder", note = "M9-9: added PairedAgent's launcher (AgentLauncher), approve_here binding it (peers not told), and the audit log's connect/wrong_launcher entry; rest re-read against the diff and holds" }
+stamp = { hash = "b3:d86c8dbfefe9002a", by = "agent:m9-9-builder", note = "Round-1 N2: AgentLauncher::matches now compares the name exactly; overview's 'by name and Authenticode publisher' still holds; earlier M9-9 additions unchanged" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/migrate.rs"]
 stamp = { hash = "b3:298524d300b36b57", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
@@ -877,7 +877,7 @@ stamp = { hash = "b3:3693d3f7870553ff", by = "agent:builder-M1-8", note = "Re-re
 stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs: colour_squares now lays the squares out last first in a right-to-left layout so they read left to right everywhere, and returns their rects; the theme bullet's list of widgets still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
-stamp = { hash = "b3:a947d7c79819aa11", by = "agent:m9-9-builder", note = "M9-9: agents.rs now finds each connection's launcher, shows it in the prompt, binds it on approval and refuses and logs other launchers; prompt line no longer 'when the core names one'; rest unchanged" }
+stamp = { hash = "b3:aa98e4aaa6b30721", by = "agent:m9-9-builder", note = "Round-1: only a wire test changed; the agents.rs launcher paragraph still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
 stamp = { hash = "b3:e4f547f5fb2f7bc1", by = "agent:builder-M7-9", note = "Re-read the whole overview against the pause change: added how SetPaused reaches input.rs (pointer home, positions held back, peers may still cross in) and clipboard.rs (sends stopped, peer copies dropped), answered with ShellUpdate::Paused; link.rs only lost a stale dead_code expectation, so its description holds." }
@@ -1630,7 +1630,7 @@ stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewro
 stamp = { hash = "b3:f8ac26a080e2ab56", by = "agent:m9-9-builder", note = "M9-9 re-read: the jcontrol overview change is agent-only (launcher binding); this section's steps are unaffected" }
 
 ["USER-GUIDE#mcp"."body"]
-stamp = { hash = "b3:6dffab7948313c1c", by = "agent:m9-9-builder", note = "M9-9: pairing prompt names the starting program; agent bound to it, other programs refused and logged, same-publisher/same-path updates match; trust-boundary bullet updated" }
+stamp = { hash = "b3:2a780f0f066c67d0", by = "agent:m9-9-builder", note = "Round-1 N1/N2: guide now says the binding is the program not its script (interpreters), and a program under the account could start or imitate the approved one; earlier note's launcher lines still hold" }
 
 ["USER-GUIDE#mcp"."dep:ADR-0018"]
 stamp = { hash = "b3:a9c14ce0ecbb1deb", by = "agent:builder-M9-6", note = "This branch: the MCP section checked against the page, prompt, banner, jcontrol mcp --name, install path, log; it states the OS user account as the trust boundary, which ADR-0018 says. The merge brought #124 (ADR-0018 accepted, superseding ADR-0017; docs now cite it); this branch's new agent references now cite ADR-0018 too, now its depends_on" }

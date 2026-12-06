@@ -197,14 +197,12 @@ pub struct AgentLauncher {
 }
 
 impl AgentLauncher {
-    /// Whether `found`, the launcher of a new connection, is this recorded one. Names are
-    /// compared ignoring ASCII case, as Windows does; the publisher and path exactly, and
-    /// each must be present in both or in neither.
+    /// Whether `found`, the launcher of a new connection, is this recorded one. Every part is
+    /// compared exactly, and each must be present in both or in neither. The name keeps its
+    /// case, as the OS reports it, so one publisher's `Claude.exe` and `claude.exe` stay apart.
     #[must_use]
     pub fn matches(&self, found: &AgentLauncher) -> bool {
-        self.name.eq_ignore_ascii_case(&found.name)
-            && self.publisher == found.publisher
-            && self.path == found.path
+        self.name == found.name && self.publisher == found.publisher && self.path == found.path
     }
 }
 
@@ -369,7 +367,9 @@ mod tests {
     fn a_launcher_matches_by_name_and_publisher_or_path() {
         let claude = signed("Claude.exe", "Anthropic, PBC");
         // An update in a new versioned folder, by the same publisher, still matches.
-        assert!(claude.matches(&signed("claude.EXE", "Anthropic, PBC")));
+        assert!(claude.matches(&signed("Claude.exe", "Anthropic, PBC")));
+        // Another program by the same publisher, whose name differs only in case, doesn't.
+        assert!(!claude.matches(&signed("claude.exe", "Anthropic, PBC")));
         assert!(!claude.matches(&signed("Claude.exe", "Someone Else")));
         assert!(!claude.matches(&signed("python.exe", "Anthropic, PBC")));
         // An unsigned program by the same name doesn't.
