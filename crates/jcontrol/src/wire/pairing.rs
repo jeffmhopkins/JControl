@@ -159,6 +159,14 @@ fn run(link: CoreLink) -> Result<(), StartError> {
         );
         // M9-6: agent control, on the same sessions, with its own page, prompt and banner.
         let agents = crate::wire::agents::start_os(&peers, updates.clone());
+        // ADR-0019: agents paste through the clipboard wiring and send files through the
+        // transfer wiring.
+        if let Some(agents) = &agents {
+            if let Some(clipboard) = &clipboard {
+                agents.set_clipboard(Box::new(clipboard.for_agents()));
+            }
+            agents.set_files(transfers.for_agents());
+        }
         let mut core = Core::new(peers, updates, discovery, input);
         core.clipboard = clipboard;
         core.transfers = Some(transfers);

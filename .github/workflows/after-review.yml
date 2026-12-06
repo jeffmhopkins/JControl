@@ -48,6 +48,10 @@ jobs:
       contents: write   # moves the after-review branch to main's head
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history, so git sees after-review's tip and the push is a fast-forward.
+          # A shallow clone has no such tip and refuses with "fetch first".
+          fetch-depth: 0
       - name: Move after-review to main's head
         run: git push origin "$GITHUB_SHA:refs/heads/after-review"
 

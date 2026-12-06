@@ -17,6 +17,10 @@
 //!   is handed the whole list ([`Shown`]) when one starts or ends, and every
 //!   [`PROGRESS_EVERY`] while any runs. Cancel stops it on both PCs; Retry sends a cancelled
 //!   or failed file again; Show in folder opens its folder.
+//! - **Agents** (ADR-0019). [`TransferWire::for_agents`] hands the agent wiring a way to
+//!   send a file for `send_file` once the target accepted it: as a dragged file goes, one
+//!   row on the page, or, when this PC is the target, copied into its own landing folder.
+//!   The agent hears where it landed once it has, or why it didn't.
 //! - **Changing the folder.** Change folder opens the OS's own folder picker (M7-7): the
 //!   common item dialog on Windows, the desktop portal's on Linux. The folder picked is
 //!   saved in the settings, and every transfer that starts after it lands there; one already
@@ -294,6 +298,70 @@ enum Note {
     Disconnected(Fingerprint),
     Dropped(Dropped),
     Action(TransferAction),
+    /// An agent's file for a peer: send it, and say how it ended.
+    AgentSend {
+        to: Fingerprint,
+        path: PathBuf,
+        done: tokio::sync::oneshot::Sender<AgentSent>,
+    },
+    /// An agent's file for this PC: copy it into the landing folder.
+    AgentLand {
+        path: PathBuf,
+        done: tokio::sync::oneshot::Sender<AgentSent>,
+    },
+}
+
+/// How an agent's file ended: where it landed (its path when this PC took it, else `None`),
+/// or why it didn't, in a few words.
+pub(crate) type AgentSent = Result<Option<PathBuf>, String>;
+
+/// Sends agents' files for `send_file` ([module docs](self)).
+#[derive(Debug, Clone)]
+pub(crate) struct AgentFiles {
+    notes: UnboundedSender<Note>,
+}
+
+impl AgentFiles {
+    /// Sends the file at `path` to `to`, or copies it into this PC's landing folder when `to`
+    /// is `None`. The answer comes once it has arrived, or failed.
+    pub(crate) fn send(
+        &self,
+        to: Option<Fingerprint>,
+        path: PathBuf,
+    ) -> tokio::sync::oneshot::Receiver<AgentSent> {
+        let (done, answer) = tokio::sync::oneshot::channel();
+        let note = match to {
+            Some(to) => Note::AgentSend { to, path, done },
+            None => Note::AgentLand { path, done },
+        };
+        // A stopped wire drops `done`, which the receiver reads as an ending.
+        let _ = self.notes.send(note);
+        answer
+    }
+}
+
+#[cfg(test)]
+impl AgentFiles {
+    /// Agents' files without the wire, for the agent wiring's tests: a file for this PC is
+    /// copied into `landing`, and one for a peer counts as arrived at once.
+    pub(crate) fn landing_in(landing: Landing) -> Self {
+        let (notes, mut inbox) = mpsc::unbounded_channel();
+        std::thread::spawn(move || {
+            while let Some(note) = inbox.blocking_recv() {
+                match note {
+                    Note::AgentLand { path, done } => {
+                        let _ =
+                            done.send(landing.copy_in(&path).map(Some).map_err(|e| e.to_string()));
+                    }
+                    Note::AgentSend { done, .. } => {
+                        let _ = done.send(Ok(None));
+                    }
+                    _ => {}
+                }
+            }
+        });
+        Self { notes }
+    }
 }
 
 /// The running transfer wiring. Dropping it without [`TransferWire::stop`] stops it without
@@ -316,6 +384,13 @@ impl TransferWire {
         };
         // A stopped task has nothing left to do with it.
         let _ = self.notes.send(note);
+    }
+
+    /// A sender for agents' files ([module docs](self)).
+    pub(crate) fn for_agents(&self) -> AgentFiles {
+        AgentFiles {
+            notes: self.notes.clone(),
+        }
     }
 
     /// The user pressed something on the Transfers page.
@@ -389,6 +464,7 @@ fn start_with<S: Sessions>(
             offers,
             running: JoinSet::new(),
             last_shown: None,
+            agent_waiting: HashMap::new(),
         }
         .run(notes_rx, offers_rx, stop_rx),
     );
@@ -594,6 +670,8 @@ struct Task<S: Sessions, U> {
     offers: UnboundedSender<Offered<S::Peer>>,
     running: JoinSet<Finished>,
     last_shown: Option<(String, Vec<TransferView>)>,
+    /// The agents waiting on a file being sent, by its row's id.
+    agent_waiting: HashMap<u64, tokio::sync::oneshot::Sender<AgentSent>>,
 }
 
 /// Waits for the folder picker to close, then forgets it: the folder picked, or `None` if
@@ -629,6 +707,14 @@ impl<S: Sessions, U: Shown> Task<S, U> {
                 Some(offered) = offers.recv() => self.offered(offered),
                 Some(finished) = self.running.join_next() => {
                     if let Ok((id, result)) = finished {
+                        if let Some(done) = self.agent_waiting.remove(&id) {
+                            let answer = match &result {
+                                Ok(_) => Ok(None),
+                                Err(e) => Err(reason(e, Direction::Outgoing)),
+                            };
+                            // The agent may have gone; then nobody waits.
+                            let _ = done.send(answer);
+                        }
                         self.book.ended(id, result);
                     }
                 }
@@ -719,6 +805,40 @@ impl<S: Sessions, U: Shown> Task<S, U> {
             }
             Note::Dropped(Dropped { to, files }) => self.send(to, files),
             Note::Action(action) => self.action(action),
+            Note::AgentSend { to, path, done } => {
+                let peer_name = self.sessions.name(&to);
+                let name = file_name(&path);
+                let (id, _) = self
+                    .book
+                    .add(name, Direction::Outgoing, to, peer_name, Some(path));
+                self.start_sending(id);
+                let failed = self.book.get_mut(id).and_then(|e| match &e.end {
+                    Some(End::Failed(why)) => Some(why.clone()),
+                    _ => None,
+                });
+                match failed {
+                    Some(why) => {
+                        let _ = done.send(Err(why));
+                    }
+                    None => {
+                        self.agent_waiting.insert(id, done);
+                    }
+                }
+            }
+            Note::AgentLand { path, done } => {
+                let Some(landing) = self.landing.clone() else {
+                    let _ = done.send(Err(String::from("This PC has no landing folder")));
+                    return;
+                };
+                // Copying blocks; the agent hears once it is done.
+                tokio::task::spawn_blocking(move || {
+                    let landed = landing
+                        .copy_in(&path)
+                        .map(Some)
+                        .map_err(|e| format!("Couldn't copy it into the landing folder: {e}"));
+                    let _ = done.send(landed);
+                });
+            }
         }
     }
 

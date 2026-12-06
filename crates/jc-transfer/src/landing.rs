@@ -55,6 +55,37 @@ impl Landing {
         })
     }
 
+    /// Copies the local file at `from` in, as a received file lands: under a `.jcpart` name
+    /// first, then the first free numbered safe form of its own name, never replacing a file
+    /// already there. Returns where it landed. Used when an agent sends a file to the PC it
+    /// runs on (ADR-0019), where no stream is needed.
+    ///
+    /// # Errors
+    /// [`std::io::ErrorKind::InvalidInput`] when `from` has no usable name or isn't a regular
+    /// file, and any error reading it or writing the copy; a part already written is deleted.
+    pub fn copy_in(&self, from: &Path) -> io::Result<PathBuf> {
+        let name = from
+            .file_name()
+            .and_then(|n| n.to_str())
+            .and_then(crate::safe_name)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no usable file name"))?;
+        if !std::fs::metadata(from)?.is_file() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "only a file can be sent",
+            ));
+        }
+        let mut source = File::open(from)?;
+        let mut part = self.create_part(&name)?;
+        let mut file = part
+            .take_file()
+            .ok_or_else(|| io::Error::other("the part file is already taken"))?;
+        io::copy(&mut source, &mut file)?;
+        file.sync_all()?;
+        drop(file);
+        self.finish(part, &name)
+    }
+
     /// Creates the first free numbered name for `name`, as a new empty file, and returns it.
     fn create_new(&self, name: &str, part: bool) -> io::Result<(File, PathBuf)> {
         for n in 0..MAX_TRIES {
@@ -184,6 +215,30 @@ mod tests {
         ] {
             assert_eq!(xdg_download_dir(text, home), None, "{text:?}");
         }
+    }
+
+    #[test]
+    fn a_local_file_is_copied_in_beside_others_without_replacing_them() {
+        let source = tempfile::tempdir().expect("temp dir");
+        let from = source.path().join("notes.txt");
+        std::fs::write(&from, b"hello").expect("writes");
+        let dir = tempfile::tempdir().expect("temp dir");
+        let landing = Landing::new(dir.path().join("JControl"));
+        let first = landing.copy_in(&from).expect("copies");
+        let second = landing.copy_in(&from).expect("copies again");
+        assert_eq!(first, landing.dir().join("notes.txt"));
+        assert_eq!(second, landing.dir().join("notes (1).txt"));
+        assert_eq!(std::fs::read(&second).expect("reads"), b"hello");
+        let left: Vec<_> = std::fs::read_dir(landing.dir())
+            .expect("lists")
+            .filter_map(Result::ok)
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".jcpart"))
+            .collect();
+        assert!(left.is_empty());
+        assert_eq!(
+            landing.copy_in(source.path()).map_err(|e| e.kind()),
+            Err(io::ErrorKind::InvalidInput)
+        );
     }
 
     #[test]

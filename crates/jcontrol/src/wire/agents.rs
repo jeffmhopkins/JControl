@@ -38,6 +38,12 @@
 //!   acts. Releases never wait (R-INPUT-001). Between the agent's calls a watcher thread reads
 //!   the clock every [`IDLE_EVERY`] while an agent is in control. Either way the user's
 //!   input ends the control as the capture's report would, and so does a read that fails.
+//! - **Clipboard and files** (ADR-0019). The clipboard wiring hands the service a writer for
+//!   `set_clipboard` ([`AgentWire::set_clipboard`]); an image for a paired PC goes to it in
+//!   chunks. For `send_file` this thread reads the file's length, asks the target through the
+//!   service, and once it accepts hands the path to the transfer wiring
+//!   ([`AgentWire::set_files`]), which sends it as a dragged file goes, or copies it into
+//!   this PC's landing folder; the agent's reply waits until the file has arrived.
 //! - **Platforms.** [`crate::platform::agents`] picks the injector, screenshots and monitor
 //!   list: `jc-platform-windows`' on Windows, the RemoteDesktop session and the Screenshot
 //!   portal on Wayland, XTest and `GetImage` on X11. Without a desktop session this PC can
@@ -50,7 +56,9 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
 
 use eframe::egui::Color32;
-use jc_core::agents::{AgentPc, AgentResult, AgentService, AgentStore, Output, Ticket};
+use jc_core::agents::{
+    AgentClipboard, AgentPc, AgentResult, AgentService, AgentStore, Output, Ticket,
+};
 use jc_core::audit::{AuditAction, AuditEntry, AuditLog, AuditOutcome};
 use jc_core::msg::{Agent as AgentMessage, Input, Message, Monitors, Position, Press};
 use jc_core::pairing::{PairingStore, StoreError};
@@ -59,7 +67,7 @@ use jc_core::session::{Event, Peers};
 use jc_core::settings::{AgentSwitches, Fingerprint};
 use jc_mcp::channel::host::{Agent, AgentHost, serve};
 use jc_mcp::channel::launcher;
-use jc_mcp::relay::{AgentStatus, Call, PcInfo, Reply, Screenshot};
+use jc_mcp::relay::{AgentStatus, Call, FileSent, PcInfo, Reply, Screenshot};
 use jc_net::identity::FingerprintExt as _;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
@@ -71,6 +79,7 @@ use crate::ui::pages::mcp::{
 };
 use crate::ui::shell::link::{ShellUpdate, Updates};
 use crate::wire::pairing::shown;
+use crate::wire::transfer::AgentFiles;
 
 /// How often the service thread ticks: control's idle end, peers' late replies, Agent
 /// pairing's end.
@@ -154,6 +163,10 @@ enum Note {
     User,
     /// The capture reported the pointer here: the user's move, or the echo of the agent's.
     Pointer(Position),
+    /// The clipboard agents' `set_clipboard` writes here.
+    Clipboard(Box<dyn AgentClipboard>),
+    /// Where agents' `send_file` hands its files once the target accepted them.
+    Files(AgentFiles),
     Quit,
 }
 
@@ -463,6 +476,17 @@ impl AgentWire {
     pub(crate) fn stop_agent(&self) {
         let _ = self.notes.send(Note::Stop);
     }
+
+    /// The clipboard agents' `set_clipboard` writes on this PC (ADR-0019). Without it,
+    /// `set_clipboard` fails here.
+    pub(crate) fn set_clipboard(&self, clipboard: Box<dyn AgentClipboard>) {
+        let _ = self.notes.send(Note::Clipboard(clipboard));
+    }
+
+    /// Where agents' `send_file` hands its files (ADR-0019). Without it, `send_file` fails.
+    pub(crate) fn set_files(&self, files: AgentFiles) {
+        let _ = self.notes.send(Note::Files(files));
+    }
 }
 
 impl Drop for AgentWire {
@@ -699,6 +723,8 @@ where
         log_dirty: false,
         log_sent: None,
         pruned: None,
+        files: None,
+        sending: HashMap::new(),
     };
     std::thread::Builder::new()
         .name(String::from("jcontrol-agents"))
@@ -762,6 +788,10 @@ struct Agents<I: InputInject, S: ScreenCapture, D> {
     log_dirty: bool,
     log_sent: Option<Instant>,
     pruned: Option<Instant>,
+    /// Where `send_file` hands its files, once the transfer wiring runs.
+    files: Option<AgentFiles>,
+    /// `send_file` calls waiting on their target's answer: the file, its length and target.
+    sending: HashMap<Ticket, (std::path::PathBuf, u64, Fingerprint)>,
 }
 
 impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
@@ -835,6 +865,8 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
                     self.service.user_input(now, &mut out);
                 }
             }
+            Note::Clipboard(clipboard) => self.service.set_clipboard(clipboard),
+            Note::Files(files) => self.files = Some(files),
             // The loop ends on it before it gets here.
             Note::Quit => {}
         }
@@ -861,6 +893,19 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
                 };
                 let _ = reply.send(answer);
             }
+            Call::SendFile { pc, path } => self.send_file(agent, &pc, path, reply, now, out),
+            Call::SetClipboardImage { pc, png } => {
+                let (target, name) = match self.resolve(&pc) {
+                    Ok(found) => found,
+                    Err(why) => {
+                        let _ = reply.send(Reply::Failed(why));
+                        return;
+                    }
+                };
+                let ticket = self.ticket(reply, name);
+                self.service
+                    .request_image(ticket, agent.fingerprint, target, png, now, out);
+            }
             Call::Act { pc, action } => {
                 let (target, name) = match self.resolve(&pc) {
                     Ok(found) => found,
@@ -873,12 +918,112 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
                 if here {
                     self.refresh_monitors();
                 }
-                let ticket = Ticket(self.next_ticket);
-                self.next_ticket = self.next_ticket.wrapping_add(1);
-                self.tickets.insert(ticket, (reply, name));
+                let ticket = self.ticket(reply, name);
                 self.service
                     .request(ticket, agent.fingerprint, target, action, now, out);
             }
+        }
+    }
+
+    /// A new ticket for a call whose reply goes to `reply`, naming the PC `name`.
+    fn ticket(&mut self, reply: oneshot::Sender<Reply>, name: String) -> Ticket {
+        let ticket = Ticket(self.next_ticket);
+        self.next_ticket = self.next_ticket.wrapping_add(1);
+        self.tickets.insert(ticket, (reply, name));
+        ticket
+    }
+
+    /// `send_file`: reads the file's length here, then asks the target to take it. Its
+    /// answer comes back through [`Agents::dispatch`], which sends the file on acceptance.
+    fn send_file(
+        &mut self,
+        agent: &Agent,
+        pc: &str,
+        path: String,
+        reply: oneshot::Sender<Reply>,
+        now: Instant,
+        out: &mut Vec<Output>,
+    ) {
+        let fail = |reply: oneshot::Sender<Reply>, why: String| {
+            let _ = reply.send(Reply::Failed(why));
+        };
+        let (target, name) = match self.resolve(pc) {
+            Ok(found) => found,
+            Err(why) => return fail(reply, why),
+        };
+        if self.files.is_none() {
+            return fail(
+                reply,
+                String::from("file transfers aren't running on this PC"),
+            );
+        }
+        let path = std::path::PathBuf::from(path);
+        if !path.is_absolute() {
+            return fail(reply, String::from("give the file's full path on this PC"));
+        }
+        let len = match std::fs::metadata(&path) {
+            Ok(meta) if meta.is_file() => meta.len(),
+            Ok(_) => return fail(reply, String::from("only a file can be sent, not a folder")),
+            Err(e) => return fail(reply, format!("that file can't be read: {e}")),
+        };
+        let file_name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let ticket = self.ticket(reply, name);
+        self.sending.insert(ticket, (path, len, target));
+        let action = jc_core::msg::AgentAction::SendFile {
+            name: file_name,
+            len,
+        };
+        self.service
+            .request(ticket, agent.fingerprint, target, action, now, out);
+    }
+
+    /// The target took a `send_file`'s file: send it, and answer the agent once it arrived.
+    fn file_accepted(&mut self, ticket: Ticket, folder: String) {
+        let Some((reply, pc)) = self.tickets.remove(&ticket) else {
+            return;
+        };
+        let Some((path, bytes, target)) = self.sending.remove(&ticket) else {
+            let _ = reply.send(Reply::Failed(String::from(
+                "no file was waiting to be sent",
+            )));
+            return;
+        };
+        let Some(files) = &self.files else {
+            let _ = reply.send(Reply::Failed(String::from(
+                "file transfers aren't running on this PC",
+            )));
+            return;
+        };
+        let to = (target != self.me).then_some(target);
+        let arrived = files.send(to, path);
+        // The answer waits for the file, which may take minutes; this thread doesn't.
+        let waited = std::thread::Builder::new()
+            .name(String::from("jcontrol-agent-file"))
+            .spawn(move || {
+                let answer = match arrived.blocking_recv() {
+                    Ok(Ok(Some(landed))) => Reply::FileSent(FileSent {
+                        pc,
+                        bytes,
+                        landed: landed.display().to_string(),
+                        exact: true,
+                    }),
+                    Ok(Ok(None)) => Reply::FileSent(FileSent {
+                        pc,
+                        bytes,
+                        landed: folder,
+                        exact: false,
+                    }),
+                    Ok(Err(why)) => Reply::Failed(format!("the file wasn't sent: {why}")),
+                    Err(_) => Reply::Failed(String::from("JControl is quitting")),
+                };
+                // `jcontrol mcp` may have gone; then nobody waits.
+                let _ = reply.send(answer);
+            });
+        if let Err(e) = waited {
+            eprintln!("jcontrol: couldn't wait for an agent's file: {e}");
         }
     }
 
@@ -1051,7 +1196,12 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
                     // The sending task ends only as JControl quits.
                     let _ = self.sends.send((to, message));
                 }
+                Output::Completed {
+                    ticket,
+                    result: AgentResult::FileAccepted { folder },
+                } => self.file_accepted(ticket, folder),
                 Output::Completed { ticket, result } => {
+                    self.sending.remove(&ticket);
                     if let Some((reply, pc)) = self.tickets.remove(&ticket) {
                         // `jcontrol mcp` may have gone; then nobody waits.
                         let _ = reply.send(to_reply(result, pc));
@@ -1200,6 +1350,8 @@ fn to_reply(result: AgentResult, pc: String) -> Reply {
         }),
         AgentResult::Refused(why) => Reply::Refused { pc, why },
         AgentResult::Failed(why) => Reply::Failed(why),
+        // `file_accepted` answers a file; this is never reached.
+        AgentResult::FileAccepted { .. } => Reply::Done,
     }
 }
 
@@ -1211,6 +1363,8 @@ fn to_core(s: Switches) -> AgentSwitches {
         mouse: s.mouse,
         keyboard: s.keyboard,
         other_pcs: s.other_pcs,
+        clipboard: s.clipboard,
+        files: s.files,
     }
 }
 
@@ -1222,6 +1376,8 @@ fn from_core(s: AgentSwitches) -> Switches {
         mouse: s.mouse,
         keyboard: s.keyboard,
         other_pcs: s.other_pcs,
+        clipboard: s.clipboard,
+        files: s.files,
     }
 }
 
@@ -1284,6 +1440,17 @@ fn describe(entry: &AuditEntry, pc: &str) -> String {
         AuditAction::KeyPress => format!("Keys pressed on {pc}"),
         AuditAction::TypeText { chars } => format!("Typed {chars} characters on {pc}"),
         AuditAction::Connect => format!("Connection to {pc}"),
+        AuditAction::SetClipboard { chars } => {
+            format!("Put {chars} characters on the clipboard of {pc}")
+        }
+        AuditAction::SendFile { bytes } => format!("Sent a file of {bytes} bytes to {pc}"),
+        AuditAction::SetClipboardImage { size } => match size {
+            Some(s) => format!(
+                "Put a {} by {} image on the clipboard of {pc}",
+                s.width, s.height
+            ),
+            None => format!("Put an image on the clipboard of {pc}"),
+        },
     };
     match entry.outcome {
         AuditOutcome::Done => what,
@@ -1409,6 +1576,10 @@ mod tests {
         fn paired_pc_name(&self, pc: &Fingerprint) -> Option<String> {
             self.inner.paired_pc_name(pc)
         }
+
+        fn landing_folder(&self) -> Option<std::path::PathBuf> {
+            self.inner.landing_folder()
+        }
     }
 
     impl WireStore for FakeStore {
@@ -1459,6 +1630,9 @@ mod tests {
                 pcs: vec![office],
             });
             let dir = tempfile::tempdir().expect("scratch folder");
+            store
+                .inner
+                .set_landing_folder(Some(dir.path().join("Landing")));
             let audit = AuditLog::at(dir.path().join("agent-audit.log"));
             let inject = FakeInject::default();
             let displays = FakeDisplays::default();
@@ -1480,6 +1654,11 @@ mod tests {
                 core.updates,
             )
             .expect("started");
+            started
+                .wire
+                .set_files(crate::wire::transfer::AgentFiles::landing_in(
+                    jc_transfer::Landing::new(dir.path().join("Landing")),
+                ));
             Self {
                 shell,
                 wire: started.wire,
@@ -1583,6 +1762,8 @@ mod tests {
             mouse: true,
             keyboard: true,
             other_pcs: false,
+            clipboard: true,
+            files: true,
         }
     }
 
@@ -2132,5 +2313,65 @@ mod tests {
             }
         );
         assert_eq!(to_core(from_core(switches)), switches);
+    }
+
+    #[test]
+    fn a_file_sent_to_this_pc_lands_in_its_landing_folder_and_the_agent_hears_where() {
+        let agent = claude();
+        let pc = Pc::start(&[&agent]);
+        pc.switches(everything());
+        let source = pc._dir.path().join("notes.txt");
+        std::fs::write(&source, b"hello").expect("writes");
+        let call = Call::SendFile {
+            pc: String::from("Desk"),
+            path: source.display().to_string(),
+        };
+        let reply = futures_lite(pc.host.call(&agent, call));
+        let landed = pc._dir.path().join("Landing").join("notes.txt");
+        assert_eq!(
+            reply,
+            Reply::FileSent(FileSent {
+                pc: String::from("Desk"),
+                bytes: 5,
+                landed: landed.display().to_string(),
+                exact: true,
+            })
+        );
+        assert_eq!(std::fs::read(&landed).expect("landed"), b"hello");
+    }
+
+    #[test]
+    fn send_file_is_refused_by_the_files_switch_and_needs_a_real_file() {
+        let agent = claude();
+        let pc = Pc::start(&[&agent]);
+        pc.switches(Switches {
+            files: false,
+            ..everything()
+        });
+        let source = pc._dir.path().join("notes.txt");
+        std::fs::write(&source, b"hello").expect("writes");
+        let send = |path: String| {
+            futures_lite(pc.host.call(
+                &agent,
+                Call::SendFile {
+                    pc: String::from("Desk"),
+                    path,
+                },
+            ))
+        };
+        assert_eq!(
+            send(source.display().to_string()),
+            Reply::Refused {
+                pc: String::from("Desk"),
+                why: AgentRefusal::FilesOff,
+            }
+        );
+        pc.switches(everything());
+        assert!(matches!(
+            send(pc._dir.path().display().to_string()),
+            Reply::Failed(_)
+        ));
+        assert!(matches!(send(String::from("notes.txt")), Reply::Failed(_)));
+        assert!(!pc._dir.path().join("Landing").exists());
     }
 }

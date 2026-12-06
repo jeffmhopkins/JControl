@@ -15,6 +15,11 @@
 //! switch that refused. An agent is an id, the [`Fingerprint`] of its public key, the same
 //! SHA-256 digest a PC's certificate has.
 //!
+//! An image an agent puts on the target's clipboard (ADR-0019) goes the other way: an
+//! [`AgentAction::SetClipboardImage`] request naming its length, then
+//! [`Agent::ClipboardChunk`]s carrying the request's id, and the target answers once the
+//! last byte is in.
+//!
 //! Neither typed text nor screenshot bytes show in a `Debug` form: [`AgentText`] and
 //! [`ScreenshotChunk`] show their size only, as the audit log keeps them.
 
@@ -39,6 +44,14 @@ pub const MAX_TYPED_TEXT_LEN: usize = 16 * 1024;
 
 /// The most keys one [`AgentAction::KeyPress`] holds down at once. A target refuses more.
 pub const MAX_CHORD_KEYS: usize = 8;
+
+/// The most bytes of UTF-8 text one [`AgentAction::SetClipboard`] carries (ADR-0019). A
+/// target refuses a longer one. It fits one frame with room to spare.
+pub const MAX_AGENT_CLIPBOARD_LEN: usize = 512 * 1024;
+
+/// The longest file name one [`AgentAction::SendFile`] offers, in bytes. A target refuses a
+/// longer one.
+pub const MAX_AGENT_FILE_NAME_LEN: usize = 255;
 
 /// A point on one monitor of the target PC, in that monitor's physical pixels from its
 /// top-left corner: the pixel an agent sees in a [`AgentAction::Screenshot`] of it.
@@ -120,6 +133,31 @@ pub enum AgentAction {
         /// What to type.
         text: AgentText,
     },
+    /// Puts text on the target's clipboard, at most [`MAX_AGENT_CLIPBOARD_LEN`] bytes
+    /// (ADR-0019). Needs the clipboard switch.
+    SetClipboard {
+        /// What goes on the clipboard.
+        text: AgentText,
+    },
+    /// Asks the target to take a file from the agent's PC into its landing folder
+    /// (ADR-0019). Needs the files switch. The target answers
+    /// [`AgentReply::FileAccepted`]; only then does the host send the file, on a transfer
+    /// stream of the same session, as a dragged file goes.
+    SendFile {
+        /// The file's name, at most [`MAX_AGENT_FILE_NAME_LEN`] bytes. Untrusted text: the
+        /// target lands it under a safe name.
+        name: String,
+        /// Its length in bytes.
+        len: u64,
+    },
+    /// Puts an image on the target's clipboard (ADR-0019): `len` bytes of a PNG file follow
+    /// in [`Agent::ClipboardChunk`]s carrying the request's id, at most
+    /// [`MAX_CLIPBOARD_LEN`](super::clipboard::MAX_CLIPBOARD_LEN). Needs the clipboard switch. The target answers once every
+    /// byte is in, or at once when it refuses.
+    SetClipboardImage {
+        /// The PNG file's length in bytes.
+        len: u32,
+    },
 }
 
 impl AgentAction {
@@ -135,6 +173,10 @@ impl AgentAction {
             | Self::MouseDrag { .. }
             | Self::Scroll { .. } => Some(AgentRefusal::MouseOff),
             Self::KeyPress { .. } | Self::TypeText { .. } => Some(AgentRefusal::KeyboardOff),
+            Self::SetClipboard { .. } | Self::SetClipboardImage { .. } => {
+                Some(AgentRefusal::ClipboardOff)
+            }
+            Self::SendFile { .. } => Some(AgentRefusal::FilesOff),
         }
     }
 }
@@ -174,9 +216,14 @@ pub enum AgentRefusal {
     StoppedByUser,
     /// The request names a monitor the target doesn't have, or a point off it.
     NoSuchMonitor,
-    /// The request is over a limit: [`MAX_TYPED_TEXT_LEN`], [`MAX_CHORD_KEYS`], or a click
-    /// count of 0.
+    /// The request is over a limit: [`MAX_TYPED_TEXT_LEN`], [`MAX_CHORD_KEYS`],
+    /// [`MAX_AGENT_CLIPBOARD_LEN`], [`MAX_AGENT_FILE_NAME_LEN`], [`MAX_CLIPBOARD_LEN`](super::clipboard::MAX_CLIPBOARD_LEN) for an
+    /// image, or a click count of 0.
     TooLarge,
+    /// The target's clipboard switch is off (ADR-0019).
+    ClipboardOff,
+    /// The target's files switch is off (ADR-0019).
+    FilesOff,
 }
 
 impl AgentRefusal {
@@ -190,6 +237,8 @@ impl AgentRefusal {
             Self::MouseOff => Some("Mouse"),
             Self::KeyboardOff => Some("Keyboard"),
             Self::OtherPcsOff => Some("Agents on my other PCs"),
+            Self::ClipboardOff => Some("Clipboard"),
+            Self::FilesOff => Some("Files"),
             Self::NotApproved | Self::StoppedByUser | Self::NoSuchMonitor | Self::TooLarge => None,
         }
     }
@@ -277,6 +326,14 @@ pub enum AgentReply {
         /// What went wrong, for the agent to show. Holds no typed text or pixels.
         reason: String,
     },
+    /// The target allows an [`AgentAction::SendFile`]: the host may send the file now.
+    FileAccepted {
+        /// The request it answers.
+        id: u32,
+        /// The target's landing folder, as that PC spells it, for the agent to find the
+        /// file in. Empty when the target has none it can name.
+        folder: String,
+    },
 }
 
 /// An agent the sender's user approved, which runs on the sender.
@@ -305,6 +362,9 @@ pub enum Agent {
     /// The sender's user removed this agent. The receiver removes it too, refuses it from
     /// then on, and tells its other paired PCs.
     Removed(Fingerprint),
+    /// The next bytes of the image an [`AgentAction::SetClipboardImage`] request sent to
+    /// the receiver announced (ADR-0019), at most [`SCREENSHOT_CHUNK_LEN`] each.
+    ClipboardChunk(ScreenshotChunk),
 }
 
 #[cfg(test)]
@@ -351,6 +411,14 @@ mod tests {
             AgentAction::TypeText {
                 text: AgentText(String::from("Grüße, 世界")),
             },
+            AgentAction::SetClipboard {
+                text: AgentText(String::from("pasted ✓")),
+            },
+            AgentAction::SendFile {
+                name: String::from("report é.pdf"),
+                len: 10 * 1024 * 1024 * 1024,
+            },
+            AgentAction::SetClipboardImage { len: 4 },
         ];
         for (id, action) in (1..).zip(actions) {
             round_trip(&Agent::Request(AgentRequest { id, agent, action }));
@@ -369,6 +437,8 @@ mod tests {
             AgentRefusal::StoppedByUser,
             AgentRefusal::NoSuchMonitor,
             AgentRefusal::TooLarge,
+            AgentRefusal::ClipboardOff,
+            AgentRefusal::FilesOff,
         ];
         for refusal in refusals {
             round_trip(&Agent::Reply(AgentReply::Refused { id: 9, refusal }));
@@ -395,9 +465,17 @@ mod tests {
             id: 3,
             bytes: vec![0x89, b'P', b'N', b'G'],
         }));
+        round_trip(&Agent::ClipboardChunk(ScreenshotChunk {
+            id: 6,
+            bytes: vec![0x89, b'P', b'N', b'G'],
+        }));
         round_trip(&Agent::Reply(AgentReply::Failed {
             id: 4,
             reason: String::from("capture failed"),
+        }));
+        round_trip(&Agent::Reply(AgentReply::FileAccepted {
+            id: 5,
+            folder: String::from("C:\\Users\\jeff\\Downloads\\JControl"),
         }));
     }
 
@@ -442,6 +520,25 @@ mod tests {
             }
             .ability(),
             Some(AgentRefusal::KeyboardOff)
+        );
+        assert_eq!(
+            AgentAction::SetClipboard {
+                text: AgentText(String::new())
+            }
+            .ability(),
+            Some(AgentRefusal::ClipboardOff)
+        );
+        assert_eq!(
+            AgentAction::SendFile {
+                name: String::from("a.txt"),
+                len: 1
+            }
+            .ability(),
+            Some(AgentRefusal::FilesOff)
+        );
+        assert_eq!(
+            AgentRefusal::FilesOff.to_string(),
+            "the \"Files\" switch is off on that PC"
         );
     }
 

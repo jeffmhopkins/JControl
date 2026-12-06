@@ -89,12 +89,13 @@ dark setting, or the one you pick, and JControl starts at sign-in unless you tur
 
 JControl has a built-in [MCP](https://modelcontextprotocol.io/specification) server, so an AI
 agent such as Claude Desktop can take a screenshot of one of your PCs, move and click the
-mouse, scroll, press keys and type there. In this alpha an agent can act on Windows PCs;
+mouse, scroll, press keys and type there, put text or an image on its clipboard to paste, and
+send it a file. In this alpha an agent can act on Windows PCs;
 Ubuntu PCs follow in a later release.
 
 - **Off until you turn it on.** Each PC has its own **MCP** page, where **Allow agents to
-  control this PC** and the switches under it, **Screenshots**, **Mouse**, **Keyboard** and
-  **Agents on my other PCs**, all start off.
+  control this PC** and the switches under it, **Screenshots**, **Mouse**, **Keyboard**,
+  **Paste text**, **Receive files** and **Agents on my other PCs**, all start off.
 - **Agents pair like PCs.** Add `jcontrol mcp --name "Claude Desktop"` to the agent's MCP
   config, turn on **Agent pairing**, and approve the agent once its fingerprint matches.
 - **You always see it and always win.** While an agent acts, the PC shows an accent border
@@ -102,7 +103,7 @@ Ubuntu PCs follow in a later release.
   Moving your own mouse, pressing a key, **Stop** or `Ctrl+Alt+Esc` takes control back at
   once.
 - **Logged and local.** Each PC keeps a 30-day log of what agents did or were refused there,
-  without screenshots or typed text. The agent talks to JControl over a channel only your
+  without screenshots, typed or pasted text, or files' names or content. The agent talks to JControl over a channel only your
   OS account can open, and JControl opens no network port for it.
 
 Your OS user account is the trust boundary: approving an agent keeps out other people and
@@ -110,7 +111,7 @@ other PCs, but any program already running under your account can reach the agen
 as an agent you approved. A screenshot goes to the agent, and from there to its AI provider,
 so turn on **Screenshots** only where that's fine. Setup, including the Claude Desktop
 config, is in the [user guide](docs/USER-GUIDE.md#mcp); the design is
-[ADR-0018](docs/adr/0018-agents-bound-to-launcher.md).
+[ADR-0019](docs/adr/0019-agent-clipboard-and-files.md).
 
 <a id="platforms"></a>
 ## Platforms

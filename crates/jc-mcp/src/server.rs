@@ -41,7 +41,8 @@ pub trait Relay: Send + Sync + 'static {
 const INSTRUCTIONS: &str = "JControl lets you see and use the user's PCs: this one and the PCs \
 it is paired with. Call list_pcs first, then list_monitors for a PC. Coordinates are pixels \
 from the monitor's top-left corner, the same pixels screenshot returns. The user sees a \
-banner while you act, and any movement of their own mouse or keyboard stops you. A refused \
+banner while you act, and any movement of their own mouse or keyboard stops you. To paste, \
+set_clipboard then key_press ctrl+v; send_file hands a PC a file from this one. A refused \
 call names the switch that refused it, which only the user can turn on, on that PC.";
 
 /// The MCP server.
@@ -191,6 +192,29 @@ pub struct TypeArgs {
     pub pc: String,
     /// The text, typed as is, whatever the PC's keyboard layout.
     pub text: String,
+}
+
+/// Text or an image for the clipboard: exactly one of the two.
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct ClipboardArgs {
+    /// The PC: its name or its id from list_pcs.
+    pub pc: String,
+    /// Text to put on that PC's clipboard, at most 512 KiB.
+    #[serde(default)]
+    pub text: Option<String>,
+    /// Or an image to put there instead: a PNG file, base64-encoded, at most 16 MiB
+    /// decoded.
+    #[serde(default)]
+    pub image_png_base64: Option<String>,
+}
+
+/// A file to send.
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct FileArgs {
+    /// The PC to send it to: its name or its id from list_pcs.
+    pub pc: String,
+    /// The file's full path on the PC you run on (the one list_pcs marks this_pc).
+    pub path: String,
 }
 
 /// One monitor, as `list_monitors` shows it.
@@ -345,6 +369,43 @@ impl McpServer {
         let text = AgentText(text);
         self.act(pc, AgentAction::TypeText { text }).await
     }
+
+    #[tool(
+        description = "Put text, or a PNG image given as base64, on a PC's clipboard, \
+        replacing what it held, to paste there with key_press ctrl+v. Any text and any \
+        language works, unlike type_text. Give text or image_png_base64, not both."
+    )]
+    async fn set_clipboard(
+        &self,
+        Parameters(args): Parameters<ClipboardArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        match (args.text, args.image_png_base64) {
+            (Some(text), None) => {
+                let text = AgentText(text);
+                self.act(args.pc, AgentAction::SetClipboard { text }).await
+            }
+            (None, Some(image)) => match STANDARD.decode(image.trim()) {
+                Ok(png) => {
+                    self.send(Call::SetClipboardImage { pc: args.pc, png })
+                        .await
+                }
+                Err(e) => Ok(failed(format!("image_png_base64 isn't base64: {e}"))),
+            },
+            _ => Ok(failed("give either text or image_png_base64")),
+        }
+    }
+
+    #[tool(
+        description = "Send one file from the PC you run on to a PC's JControl landing \
+        folder (its Downloads/JControl unless the user chose another). Waits until it \
+        arrives, and says where. A file whose name is taken there lands as name (1).ext."
+    )]
+    async fn send_file(
+        &self,
+        Parameters(FileArgs { pc, path }): Parameters<FileArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        self.send(Call::SendFile { pc, path }).await
+    }
 }
 
 impl McpServer {
@@ -395,6 +456,17 @@ fn result(reply: Reply, monitor: Option<u16>) -> Result<CallToolResult, ErrorDat
         }
         Reply::Refused { pc, why } => Ok(failed(format!("{pc} refused: {why}"))),
         Reply::Failed(why) => Ok(failed(why)),
+        Reply::FileSent(sent) => ok(if sent.exact {
+            format!(
+                "sent {} bytes to {}: it landed at {}",
+                sent.bytes, sent.pc, sent.landed
+            )
+        } else {
+            format!(
+                "sent {} bytes to {}: it landed in {}",
+                sent.bytes, sent.pc, sent.landed
+            )
+        }),
     }
 }
 
@@ -526,7 +598,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn it_offers_exactly_the_nine_tools() {
+    async fn it_offers_exactly_the_eleven_tools() {
         let (_, client) = start(|_| Ok(Reply::Done)).await;
         let mut names: Vec<String> = client
             .list_all_tools()
@@ -547,6 +619,8 @@ mod tests {
                 "mouse_move",
                 "screenshot",
                 "scroll",
+                "send_file",
+                "set_clipboard",
                 "type_text"
             ]
         );
@@ -610,6 +684,29 @@ mod tests {
         let done = call(&client, "type_text", json!({"pc": "Desk", "text": "hi"})).await;
         assert_eq!(done.is_error, Some(false));
         assert_eq!(text(&done), "done");
+        call(
+            &client,
+            "set_clipboard",
+            json!({"pc": "Desk", "text": "größer"}),
+        )
+        .await;
+        let image = call(
+            &client,
+            "set_clipboard",
+            json!({"pc": "Desk", "image_png_base64": STANDARD.encode([0x89, b'P', b'N', b'G'])}),
+        )
+        .await;
+        assert_eq!(image.is_error, Some(false));
+        let neither = call(&client, "set_clipboard", json!({"pc": "Desk"})).await;
+        assert_eq!(neither.is_error, Some(true));
+        let image_call = relay.calls.lock().expect("lock").pop();
+        assert_eq!(
+            image_call,
+            Some(Call::SetClipboardImage {
+                pc: "Desk".into(),
+                png: vec![0x89, b'P', b'N', b'G'],
+            })
+        );
         let at = |monitor, x, y| MonitorPoint { monitor, x, y };
         let actions: Vec<AgentAction> = relay
             .calls
@@ -655,7 +752,39 @@ mod tests {
                 AgentAction::TypeText {
                     text: AgentText("hi".into())
                 },
+                AgentAction::SetClipboard {
+                    text: AgentText("größer".into())
+                },
             ]
+        );
+    }
+
+    #[tokio::test]
+    async fn send_file_names_the_path_and_says_where_it_landed() {
+        let (relay, client) = start(|call| match call {
+            Call::SendFile { .. } => Ok(Reply::FileSent(crate::relay::FileSent {
+                pc: "Desk".into(),
+                bytes: 42,
+                landed: "D:\\Inbox".into(),
+                exact: false,
+            })),
+            _ => Ok(Reply::Done),
+        })
+        .await;
+        let sent = call(
+            &client,
+            "send_file",
+            json!({"pc": "Desk", "path": "/home/me/notes.txt"}),
+        )
+        .await;
+        assert_eq!(sent.is_error, Some(false));
+        assert_eq!(text(&sent), "sent 42 bytes to Desk: it landed in D:\\Inbox");
+        assert_eq!(
+            relay.calls.lock().expect("lock").as_slice(),
+            [Call::SendFile {
+                pc: "Desk".into(),
+                path: "/home/me/notes.txt".into()
+            }]
         );
     }
 

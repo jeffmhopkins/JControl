@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 /// The local channel's own version, which [`ToMain::Hello`] carries. The process refuses a
 /// `jcontrol mcp` of another version ([`AgentStatus::WrongVersion`]); both come from one
 /// install, so they differ only while an update is half done.
-pub const LOCAL_VERSION: u16 = 1;
+pub const LOCAL_VERSION: u16 = 2;
 
 /// The longest agent name the process accepts, in characters.
 pub const MAX_NAME_CHARS: usize = 64;
@@ -115,6 +115,25 @@ pub enum Call {
         /// What to do there.
         action: AgentAction,
     },
+    /// `send_file` (ADR-0019): sends the file at `path` on this PC into the landing folder
+    /// of the PC named. The process reads the file, asks that PC with an
+    /// [`AgentAction::SendFile`], and only once it accepts sends the file as a dragged file
+    /// goes, or copies it into this PC's own landing folder when it names this PC.
+    SendFile {
+        /// The PC.
+        pc: PcRef,
+        /// The file's path on this PC.
+        path: String,
+    },
+    /// `set_clipboard` with an image (ADR-0019): puts the PNG on the clipboard of the PC
+    /// named, sending it there in chunks when that is another PC.
+    SetClipboardImage {
+        /// The PC.
+        pc: PcRef,
+        /// The image, a PNG file, at most
+        /// [`MAX_CLIPBOARD_LEN`](jc_proto::msg::MAX_CLIPBOARD_LEN) bytes.
+        png: Vec<u8>,
+    },
 }
 
 /// A PC an agent can name.
@@ -164,6 +183,23 @@ pub enum Reply {
     /// The call failed, such as for a PC no one has named or one that isn't connected, for
     /// a reason the process gives as text.
     Failed(String),
+    /// The answer to [`Call::SendFile`]: the file arrived.
+    FileSent(FileSent),
+}
+
+/// A file `send_file` delivered.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FileSent {
+    /// The target PC's name.
+    pub pc: String,
+    /// The file's length in bytes.
+    pub bytes: u64,
+    /// Where it landed, as the target spells it: its full path when this PC is the target,
+    /// otherwise the target's landing folder, where it took its own name or, when that was
+    /// taken, a numbered one such as `name (1).ext`.
+    pub landed: String,
+    /// Whether `landed` is the file's full path rather than its folder.
+    pub exact: bool,
 }
 
 #[cfg(test)]
@@ -248,5 +284,25 @@ mod tests {
             why: AgentRefusal::MouseOff,
         }));
         round_trip(&FromMain::Reply(Reply::Failed("no".into())));
+        round_trip(&ToMain::Call(Call::Act {
+            pc: "Desk".into(),
+            action: AgentAction::SetClipboard {
+                text: AgentText("pasted".into()),
+            },
+        }));
+        round_trip(&ToMain::Call(Call::SendFile {
+            pc: "Desk".into(),
+            path: "C:\\Users\\me\\report.pdf".into(),
+        }));
+        round_trip(&ToMain::Call(Call::SetClipboardImage {
+            pc: "Desk".into(),
+            png: vec![0x89, b'P', b'N', b'G'],
+        }));
+        round_trip(&FromMain::Reply(Reply::FileSent(FileSent {
+            pc: "Desk".into(),
+            bytes: 1234,
+            landed: "/home/me/Downloads/JControl".into(),
+            exact: false,
+        })));
     }
 }

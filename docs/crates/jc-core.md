@@ -17,7 +17,7 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jc-core/src/**"]
-depends_on = ["ADR-0014", "ADR-0018"]
+depends_on = ["ADR-0014", "ADR-0019"]
 -->
 
 - **Owns:** the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, the agent audit log, and the platform traits `InputCapture`, `InputInject`, `ScreenCapture`, `Clipboard`, `DragDrop` and `Displays`.
@@ -42,9 +42,9 @@ secrets are `jc_proto::Fingerprint` and `jc_proto::TagSecret`; the file keeps a 
 as 64 lowercase hex digits (`settings::fingerprint_hex`) and the credential store files a
 secret under `pairing-tag:<hex>`.
 
-The agent settings ([ADR-0018](../adr/0018-agents-bound-to-launcher.md)) are `Settings::agents`,
+The agent settings ([ADR-0019](../adr/0019-agent-clipboard-and-files.md)) are `Settings::agents`,
 in `src/settings/agents.rs`: this PC's `AgentSwitches` (allow agents, screenshots, mouse,
-keyboard and agents on other PCs, all off on install, and the whole `[agents]` table left out
+keyboard, clipboard, files and agents on other PCs, all off on install, and the whole `[agents]` table left out
 of the file while they are) and one `PairedAgent` per agent (its fingerprint, name, the
 PC it runs on, and for an agent approved on this PC its `AgentLauncher`: the program that
 started it, by name and Authenticode publisher on Windows, or by path), each fingerprint at most once, and the fingerprints of removed agents (the newest
@@ -57,7 +57,8 @@ appends one tab-separated line per agent request acted on or refused (time, agen
 PC, action, target, outcome), and one per connection refused for its launcher (`connect`,
 `wrong_launcher`) to `agent-audit.log` in the user's data folder
 (`%LOCALAPPDATA%\JControl`, or `~/.local/share/jcontrol`), `0600` on Unix. An entry holds a
-screenshot's size and the number of characters typed, never pixels or text. `latest` reads
+screenshot's or pasted image's size, the number of characters typed or put on the
+clipboard, and a sent file's length, never pixels, text, or a file's name or content. `latest` reads
 the newest entries for the MCP page, and `prune` deletes those older than 30 days.
 
 The agent service is `AgentService` in `src/agents/`, which holds the rules and no I/O and
@@ -86,7 +87,14 @@ agent paired on the receiver, so it can't loop and a peer can't grow the list. A
 `tick`. Agent names and failure reasons from a peer are cut to `MAX_AGENT_NAME_LEN` and
 `MAX_REASON_LEN` bytes. The settings reach the service through the `AgentStore` trait, which
 `PairingStore` implements (`agent_settings`, `pair_agent` and `remove_agent` save like the
-rest); tests use `MemoryAgentStore`.
+rest, and `landing_folder` names the folder files land in); tests use `MemoryAgentStore`.
+Clipboard and files (ADR-0019): `set_clipboard` text is written through the `AgentClipboard`
+the app hands the service (`set_clipboard`), and fails without one; an image goes through
+`request_image`, written at once here or sent to the peer as a `SetClipboardImage` request
+and its chunks, which the target gathers (one image per peer, dropped after
+`REPLY_TIMEOUT`) and writes once the last arrives, checking it is a PNG and logging its
+size. `send_file` is checked like any request and answered `FileAccepted` with the target's
+landing folder; the service moves no file bytes, the app sends the file.
 
 The pairing flow and peer sessions are in `src/pairing/` and `src/session/`.
 `PairingStore` holds the settings and the secret store behind one lock, saves on every
@@ -207,7 +215,9 @@ active peer waits and goes once one is active, and each peer gets a copy once. A
 clipboard once whole, only from a PC in the pairing store
 ([R-NET-003](../RULES.md#R-NET-003)); text must be UTF-8 and an image a PNG. It never echoes:
 a peer's copy cancels a waiting local one, and a reported change that is the copy just applied
-isn't sent. `Outgoing::send` sends a copy's messages one frame at a time on the peer's
+isn't sent. `write_unshared` writes an agent's `set_clipboard` (ADR-0019) with the same
+bookkeeping, so it cancels a waiting local copy and any files a peer copied that are still
+landing, and is never sent on. `Outgoing::send` sends a copy's messages one frame at a time on the peer's
 session; input waits behind chunks already buffered on that ordered stream, so the wiring
 paces a large copy. A chunk over `CLIPBOARD_CHUNK_LEN` drops the copy.
 

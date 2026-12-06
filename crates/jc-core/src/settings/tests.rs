@@ -440,6 +440,8 @@ fn agent_settings_round_trip() {
         mouse: false,
         keyboard: true,
         other_pcs: false,
+        clipboard: true,
+        files: false,
     };
     settings.agents.pair(paired_agent('a', "Claude Desktop"));
     settings.agents.pair(paired_agent('b', "Claude Code"));
