@@ -477,3 +477,10 @@ milestone = "M9"
 title = "Bind each paired agent to the MCP client that launched it"
 deps = ["M9-3", "M9-6"]
 hardware = true
+
+[[item]]
+id = "M9-10"
+milestone = "M9"
+title = "Agent clipboard and file tools"
+deps = ["M9-6"]
+hardware = true
