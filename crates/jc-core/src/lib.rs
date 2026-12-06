@@ -2,6 +2,7 @@
 //!
 //! Docs: CRATE-JC-CORE#overview
 
+pub mod agents;
 pub mod audit;
 pub mod clipboard;
 pub mod crossing;

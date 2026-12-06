@@ -324,5 +324,55 @@ pub struct Prompt {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct PromptId(pub(crate) u64);
 
+/// The agent settings (ADR-0015), read and saved with the rest; the agent service reaches
+/// them through [`AgentStore`](crate::agents::AgentStore).
+impl PairingStore {
+    /// The agent switches and paired agents as they stand.
+    #[must_use]
+    pub fn agent_settings(&self) -> crate::settings::AgentSettings {
+        self.read().agents.clone()
+    }
+
+    /// Adds or replaces a paired agent, and saves.
+    ///
+    /// # Errors
+    ///
+    /// [`StoreError::Save`] if the file can't be written, in which case the agents are
+    /// restored.
+    pub fn pair_agent(&self, agent: crate::settings::PairedAgent) -> Result<(), StoreError> {
+        let mut settings = self.write();
+        let old = settings.agents.clone();
+        settings.agents.pair(agent);
+        if let Err(e) = self.save(&settings) {
+            settings.agents = old;
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    /// Removes a paired agent and saves, returning its entry, or `None` when it wasn't
+    /// paired (nothing is saved then).
+    ///
+    /// # Errors
+    ///
+    /// [`StoreError::Save`] if the file can't be written, in which case the agents are
+    /// restored.
+    pub fn remove_agent(
+        &self,
+        agent: &Fingerprint,
+    ) -> Result<Option<crate::settings::PairedAgent>, StoreError> {
+        let mut settings = self.write();
+        let old = settings.agents.clone();
+        let Some(removed) = settings.agents.remove(agent) else {
+            return Ok(None);
+        };
+        if let Err(e) = self.save(&settings) {
+            settings.agents = old;
+            return Err(e);
+        }
+        Ok(Some(removed))
+    }
+}
+
 #[cfg(test)]
 mod tests;

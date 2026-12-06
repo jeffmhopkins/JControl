@@ -53,6 +53,29 @@ PC, action, target, outcome) to `agent-audit.log` in the user's data folder
 screenshot's size and the number of characters typed, never pixels or text. `latest` reads
 the newest entries for the MCP page, and `prune` deletes those older than 30 days.
 
+The agent service is `AgentService` in `src/agents/`, which holds the rules and no I/O and
+answers with `Output`s (messages for a peer, finished requests for `jcontrol mcp`, control
+started and ended for the banner, agents changed). On the PC an agent runs on, `request`
+takes a tool call: one for this PC is acted on at once, one for a connected paired PC is sent
+as an `AgentRequest` and finishes when its reply arrives (a screenshot gathered from its
+chunks), and `list_pcs` answers there. Every request is checked on the PC it acts on, each
+time: the agent must be listed as approved on the PC the request came from, then
+`AgentSwitches::refusing` decides, and a refusal names the switch. A `MonitorPoint` must lie
+on the monitor it names; text types through a US-layout table of printable ASCII, tabs and
+line breaks, and a chord holds at most `MAX_CHORD_KEYS` keys. Each request acted on or
+refused is appended to the audit log, and `prune_audit` prunes it from the same owner so no
+append is lost to a prune. An agent acting takes control of the PC until `CONTROL_IDLE`
+passes with no request; the user's own input (`user_input`, which `Ctrl+Alt+Esc` reaches as
+any key) or Stop ends it at once, releasing every key and button it held through `HeldInput`,
+and agents are refused with `StoppedByUser` until the user has been idle for `USER_QUIET`.
+`approve_here` records an agent approved on this PC and announces it to every connected PC,
+again on each connect; a removal is passed on to the other peers only when it changed the
+receiver's list, so it can't loop, and is repeated to PCs that connect later while the
+process runs. Agent names and failure reasons from a peer are cut to `MAX_AGENT_NAME_LEN` and
+`MAX_REASON_LEN` bytes. The settings reach the service through the `AgentStore` trait, which
+`PairingStore` implements (`agent_settings`, `pair_agent` and `remove_agent` save like the
+rest); tests use `MemoryAgentStore`.
+
 The pairing flow and peer sessions are in `src/pairing/` and `src/session/`.
 `PairingStore` holds the settings and the secret store behind one lock, saves on every
 change (`set_name` renames this PC, refusing an empty name or one an advertisement can't
