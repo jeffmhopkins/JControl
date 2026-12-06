@@ -1534,35 +1534,35 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
+stamp = { hash = "b3:88961923b6054f9d", by = "agent:builder-M9-5", note = "Re-read after M9-5's jcontrol overview change: this section covers first-start-ubuntu, which M9-5 doesn't touch; the MCP page, banner and tray dot aren't shown to users until M9-6 wires them, so the guide still holds" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
+stamp = { hash = "b3:88961923b6054f9d", by = "agent:builder-M9-5", note = "Re-read after M9-5's jcontrol overview change: this section covers layout, which M9-5 doesn't touch; the MCP page, banner and tray dot aren't shown to users until M9-6 wires them, so the guide still holds" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
+stamp = { hash = "b3:88961923b6054f9d", by = "agent:builder-M9-5", note = "Re-read after M9-5's jcontrol overview change: this section covers name, which M9-5 doesn't touch; the MCP page, banner and tray dot aren't shown to users until M9-6 wires them, so the guide still holds" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
+stamp = { hash = "b3:88961923b6054f9d", by = "agent:builder-M9-5", note = "Re-read after M9-5's jcontrol overview change: this section covers pair, which M9-5 doesn't touch; the MCP page, banner and tray dot aren't shown to users until M9-6 wires them, so the guide still holds" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:eb2a2de3f5ad6f27", by = "agent:builder-M7-5", note = "Checked against autostart/mod.rs: on by default on first run, marker keeps the user's choice, switch on This PC" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
+stamp = { hash = "b3:88961923b6054f9d", by = "agent:builder-M9-5", note = "Re-read after M9-5's jcontrol overview change: this section covers sign-in, which M9-5 doesn't touch; the MCP page, banner and tray dot aren't shown to users until M9-6 wires them, so the guide still holds" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:d95bf9ee3db628cc", by = "agent:docs-staleness", note = "Files bullet: drag off works from Windows and X11 (X11DragDrop); on any Wayland desktop WaylandDragDrop answers Unsupported, so GNOME and KDE receive but can't send (issue #79 N1)" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
+stamp = { hash = "b3:88961923b6054f9d", by = "agent:builder-M9-5", note = "Re-read after M9-5's jcontrol overview change: this section covers use, which M9-5 doesn't touch; the MCP page, banner and tray dot aren't shown to users until M9-6 wires them, so the guide still holds" }
 
