@@ -166,13 +166,25 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:18fe887e1bf3ca36", by = "agent:builder-M2-9", note = "Re-read against layout/mod.rs and stored.rs: added Layout::arranged (arranged PCs at their places, snapping only on overlap with an earlier PC or meeting none; the rest by fingerprint), Layout::arrangement, the [layout] revision and editor, and PairingStore::set_layout" }
+stamp = { hash = "b3:2c929de24d92a9f1", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0015"]
 stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns now adds agents in the pairing store, the agent switches' checks and the ScreenCapture trait per ARCH#components/#boundaries; depends_on adds ADR-0015; earlier: deps match Cargo.toml, Docs: line" }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/line.rs"]
+stamp = { hash = "b3:ef2eae50b6ea495e", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/mod.rs"]
+stamp = { hash = "b3:49699104aa03929e", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/paths.rs"]
+stamp = { hash = "b3:2b9fd9f24c5968e1", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/tests.rs"]
+stamp = { hash = "b3:b25cbd59adb6625f", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/mod.rs"]
 stamp = { hash = "b3:39a6714a02b8e93a", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the clipboard paragraph now says input waits behind chunks already buffered on the ordered stream so the wiring paces a large copy, and that a chunk over CLIPBOARD_CHUNK_LEN drops the copy, matching receive's new check; the rest holds." }
@@ -208,7 +220,7 @@ stamp = { hash = "b3:709c24aa9c09932b", by = "agent:builder-M2-9", note = "Re-re
 stamp = { hash = "b3:be82b84aad99aebb", by = "agent:builder-M2-9", note = "Re-read against layout/mod.rs and stored.rs: added Layout::arranged (arranged PCs at their places, snapping only on overlap with an earlier PC or meeting none; the rest by fingerprint), Layout::arrangement, the [layout] revision and editor, and PairingStore::set_layout" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/lib.rs"]
-stamp = { hash = "b3:ed24c94a44ad8b6d", by = "agent:builder-M4-2", note = "Merge of main (#51 clipboard, #58 Transfers page): resolved the conflict by keeping both the file-drag paragraph (my change, as earlier noted: FileDrag, Dropped, send_dropped) and the new shared-clipboard paragraph; lib.rs now has both pub mod clipboard and pub mod drag. Re-read the whole section; it holds." }
+stamp = { hash = "b3:06500ccc4cc8fd33", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/mod.rs"]
 stamp = { hash = "b3:6b058bc5ed8ed7f1", by = "agent:builder-M2-9", note = "Re-read against layout/mod.rs and stored.rs: added Layout::arranged (arranged PCs at their places, snapping only on overlap with an earlier PC or meeting none; the rest by fingerprint), Layout::arrangement, the [layout] revision and editor, and PairingStore::set_layout" }
@@ -246,11 +258,14 @@ stamp = { hash = "b3:f23dca9f8a623cbb", by = "agent:builder-M4-4", note = "Re-re
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/mod.rs"]
 stamp = { hash = "b3:314feb9b7e3d2fc3", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
 
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/agents.rs"]
+stamp = { hash = "b3:8b9d30bde4e3e42b", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
+
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/migrate.rs"]
 stamp = { hash = "b3:298524d300b36b57", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/mod.rs"]
-stamp = { hash = "b3:5808c735980ff507", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
+stamp = { hash = "b3:e86a513cbbd9caae", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/paths.rs"]
 stamp = { hash = "b3:1b79c1a54617ec2c", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
@@ -262,7 +277,7 @@ stamp = { hash = "b3:54b89431fd2c4263", by = "agent:builder-M2-9", note = "Re-re
 stamp = { hash = "b3:4e86804c439ca29e", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/tests.rs"]
-stamp = { hash = "b3:603490c71ff39fa5", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
+stamp = { hash = "b3:8626437768bdd82a", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
 
 ["CRATE-JC-DISCOVERY#overview"."body"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read against tag.rs/advert.rs: PairingSecret and the Fingerprint alias are gone, tags now come from jc_proto::TagSecret via PairingTag::of/is_from; TXT format and tag HMAC unchanged" }
