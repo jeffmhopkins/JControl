@@ -28,13 +28,18 @@ Include the affected version or commit, the steps to reproduce, and the impact y
 <!-- @section
 -->
 
-Until the first release, only the latest commit on `main` is supported. After it, the
-supported versions are listed here.
+JControl is in alpha. Only the latest release, and the latest commit on `main`, get
+security fixes; an older alpha is never patched, so update to the newest one.
 
 <a id="posture"></a>
 ## Security posture
 <!-- @section
 -->
+
+Everything between paired PCs is encrypted with mutual TLS 1.3 over QUIC: the hybrid
+post-quantum X25519MLKEM768 key exchange, AES-256-GCM, and ECDSA P-384 identities pinned by
+fingerprint after the user approves the pairing
+([jc-net](docs/crates/jc-net.md#overview)). Nothing leaves the local network.
 
 The rules are `R-SEC-*` in [docs/RULES.md](docs/RULES.md#security). The product's security
 and privacy posture is in [docs/PRODUCT.md](docs/PRODUCT.md#never), set by the maintainer.
