@@ -199,7 +199,7 @@ impl Sessions for Peers {
 }
 
 /// Asks the user for a folder, starting in the one given, and waits for the answer: `None`
-/// when they cancel. It blocks, so the wire runs it with [`tokio::task::spawn_blocking`].
+/// when they cancel. It blocks, so the wire runs it on a thread of its own ([`Task::pick_folder`]).
 pub(crate) type Picker = Arc<dyn Fn(Option<PathBuf>) -> Option<PathBuf> + Send + Sync>;
 
 /// The OS's own folder picker: the common item dialog on Windows, the desktop portal's
@@ -528,8 +528,8 @@ struct Task<S: Sessions, U> {
     landing: Option<Landing>,
     folder: String,
     picker: Picker,
-    /// The folder picker, while it is open.
-    picking: Option<JoinHandle<Option<PathBuf>>>,
+    /// The folder picker's answer, while it is open.
+    picking: Option<tokio::sync::oneshot::Receiver<Option<PathBuf>>>,
     shown: U,
     book: Book,
     /// The accept loop of each open session.
@@ -541,7 +541,9 @@ struct Task<S: Sessions, U> {
 
 /// Waits for the folder picker to close, then forgets it: the folder picked, or `None` if
 /// the user cancelled. Never ends while no picker is open.
-async fn picked(picking: &mut Option<JoinHandle<Option<PathBuf>>>) -> Option<PathBuf> {
+async fn picked(
+    picking: &mut Option<tokio::sync::oneshot::Receiver<Option<PathBuf>>>,
+) -> Option<PathBuf> {
     let Some(task) = picking.as_mut() else {
         return std::future::pending().await;
     };
@@ -595,14 +597,26 @@ impl<S: Sessions, U: Shown> Task<S, U> {
         }
     }
 
-    /// Opens the folder picker, in the landing folder, unless it is open already.
+    /// Opens the folder picker, in the landing folder, unless it is open already. It runs on
+    /// a detached thread rather than the runtime's blocking pool, so quitting while the
+    /// dialog is open doesn't wait for the user to close it.
     fn pick_folder(&mut self) {
         if self.picking.is_some() {
             return;
         }
         let picker = self.picker.clone();
         let from = self.landing.as_ref().map(|l| l.dir().to_path_buf());
-        self.picking = Some(tokio::task::spawn_blocking(move || picker(from)));
+        let (answer, picking) = tokio::sync::oneshot::channel();
+        let opened = std::thread::Builder::new()
+            .name("jcontrol-folder-picker".to_owned())
+            .spawn(move || {
+                // A wire that stopped doesn't need the answer.
+                let _ = answer.send(picker(from));
+            });
+        match opened {
+            Ok(_) => self.picking = Some(picking),
+            Err(e) => eprintln!("jcontrol: couldn't open the folder picker: {e}"),
+        }
     }
 
     /// The user picked `folder`: files that start landing from now on land there, and it is
@@ -1253,6 +1267,32 @@ mod tests {
         b.until_folder(&chosen).await;
         assert_eq!(*opened.lock().expect("not poisoned"), 1);
         b.wire.stop().await;
+    }
+
+    #[test]
+    fn stopping_while_the_picker_is_open_doesnt_wait_for_it() {
+        // The picker never answers while the test runs; the runtime must still shut down.
+        let (_keep_open, held) = std::sync::mpsc::channel::<()>();
+        let held = Mutex::new(held);
+        let (opened_tx, opened_rx) = std::sync::mpsc::channel();
+        let picker: Picker = Arc::new(move |_| {
+            let _ = opened_tx.send(());
+            let _ = held.lock().expect("not poisoned").recv();
+            None
+        });
+        let runtime = tokio::runtime::Runtime::new().expect("a runtime");
+        runtime.block_on(async {
+            let b = pc_with(None, Open::default(), picker);
+            b.wire.action(TransferAction::ChangeFolder);
+            tokio::task::spawn_blocking(move || opened_rx.recv_timeout(GUARD))
+                .await
+                .expect("joined")
+                .expect("the picker opened");
+            b.wire.stop().await;
+        });
+        let started = std::time::Instant::now();
+        drop(runtime);
+        assert!(started.elapsed() < Duration::from_secs(5));
     }
 
     #[tokio::test]

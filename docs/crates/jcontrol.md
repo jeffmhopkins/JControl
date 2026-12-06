@@ -115,7 +115,8 @@ depends_on = ["ADR-0014", "ADR-0017"]
     stops it on both PCs, Retry sends a cancelled or failed file again, Show in folder opens
     its folder (on Windows with the file selected), and Change folder opens the OS's own
     folder picker (`rfd`: the common item dialog on Windows, the desktop portal's
-    FileChooser on Linux) on a blocking thread, saves the folder picked and lands every
+    FileChooser on Linux) on a thread of its own, so quitting never waits for the dialog,
+    saves the folder picked and lands every
     transfer that starts after it there. On
     Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
     the sessions move to the runtime's other worker while the forwarding waits, and so
