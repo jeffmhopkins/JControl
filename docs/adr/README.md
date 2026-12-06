@@ -42,4 +42,5 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0014](0014-architecture.md) | Architecture: one process per PC over QUIC | agent | accepted |
 | [ADR-0015](0015-agent-control-over-mcp.md) | Agent control over MCP | maintainer | accepted |
 | [ADR-0016](0016-bundled-font-licences.md) | Bundled font licences | maintainer | accepted |
+| [ADR-0017](0017-agent-control-in-alpha.md) | Agent control over MCP, in the alpha | maintainer | proposed |
 <!-- @generated end adr-index -->
