@@ -18,6 +18,8 @@ pub(crate) enum Icon {
     Transfer,
     /// The JControl mark: two screens and an arrow.
     Mark,
+    /// A robot head: MCP, and an agent's avatar.
+    Agent,
 }
 
 /// Draws `icon` to fill `rect` (square), in `colour`.
@@ -60,6 +62,14 @@ pub(crate) fn paint(painter: &Painter, rect: Rect, icon: Icon, colour: Color32) 
             line(&[(12.0, 4.0), (12.0, 15.0)]);
             line(&[(7.0, 10.0), (12.0, 15.0), (17.0, 10.0)]);
             line(&[(5.0, 20.0), (19.0, 20.0)]);
+        }
+        Icon::Agent => {
+            round_rect(4.0, 8.0, 16.0, 11.0, 3.0);
+            line(&[(12.0, 8.0), (12.0, 4.5)]);
+            line(&[(9.5, 16.0), (14.5, 16.0)]);
+            painter.circle_filled(p(9.0, 13.0), 1.1 * k, colour);
+            painter.circle_filled(p(15.0, 13.0), 1.1 * k, colour);
+            painter.circle_stroke(p(12.0, 4.0), 1.0 * k, stroke);
         }
         Icon::Mark => {
             round_rect(2.0, 6.0, 8.0, 10.0, 1.5);

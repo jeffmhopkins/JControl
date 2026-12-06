@@ -24,18 +24,18 @@ use std::time::{Duration, Instant};
 
 use eframe::egui::{
     Align, Color32, Context, CornerRadius, Frame, Grid, Id, Label, Layout, Margin, Modal, Painter,
-    Pos2, Rect, RichText, Sense, Stroke, StrokeKind, Ui, epaint::PathShape, vec2,
+    Rect, RichText, Sense, Stroke, Ui, vec2,
 };
 use jc_core::settings::Fingerprint;
 
 use crate::ui::shell::link::ShownFingerprint;
-use crate::ui::theme::Palette;
 use crate::ui::theme::colour::format_fingerprint;
 use crate::ui::theme::fonts::{Weight, figtree, mono};
 use crate::ui::theme::widgets::{
     Pill, card, colour_squares, empty_note, fingerprint, page_header, pill_button, row_separator,
     switch,
 };
+use crate::ui::theme::{Icon, Palette, icons};
 
 /// How long Agent pairing stays on, unless an agent pairs first (ADR-0015).
 pub(crate) const AGENT_PAIRING_FOR: Duration = Duration::from_secs(2 * 60);
@@ -716,27 +716,9 @@ pub(crate) fn agent_avatar(ui: &mut Ui, pal: &Palette, size: f32) {
     }
 }
 
-/// The agent icon, a robot head, drawn to fill `rect` (square) in `colour`, on the 24-unit
-/// grid of the mockup's SVG.
+/// The agent icon, a robot head, drawn to fill `rect` (square) in `colour`.
 pub(crate) fn paint_agent_icon(painter: &Painter, rect: Rect, colour: Color32) {
-    let k = rect.width().min(rect.height()) / 24.0;
-    let o = rect.center() - vec2(12.0 * k, 12.0 * k);
-    let p = |x: f32, y: f32| o + vec2(x * k, y * k);
-    let stroke = Stroke::new(1.8 * k, colour);
-    painter.rect_stroke(
-        Rect::from_min_max(p(4.0, 8.0), p(20.0, 19.0)),
-        CornerRadius::same((3.0 * k).round().clamp(0.0, 255.0) as u8),
-        stroke,
-        StrokeKind::Middle,
-    );
-    let line = |a: Pos2, b: Pos2| {
-        painter.add(PathShape::line(vec![a, b], stroke));
-    };
-    line(p(12.0, 8.0), p(12.0, 4.5));
-    line(p(9.5, 16.0), p(14.5, 16.0));
-    painter.circle_filled(p(9.0, 13.0), 1.1 * k, colour);
-    painter.circle_filled(p(15.0, 13.0), 1.1 * k, colour);
-    painter.circle_stroke(p(12.0, 4.0), 1.0 * k, stroke);
+    icons::paint(painter, rect, Icon::Agent, colour);
 }
 
 /// What a button on the prompt did.
