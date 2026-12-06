@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:60896d27f85362c3", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:18fe887e1bf3ca36", by = "agent:builder-M2-9", note = "Re-read the components table: jc-proto still holds the messages, jc-core the screen layout, jcontrol the wiring; the arrangement adds no crate or boundary; still holds" }
+stamp = { hash = "b3:d8d53b4109bb426b", by = "agent:builder-M9-2", note = "Re-read the table: jc-proto still owns the wire messages (now with msg::agent) and jc-core the platform traits (now with ScreenCapture); no row changes." }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -118,7 +118,7 @@ stamp = { hash = "b3:9cadbdd6de211b5c", by = "agent:builder-M6-4", note = "Re-re
 stamp = { hash = "b3:7b18d24456f98516", by = "agent:builder-M4-2", note = "Re-read the components table after the Windows capture bullet gained the reported drag release: jc-platform-windows still owns input hooks and drag, holds no session state; table unchanged." }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:bc0ce635c12afdb6", by = "agent:builder-M2-9", note = "Re-read the components table: jc-proto still holds the messages, jc-core the screen layout, jcontrol the wiring; the arrangement adds no crate or boundary; still holds" }
+stamp = { hash = "b3:c67a18b3ded890e3", by = "agent:builder-M9-2", note = "Re-read the table: jc-proto still owns the wire messages (now with msg::agent) and jc-core the platform traits (now with ScreenCapture); no row changes." }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:18fe887e1bf3ca36", by = "agent:builder-M2-9", note = "Re-read against layout/mod.rs and stored.rs: added Layout::arranged (arranged PCs at their places, snapping only on overlap with an earlier PC or meeting none; the rest by fingerprint), Layout::arrangement, the [layout] revision and editor, and PairingStore::set_layout" }
+stamp = { hash = "b3:d8d53b4109bb426b", by = "agent:builder-M9-2", note = "Replaced 'ScreenCapture comes with the agent rows' with what platform/screen.rs adds: the trait, Screenshot with a size-only Debug, and FakeScreen re-exported from platform::fake." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -229,13 +229,16 @@ stamp = { hash = "b3:375d2df3e4a44079", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:cb18e8b4525aac83", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/fake.rs"]
-stamp = { hash = "b3:386cfb354d6cdd29", by = "agent:builder-M5-7", note = "Re-read against the CaptureLost change: added that InputCapture reports CaptureLost, that the crossing takes the pointer home and sends Leave on it while away, and FakeCapture::lose; the rest still holds." }
+stamp = { hash = "b3:293a3ad5d3838aa6", by = "agent:builder-M9-2", note = "Replaced 'ScreenCapture comes with the agent rows' with what platform/screen.rs adds: the trait, Screenshot with a size-only Debug, and FakeScreen re-exported from platform::fake." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/inject.rs"]
 stamp = { hash = "b3:0a847a7a0539dcb4", by = "agent:builder-M2-1", note = "Re-read against the platform module after adding pointer visibility (InputCapture::set_pointer_hidden, InputInject::set_pointer_shown, fakes record them); paragraph updated; earlier: traits, Sink, HeldInput and fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/mod.rs"]
-stamp = { hash = "b3:88fcb76cad3cca76", by = "agent:builder-M2-1", note = "Re-read after gating platform::fake behind cfg(test) and the fakes feature (review N1); paragraph says so; earlier: traits, Sink, HeldInput, pointer visibility" }
+stamp = { hash = "b3:879edf6c90c30a00", by = "agent:builder-M9-2", note = "Replaced 'ScreenCapture comes with the agent rows' with what platform/screen.rs adds: the trait, Screenshot with a size-only Debug, and FakeScreen re-exported from platform::fake." }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/screen.rs"]
+stamp = { hash = "b3:f8688da8efbea3d0", by = "agent:builder-M9-2", note = "Replaced 'ScreenCapture comes with the agent rows' with what platform/screen.rs adds: the trait, Screenshot with a size-only Debug, and FakeScreen re-exported from platform::fake." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/sink.rs"]
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
@@ -601,7 +604,7 @@ stamp = { hash = "b3:c5d3b933fdb4b4a9", by = "agent:builder-M2-8", note = "Re-re
 stamp = { hash = "b3:a16729ae467d21ea", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:bc0ce635c12afdb6", by = "agent:builder-M2-9", note = "Re-read against msg/layout.rs and msg/mod.rs: added Arrangement, Place and Revision (number, then editor fingerprint) and the Message::Arrangement variant at the end" }
+stamp = { hash = "b3:c67a18b3ded890e3", by = "agent:builder-M9-2", note = "Added the msg::agent bullet: request/action/reply/refusal, screenshot chunks, Approved/Removed, limits and the size-only Debug forms; matches msg/agent.rs and the new Message::Agent variant at the end." }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -614,6 +617,9 @@ stamp = { hash = "b3:4d675dbcb4135332", by = "agent:builder-M1-7", note = "Re-re
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/lib.rs"]
 stamp = { hash = "b3:bb1f0111271a7f93", by = "agent:builder-M1-7", note = "Re-read against the new src/ids.rs: added the ids bullet (Fingerprint, TagSecret as the shared types, TagSecret never on the wire); no message or PROTOCOL_VERSION change" }
+
+["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/agent.rs"]
+stamp = { hash = "b3:3e570e64489d84e3", by = "agent:builder-M9-2", note = "Added the msg::agent bullet: request/action/reply/refusal, screenshot chunks, Approved/Removed, limits and the size-only Debug forms; matches msg/agent.rs and the new Message::Agent variant at the end." }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/clipboard.rs"]
 stamp = { hash = "b3:11e0b58a5be442f9", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the msg::clipboard bullet no longer claims input always goes between chunks (it waits behind buffered ones) and says a longer chunk is refused; msg::transfer bullet from main untouched." }
@@ -628,7 +634,7 @@ stamp = { hash = "b3:0e8abfc57111eb7a", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:81c6190211741b8c", by = "agent:builder-M2-9", note = "Re-read against msg/layout.rs and msg/mod.rs: added Arrangement, Place and Revision (number, then editor fingerprint) and the Message::Arrangement variant at the end" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/mod.rs"]
-stamp = { hash = "b3:4c1c3dc6a5d2d22f", by = "agent:builder-M2-9", note = "Re-read against msg/layout.rs and msg/mod.rs: added Arrangement, Place and Revision (number, then editor fingerprint) and the Message::Arrangement variant at the end" }
+stamp = { hash = "b3:feba02f93328f56c", by = "agent:builder-M9-2", note = "Added the msg::agent bullet: request/action/reply/refusal, screenshot chunks, Approved/Removed, limits and the size-only Debug forms; matches msg/agent.rs and the new Message::Agent variant at the end." }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/pairing.rs"]
 stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: PairRequest::fingerprint's doc now says it must match the authenticated certificate's; the overview's 'carry no trust by themselves' line still holds" }
@@ -637,7 +643,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:30e220b095d8d0b6", by = "agent:builder-M2-9", note = "Re-read: Arrangement, Place and Revision and Message::Arrangement as before; now also PROTOCOL_VERSION 5 to 6 through the protocol lane, as the section says; still holds" }
+stamp = { hash = "b3:1aa17df76e971462", by = "agent:builder-M9-2", note = "Re-read after the lane bump to 7: the section names PROTOCOL_VERSION and the lane but no value, and the msg::agent bullet from the earlier stamp still matches msg/agent.rs; the merge of main changed nothing in jc-proto." }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
