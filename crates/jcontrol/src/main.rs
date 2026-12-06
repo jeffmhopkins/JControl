@@ -1,10 +1,12 @@
-//! The binary: tray icon, settings window, wiring the crates together.
+//! The binary: tray icon, settings window, wiring the crates together, and the
+//! `jcontrol mcp` subcommand.
 //!
 //! Docs: CRATE-JCONTROL#overview
 
 mod autostart;
 #[cfg(target_os = "linux")]
 mod linux;
+mod mcp_cmd;
 mod platform;
 mod tray;
 mod wire;
@@ -18,6 +20,11 @@ mod ui {
 }
 
 fn main() -> eframe::Result {
+    // `jcontrol mcp`: an agent's MCP server, with no window or tray (ADR-0015).
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some(mcp_cmd::SUBCOMMAND) {
+        std::process::exit(mcp_cmd::main(&args[1..]));
+    }
     // On by default: the first run adds the sign-in entry; later runs leave the user's choice.
     if let Err(e) = autostart::apply_default() {
         eprintln!("jcontrol: couldn't set up starting at sign-in: {e}");

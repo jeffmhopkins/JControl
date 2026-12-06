@@ -11,6 +11,30 @@ publish.workspace = true
 [dependencies]
 jc-proto.workspace = true
 jc-core.workspace = true
+# M9-3: the official MCP SDK (Apache-2.0, ADR-0011), for the stdio server and its tools. No
+# default features: they pull in chrono for timestamps no tool uses. `server` brings
+# schemars for the tool schemas; `base64` carries the screenshot's PNG.
+rmcp = { version = "3.12.1", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
+base64 = "0.22"
+serde.workspace = true
+serde_json = "1"
+thiserror.workspace = true
+tokio = { workspace = true, features = ["net", "io-util", "io-std"] }
+# M9-3: the agent's key pair, ECDSA P-384 like a PC's identity (ARCHITECTURE › Data model),
+# on aws-lc-rs, the provider jc-net already builds; and the fingerprint's SHA-256.
+aws-lc-rs = { version = "1.19", default-features = false, features = ["aws-lc-sys"] }
+sha2.workspace = true
+zeroize = "1.8"
+
+# M9-3: the named pipe's current-user security descriptor (src/channel/windows.rs).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization"] }
+
+[dev-dependencies]
+# The tests drive the MCP server as a client would, over an in-memory pipe.
+rmcp = { version = "3.12.1", default-features = false, features = ["client", "server", "transport-async-rw"] }
+tempfile = "3.27.0"
+tokio = { workspace = true, features = ["rt-multi-thread", "test-util"] }
 
 [lints]
 workspace = true

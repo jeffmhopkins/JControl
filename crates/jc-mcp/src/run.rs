@@ -1,0 +1,399 @@
+//! `jcontrol mcp` itself: serve MCP on stdio and relay each tool call to the JControl
+//! process over the local channel.
+//!
+//! It holds no state of its own. Once the MCP client has started and named itself, it loads
+//! the agent's key (making it on the first start), and asks the JControl process to pair it.
+//! The binary reports how that goes on stderr, since stdout carries MCP ([`Notice`]).
+
+use std::sync::{Arc, OnceLock};
+
+use jc_core::settings::SecretStore;
+use jc_proto::msg::Fingerprint;
+use rmcp::ServiceExt as _;
+use tokio::sync::OnceCell;
+
+use crate::agent_key::AgentKey;
+use crate::channel::agent::AgentConnection;
+use crate::channel::{ChannelError, Endpoint, connect};
+use crate::relay::{AgentStatus, Call, MAX_NAME_CHARS, Reply};
+use crate::server::{BoxFuture, McpServer, Relay};
+
+/// The agent's name when neither `--name` nor the MCP client gives one.
+pub const DEFAULT_AGENT_NAME: &str = "MCP agent";
+
+/// The credential store `jcontrol mcp` keeps the agent's key in.
+pub type Store = Arc<dyn SecretStore + Send + Sync>;
+
+/// How the agent's pairing went, for the binary to print.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Notice {
+    /// Where the agent stands with this PC, once it has proved its key.
+    Standing {
+        /// The agent's name.
+        name: String,
+        /// The agent's fingerprint, which the pairing prompt also shows.
+        fingerprint: Fingerprint,
+        /// Where it stands: [`AgentStatus::PairingAsked`] means the prompt is on screen,
+        /// and a second notice follows with the answer.
+        status: AgentStatus,
+    },
+    /// Pairing couldn't be asked, such as JControl not running; the message says why.
+    Failed(String),
+}
+
+/// Prints a [`Notice`].
+pub type Report = Arc<dyn Fn(Notice) + Send + Sync>;
+
+/// The agent's name and key, made once.
+struct Identity {
+    name: String,
+    key: AgentKey,
+}
+
+/// The relay to the running JControl process: one connection per call.
+pub struct ChannelRelay {
+    endpoint: Endpoint,
+    store: Store,
+    name: Option<String>,
+    client_name: OnceLock<String>,
+    identity: OnceCell<Result<Arc<Identity>, String>>,
+    report: Report,
+}
+
+impl std::fmt::Debug for ChannelRelay {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ChannelRelay")
+            .field("endpoint", &self.endpoint)
+            .field("name", &self.name)
+            .finish_non_exhaustive()
+    }
+}
+
+impl ChannelRelay {
+    /// A relay to the process at `endpoint`, keeping the key in `store`. `name` is the
+    /// agent's name from `--name`, which wins over the MCP client's own.
+    #[must_use]
+    pub fn new(endpoint: Endpoint, store: Store, name: Option<String>, report: Report) -> Self {
+        Self {
+            endpoint,
+            store,
+            name,
+            client_name: OnceLock::new(),
+            identity: OnceCell::new(),
+            report,
+        }
+    }
+
+    /// The agent's name and key, loaded or made on first use.
+    async fn identity(&self) -> Result<Arc<Identity>, String> {
+        self.identity
+            .get_or_init(|| async {
+                let name = agent_name(
+                    self.name
+                        .as_deref()
+                        .or_else(|| self.client_name.get().map(String::as_str)),
+                );
+                let store = Arc::clone(&self.store);
+                let account_name = name.clone();
+                // The credential store may block, such as on a keyring's unlock dialog.
+                let key = tokio::task::spawn_blocking(move || {
+                    AgentKey::load_or_create(store.as_ref(), &account_name)
+                })
+                .await
+                .map_err(|e| format!("the agent key couldn't be loaded: {e}"))?
+                .map_err(|e| format!("the agent key couldn't be loaded: {e}"))?;
+                Ok(Arc::new(Identity { name, key }))
+            })
+            .await
+            .clone()
+    }
+
+    /// Asks to pair, reporting each step, and waits for the user's answer.
+    async fn ask_to_pair(&self) {
+        let identity = match self.identity().await {
+            Ok(identity) => identity,
+            Err(why) => return (self.report)(Notice::Failed(why)),
+        };
+        let notice = |status| Notice::Standing {
+            name: identity.name.clone(),
+            fingerprint: identity.key.fingerprint(),
+            status,
+        };
+        let opened = match connect(&self.endpoint).await {
+            Ok(stream) => AgentConnection::open(stream, &identity.key, &identity.name, true).await,
+            Err(e) => Err(e),
+        };
+        let (mut connection, mut status) = match opened {
+            Ok(opened) => opened,
+            Err(e) => return (self.report)(Notice::Failed(e.to_string())),
+        };
+        (self.report)(notice(status));
+        while status == AgentStatus::PairingAsked {
+            status = match connection.next_status().await {
+                Ok(status) => status,
+                Err(e) => return (self.report)(Notice::Failed(e.to_string())),
+            };
+            (self.report)(notice(status));
+        }
+    }
+}
+
+impl Relay for ChannelRelay {
+    fn started(self: Arc<Self>, client_name: &str) {
+        let _ = self.client_name.set(client_name.to_owned());
+        tokio::spawn(async move { self.ask_to_pair().await });
+    }
+
+    fn call(&self, call: Call) -> BoxFuture<'_, Result<Reply, String>> {
+        Box::pin(async move {
+            let identity = self.identity().await?;
+            let stream = connect(&self.endpoint).await.map_err(|e| why_not(&e))?;
+            let (mut connection, status) =
+                AgentConnection::open(stream, &identity.key, &identity.name, false)
+                    .await
+                    .map_err(|e| why_not(&e))?;
+            if status != AgentStatus::Approved {
+                return Err(not_approved(status));
+            }
+            connection.call(call).await.map_err(|e| why_not(&e))
+        })
+    }
+}
+
+/// The agent's name: the one given, cut to what the process accepts, or the default.
+fn agent_name(given: Option<&str>) -> String {
+    let cleaned: String = given
+        .unwrap_or_default()
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(MAX_NAME_CHARS)
+        .collect();
+    let cleaned = cleaned.trim();
+    if cleaned.is_empty() {
+        DEFAULT_AGENT_NAME.to_owned()
+    } else {
+        cleaned.to_owned()
+    }
+}
+
+/// What the agent is told when the channel fails.
+fn why_not(e: &ChannelError) -> String {
+    match e {
+        ChannelError::NotRunning => {
+            "JControl isn't running on this PC; ask the user to start it".to_owned()
+        }
+        other => format!("couldn't reach JControl: {other}"),
+    }
+}
+
+/// What the agent is told when it isn't approved.
+fn not_approved(status: AgentStatus) -> String {
+    match status {
+        AgentStatus::Approved => String::new(),
+        AgentStatus::NotPaired | AgentStatus::PairingOff | AgentStatus::Declined => {
+            "this agent isn't paired with this PC: ask the user to turn on Agent pairing on \
+             JControl's MCP page, then restart this MCP server and approve the prompt"
+                .to_owned()
+        }
+        AgentStatus::PairingAsked => {
+            "the user hasn't answered the pairing prompt on this PC yet".to_owned()
+        }
+        AgentStatus::WrongVersion(_) => {
+            "this jcontrol mcp is from another JControl version than the one running; \
+             ask the user to restart JControl"
+                .to_owned()
+        }
+        AgentStatus::BadProof => "JControl refused this agent's key".to_owned(),
+    }
+}
+
+/// Why `jcontrol mcp` stopped.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum RunError {
+    /// The MCP client never finished starting.
+    #[error("the MCP client didn't start: {0}")]
+    Start(String),
+    /// The MCP session ended with an error.
+    #[error("the MCP session failed: {0}")]
+    Session(String),
+}
+
+/// Serves MCP on stdin and stdout until the client closes them.
+///
+/// # Errors
+///
+/// [`RunError`] if the client never starts or the session fails.
+pub async fn run(relay: Arc<ChannelRelay>) -> Result<(), RunError> {
+    let server = McpServer::new(relay);
+    let service = server
+        .serve(rmcp::transport::stdio())
+        .await
+        .map_err(|e| RunError::Start(e.to_string()))?;
+    service
+        .waiting()
+        .await
+        .map_err(|e| RunError::Session(e.to_string()))?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_agent_name_is_cleaned_and_falls_back() {
+        assert_eq!(agent_name(Some("claude-ai")), "claude-ai");
+        assert_eq!(agent_name(Some("  Claude\nCode ")), "ClaudeCode");
+        assert_eq!(agent_name(Some("")), DEFAULT_AGENT_NAME);
+        assert_eq!(agent_name(None), DEFAULT_AGENT_NAME);
+        assert_eq!(
+            agent_name(Some(&"x".repeat(100))).chars().count(),
+            MAX_NAME_CHARS
+        );
+    }
+
+    #[test]
+    fn every_refusal_tells_the_agent_what_to_do() {
+        for status in [
+            AgentStatus::NotPaired,
+            AgentStatus::PairingOff,
+            AgentStatus::Declined,
+            AgentStatus::PairingAsked,
+            AgentStatus::WrongVersion(2),
+            AgentStatus::BadProof,
+        ] {
+            assert!(!not_approved(status).is_empty(), "{status:?}");
+        }
+        assert!(why_not(&ChannelError::NotRunning).contains("isn't running"));
+    }
+
+    /// The whole relay on a real socket: pairing on start, then a stateless call.
+    #[cfg(unix)]
+    mod over_a_socket {
+        use std::sync::Mutex;
+        use std::time::Duration;
+
+        use jc_core::settings::MemorySecretStore;
+        use tokio::sync::oneshot;
+
+        use super::*;
+        use crate::agent_key::key_account;
+        use crate::channel::Listener;
+        use crate::channel::host::{Agent, AgentHost, serve};
+
+        /// A host whose user approves every prompt, and that answers every call.
+        #[derive(Default)]
+        struct Host {
+            approved: Mutex<Vec<Fingerprint>>,
+            calls: Mutex<Vec<(String, Call)>>,
+        }
+
+        impl AgentHost for Host {
+            fn status(&self, agent: &Agent) -> AgentStatus {
+                if self
+                    .approved
+                    .lock()
+                    .expect("lock")
+                    .contains(&agent.fingerprint)
+                {
+                    AgentStatus::Approved
+                } else {
+                    AgentStatus::NotPaired
+                }
+            }
+
+            fn ask_to_pair(&self, agent: &Agent) -> Option<oneshot::Receiver<bool>> {
+                self.approved.lock().expect("lock").push(agent.fingerprint);
+                let (tx, rx) = oneshot::channel();
+                let _ = tx.send(true);
+                Some(rx)
+            }
+
+            async fn call(&self, agent: &Agent, call: Call) -> Reply {
+                self.calls
+                    .lock()
+                    .expect("lock")
+                    .push((agent.name.clone(), call));
+                Reply::Done
+            }
+        }
+
+        #[tokio::test]
+        async fn an_agent_pairs_on_start_then_its_calls_are_relayed() {
+            let dir = tempfile::tempdir().expect("temp dir");
+            let endpoint = Endpoint::in_dir(dir.path());
+            let listener = Listener::bind(&endpoint).expect("bound");
+            let host = Arc::new(Host::default());
+            let serving = Arc::clone(&host);
+            tokio::spawn(async move {
+                loop {
+                    let Ok(stream) = listener.accept().await else {
+                        return;
+                    };
+                    let host = Arc::clone(&serving);
+                    tokio::spawn(async move { serve(stream, host.as_ref()).await });
+                }
+            });
+            let store = Arc::new(MemorySecretStore::new());
+            let notices = Arc::new(Mutex::new(Vec::new()));
+            let seen = Arc::clone(&notices);
+            let relay = Arc::new(ChannelRelay::new(
+                endpoint,
+                Arc::clone(&store) as Store,
+                None,
+                Arc::new(move |n| seen.lock().expect("lock").push(n)),
+            ));
+
+            // Before pairing, a call is refused with what to do, and raises no prompt.
+            let early = relay.call(Call::ListPcs).await;
+            assert!(early.expect_err("not paired").contains("Agent pairing"));
+            assert!(host.approved.lock().expect("lock").is_empty());
+
+            Arc::clone(&relay).started("claude-ai");
+            for _ in 0..200 {
+                if notices.lock().expect("lock").len() >= 2 {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            let statuses: Vec<AgentStatus> = notices
+                .lock()
+                .expect("lock")
+                .iter()
+                .map(|n| match n {
+                    Notice::Standing { status, .. } => *status,
+                    Notice::Failed(why) => panic!("failed: {why}"),
+                })
+                .collect();
+            assert_eq!(statuses, [AgentStatus::PairingAsked, AgentStatus::Approved]);
+
+            assert_eq!(relay.call(Call::ListPcs).await, Ok(Reply::Done));
+            // The name the client gave arrived after the first call made the key, so the
+            // agent keeps the default name; the key is stored under it.
+            assert_eq!(
+                *host.calls.lock().expect("lock"),
+                [(DEFAULT_AGENT_NAME.to_owned(), Call::ListPcs)]
+            );
+            assert!(
+                store
+                    .get(&key_account(DEFAULT_AGENT_NAME))
+                    .expect("read")
+                    .is_some()
+            );
+        }
+
+        #[tokio::test]
+        async fn with_nothing_listening_the_agent_is_told_jcontrol_isnt_running() {
+            let dir = tempfile::tempdir().expect("temp dir");
+            let relay = ChannelRelay::new(
+                Endpoint::in_dir(dir.path()),
+                Arc::new(MemorySecretStore::new()),
+                Some("Claude".into()),
+                Arc::new(|_| {}),
+            );
+            let failed = relay.call(Call::ListPcs).await.expect_err("not running");
+            assert!(failed.contains("isn't running"));
+        }
+    }
+}

@@ -1,0 +1,767 @@
+//! The MCP server `jcontrol mcp` runs on stdio: its tools, their arguments, and how each
+//! becomes one [`Call`] to the JControl process and its [`Reply`] becomes a tool result.
+//!
+//! Every tool names its target PC, and every pointer tool its monitor, with coordinates in
+//! that monitor's pixels, the same pixels `screenshot` returns. A refused call is a tool
+//! error that says which switch refused it, so the agent can tell the user (ADR-0015).
+
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
+
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
+use jc_proto::msg::{Button, Monitor};
+use rmcp::handler::server::router::tool::ToolRouter;
+use rmcp::handler::server::wrapper::Parameters;
+use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
+use rmcp::service::{NotificationContext, RoleServer};
+use rmcp::{ErrorData, ServerHandler, schemars, tool, tool_handler, tool_router};
+use serde::{Deserialize, Serialize};
+
+use crate::keys::parse_chord;
+use crate::relay::{Call, Point, Reply};
+
+/// A boxed future, so [`Relay`] can be used as a trait object.
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// Where the server sends its calls: the JControl process, over the local channel
+/// ([`crate::run::ChannelRelay`]), or a fake in tests.
+pub trait Relay: Send + Sync + 'static {
+    /// The MCP client finished starting and gave its name, which the relay may use as the
+    /// agent's name and to ask to pair.
+    fn started(self: Arc<Self>, client_name: &str);
+
+    /// Sends one call and waits for its reply. `Err` is a message for the agent saying
+    /// why the call couldn't be made at all, such as JControl not running.
+    fn call(&self, call: Call) -> BoxFuture<'_, Result<Reply, String>>;
+}
+
+/// What the server tells the MCP client about itself.
+const INSTRUCTIONS: &str = "JControl lets you see and use the user's PCs: this one and the PCs \
+it is paired with. Call list_pcs first, then list_monitors for a PC. Coordinates are pixels \
+from the monitor's top-left corner, the same pixels screenshot returns. The user sees a \
+banner while you act, and any movement of their own mouse or keyboard stops you. A refused \
+call names the switch that refused it, which only the user can turn on, on that PC.";
+
+/// The MCP server.
+#[derive(Clone)]
+pub struct McpServer {
+    relay: Arc<dyn Relay>,
+    tool_router: ToolRouter<Self>,
+}
+
+impl std::fmt::Debug for McpServer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("McpServer").finish_non_exhaustive()
+    }
+}
+
+/// A tool's target PC.
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct PcArgs {
+    /// The PC: its name or its id from list_pcs.
+    pub pc: String,
+}
+
+/// A tool's target monitor.
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct MonitorArgs {
+    /// The PC: its name or its id from list_pcs.
+    pub pc: String,
+    /// The monitor's index from list_monitors.
+    pub monitor: u32,
+}
+
+/// Where to move the pointer.
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct MoveArgs {
+    /// The PC: its name or its id from list_pcs.
+    pub pc: String,
+    /// The monitor's index from list_monitors.
+    pub monitor: u32,
+    /// Pixels from the monitor's left edge.
+    pub x: u32,
+    /// Pixels from the monitor's top edge.
+    pub y: u32,
+}
+
+/// A mouse button.
+#[derive(Debug, Clone, Copy, Default, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ButtonArg {
+    /// The primary button.
+    #[default]
+    Left,
+    /// The secondary button.
+    Right,
+    /// The wheel button.
+    Middle,
+    /// The browser's back button.
+    Back,
+    /// The browser's forward button.
+    Forward,
+}
+
+impl From<ButtonArg> for Button {
+    fn from(button: ButtonArg) -> Self {
+        match button {
+            ButtonArg::Left => Self::Left,
+            ButtonArg::Right => Self::Right,
+            ButtonArg::Middle => Self::Middle,
+            ButtonArg::Back => Self::Back,
+            ButtonArg::Forward => Self::Forward,
+        }
+    }
+}
+
+/// A click.
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct ClickArgs {
+    /// The PC: its name or its id from list_pcs.
+    pub pc: String,
+    /// The monitor's index from list_monitors.
+    pub monitor: u32,
+    /// Pixels from the monitor's left edge; with y, or leave both out to click where the
+    /// pointer is.
+    pub x: Option<u32>,
+    /// Pixels from the monitor's top edge.
+    pub y: Option<u32>,
+    /// The button: left (the default), right, middle, back or forward.
+    #[serde(default)]
+    pub button: ButtonArg,
+    /// 1 for a click (the default), 2 for a double click, 3 for a triple click.
+    pub clicks: Option<u8>,
+}
+
+/// A drag.
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct DragArgs {
+    /// The PC: its name or its id from list_pcs.
+    pub pc: String,
+    /// The monitor's index from list_monitors.
+    pub monitor: u32,
+    /// Where the button goes down: pixels from the monitor's left edge.
+    pub from_x: u32,
+    /// Where the button goes down: pixels from the monitor's top edge.
+    pub from_y: u32,
+    /// Where it comes up: pixels from the monitor's left edge.
+    pub to_x: u32,
+    /// Where it comes up: pixels from the monitor's top edge.
+    pub to_y: u32,
+    /// The button: left (the default), right or middle.
+    #[serde(default)]
+    pub button: ButtonArg,
+}
+
+/// A scroll.
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct ScrollArgs {
+    /// The PC: its name or its id from list_pcs.
+    pub pc: String,
+    /// The monitor's index from list_monitors.
+    pub monitor: u32,
+    /// Pixels from the monitor's left edge; with y, or leave both out to scroll where the
+    /// pointer is.
+    pub x: Option<u32>,
+    /// Pixels from the monitor's top edge.
+    pub y: Option<u32>,
+    /// Wheel notches down; negative scrolls up.
+    #[serde(default)]
+    pub down: i32,
+    /// Wheel notches right; negative scrolls left.
+    #[serde(default)]
+    pub right: i32,
+}
+
+/// Keys to press together.
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct KeyArgs {
+    /// The PC: its name or its id from list_pcs.
+    pub pc: String,
+    /// Key names joined by +, modifiers first, such as "ctrl+c", "alt+f4", "enter" or
+    /// "win+r". Names: ctrl, shift, alt, win, enter, esc, tab, space, backspace, delete,
+    /// insert, home, end, pageup, pagedown, up, down, left, right, f1 to f12, a to z, 0 to 9,
+    /// and punctuation such as "-" or "/".
+    pub keys: String,
+}
+
+/// Text to type.
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct TypeArgs {
+    /// The PC: its name or its id from list_pcs.
+    pub pc: String,
+    /// The text, typed as is, whatever the PC's keyboard layout.
+    pub text: String,
+}
+
+/// One monitor, as `list_monitors` shows it.
+#[derive(Debug, Serialize)]
+struct MonitorView<'a> {
+    index: usize,
+    name: &'a str,
+    width: u32,
+    height: u32,
+    primary: bool,
+    /// Where it sits on the PC's desktop, for telling monitors apart.
+    desktop_x: i32,
+    desktop_y: i32,
+}
+
+#[tool_router]
+impl McpServer {
+    /// A server that sends its calls to `relay`.
+    #[must_use]
+    pub fn new(relay: Arc<dyn Relay>) -> Self {
+        Self {
+            relay,
+            tool_router: Self::tool_router(),
+        }
+    }
+
+    #[tool(
+        description = "List this PC and the PCs it is paired with: each one's id, name, \
+        whether it is the PC you run on, and whether it is connected."
+    )]
+    async fn list_pcs(&self) -> Result<CallToolResult, ErrorData> {
+        self.send(Call::ListPcs).await
+    }
+
+    #[tool(
+        description = "List a PC's monitors: each one's index, name, size in pixels, and \
+        whether it is the primary one."
+    )]
+    async fn list_monitors(
+        &self,
+        Parameters(PcArgs { pc }): Parameters<PcArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        self.send(Call::ListMonitors { pc }).await
+    }
+
+    #[tool(
+        description = "Take one screenshot of one monitor of a PC, as a PNG at the \
+        monitor's own pixels."
+    )]
+    async fn screenshot(
+        &self,
+        Parameters(MonitorArgs { pc, monitor }): Parameters<MonitorArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        self.send(Call::Screenshot { pc, monitor }).await
+    }
+
+    #[tool(description = "Move the mouse pointer to a point on a monitor of a PC.")]
+    async fn mouse_move(
+        &self,
+        Parameters(MoveArgs { pc, monitor, x, y }): Parameters<MoveArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let to = Point { x, y };
+        self.send(Call::MouseMove { pc, monitor, to }).await
+    }
+
+    #[tool(
+        description = "Click a mouse button at a point on a monitor of a PC, or where \
+        the pointer is. Set clicks to 2 for a double click."
+    )]
+    async fn mouse_click(
+        &self,
+        Parameters(args): Parameters<ClickArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let at = match point(args.x, args.y) {
+            Ok(at) => at,
+            Err(e) => return Ok(e),
+        };
+        self.send(Call::MouseClick {
+            pc: args.pc,
+            monitor: args.monitor,
+            at,
+            button: args.button.into(),
+            clicks: args.clicks.unwrap_or(1),
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Drag with a mouse button held, from one point on a monitor of a PC \
+        to another."
+    )]
+    async fn mouse_drag(
+        &self,
+        Parameters(args): Parameters<DragArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        self.send(Call::MouseDrag {
+            pc: args.pc,
+            monitor: args.monitor,
+            from: Point {
+                x: args.from_x,
+                y: args.from_y,
+            },
+            to: Point {
+                x: args.to_x,
+                y: args.to_y,
+            },
+            button: args.button.into(),
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Turn the mouse wheel by whole notches, at a point on a monitor of a \
+        PC or where the pointer is: down is positive, up negative."
+    )]
+    async fn scroll(
+        &self,
+        Parameters(args): Parameters<ScrollArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let at = match point(args.x, args.y) {
+            Ok(at) => at,
+            Err(e) => return Ok(e),
+        };
+        self.send(Call::Scroll {
+            pc: args.pc,
+            monitor: args.monitor,
+            at,
+            dx: args.right,
+            dy: args.down,
+        })
+        .await
+    }
+
+    #[tool(
+        description = "Press keys together on a PC, then release them, such as ctrl+c or \
+        enter. For text, use type_text."
+    )]
+    async fn key_press(
+        &self,
+        Parameters(KeyArgs { pc, keys }): Parameters<KeyArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        match parse_chord(&keys) {
+            Ok(keys) => self.send(Call::KeyPress { pc, keys }).await,
+            Err(e) => Ok(failed(e.to_string())),
+        }
+    }
+
+    #[tool(description = "Type text on a PC, into whatever has the keyboard focus.")]
+    async fn type_text(
+        &self,
+        Parameters(TypeArgs { pc, text }): Parameters<TypeArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        self.send(Call::TypeText { pc, text }).await
+    }
+}
+
+impl McpServer {
+    /// Sends one call through the relay and turns its reply into a tool result.
+    async fn send(&self, call: Call) -> Result<CallToolResult, ErrorData> {
+        let monitor = match &call {
+            Call::Screenshot { monitor, .. } => Some(*monitor),
+            _ => None,
+        };
+        match self.relay.call(call).await {
+            Ok(reply) => result(reply, monitor),
+            Err(why) => Ok(failed(why)),
+        }
+    }
+}
+
+/// A point from optional coordinates: both or neither.
+fn point(x: Option<u32>, y: Option<u32>) -> Result<Option<Point>, CallToolResult> {
+    match (x, y) {
+        (Some(x), Some(y)) => Ok(Some(Point { x, y })),
+        (None, None) => Ok(None),
+        _ => Err(failed("give both x and y, or neither")),
+    }
+}
+
+/// A tool error with this message.
+fn failed(message: impl Into<String>) -> CallToolResult {
+    CallToolResult::error(vec![ContentBlock::text(message)])
+}
+
+/// The tool result for a reply. `monitor` is the screenshot's monitor, to describe it.
+fn result(reply: Reply, monitor: Option<u32>) -> Result<CallToolResult, ErrorData> {
+    let ok = |text: String| Ok(CallToolResult::success(vec![ContentBlock::text(text)]));
+    match reply {
+        Reply::Done => ok("done".into()),
+        Reply::Pcs(pcs) => ok(json(&pcs)?),
+        Reply::Monitors(monitors) => ok(json(&monitor_views(&monitors))?),
+        Reply::Screenshot(shot) => {
+            let about = format!(
+                "monitor {}: {} by {} pixels, the coordinates the mouse tools take",
+                monitor.unwrap_or_default(),
+                shot.width,
+                shot.height
+            );
+            Ok(CallToolResult::success(vec![
+                ContentBlock::image(STANDARD.encode(&shot.png), "image/png"),
+                ContentBlock::text(about),
+            ]))
+        }
+        Reply::Refused { pc, why } => Ok(failed(format!("{pc} refused: {}", why.explain()))),
+        Reply::Failed(why) => Ok(failed(why)),
+    }
+}
+
+fn monitor_views(monitors: &[Monitor]) -> Vec<MonitorView<'_>> {
+    monitors
+        .iter()
+        .enumerate()
+        .map(|(index, m)| MonitorView {
+            index,
+            name: &m.name,
+            width: m.width,
+            height: m.height,
+            primary: m.primary,
+            desktop_x: m.origin.x,
+            desktop_y: m.origin.y,
+        })
+        .collect()
+}
+
+fn json<T: Serialize + ?Sized>(value: &T) -> Result<String, ErrorData> {
+    serde_json::to_string_pretty(value)
+        .map_err(|e| ErrorData::internal_error(format!("couldn't write the answer: {e}"), None))
+}
+
+#[tool_handler(router = self.tool_router)]
+impl ServerHandler for McpServer {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_server_info(Implementation::new("jcontrol", env!("CARGO_PKG_VERSION")))
+            .with_instructions(INSTRUCTIONS)
+    }
+
+    async fn on_initialized(&self, context: NotificationContext<RoleServer>) {
+        let name = context
+            .peer
+            .peer_info()
+            .map(|info| info.client_info.name.clone())
+            .unwrap_or_default();
+        Arc::clone(&self.relay).started(&name);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+    use std::time::Duration;
+
+    use jc_proto::msg::{Orientation, Position, ScanCode};
+    use rmcp::model::{CallToolRequestParams, ClientCapabilities, ClientConfig};
+    use rmcp::service::RunningService;
+    use rmcp::{ClientHandler, RoleClient, ServiceExt as _};
+    use serde_json::{Value, json};
+
+    use super::*;
+    use crate::relay::{PcInfo, Refusal, Screenshot};
+
+    /// How the fake relay answers a call.
+    type Answer = Box<dyn Fn(&Call) -> Result<Reply, String> + Send + Sync>;
+
+    /// A relay that records what it is sent and answers with `reply`.
+    struct FakeRelay {
+        started: Mutex<Option<String>>,
+        calls: Mutex<Vec<Call>>,
+        reply: Answer,
+    }
+
+    impl Relay for FakeRelay {
+        fn started(self: Arc<Self>, client_name: &str) {
+            *self.started.lock().expect("lock") = Some(client_name.to_owned());
+        }
+
+        fn call(&self, call: Call) -> BoxFuture<'_, Result<Reply, String>> {
+            let reply = (self.reply)(&call);
+            self.calls.lock().expect("lock").push(call);
+            Box::pin(async move { reply })
+        }
+    }
+
+    struct Client;
+
+    impl ClientHandler for Client {
+        fn get_info(&self) -> ClientConfig {
+            ClientConfig::new(
+                ClientCapabilities::default(),
+                Implementation::new("claude-test", "1.0"),
+            )
+        }
+    }
+
+    async fn start(
+        reply: impl Fn(&Call) -> Result<Reply, String> + Send + Sync + 'static,
+    ) -> (Arc<FakeRelay>, RunningService<RoleClient, Client>) {
+        let relay = Arc::new(FakeRelay {
+            started: Mutex::new(None),
+            calls: Mutex::new(Vec::new()),
+            reply: Box::new(reply),
+        });
+        let (client_side, server_side) = tokio::io::duplex(1 << 20);
+        let server = McpServer::new(Arc::clone(&relay) as Arc<dyn Relay>);
+        tokio::spawn(async move {
+            let running = server.serve(server_side).await.expect("server started");
+            let _ = running.waiting().await;
+        });
+        let client = Client.serve(client_side).await.expect("client started");
+        (relay, client)
+    }
+
+    async fn call(
+        client: &RunningService<RoleClient, Client>,
+        tool: &'static str,
+        args: Value,
+    ) -> CallToolResult {
+        let Value::Object(args) = args else {
+            panic!("arguments are an object");
+        };
+        client
+            .call_tool(CallToolRequestParams::new(tool).with_arguments(args))
+            .await
+            .expect("answered")
+    }
+
+    fn text(result: &CallToolResult) -> String {
+        result
+            .content
+            .iter()
+            .filter_map(|c| c.as_text().map(|t| t.text.clone()))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    #[tokio::test]
+    async fn it_offers_exactly_the_nine_tools() {
+        let (_, client) = start(|_| Ok(Reply::Done)).await;
+        let mut names: Vec<String> = client
+            .list_all_tools()
+            .await
+            .expect("listed")
+            .into_iter()
+            .map(|t| t.name.into_owned())
+            .collect();
+        names.sort();
+        assert_eq!(
+            names,
+            [
+                "key_press",
+                "list_monitors",
+                "list_pcs",
+                "mouse_click",
+                "mouse_drag",
+                "mouse_move",
+                "screenshot",
+                "scroll",
+                "type_text"
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn the_client_name_reaches_the_relay_once_it_has_started() {
+        let (relay, _client) = start(|_| Ok(Reply::Done)).await;
+        for _ in 0..100 {
+            if relay.started.lock().expect("lock").is_some() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert_eq!(
+            relay.started.lock().expect("lock").as_deref(),
+            Some("claude-test")
+        );
+    }
+
+    #[tokio::test]
+    async fn each_tool_sends_its_call() {
+        let (relay, client) = start(|_| Ok(Reply::Done)).await;
+        call(&client, "list_monitors", json!({"pc": "Desk"})).await;
+        call(
+            &client,
+            "mouse_move",
+            json!({"pc": "Desk", "monitor": 1, "x": 5, "y": 6}),
+        )
+        .await;
+        call(&client, "mouse_click", json!({"pc": "Desk", "monitor": 0})).await;
+        call(
+            &client,
+            "mouse_click",
+            json!({"pc": "Desk", "monitor": 0, "x": 1, "y": 2, "button": "right", "clicks": 2}),
+        )
+        .await;
+        call(
+            &client,
+            "mouse_drag",
+            json!({"pc": "Desk", "monitor": 0, "from_x": 1, "from_y": 2, "to_x": 3, "to_y": 4}),
+        )
+        .await;
+        call(
+            &client,
+            "scroll",
+            json!({"pc": "Desk", "monitor": 0, "down": -3}),
+        )
+        .await;
+        call(
+            &client,
+            "key_press",
+            json!({"pc": "Desk", "keys": "ctrl+c"}),
+        )
+        .await;
+        let done = call(&client, "type_text", json!({"pc": "Desk", "text": "hi"})).await;
+        assert_eq!(done.is_error, Some(false));
+        assert_eq!(text(&done), "done");
+        let pc = || "Desk".to_owned();
+        assert_eq!(
+            *relay.calls.lock().expect("lock"),
+            [
+                Call::ListMonitors { pc: pc() },
+                Call::MouseMove {
+                    pc: pc(),
+                    monitor: 1,
+                    to: Point { x: 5, y: 6 }
+                },
+                Call::MouseClick {
+                    pc: pc(),
+                    monitor: 0,
+                    at: None,
+                    button: Button::Left,
+                    clicks: 1
+                },
+                Call::MouseClick {
+                    pc: pc(),
+                    monitor: 0,
+                    at: Some(Point { x: 1, y: 2 }),
+                    button: Button::Right,
+                    clicks: 2
+                },
+                Call::MouseDrag {
+                    pc: pc(),
+                    monitor: 0,
+                    from: Point { x: 1, y: 2 },
+                    to: Point { x: 3, y: 4 },
+                    button: Button::Left
+                },
+                Call::Scroll {
+                    pc: pc(),
+                    monitor: 0,
+                    at: None,
+                    dx: 0,
+                    dy: -3
+                },
+                Call::KeyPress {
+                    pc: pc(),
+                    keys: vec![ScanCode(0x1D), ScanCode(0x2E)]
+                },
+                Call::TypeText {
+                    pc: pc(),
+                    text: "hi".into()
+                },
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn bad_arguments_are_refused_before_any_call() {
+        let (relay, client) = start(|_| Ok(Reply::Done)).await;
+        let half = call(
+            &client,
+            "mouse_click",
+            json!({"pc": "Desk", "monitor": 0, "x": 1}),
+        )
+        .await;
+        assert_eq!(half.is_error, Some(true));
+        assert!(text(&half).contains("both x and y"));
+        let keys = call(
+            &client,
+            "key_press",
+            json!({"pc": "Desk", "keys": "ctrl+banana"}),
+        )
+        .await;
+        assert_eq!(keys.is_error, Some(true));
+        assert!(text(&keys).contains("banana"));
+        assert!(relay.calls.lock().expect("lock").is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_refusal_names_the_pc_and_its_switch() {
+        let (_, client) = start(|_| {
+            Ok(Reply::Refused {
+                pc: "Desk".into(),
+                why: Refusal::KeyboardOff,
+            })
+        })
+        .await;
+        let refused = call(&client, "type_text", json!({"pc": "Desk", "text": "hi"})).await;
+        assert_eq!(refused.is_error, Some(true));
+        assert_eq!(
+            text(&refused),
+            "Desk refused: its \"Keyboard\" switch for agents is off"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_relay_failure_is_a_tool_error_the_agent_reads() {
+        let (_, client) = start(|_| Err("JControl isn't running on this PC".into())).await;
+        let failed = call(&client, "list_pcs", json!({})).await;
+        assert_eq!(failed.is_error, Some(true));
+        assert!(text(&failed).contains("isn't running"));
+    }
+
+    #[tokio::test]
+    async fn a_screenshot_is_a_png_image_with_its_size() {
+        let (_, client) = start(|_| {
+            Ok(Reply::Screenshot(Screenshot {
+                png: vec![0x89, b'P', b'N', b'G'],
+                width: 1920,
+                height: 1080,
+            }))
+        })
+        .await;
+        let shot = call(&client, "screenshot", json!({"pc": "Desk", "monitor": 1})).await;
+        assert_eq!(shot.is_error, Some(false));
+        let image = shot
+            .content
+            .iter()
+            .find_map(|c| c.as_image())
+            .expect("an image");
+        assert_eq!(image.mime_type, "image/png");
+        assert_eq!(image.data, STANDARD.encode([0x89, b'P', b'N', b'G']));
+        assert!(text(&shot).contains("monitor 1: 1920 by 1080 pixels"));
+    }
+
+    #[tokio::test]
+    async fn pcs_and_monitors_are_listed_as_json() {
+        let (_, client) = start(|call| {
+            Ok(match call {
+                Call::ListPcs => Reply::Pcs(vec![PcInfo {
+                    id: "5B20 E7D1".into(),
+                    name: "Desk".into(),
+                    this_pc: true,
+                    online: true,
+                }]),
+                _ => Reply::Monitors(vec![Monitor {
+                    name: "DELL U2720Q".into(),
+                    origin: Position { x: -2560, y: 0 },
+                    width: 2560,
+                    height: 1440,
+                    orientation: Orientation::Landscape,
+                    primary: false,
+                }]),
+            })
+        })
+        .await;
+        let pcs: Value =
+            serde_json::from_str(&text(&call(&client, "list_pcs", json!({})).await)).expect("json");
+        assert_eq!(
+            pcs,
+            json!([{"id": "5B20 E7D1", "name": "Desk", "this_pc": true, "online": true}])
+        );
+        let monitors: Value = serde_json::from_str(&text(
+            &call(&client, "list_monitors", json!({"pc": "Desk"})).await,
+        ))
+        .expect("json");
+        assert_eq!(
+            monitors,
+            json!([{"index": 0, "name": "DELL U2720Q", "width": 2560, "height": 1440,
+                    "primary": false, "desktop_x": -2560, "desktop_y": 0}])
+        );
+    }
+}
