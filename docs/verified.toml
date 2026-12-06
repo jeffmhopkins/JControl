@@ -643,7 +643,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:30e220b095d8d0b6", by = "agent:builder-M2-9", note = "Re-read: Arrangement, Place and Revision and Message::Arrangement as before; now also PROTOCOL_VERSION 5 to 6 through the protocol lane, as the section says; still holds" }
+stamp = { hash = "b3:1aa17df76e971462", by = "agent:builder-M9-2", note = "Re-read after the lane bump to 7: the section names PROTOCOL_VERSION and the lane but no value, and the msg::agent bullet from the earlier stamp still matches msg/agent.rs; the merge of main changed nothing in jc-proto." }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
