@@ -502,6 +502,10 @@ impl crate::platform::IdleClock for Idle {
     fn idle(&mut self) -> Result<std::time::Duration, PlatformError> {
         self.0.idle()
     }
+
+    fn echo(&self) -> std::time::Duration {
+        GnomeIdle::ECHO
+    }
 }
 
 /// The clipboard for a Wayland session ([module docs](self)).

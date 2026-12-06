@@ -205,10 +205,14 @@ depends_on = ["ADR-0014", "ADR-0018"]
     the agent's own injector just moved the pointer to, since Windows reports where an
     injected move left the pointer. A paired PC's user's input
     arriving here ends it too. On GNOME Wayland the capture reports nothing while the pointer
-    is here, so a watcher thread reads GNOME's idle time every 100 ms while an agent is in
-    control: input after control began and more than 300 ms after the agent's own last
-    injected input (the injector stamps each) is the user's and ends the control, and so does
-    a read that fails. Quitting ends any agent's control first, releasing what it
+    is here, so GNOME's idle time stands in for it: input more than the clock's echo (40 ms)
+    after the agent's own last injected input (the injector stamps each) is the user's.
+    Idle time knows only the latest input, so before each press or move the agent's injector
+    waits out that echo, reads the clock, and refuses to go on when the user came in between
+    (releases never wait); the user is hidden for at most one echo however fast the agent
+    acts, and typing runs at about 20 keys a second. Between calls a watcher thread reads the
+    clock every 100 ms while an agent is in control. Either way the user's input ends the
+    control, and so does a read that fails. Quitting ends any agent's control first, releasing what it
     holds (R-INPUT-001).
   - `src/platform.rs`: which backend of `jc-core`'s platform traits this build hands the
     core, each boxed so the wiring takes one type: `jc-platform-windows` on Windows (input,

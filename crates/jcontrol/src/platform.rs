@@ -182,6 +182,10 @@ pub(crate) trait IdleClock: Send {
     /// # Errors
     /// When the desktop doesn't answer.
     fn idle(&mut self) -> Result<std::time::Duration, PlatformError>;
+
+    /// How long after an injected input the clock may still count it as the latest: input
+    /// later than that is the user's.
+    fn echo(&self) -> std::time::Duration;
 }
 
 /// What agents act through on this PC.

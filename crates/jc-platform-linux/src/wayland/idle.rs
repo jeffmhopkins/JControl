@@ -35,6 +35,10 @@ pub struct GnomeIdle {
 }
 
 impl GnomeIdle {
+    /// How long after an input Mutter's idle time may still count it as the latest: Mutter
+    /// takes a libei event in a few milliseconds, and the read's own trip adds as much.
+    pub const ECHO: Duration = Duration::from_millis(40);
+
     /// Connects to Mutter's idle monitor and reads it once, so a desktop without one fails
     /// here rather than later.
     ///

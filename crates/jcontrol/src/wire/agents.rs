@@ -28,11 +28,16 @@
 //!   thread drops a reported position only when it matches one of those. A paired PC's user
 //!   sending input here counts too.
 //! - **Where the capture can't see the user** (GNOME Wayland, M9-7): the portal capture
-//!   reports input only while the pointer is away, so a watcher thread reads the desktop's
-//!   idle time while an agent is in control ([`IdleClock`]). Input that came after the
-//!   control started and more than [`AGENT_ECHO`] after the agent's own last injected input
-//!   ([`Recorded`] stamps each) is the user's, and ends the control as the capture's report
-//!   would. A read that fails ends it too.
+//!   reports input only while the pointer is away, so the desktop's idle time
+//!   ([`IdleClock`]) stands in for it. Input the desktop saw more than the clock's
+//!   [`echo`](IdleClock::echo) after the agent's own last injected input ([`Recorded`] stamps
+//!   each) is the user's. Idle time only knows the latest input, so the agent's input must
+//!   leave gaps the clock can see: on such a desktop [`Recorded`] waits out the echo before
+//!   each press or move it plays, reads the clock, and refuses to go on if the user's input
+//!   came in between, so the user is hidden for at most one echo, however fast the agent
+//!   acts. Releases never wait (R-INPUT-001). Between the agent's calls a watcher thread reads
+//!   the clock every [`IDLE_EVERY`] while an agent is in control. Either way the user's
+//!   input ends the control as the capture's report would, and so does a read that fails.
 //! - **Platforms.** [`crate::platform::agents`] picks the injector, screenshots and monitor
 //!   list: `jc-platform-windows`' on Windows, the RemoteDesktop session and the Screenshot
 //!   portal on GNOME Wayland. Elsewhere this PC can still host an agent and relay its calls
@@ -47,7 +52,7 @@ use std::time::{Duration, Instant, SystemTime};
 use eframe::egui::Color32;
 use jc_core::agents::{AgentPc, AgentResult, AgentService, AgentStore, Output, Ticket};
 use jc_core::audit::{AuditAction, AuditEntry, AuditLog, AuditOutcome};
-use jc_core::msg::{Agent as AgentMessage, Input, Message, Monitors, Position};
+use jc_core::msg::{Agent as AgentMessage, Input, Message, Monitors, Position, Press};
 use jc_core::pairing::{PairingStore, StoreError};
 use jc_core::platform::{CapturedEvent, Displays, InputInject, PlatformError, ScreenCapture};
 use jc_core::session::{Event, Peers};
@@ -78,9 +83,14 @@ const ECHO_KEEP: Duration = Duration::from_secs(1);
 /// its echo: Windows rounds an absolute move through its 0 to 65535 scale.
 const ECHO_SLOP: i32 = 2;
 
-/// How long after the agent's own last injected input the desktop's idle time may still be
-/// counting it: input later than that is the user's.
-const AGENT_ECHO: Duration = Duration::from_millis(300);
+/// How far past the clock's echo the agent's next press or move waits, so the clock's read
+/// falls after it.
+const GAP_MARGIN: Duration = Duration::from_millis(10);
+
+/// How long after the agent's last injected input its next one still checks the gap: past
+/// this, control has ended by itself (`CONTROL_IDLE`) and the watcher has long been
+/// watching.
+const GAP_WINDOW: Duration = Duration::from_secs(10);
 
 /// How often the watcher reads the desktop's idle time while an agent is in control.
 const IDLE_EVERY: Duration = Duration::from_millis(100);
@@ -186,22 +196,82 @@ fn read_stamp(at: &std::sync::Mutex<Option<Instant>>) -> Option<Instant> {
     *at.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
+/// The desktop's idle clock, shared by the watcher and the agent's injector.
+type SharedClock = Arc<std::sync::Mutex<Box<dyn IdleClock>>>;
+
+/// Where the agent's injector checks for the user's input between its own presses and
+/// moves, on a desktop whose capture can't report it ([module docs](self)).
+struct Gaps {
+    clock: SharedClock,
+    tap: Arc<Tap>,
+    notes: std_mpsc::Sender<Note>,
+}
+
 /// The agent's injector, recording each position it moves the pointer to, so the service
 /// thread can tell that move's echo from the user's, and when it last played anything, so
-/// the idle watcher can. Only the service thread touches the list: the injector runs there.
+/// the idle clock's readers can. Only the service thread touches the list: the injector runs
+/// there.
 struct Recorded<I> {
     inner: I,
     echoes: Echoes,
     acted: LastAct,
+    /// On a desktop seen through its idle clock, the gaps between the agent's inputs.
+    gaps: Option<Gaps>,
 }
 
 impl<I> Recorded<I> {
     /// Runs one injection, stamping when it ended: the desktop counts the input once the
-    /// call has handed it on.
-    fn act<T>(&mut self, call: impl FnOnce(&mut I) -> T) -> T {
+    /// call has handed it on. A press or move (`gated`) first leaves the idle clock a gap to
+    /// see the user in.
+    fn act(
+        &mut self,
+        gated: bool,
+        call: impl FnOnce(&mut I) -> Result<(), PlatformError>,
+    ) -> Result<(), PlatformError> {
+        if gated {
+            self.gap()?;
+        }
         let result = call(&mut self.inner);
         stamp(&self.acted, Some(Instant::now()));
         result
+    }
+
+    /// Waits until the clock's echo of the agent's last input has passed, then reads the
+    /// clock: input since then is the user's, which is reported, and the agent's input is
+    /// refused.
+    fn gap(&self) -> Result<(), PlatformError> {
+        let Some(gaps) = &self.gaps else {
+            return Ok(());
+        };
+        let Some(last) = read_stamp(&self.acted) else {
+            return Ok(());
+        };
+        if Instant::now().saturating_duration_since(last) > GAP_WINDOW {
+            return Ok(());
+        }
+        let mut clock = gaps
+            .clock
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let echo = clock.echo();
+        let until = last + echo + GAP_MARGIN;
+        std::thread::sleep(until.saturating_duration_since(Instant::now()));
+        let read = clock.idle();
+        drop(clock);
+        let user = match read {
+            Ok(idle) => user_acted(Instant::now(), idle, last, Some(last), echo),
+            Err(e) => {
+                eprintln!("jcontrol: the user's input couldn't be watched: {e}");
+                true
+            }
+        };
+        if user {
+            gaps.tap.report(&gaps.notes);
+            return Err(PlatformError::Denied(
+                "the user's own input took control back",
+            ));
+        }
+        Ok(())
     }
 }
 
@@ -211,35 +281,35 @@ impl<I: InputInject> InputInject for Recorded<I> {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .push_back((at, Instant::now()));
-        self.act(|inner| inner.move_to(at))
+        self.act(true, |inner| inner.move_to(at))
     }
 
     fn motion(
         &mut self,
         by: jc_core::msg::PointerMotion,
     ) -> Result<(), jc_core::platform::PlatformError> {
-        self.act(|inner| inner.motion(by))
+        self.act(true, |inner| inner.motion(by))
     }
 
     fn button(
         &mut self,
         event: jc_core::msg::ButtonEvent,
     ) -> Result<(), jc_core::platform::PlatformError> {
-        self.act(|inner| inner.button(event))
+        self.act(event.press == Press::Down, |inner| inner.button(event))
     }
 
     fn wheel(
         &mut self,
         wheel: jc_core::msg::Wheel,
     ) -> Result<(), jc_core::platform::PlatformError> {
-        self.act(|inner| inner.wheel(wheel))
+        self.act(true, |inner| inner.wheel(wheel))
     }
 
     fn key(
         &mut self,
         event: jc_core::msg::KeyEvent,
     ) -> Result<(), jc_core::platform::PlatformError> {
-        self.act(|inner| inner.key(event))
+        self.act(event.press == Press::Down, |inner| inner.key(event))
     }
 
     fn set_pointer_shown(&mut self, shown: bool) -> Result<(), jc_core::platform::PlatformError> {
@@ -273,7 +343,7 @@ fn take_echo(echoes: &Echoes, at: Position, now: Instant) -> bool {
 /// Watches the desktop's idle time while an agent is in control, where the capture can't
 /// report the user's own input ([module docs](self)).
 struct IdleWatch {
-    clock: Box<dyn IdleClock>,
+    clock: SharedClock,
     control: ControlSince,
     acted: LastAct,
     tap: Arc<Tap>,
@@ -282,17 +352,22 @@ struct IdleWatch {
 
 impl IdleWatch {
     /// Runs until the service thread has gone.
-    fn run(mut self) {
+    fn run(self) {
         // The service thread holds the other handle on `control` until it ends.
         while Arc::strong_count(&self.control) > 1 {
             std::thread::sleep(IDLE_EVERY);
             let Some(since) = read_stamp(&self.control) else {
                 continue;
             };
-            let read = self.clock.idle();
+            let mut clock = self
+                .clock
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let (read, echo) = (clock.idle(), clock.echo());
+            drop(clock);
             let now = Instant::now();
             let user = match read {
-                Ok(idle) => user_acted(now, idle, since, read_stamp(&self.acted)),
+                Ok(idle) => user_acted(now, idle, since, read_stamp(&self.acted), echo),
                 Err(e) => {
                     // Not knowing must not leave the agent in control.
                     eprintln!("jcontrol: the user's input couldn't be watched: {e}");
@@ -306,14 +381,19 @@ impl IdleWatch {
     }
 }
 
-/// Whether input the desktop last saw `idle` before `now` is the user's: it came after the
-/// agent took control at `since`, and more than [`AGENT_ECHO`] after the agent's own last
-/// input at `acted`.
-fn user_acted(now: Instant, idle: Duration, since: Instant, acted: Option<Instant>) -> bool {
+/// Whether input the desktop last saw `idle` before `now` is the user's: it came after
+/// `since`, and more than the clock's `echo` after the agent's own last input at `acted`.
+fn user_acted(
+    now: Instant,
+    idle: Duration,
+    since: Instant,
+    acted: Option<Instant>,
+    echo: Duration,
+) -> bool {
     let Some(last_input) = now.checked_sub(idle) else {
         return false;
     };
-    last_input > since && acted.is_none_or(|acted| last_input > acted + AGENT_ECHO)
+    last_input > since && acted.is_none_or(|acted| last_input > acted + echo)
 }
 
 /// Where the capture's relay reports the user's input, once the agent wiring runs.
@@ -586,10 +666,16 @@ where
     let echoes = Echoes::default();
     let acted = LastAct::default();
     let control = ControlSince::default();
+    let clock: Option<SharedClock> = idle.map(|clock| Arc::new(std::sync::Mutex::new(clock)));
     let inject = Recorded {
         inner: inject,
         echoes: Arc::clone(&echoes),
         acted: Arc::clone(&acted),
+        gaps: clock.as_ref().map(|clock| Gaps {
+            clock: Arc::clone(clock),
+            tap: Arc::clone(&tap),
+            notes: notes.clone(),
+        }),
     };
     let service_store: Arc<dyn AgentStore> = store.clone();
     let mut agents = Agents {
@@ -617,7 +703,7 @@ where
     std::thread::Builder::new()
         .name(String::from("jcontrol-agents"))
         .spawn(move || agents.run(&received))?;
-    if let Some(clock) = idle {
+    if let Some(clock) = clock {
         let watch = IdleWatch {
             clock,
             control,
@@ -1652,19 +1738,38 @@ mod tests {
         assert!(!take_echo(&echoes, Position { x: 10, y: 20 }, later));
     }
 
+    /// How late the fake clock may count the agent's own input.
+    const FAKE_ECHO: Duration = Duration::from_millis(40);
+
     /// A desktop idle clock the test sets: the time of the last input it reports.
     #[derive(Clone)]
     struct FakeIdle(Arc<std::sync::Mutex<Instant>>);
+
+    impl FakeIdle {
+        fn new() -> Self {
+            Self(Arc::new(std::sync::Mutex::new(Instant::now())))
+        }
+
+        /// The user touches the PC now.
+        fn touch(&self) {
+            *self.0.lock().expect("unlocked") = Instant::now();
+        }
+    }
 
     impl IdleClock for FakeIdle {
         fn idle(&mut self) -> Result<Duration, PlatformError> {
             let last = *self.0.lock().expect("unlocked");
             Ok(Instant::now().saturating_duration_since(last))
         }
+
+        fn echo(&self) -> Duration {
+            FAKE_ECHO
+        }
     }
 
     #[test]
     fn idle_time_counts_as_the_user_only_after_control_and_the_agents_own_input() {
+        let echo = Duration::from_millis(300);
         let since = Instant::now();
         let acted = since + Duration::from_millis(50);
         let now = since + Duration::from_secs(2);
@@ -1673,44 +1778,100 @@ mod tests {
             now,
             Duration::from_secs(10),
             since,
-            Some(acted)
+            Some(acted),
+            echo
         ));
         // The agent's own input, as the desktop counts it a little late.
-        let echo = now.saturating_duration_since(acted + AGENT_ECHO);
-        assert!(!user_acted(now, echo, since, Some(acted)));
+        let late = now.saturating_duration_since(acted + echo);
+        assert!(!user_acted(now, late, since, Some(acted), echo));
         // Input well after the agent's.
         assert!(user_acted(
             now,
             Duration::from_millis(10),
             since,
-            Some(acted)
+            Some(acted),
+            echo
         ));
         // Input after control started, before the agent played any.
-        assert!(user_acted(now, Duration::from_millis(10), since, None));
+        assert!(user_acted(
+            now,
+            Duration::from_millis(10),
+            since,
+            None,
+            echo
+        ));
         // An idle time longer than the clock has run reads as nothing.
         assert!(!user_acted(
             since,
-            Duration::from_secs(3600 * 24 * 365 * 100),
+            Duration::from_secs(3_153_600_000),
             since,
-            None
+            None,
+            echo
         ));
     }
 
     #[test]
     fn the_users_input_seen_through_idle_time_ends_an_agents_control() {
         let agent = claude();
-        let last = Arc::new(std::sync::Mutex::new(Instant::now()));
-        let pc = Pc::start_watching(&[&agent], Some(Box::new(FakeIdle(Arc::clone(&last)))));
+        let idle = FakeIdle::new();
+        let pc = Pc::start_watching(&[&agent], Some(Box::new(idle.clone())));
         pc.switches(everything());
         assert_eq!(pc.act(&agent, "Desk", click()), Reply::Done);
         // The agent's own click counts as input, and is not the user.
-        *last.lock().expect("unlocked") = Instant::now();
+        idle.touch();
         std::thread::sleep(IDLE_EVERY * 3);
         assert_eq!(pc.act(&agent, "Desk", click()), Reply::Done);
         // Now the user moves the mouse, well after the agent's last click.
-        std::thread::sleep(AGENT_ECHO + IDLE_EVERY);
-        *last.lock().expect("unlocked") = Instant::now();
+        std::thread::sleep(FAKE_ECHO + IDLE_EVERY);
+        idle.touch();
         std::thread::sleep(IDLE_EVERY * 4);
+        assert_eq!(
+            pc.act(&agent, "Desk", click()),
+            Reply::Refused {
+                pc: String::from("Desk"),
+                why: AgentRefusal::StoppedByUser
+            }
+        );
+    }
+
+    #[test]
+    fn the_user_is_seen_between_the_keys_of_a_long_type_text() {
+        let agent = claude();
+        let idle = FakeIdle::new();
+        let pc = Pc::start_watching(&[&agent], Some(Box::new(idle.clone())));
+        pc.switches(everything());
+        // The user presses a key a moment into the agent's typing.
+        let user = idle.clone();
+        let hand = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            user.touch();
+        });
+        let text = "a".repeat(200);
+        let reply = pc.act(
+            &agent,
+            "Desk",
+            AgentAction::TypeText {
+                text: jc_core::msg::AgentText(text),
+            },
+        );
+        hand.join().expect("the hand");
+        assert!(
+            matches!(&reply, Reply::Failed(why) if why.contains("the user's own input")),
+            "{reply:?}"
+        );
+        // It stopped long before 200 keys, and let go of every key it pressed.
+        let played = pc.inject.take();
+        let downs = played
+            .iter()
+            .filter(|i| matches!(i, Injected::Key(k) if k.press == Press::Down))
+            .count();
+        let ups = played
+            .iter()
+            .filter(|i| matches!(i, Injected::Key(k) if k.press == Press::Up))
+            .count();
+        assert!(downs < 50, "{downs} keys typed");
+        assert_eq!(downs, ups);
+        pc.update(|u| matches!(u, ShellUpdate::AgentControl(None)).then_some(()));
         assert_eq!(
             pc.act(&agent, "Desk", click()),
             Reply::Refused {
