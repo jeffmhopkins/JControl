@@ -64,6 +64,9 @@ depends_on = ["ADR-0014", "ADR-0017"]
     then, dimmed until it is on, the screenshot, mouse, keyboard and "Agents on my other
     PCs" switches, the paired agents with Remove behind a confirm, the Agent pairing switch
     with its two-minute countdown (off once an agent pairs), and the latest log entries.
+    The paired agents' line says approval keeps out other people and other PCs, not
+    programs already running as the user, who can start `jcontrol mcp` as an approved
+    agent.
     The screenshot switch and the agent pairing prompt both say a screenshot may leave the
     LAN through the agent's AI provider. The same module draws that prompt over the window:
     the agent's name, the PC it runs on, the abilities this PC allows, and its fingerprint

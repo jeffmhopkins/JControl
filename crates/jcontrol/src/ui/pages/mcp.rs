@@ -454,7 +454,8 @@ fn draw(ui: &mut Ui, pal: &Palette, page: &McpPage, now: Instant) -> Option<Pres
             ui,
             pal,
             "Paired agents",
-            "Approved once, like a PC. Removing one here removes it everywhere.",
+            "Approved once, like a PC. Removing one here removes it everywhere. Approval keeps \
+             out other people and other PCs, not programs already running as you.",
         );
         card(ui, pal, |ui| {
             if let Some(p) = agents(ui, pal, page) {
