@@ -31,8 +31,11 @@
 //!   ([`Agent::Removed`]); a PC forwards a removal only when it changed its own settings, so
 //!   it can't loop. A removal is kept in the settings (`AgentSettings::is_removed`), so it
 //!   outlives a restart: it is repeated to each PC that connects, and a peer announcing the
-//!   agent again is ignored. Only this PC's own user approving the agent here clears it. An
-//!   agent approved here keeps this PC as its host whatever a peer announces.
+//!   agent again is ignored. A removed key is never approved again
+//!   ([`ApproveError::Removed`]): the agent pairs again with a fresh key, so no older removal
+//!   on a PC that was away can undo the new approval. A peer's removal is recorded only for
+//!   an agent paired here. An agent approved here keeps this PC as its host whatever a peer
+//!   announces.
 //! - **Audit log.** The service is the log's one writer: it appends each entry and prunes
 //!   old ones ([`AgentService::prune_audit`]) from the same owner, since a prune rewrites
 //!   the file and would lose an append made meanwhile.
@@ -190,6 +193,18 @@ impl AgentStore for MemoryAgentStore {
     fn paired_pc_name(&self, pc: &Fingerprint) -> Option<String> {
         self.lock().pcs.get(pc).cloned()
     }
+}
+
+/// Why [`AgentService::approve_here`] didn't approve an agent.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum ApproveError {
+    /// The key was removed on one of the user's PCs and stays removed: pair with a fresh key.
+    #[error("this agent key was removed; pair the agent again with a new key")]
+    Removed,
+    /// The settings couldn't be saved.
+    #[error(transparent)]
+    Save(StoreError),
 }
 
 /// Names one tool call from `jcontrol mcp`, so its [`Output::Completed`] finds the caller.
@@ -452,7 +467,20 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
 
     /// This PC's user approved `agent`, which runs on this PC: record it and tell every
     /// connected peer.
-    pub fn approve_here(&mut self, agent: Fingerprint, name: &str, out: &mut Vec<Output>) {
+    ///
+    /// # Errors
+    /// [`ApproveError::Removed`] when the fingerprint was removed, here or on a paired PC: a
+    /// removed key stays removed everywhere, so `jcontrol mcp` makes a fresh key and asks
+    /// again. Check [`AgentService::is_removed`] before showing the pairing prompt.
+    pub fn approve_here(
+        &mut self,
+        agent: Fingerprint,
+        name: &str,
+        out: &mut Vec<Output>,
+    ) -> Result<(), ApproveError> {
+        if self.is_removed(&agent) {
+            return Err(ApproveError::Removed);
+        }
         let name = cap(name, MAX_AGENT_NAME_LEN);
         let entry = PairedAgent {
             fingerprint: agent,
@@ -460,10 +488,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             pc: self.me,
             pc_name: self.store.name(),
         };
-        if let Err(e) = self.store.pair_agent(entry) {
-            out.push(Output::WriteFailed(e.to_string()));
-            return;
-        }
+        self.store.pair_agent(entry).map_err(ApproveError::Save)?;
         out.push(Output::AgentsChanged);
         let approved = ApprovedAgent { agent, name };
         for peer in self.peers() {
@@ -472,6 +497,14 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
                 message: Message::Agent(Agent::Approved(approved.clone())),
             });
         }
+        Ok(())
+    }
+
+    /// Whether this agent key was removed, here or on a paired PC. A removed key is never
+    /// approved again; the agent pairs with a fresh key instead.
+    #[must_use]
+    pub fn is_removed(&self, agent: &Fingerprint) -> bool {
+        self.store.agent_settings().is_removed(agent)
     }
 
     /// This PC's user removed `agent`: remove it here, end its control, and tell every
@@ -650,19 +683,16 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
     /// With `from`, the removal came from that peer: it is passed on only when it changed
     /// this PC's settings, and not back to `from`.
     fn forget(&mut self, agent: Fingerprint, from: Option<Fingerprint>, out: &mut Vec<Output>) {
-        let known = self.store.agent_settings().is_removed(&agent);
-        let (was_paired, saved) = match self.store.remove_agent(&agent) {
-            Ok(entry) => (entry.is_some(), true),
-            Err(e) => {
-                out.push(Output::WriteFailed(e.to_string()));
-                (false, false)
-            }
-        };
-        if from.is_some() && (known || !saved) && !was_paired {
+        let was_paired = self.store.agent_settings().paired_agent(&agent).is_some();
+        // From a peer, only an agent paired here counts: that bounds what a peer can make
+        // this PC record, and a removal this PC already acted on isn't passed on again.
+        if from.is_some() && !was_paired {
             return;
         }
-        if was_paired {
-            out.push(Output::AgentsChanged);
+        match self.store.remove_agent(&agent) {
+            Ok(_) if was_paired => out.push(Output::AgentsChanged),
+            Ok(_) => {}
+            Err(e) => out.push(Output::WriteFailed(e.to_string())),
         }
         if self.control.is_some_and(|c| c.agent == agent) {
             self.end_control(out);

@@ -44,9 +44,8 @@ The agent settings ([ADR-0017](../adr/0017-agent-control-in-alpha.md)) are `Sett
 in `src/settings/agents.rs`: this PC's `AgentSwitches` (allow agents, screenshots, mouse,
 keyboard and agents on other PCs, all off on install, and the whole `[agents]` table left out
 of the file while they are) and one `PairedAgent` per agent (its fingerprint, name, and the
-PC it runs on), each fingerprint at most once, and the fingerprints of removed agents, so a
-removal outlives a restart. `pair` takes an agent off that list, so a peer's announcement is
-recorded only after `is_removed` says it wasn't removed. `AgentSwitches::refusing` names the switch
+PC it runs on), each fingerprint at most once, and the fingerprints of removed agents (the newest
+`MAX_REMOVED_AGENTS`), so a removal outlives a restart. A removed key is never paired again. `AgentSwitches::refusing` names the switch
 that refuses an ability, checking allow first, then other PCs for an agent running
 elsewhere, then the ability's own switch. The audit log is in `src/audit/`: `AuditLog`
 appends one tab-separated line per agent request acted on or refused (time, agent, source
@@ -71,10 +70,12 @@ passes with no request; the user's own input (`user_input`, which `Ctrl+Alt+Esc`
 any key) or Stop ends it at once, releasing every key and button it held through `HeldInput`,
 and agents are refused with `StoppedByUser` until the user has been idle for `USER_QUIET`.
 `approve_here` records an agent approved on this PC and announces it to every connected PC,
-again on each connect; a peer's announcement never replaces an agent hosted here, and is
-ignored for a removed agent. A removal is saved in the settings, repeated to every PC that
-connects, and passed on to the other peers only when it changed the receiver's settings, so
-it can't loop. A request a peer hasn't answered within `REPLY_TIMEOUT` fails at the next
+again on each connect; it refuses a removed key (`ApproveError::Removed`, also readable as
+`is_removed`), so `jcontrol mcp` pairs again with a fresh key and no older removal held by a
+PC that was away can undo the new approval. A peer's announcement never replaces an agent
+hosted here, and is ignored for a removed agent. A removal is saved in the settings and
+repeated to every PC that connects; a peer's removal is recorded and passed on only for an
+agent paired on the receiver, so it can't loop and a peer can't grow the list. A request a peer hasn't answered within `REPLY_TIMEOUT` fails at the next
 `tick`. Agent names and failure reasons from a peer are cut to `MAX_AGENT_NAME_LEN` and
 `MAX_REASON_LEN` bytes. The settings reach the service through the `AgentStore` trait, which
 `PairingStore` implements (`agent_settings`, `pair_agent` and `remove_agent` save like the

@@ -642,7 +642,9 @@ fn approval_reaches_peers_with_the_sender_as_host() {
     let mut target = pc(TARGET, &[HOST], ALL_ON, None);
     let mut out = Vec::new();
     host.service.connected(TARGET, &mut out);
-    host.service.approve_here(AGENT, &"x".repeat(200), &mut out);
+    host.service
+        .approve_here(AGENT, &"x".repeat(200), &mut out)
+        .expect("approves");
     let now = Instant::now();
     let mut seen = Vec::new();
     for (_, message) in sent(&out) {
@@ -853,10 +855,14 @@ fn a_removal_made_while_the_host_is_away_survives_a_restart() {
             })
         )]
     );
-    // Its own user approving it here clears the removal.
+    // The removed key is never approved again, not even by this PC's own user.
     let mut out = Vec::new();
-    restarted.approve_here(AGENT, "Claude Desktop", &mut out);
-    assert!(!target.store.agent_settings().is_removed(&AGENT));
+    assert!(restarted.is_removed(&AGENT));
+    assert!(matches!(
+        restarted.approve_here(AGENT, "Claude Desktop", &mut out),
+        Err(ApproveError::Removed)
+    ));
+    assert!(out.is_empty());
 }
 
 #[test]
@@ -942,4 +948,104 @@ fn removed_agents_are_saved_in_the_settings_file() {
         .expect("was saved")
         .settings;
     assert_eq!(saved.agents.removed().count(), 2);
+}
+
+#[test]
+fn an_agent_paired_again_with_a_fresh_key_stays_approved_after_a_reconnect() {
+    const FRESH: Fingerprint = Fingerprint([0x33; 32]);
+    let (mut host, mut target) = connected_pair(ALL_ON, ALL_ON);
+    let now = Instant::now();
+    // The user removes the agent on the target; the host hears of it.
+    let mut out = Vec::new();
+    target.service.remove(AGENT, &mut out);
+    for (_, message) in sent(&out) {
+        host.service.received(TARGET, message, now, &mut Vec::new());
+    }
+    assert!(host.service.is_removed(&AGENT));
+    // Re-approving the old key on its host is refused, so jcontrol mcp pairs a fresh key.
+    let mut out = Vec::new();
+    assert!(matches!(
+        host.service.approve_here(AGENT, "Claude Desktop", &mut out),
+        Err(ApproveError::Removed)
+    ));
+    host.service
+        .approve_here(FRESH, "Claude Desktop", &mut out)
+        .expect("a fresh key pairs");
+    for (_, message) in sent(&out) {
+        target.service.received(HOST, message, now, &mut Vec::new());
+    }
+    // The two reconnect: each repeats what it knows.
+    let mut out = Vec::new();
+    host.service.disconnected(TARGET, &mut out);
+    target.service.disconnected(HOST, &mut out);
+    let mut to_host = Vec::new();
+    target.service.connected(HOST, &mut to_host);
+    let mut to_target = Vec::new();
+    host.service.connected(TARGET, &mut to_target);
+    for (_, message) in sent(&to_host) {
+        host.service.received(TARGET, message, now, &mut Vec::new());
+    }
+    for (_, message) in sent(&to_target) {
+        target.service.received(HOST, message, now, &mut Vec::new());
+    }
+    for pc in [&host, &target] {
+        let settings = pc.store.agent_settings();
+        assert_eq!(settings.paired_agent(&FRESH).map(|a| a.pc), Some(HOST));
+        assert!(settings.paired_agent(&AGENT).is_none());
+    }
+    // And the fresh key acts on the target.
+    assert_eq!(
+        {
+            let mut out = Vec::new();
+            host.service.request(
+                Ticket(1),
+                FRESH,
+                TARGET,
+                AgentAction::ListMonitors,
+                now,
+                &mut out,
+            );
+            let mut back = Vec::new();
+            for (_, message) in sent(&out) {
+                target.service.received(HOST, message, now, &mut back);
+            }
+            let mut done = Vec::new();
+            for (_, message) in sent(&back) {
+                host.service.received(TARGET, message, now, &mut done);
+            }
+            completed(&done)
+        },
+        vec![AgentResult::Monitors(monitors())]
+    );
+}
+
+#[test]
+fn a_peer_cannot_fill_the_removed_list() {
+    let mut target = pc(TARGET, &[HOST], ALL_ON, Some(HOST));
+    let mut out = Vec::new();
+    for byte in 0..=255_u8 {
+        target.service.received(
+            HOST,
+            Agent::Removed(Fingerprint([byte; 32])),
+            Instant::now(),
+            &mut out,
+        );
+    }
+    // Only the agent paired here was recorded.
+    let settings = target.store.agent_settings();
+    assert_eq!(settings.removed().copied().collect::<Vec<_>>(), vec![AGENT]);
+}
+
+#[test]
+fn the_removed_list_keeps_the_newest_records() {
+    // `settings::agents::MAX_REMOVED_AGENTS`.
+    const MAX_REMOVED_AGENTS: usize = 256;
+    let mut settings = AgentSettings::default();
+    for i in 0..=MAX_REMOVED_AGENTS {
+        let mut bytes = [0; 32];
+        bytes[..8].copy_from_slice(&u64::try_from(i).expect("small").to_le_bytes());
+        settings.remove(&Fingerprint(bytes));
+    }
+    assert_eq!(settings.removed().count(), MAX_REMOVED_AGENTS);
+    assert!(!settings.is_removed(&Fingerprint([0; 32])));
 }

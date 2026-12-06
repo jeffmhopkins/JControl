@@ -23,9 +23,9 @@
 //! fingerprint = "<64 hex digits>"
 //! ```
 //!
-//! A removed agent's fingerprint stays in `removed`, so a PC that was away can't approve it
-//! here again by announcing it: only this PC's user approving it here clears it
-//! ([`AgentSettings::pair`] versus [`AgentSettings::is_removed`]).
+//! A removed agent's fingerprint stays in `removed` ([`AgentSettings::is_removed`]), at most
+//! [`MAX_REMOVED_AGENTS`] of them, so a PC that was away can't approve it here again by
+//! announcing it. A removed key is never approved again: the agent pairs with a fresh one.
 
 use std::fmt;
 
@@ -178,6 +178,9 @@ pub struct AgentSettings {
     removed: Vec<RemovedAgent>,
 }
 
+/// The most removed agents kept; past it, the oldest record goes.
+pub const MAX_REMOVED_AGENTS: usize = 256;
+
 /// An agent removed on one of the user's PCs, kept so it stays removed on all of them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 struct RemovedAgent {
@@ -199,10 +202,9 @@ impl AgentSettings {
     }
 
     /// Adds `agent`. Pairing again with an agent already paired replaces its entry, keeping
-    /// its place. A user's approval also takes the agent off the removed list; a caller
-    /// recording an announcement from a peer checks [`AgentSettings::is_removed`] first.
+    /// its place. A caller checks [`AgentSettings::is_removed`] first: a removed key is
+    /// never paired again.
     pub fn pair(&mut self, agent: PairedAgent) {
-        self.removed.retain(|r| r.fingerprint != agent.fingerprint);
         match self
             .paired
             .iter_mut()
@@ -232,6 +234,9 @@ impl AgentSettings {
             self.removed.push(RemovedAgent {
                 fingerprint: *fingerprint,
             });
+            if self.removed.len() > MAX_REMOVED_AGENTS {
+                self.removed.remove(0);
+            }
         }
         let index = self
             .paired
