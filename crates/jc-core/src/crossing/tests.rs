@@ -583,3 +583,162 @@ fn a_lost_capture_while_home_or_controlled_changes_nothing() {
         }
     );
 }
+
+// ---- Pause (M7-9, M7-10) ------------------------------------------------------------------
+
+fn set_paused(crossing: &mut Crossing, paused: bool) -> Vec<Effect> {
+    let mut effects = Vec::new();
+    crossing.set_paused(paused, &mut effects);
+    effects
+}
+
+fn sent_to(effects: &[Effect], to: char) -> Vec<Input> {
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            Effect::Send { to: t, input } if *t == fp(to) => Some(*input),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn pausing_while_away_comes_home_shown_and_tells_every_peer() {
+    let mut a = pc('a', &['b', 'c']);
+    cross_a_to_b(&mut a);
+    let effects = set_paused(&mut a, true);
+    assert_eq!(a.holder(), Holder::Here);
+    assert_eq!(
+        a.visibility(),
+        Holder::Here.visibility(),
+        "never hidden at home"
+    );
+    assert!(matches!(
+        sent_to(&effects, 'b')[..],
+        [Input::Leave(_), Input::Paused(true)]
+    ));
+    assert_eq!(sent_to(&effects, 'c'), [Input::Paused(true)]);
+    // Paused again: nothing more is said.
+    assert!(set_paused(&mut a, true).is_empty());
+}
+
+#[test]
+fn pausing_while_controlled_sends_the_controllers_pointer_home() {
+    let mut b = pc('b', &['a']);
+    received(&mut b, 'a', Input::Enter(pos(0, 500)));
+    let effects = set_paused(&mut b, true);
+    assert_eq!(b.holder(), Holder::Here);
+    assert!(effects.contains(&Effect::ReleaseInjected));
+    assert!(matches!(
+        sent_to(&effects, 'a')[..],
+        [Input::Leave(_), Input::Paused(true)]
+    ));
+}
+
+#[test]
+fn a_paused_pc_crosses_nothing_and_resumes_without_a_stray_crossing() {
+    let mut a = pc('a', &['b']);
+    set_paused(&mut a, true);
+    assert!(cross_a_to_b(&mut a).is_empty());
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(1930, 500))).is_empty());
+    assert_eq!(a.holder(), Holder::Here);
+    // While paused the pointer is followed: it went far from the edge, then onto it from
+    // below. Before M7-10 the first position after resume was read against the one before
+    // the pause, (1919, 500), and slid along the edge read as a push past it (N1).
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(500, 900))).is_empty());
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(1919, 900))).is_empty());
+    assert_eq!(
+        set_paused(&mut a, false),
+        [Effect::Send {
+            to: fp('b'),
+            input: Input::Paused(false),
+        }]
+    );
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(1919, 899))).is_empty());
+    assert_eq!(
+        a.holder(),
+        Holder::Here,
+        "moving along the edge doesn't cross"
+    );
+    // Pushing on crosses again.
+    let effects = captured(&mut a, CapturedEvent::PointerAt(pos(1925, 899)));
+    assert!(matches!(sent_to(&effects, 'b')[..], [Input::Enter(_)]));
+}
+
+#[test]
+fn a_position_queued_before_the_pause_crosses_nothing_after_it() {
+    let mut a = pc('a', &['b']);
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(1900, 500))).is_empty());
+    set_paused(&mut a, true);
+    // The push past the edge was captured before the pause, but handled after it (N2).
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(1919, 500))).is_empty());
+    assert_eq!(a.holder(), Holder::Here);
+}
+
+#[test]
+fn a_peer_that_paused_is_not_entered_until_it_resumes() {
+    let mut a = pc('a', &['b']);
+    assert!(received(&mut a, 'b', Input::Paused(true)).is_empty());
+    assert!(a.paused_peers().contains(&fp('b')));
+    assert!(cross_a_to_b(&mut a).is_empty());
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(1930, 500))).is_empty());
+    assert_eq!(a.holder(), Holder::Here);
+    assert_eq!(
+        a.visibility(),
+        Holder::Here.visibility(),
+        "shown at a closed edge"
+    );
+    received(&mut a, 'b', Input::Paused(false));
+    assert!(captured(&mut a, CapturedEvent::PointerAt(pos(1919, 501))).is_empty());
+    let effects = captured(&mut a, CapturedEvent::PointerAt(pos(1925, 501)));
+    assert!(matches!(sent_to(&effects, 'b')[..], [Input::Enter(_)]));
+}
+
+#[test]
+fn a_pointer_handed_back_toward_a_paused_third_pc_comes_home() {
+    let mut a = pc('a', &['b', 'c']);
+    cross_a_to_b(&mut a);
+    received(&mut a, 'c', Input::Paused(true));
+    // B hands the pointer back past its right edge, onto C.
+    let effects = received(&mut a, 'b', Input::Leave(pos(2560, 500)));
+    assert!(sent_to(&effects, 'c').is_empty());
+    assert_eq!(a.holder(), Holder::Here);
+}
+
+#[test]
+fn an_enter_that_reaches_a_paused_pc_is_sent_back() {
+    let mut b = pc('b', &['a']);
+    set_paused(&mut b, true);
+    let effects = received(&mut b, 'a', Input::Enter(pos(0, 500)));
+    assert_eq!(b.holder(), Holder::Here);
+    assert!(matches!(sent_to(&effects, 'a')[..], [Input::Leave(_)]));
+    // A maps that point onto B, the PC it was away at, so its pointer comes home.
+    let mut a = pc('a', &['b']);
+    cross_a_to_b(&mut a);
+    let [Input::Leave(at)] = sent_to(&effects, 'a')[..] else {
+        unreachable!("one Leave");
+    };
+    received(&mut a, 'b', Input::Leave(at));
+    assert_eq!(a.holder(), Holder::Here);
+}
+
+#[test]
+fn a_session_opening_while_paused_hears_of_it_and_starts_unpaused() {
+    let mut a = pc('a', &[]);
+    set_paused(&mut a, true);
+    let mut effects = Vec::new();
+    a.connected(fp('b'), &mut effects);
+    assert_eq!(
+        effects,
+        [Effect::Send {
+            to: fp('b'),
+            input: Input::Paused(true),
+        }]
+    );
+    // B's pause from an earlier session doesn't outlive it.
+    let mut c = pc('c', &['b']);
+    received(&mut c, 'b', Input::Paused(true));
+    c.disconnected(fp('b'), &mut Vec::new());
+    c.connected(fp('b'), &mut Vec::new());
+    assert!(c.paused_peers().is_empty());
+}

@@ -225,6 +225,14 @@ impl<C: InputCapture, I: InputInject> InputForwarding<C, I> {
         self.effects = effects;
     }
 
+    /// Pauses sharing, or resumes it ([`Crossing::set_paused`]).
+    pub fn set_paused(&mut self, paused: bool, out: &mut Vec<Outgoing>) {
+        let mut effects = std::mem::take(&mut self.effects);
+        self.crossing.set_paused(paused, &mut effects);
+        self.carry_out(&mut effects, out);
+        self.effects = effects;
+    }
+
     /// Takes the pointer home, then stops the local capture, which shows the local pointer.
     /// Returns the messages that tell peers; send them before closing the sessions.
     pub fn stop(&mut self, out: &mut Vec<Outgoing>) {
@@ -349,6 +357,7 @@ enum Command {
     Disconnected(Fingerprint),
     Layout(Box<Layout>),
     ComeHome,
+    Paused(bool),
     Stop,
 }
 
@@ -405,6 +414,11 @@ impl InputHandle {
         self.tell(Command::ComeHome);
     }
 
+    /// Pauses sharing, or resumes it ([`InputForwarding::set_paused`]).
+    pub fn set_paused(&self, paused: bool) {
+        self.tell(Command::Paused(paused));
+    }
+
     /// Takes the pointer home, tells the peers, stops the local capture and ends the task.
     pub fn stop(&self) {
         self.tell(Command::Stop);
@@ -457,6 +471,7 @@ where
                     Some(Command::Disconnected(peer)) => forwarding.disconnected(peer, &mut out),
                     Some(Command::Layout(layout)) => forwarding.set_layout(*layout, &mut out),
                     Some(Command::ComeHome) => forwarding.come_home_now(&mut out),
+                    Some(Command::Paused(paused)) => forwarding.set_paused(paused, &mut out),
                 },
                 Some(event) = local_rx.recv() => forwarding.captured(event, &mut out),
                 () = tokio::time::sleep(RETRY_VISIBILITY), if forwarding.needs_retry() => {

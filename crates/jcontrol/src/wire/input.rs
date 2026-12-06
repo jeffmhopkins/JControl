@@ -20,17 +20,15 @@
 //!   the settings file and the page. Every PC builds it the same way from the same
 //!   arrangement and lists, so the edge one PC crosses at is the one the other comes back
 //!   across.
-//! - **Pause** (M7-9). [`InputWire::set_paused`] takes the pointer home from a peer, telling
-//!   it and releasing every key and button held (R-INPUT-001), and then keeps it home: while
-//!   paused, the capture's pointer positions don't reach the crossing ([`Pausable`]), so it
-//!   never sees the pointer push past an edge. A peer can still hand this PC its pointer and
-//!   take it back, since its own crossing can't know this one paused. Resuming lets the
-//!   positions through again.
+//! - **Pause** (M7-9, M7-10). [`InputWire::set_paused`] pauses the crossing
+//!   ([`jc_core::crossing::Crossing::set_paused`]): the pointer comes home from a peer, or a
+//!   peer's pointer here goes home, with every key and button held released (R-INPUT-001);
+//!   nothing crosses out at an edge; and every peer is told, so none hands this PC its
+//!   pointer until it resumes.
 
 use std::collections::HashSet;
 use std::future::Future;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use jc_core::drag::Dropped;
@@ -94,7 +92,6 @@ enum Note {
 pub(crate) struct InputWire {
     handle: InputHandle,
     notes: UnboundedSender<Note>,
-    paused: Arc<AtomicBool>,
     forwarding: JoinHandle<()>,
     monitors: JoinHandle<()>,
 }
@@ -135,15 +132,10 @@ impl InputWire {
         let _ = self.notes.send(Note::Edited(layout));
     }
 
-    /// Pauses sharing, or resumes it. Pausing takes the pointer home from a peer, which is
-    /// told, with every key and button held released (R-INPUT-001), and keeps it home: the
-    /// crossing stops seeing the local pointer until sharing resumes. Pausing a paused wiring,
-    /// or resuming a running one, does nothing.
+    /// Pauses sharing, or resumes it ([module docs](self)). Pausing a paused wiring, or
+    /// resuming a running one, does nothing.
     pub(crate) fn set_paused(&self, paused: bool) {
-        // The positions stop first, so the pointer can't cross again once it is home.
-        if self.paused.swap(paused, Ordering::SeqCst) != paused && paused {
-            self.handle.come_home_now();
-        }
+        self.handle.set_paused(paused);
     }
 
     /// Takes the pointer home, tells the peers, stops the capture and waits, for at most
@@ -237,11 +229,7 @@ where
         Monitors(Vec::new())
     });
     let book = LayoutBook::new(me, local, &layout.store.layout());
-    let paused = Arc::new(AtomicBool::new(false));
-    let capture = Pausable {
-        inner: capture,
-        paused: Arc::clone(&paused),
-    };
+    let capture = UserWatched { inner: capture };
     let mut forwarding = InputForwarding::new(me, book.layout().clone(), capture, inject);
     if let Some((platform, drops)) = drag {
         forwarding = forwarding.with_drag(platform, drops);
@@ -289,38 +277,29 @@ where
     Ok(InputWire {
         handle,
         notes,
-        paused,
         forwarding,
         monitors,
     })
 }
 
-/// A capture whose pointer positions don't reach the crossing while sharing is paused, so
-/// the pointer never crosses out at an edge. Everything else still does: keys and buttons,
-/// so the crossing knows what is held, and the motion a capture still swallowing reports
-/// until the pointer is home.
-struct Pausable<C> {
+/// A capture whose every event is first shown to the agent wiring, so the user's own input
+/// ends an agent's control (M9-6), then passed on to the crossing unchanged.
+struct UserWatched<C> {
     inner: C,
-    paused: Arc<AtomicBool>,
 }
 
-impl<C: InputCapture> InputCapture for Pausable<C> {
+impl<C: InputCapture> InputCapture for UserWatched<C> {
     fn start(&mut self, to: Sink<CapturedEvent>) -> Result<(), PlatformError> {
         // The capture thread hands its events to a sink of its own, which never waits
-        // (R-INPUT-002); this relay thread passes them on, but for the positions dropped
-        // while paused. It ends once the capture drops its sink.
+        // (R-INPUT-002); this relay thread passes them on. It ends once the capture drops its
+        // sink.
         let (relay, events) = sink(CAPTURE_CAPACITY);
-        let paused = Arc::clone(&self.paused);
         std::thread::Builder::new()
             .name(String::from("jc-capture-relay"))
             .spawn(move || {
                 while let Ok(event) = events.recv() {
                     // M9-6: the user's own input ends an agent's control; this never waits.
                     crate::wire::agents::user_input(&event);
-                    if paused.load(Ordering::SeqCst) && matches!(event, CapturedEvent::PointerAt(_))
-                    {
-                        continue;
-                    }
                     // A full forwarding queue drops it, as the capture's own sink would.
                     to.push(event);
                 }
@@ -945,6 +924,46 @@ mod tests {
         .await
         .expect("B's pointer is home and shown");
         assert!(!a.capture.is_pointer_hidden());
+        a.wire.stop().await;
+        b.wire.stop().await;
+    }
+
+    /// M7-10: B pausing tells A, whose pointer then stops at the edge it shares with B,
+    /// shown, until B resumes.
+    #[tokio::test]
+    async fn a_peers_pause_closes_its_edge_until_it_resumes() {
+        let (sent, mut net) = mpsc::unbounded_channel();
+        let (low, high) = (fp(1), fp(2));
+        let a = pc(low, one(1920, 1080), &sent);
+        let b = pc(high, one(1920, 1080), &sent);
+        let mut log = Vec::new();
+        a.wire.event(&connected(high));
+        b.wire.event(&connected(low));
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| {
+            monitors_to(log, low) == 1 && monitors_to(log, high) == 1
+        })
+        .await;
+        b.wire.set_paused(true);
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| {
+            log.iter()
+                .any(|(t, m)| *t == low && *m == Message::Input(Input::Paused(true)))
+        })
+        .await;
+        let (edge, past) = (Position { x: 1900, y: 500 }, Position { x: 1930, y: 500 });
+        for _ in 0..20 {
+            a.capture.emit(CapturedEvent::PointerAt(edge));
+            a.capture.emit(CapturedEvent::PointerAt(past));
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        while let Ok((_, to, message)) = net.try_recv() {
+            log.push((to, message));
+        }
+        assert!(!crossed(&log, high), "nothing crosses onto a paused PC");
+        assert!(!a.capture.is_pointer_hidden());
+        assert!(!a.capture.is_swallowing());
+
+        b.wire.set_paused(false);
+        cross_until_entered(&[&a, &b], &mut net, &mut log, (&a, high), (edge, past)).await;
         a.wire.stop().await;
         b.wire.stop().await;
     }

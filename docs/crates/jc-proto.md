@@ -43,7 +43,9 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   `0xE0` in the high byte), and `Enter` and `Leave`, which hand the pointer and keyboard over
   with the position where the pointer crosses. Coordinates are physical pixels on the PC's
   virtual desktop, so they can be negative. `Enter`'s position is on the receiver's desktop,
-  `Leave`'s on the sender's.
+  `Leave`'s on the sender's. `Paused` says the sender paused sharing (`true`) or resumed
+  it; it goes to every peer when it changes, and to a peer whose session opens while the
+  sender is paused.
 - `msg::layout`: `Monitors`, the sender's monitor list, sent when a connection is up and
   again whenever it changes. Each `Monitor` has the name its user sees, its origin on the
   desktop, its width and height as turned, its `Orientation` and whether it is primary;

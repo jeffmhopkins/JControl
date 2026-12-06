@@ -7,4 +7,4 @@
 ///
 /// Two PCs talk only when theirs are equal; there is no compatibility promise before 1.0
 /// (ADR-0013).
-pub const PROTOCOL_VERSION: u32 = 9;
+pub const PROTOCOL_VERSION: u32 = 10;
