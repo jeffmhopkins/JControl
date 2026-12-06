@@ -112,7 +112,7 @@ stamp = { hash = "b3:cbbe8fea42e71b68", by = "agent:builder-M1-1", note = "re-re
 stamp = { hash = "b3:88fc051f08e33980", by = "agent:builder-M1-7", note = "Re-read the table: jc-core and jc-net still own and never do what it says after the pairing/session work and Connection::is_closed; the merge brought #30/#31 (Windows clipboard, capture, monitors), which match the jc-platform-windows row" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:30d9c45000b2ce29", by = "agent:builder-M6-2", note = "jc-platform-linux row ('the same on Linux': input, clipboard, drag) still holds with X11 clipboard and drag; no new crate or boundary. Merging main brought #63 (wayland::drag, WaylandDragDrop answering Unsupported: one overview bullet and a lib.rs module line); nothing in x11 changed and the x11 bullets still match" }
+stamp = { hash = "b3:9cadbdd6de211b5c", by = "agent:builder-M6-4", note = "Re-read the components table: jc-platform-linux is still 'portals and libei on Wayland, XInput2, XTest and XGetImage on X11'; the KDE module uses the same portals and libei, with a Wayland output reader only for monitors, so the row holds." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:7b18d24456f98516", by = "agent:builder-M4-2", note = "Re-read the components table after the Windows capture bullet gained the reported drag release: jc-platform-windows still owns input hooks and drag, holds no session state; table unchanged." }
@@ -337,13 +337,13 @@ stamp = { hash = "b3:cd159944e5cdd7f7", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:104f353dcdb71e66", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:30d9c45000b2ce29", by = "agent:builder-M6-2", note = "x11::clipboard and x11::drag bullets match the code; Owns/Never/Depends on hold (x11rb only, no session state); earlier merge of #64 checked too. Merging main brought #63 (wayland::drag, WaylandDragDrop answering Unsupported: one overview bullet and a lib.rs module line); nothing in x11 changed and the x11 bullets still match" }
+stamp = { hash = "b3:9cadbdd6de211b5c", by = "agent:builder-M6-4", note = "Re-read against the new wayland::kde module: added its barriers (KWin's whole-edge rule) and PlasmaDisplays (wl_output/xdg-output/kde_output_order) entries and the Wayland client crates under Depends on; the rest of the section is unchanged and still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/lib.rs"]
-stamp = { hash = "b3:250226a7d3a7c2da", by = "agent:builder-M6-2", note = "x11::clipboard and x11::drag bullets match the code; Owns/Never/Depends on hold (x11rb only, no session state); earlier merge of #64 checked too. Merging main brought #63 (wayland::drag, WaylandDragDrop answering Unsupported: one overview bullet and a lib.rs module line); nothing in x11 changed and the x11 bullets still match" }
+stamp = { hash = "b3:af4e904e3e130f44", by = "agent:builder-M6-4", note = "Re-read against the new wayland::kde module: added its barriers (KWin's whole-edge rule) and PlasmaDisplays (wl_output/xdg-output/kde_output_order) entries and the Wayland client crates under Depends on; the rest of the section is unchanged and still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/barriers.rs"]
 stamp = { hash = "b3:4a20c982b477646d", by = "agent:builder-M5-1", note = "Re-read against the new wayland::capture and wayland::displays modules: added the module list, the PointerAt-on-activation, 250 ms release and show-wins behaviour, the StageMap rule, and jc-proto as a dependency for the trait types" }
@@ -404,6 +404,18 @@ stamp = { hash = "b3:203de61498adb006", by = "agent:builder-M5-3", note = "Re-re
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/token.rs"]
 stamp = { hash = "b3:93789fa28d15a198", by = "agent:builder-M5-2", note = "Round 1 B1: the restore token moved from a file to jc-core's SecretStore; Owns, Never, Depends on (jc-core, ashpd, reis) and the module list still hold." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/kde/barriers.rs"]
+stamp = { hash = "b3:d4ecad6d585d9ab3", by = "agent:builder-M6-4", note = "Re-read against the new wayland::kde module: added its barriers (KWin's whole-edge rule) and PlasmaDisplays (wl_output/xdg-output/kde_output_order) entries and the Wayland client crates under Depends on; the rest of the section is unchanged and still holds." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/kde/displays/client.rs"]
+stamp = { hash = "b3:65186abf25a98fef", by = "agent:builder-M6-4", note = "Re-read against the new wayland::kde module: added its barriers (KWin's whole-edge rule) and PlasmaDisplays (wl_output/xdg-output/kde_output_order) entries and the Wayland client crates under Depends on; the rest of the section is unchanged and still holds." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/kde/displays/mod.rs"]
+stamp = { hash = "b3:6e5b26a3448e2816", by = "agent:builder-M6-4", note = "Re-read against the new wayland::kde module: added its barriers (KWin's whole-edge rule) and PlasmaDisplays (wl_output/xdg-output/kde_output_order) entries and the Wayland client crates under Depends on; the rest of the section is unchanged and still holds." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/kde/mod.rs"]
+stamp = { hash = "b3:2755898d0e2dae37", by = "agent:builder-M6-4", note = "Re-read against the new wayland::kde module: added its barriers (KWin's whole-edge rule) and PlasmaDisplays (wl_output/xdg-output/kde_output_order) entries and the Wayland client crates under Depends on; the rest of the section is unchanged and still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/mod.rs"]
 stamp = { hash = "b3:6c62d6872d75e09f", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
