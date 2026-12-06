@@ -470,3 +470,10 @@ milestone = "M9"
 title = "Agent control on X11 and KDE Plasma Wayland"
 deps = ["M6-3", "M6-4", "M9-7"]
 hardware = true
+
+[[item]]
+id = "M9-9"
+milestone = "M9"
+title = "Bind each paired agent to the MCP client that launched it"
+deps = ["M9-3", "M9-6"]
+hardware = true
