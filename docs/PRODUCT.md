@@ -13,7 +13,7 @@ review_every = "30d"
 
 What JControl is and what it must never do. Intake wrote this doc from the maintainer's
 answers ([intake brief](agents/intake.md)). Scope and platform changes are maintainer tier
-([ADR-0010](adr/0010-product-scope-and-platforms.md)).
+([ADR-0020](adr/0020-files-on-the-shared-clipboard.md)).
 
 <a id="pitch"></a>
 ## Pitch
@@ -49,7 +49,8 @@ network, with drag-and-drop file transfer, automatic discovery and approve-once 
    press Approve. After a reboot of both, they are still paired, until the
    connection is deleted on either PC.
 2. **Share.** The mouse slides off the right edge of one Windows PC's screen onto the
-   other's and types there; later, the same onto the Ubuntu PC. Text or an image copied on one PC pastes on the other.
+   other's and types there; later, the same onto the Ubuntu PC. Text, an image or files copied on one PC paste on the other; copied files land in
+   the other PC's JControl folder first, and paste from there.
 3. **Drop.** A 10 GB file dragged off the screen edge lands in a JControl folder under the
    other PC's Downloads, at 80% or more of the link's speed, with progress shown.
 
