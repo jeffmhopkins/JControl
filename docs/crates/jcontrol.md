@@ -17,7 +17,7 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jcontrol/src/**"]
-depends_on = ["ADR-0014", "ADR-0017"]
+depends_on = ["ADR-0014", "ADR-0018"]
 -->
 
 - **Owns:** the binary: the tray icon, the settings window, the agent banner, wiring the crates together, and the `jcontrol mcp` subcommand.
@@ -31,7 +31,7 @@ depends_on = ["ADR-0014", "ADR-0017"]
     colours. The Appearance setting (System, Light, Dark) picks the theme; System follows
     the OS.
   - `src/ui/shell/`: the settings window: the icon rail (Paired PCs, This PC, Layout,
-    Transfers), the page beside it, and the rule that it opens on Paired PCs once a PC is
+    Transfers, MCP), the page beside it, and the rule that it opens on Paired PCs once a PC is
     paired, otherwise on This PC. It talks to the core only through the channels in
     `link.rs`: the core sends `ShellUpdate`s and the window answers with `ShellCommand`s,
     which pages queue on the state's outbox for the shell to send. A page not built yet
@@ -59,7 +59,29 @@ depends_on = ["ADR-0014", "ADR-0017"]
     are seamless, so this page and the tray ring are the only places one shows. Like the
     Layout page it keeps its state in the window's memory: the core hands it the folder and
     the transfers with `set` and takes the presses with `take_actions`. Until the folder is
-    known it shows the shell's placeholder.
+    known it shows the shell's placeholder. The shell turns a Change folder press into the
+    OS's folder picker parented to the window (`FolderPick::over`), so on Windows it can't
+    open behind it, and sends that to the core.
+  - `src/ui/pages/mcp.rs`: the MCP page (ADR-0018): "Allow agents to control this PC",
+    then, dimmed until it is on, the screenshot, mouse, keyboard and "Agents on my other
+    PCs" switches, the paired agents with Remove behind a confirm, the Agent pairing switch
+    with its two-minute countdown (off once an agent pairs), and the latest log entries.
+    The paired agents' line says approval keeps out other people and other PCs, not
+    programs already running as the user, who can start `jcontrol mcp` as an approved
+    agent.
+    The screenshot switch and the agent pairing prompt both say a screenshot may leave the
+    LAN through the agent's AI provider. The same module draws that prompt over the window:
+    the agent's name, the PC it runs on, the program that started it when the core
+    names one (M9-9), the abilities this PC allows, and its fingerprint
+    with Approve or Decline, then its result. Like the Transfers page it keeps its state in
+    the window's memory (`apply` and `take_actions`) and shows the shell's placeholder until
+    the core sends the switches. Until M9-6 wires them to the core, the MCP rail item shows
+    that placeholder, and the prompt, the banner and the tray dot are built and tested but
+    not yet shown.
+  - `src/ui/banner/`: while an agent acts on this PC, an accent border round every monitor,
+    drawn as four thin always-on-top strips per monitor that let clicks through, and a
+    banner at the top of the first naming the agent, with `Ctrl+Alt+Esc` and Stop. The
+    banner only reports Stop; the core ends the agent's control.
   - `src/ui/prompt/`: the approve prompt over the window, "<name> wants to connect" with
     the asking PC's fingerprint and Approve or Decline, then its result. Only a button
     answers it. A request brings the window up from the tray.
@@ -113,9 +135,9 @@ depends_on = ["ADR-0014", "ADR-0017"]
     stops it on both PCs, Retry sends a cancelled or failed file again, Show in folder opens
     its folder (on Windows with the file selected), and Change folder opens the OS's own
     folder picker (`rfd`: the common item dialog on Windows, the desktop portal's
-    FileChooser on Linux) on a thread of its own, so quitting never waits for the dialog,
-    saves the folder picked and lands every
-    transfer that starts after it there. On
+    FileChooser on Linux) that the shell made in front of the window (or, without one, its
+    own), on a thread of its own, so quitting never waits for the dialog; it saves the
+    folder picked and lands every transfer that starts after it there. On
     Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
     the sessions move to the runtime's other worker while the forwarding waits, and so
     does X11's, which can take as long; on GNOME Wayland a drag can't be read (M5-4), so
@@ -172,13 +194,21 @@ depends_on = ["ADR-0014", "ADR-0017"]
     `src/linux/`. Where there is no tray area, closing the window quits. While a transfer
     runs, `progress.rs` draws the mark inside a progress ring over all running transfers'
     bytes; the Transfers page publishes it and each backend redraws the icon when the ring
-    moves a step.
+    moves a step. While an agent is in control, `agent.rs` adds an accent dot at
+    the icon's top right, cut out of the mark by a clear ring.
   - `src/linux/`: Linux desktop integration. The tray is a StatusNotifierItem with a
     dbusmenu menu, served over `zbus` 6 by this crate, because `tray-icon`'s Linux backend
     pulls in `ksni` (Unlicense) and `zbus` 5, which `cargo deny` refuses. GNOME shows it
     through the AppIndicator extension, which Ubuntu ships on. `secrets.rs` is the Secret
     Service store behind `jc-core`'s `SecretStore`, on `secret-service` 6 as in `jc-net`
     (issue #24); the pairing wiring hands it to the pairing store.
+  - `src/mcp_cmd.rs`: `jcontrol mcp [--name <agent name>]`, the MCP server an agent's MCP
+    client starts ([ADR-0018](../adr/0018-agents-bound-to-launcher.md)). `main.rs` runs it
+    before anything else, with no window, tray or autostart. It runs `jc-mcp`'s server on
+    stdio with the OS credential store for the agent's key (the Secret Service store behind
+    `OffRuntime` on Linux, Credential Manager on Windows), and writes to stderr only, since
+    stdout carries MCP: whether the agent is paired, and on the first start its short
+    fingerprint and colour squares' names, to compare with the pairing prompt.
   - `assets/fonts/`: Figtree and Geist Mono, OFL-1.1, each with its licence.
 
 <a id="package"></a>

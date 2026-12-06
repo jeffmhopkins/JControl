@@ -17,7 +17,7 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jc-core/src/**"]
-depends_on = ["ADR-0014", "ADR-0017"]
+depends_on = ["ADR-0014", "ADR-0018"]
 -->
 
 - **Owns:** the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, the agent audit log, and the platform traits `InputCapture`, `InputInject`, `ScreenCapture`, `Clipboard`, `DragDrop` and `Displays`.
@@ -42,11 +42,12 @@ secrets are `jc_proto::Fingerprint` and `jc_proto::TagSecret`; the file keeps a 
 as 64 lowercase hex digits (`settings::fingerprint_hex`) and the credential store files a
 secret under `pairing-tag:<hex>`.
 
-The agent settings ([ADR-0017](../adr/0017-agent-control-in-alpha.md)) are `Settings::agents`,
+The agent settings ([ADR-0018](../adr/0018-agents-bound-to-launcher.md)) are `Settings::agents`,
 in `src/settings/agents.rs`: this PC's `AgentSwitches` (allow agents, screenshots, mouse,
 keyboard and agents on other PCs, all off on install, and the whole `[agents]` table left out
 of the file while they are) and one `PairedAgent` per agent (its fingerprint, name, and the
-PC it runs on), each fingerprint at most once. `AgentSwitches::refusing` names the switch
+PC it runs on), each fingerprint at most once, and the fingerprints of removed agents (the newest
+`MAX_REMOVED_AGENTS`), so a removal outlives a restart. A removed key is never paired again. `AgentSwitches::refusing` names the switch
 that refuses an ability, checking allow first, then other PCs for an agent running
 elsewhere, then the ability's own switch. The audit log is in `src/audit/`: `AuditLog`
 appends one tab-separated line per agent request acted on or refused (time, agent, source
@@ -54,6 +55,33 @@ PC, action, target, outcome) to `agent-audit.log` in the user's data folder
 (`%LOCALAPPDATA%\JControl`, or `~/.local/share/jcontrol`), `0600` on Unix. An entry holds a
 screenshot's size and the number of characters typed, never pixels or text. `latest` reads
 the newest entries for the MCP page, and `prune` deletes those older than 30 days.
+
+The agent service is `AgentService` in `src/agents/`, which holds the rules and no I/O and
+answers with `Output`s (messages for a peer, finished requests for `jcontrol mcp`, control
+started and ended for the banner, agents changed). On the PC an agent runs on, `request`
+takes a tool call: one for this PC is acted on at once, one for a connected paired PC is sent
+as an `AgentRequest` and finishes when its reply arrives (a screenshot gathered from its
+chunks), and `list_pcs` answers there. Every request is checked on the PC it acts on, each
+time: the agent must be listed as approved on the PC the request came from, then
+`AgentSwitches::refusing` decides, and a refusal names the switch. A `MonitorPoint` must lie
+on the monitor it names, and these checks run before the agent takes control; text types through a US-layout table of printable ASCII, tabs and
+line breaks, and a chord holds at most `MAX_CHORD_KEYS` keys. Each request acted on or
+refused is appended to the audit log, and `prune_audit` prunes it from the same owner so no
+append is lost to a prune. An agent acting takes control of the PC until `CONTROL_IDLE`
+passes with no request; the user's own input (`user_input`, which `Ctrl+Alt+Esc` reaches as
+any key) or Stop ends it at once, releasing every key and button it held through `HeldInput`,
+and agents are refused with `StoppedByUser` until the user has been idle for `USER_QUIET`.
+`approve_here` records an agent approved on this PC and announces it to every connected PC,
+again on each connect; it refuses a removed key (`ApproveError::Removed`, also readable as
+`is_removed`), so `jcontrol mcp` pairs again with a fresh key and no older removal held by a
+PC that was away can undo the new approval. A peer's announcement never replaces an agent
+hosted here, and is ignored for a removed agent. A removal is saved in the settings and
+repeated to every PC that connects; a peer's removal is recorded and passed on only for an
+agent paired on the receiver, so it can't loop and a peer can't grow the list. A request a peer hasn't answered within `REPLY_TIMEOUT` fails at the next
+`tick`. Agent names and failure reasons from a peer are cut to `MAX_AGENT_NAME_LEN` and
+`MAX_REASON_LEN` bytes. The settings reach the service through the `AgentStore` trait, which
+`PairingStore` implements (`agent_settings`, `pair_agent` and `remove_agent` save like the
+rest); tests use `MemoryAgentStore`.
 
 The pairing flow and peer sessions are in `src/pairing/` and `src/session/`.
 `PairingStore` holds the settings and the secret store behind one lock, saves on every

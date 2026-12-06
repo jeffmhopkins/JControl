@@ -74,7 +74,7 @@ network, with drag-and-drop file transfer, automatic discovery and approve-once 
 -->
 
 An AI agent the user pairs, such as Claude Desktop, can take screenshots of the user's PCs
-and use their mouse and keyboard through MCP ([ADR-0017](adr/0017-agent-control-in-alpha.md)).
+and use their mouse and keyboard through MCP ([ADR-0018](adr/0018-agents-bound-to-launcher.md)).
 
 - **Off until the user turns it on,** on each PC separately, with screenshots, mouse and
   keyboard each switched on separately too.

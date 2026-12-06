@@ -2,14 +2,15 @@
 id = "ADR-0017"
 title = "Agent control over MCP, in the alpha"
 kind = "adr"
-status = "accepted"
+status = "superseded"
 tier = "maintainer"
+superseded_by = "ADR-0018"
 -->
 
 # ADR-0017: Agent control over MCP, in the alpha
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0018](0018-agents-bound-to-launcher.md)
 <!-- @generated end adr-status -->
 
 > ADR-0015's decision, restated with one change: agent control over MCP ships in the 0.1.0

@@ -12,6 +12,7 @@ mod placeholder;
 mod rail;
 pub(crate) mod state;
 
+use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use eframe::egui::{
@@ -20,9 +21,11 @@ use eframe::egui::{
 };
 
 use crate::tray::{self, Tray, icon::app_icon, menu::TrayAction};
+use crate::ui::pages::transfers::TransferAction;
 use crate::ui::pages::{self, onboarding};
 use crate::ui::prompt;
 use crate::ui::theme::{self, Palette, palette::LIGHT};
+use crate::wire::transfer::FolderPick;
 
 use link::{ShellCommand, ShellLink, ShellUpdate};
 use state::{ShellState, WindowEffect};
@@ -117,7 +120,7 @@ impl Shell {
 impl eframe::App for Shell {
     /// Runs every frame, and while the window is hidden whenever the tray or the core wakes
     /// it.
-    fn logic(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+    fn logic(&mut self, ctx: &Context, frame: &mut eframe::Frame) {
         while let Ok(update) = self.link.updates.try_recv() {
             // The Transfers page keeps its list in the window's memory, with the tray ring.
             if let ShellUpdate::Transfers { folder, transfers } = update {
@@ -137,6 +140,15 @@ impl eframe::App for Shell {
             self.act(ctx, effect);
         }
         for action in pages::transfers::take_actions(ctx) {
+            // The folder picker is made here, where the window is, so it opens in front of it
+            // (M7-11); the core opens it.
+            let action = match action {
+                TransferAction::ChangeFolder(None) => {
+                    let from = pages::transfers::folder(ctx).map(PathBuf::from);
+                    TransferAction::ChangeFolder(Some(FolderPick::over(frame, from)))
+                }
+                other => other,
+            };
             self.send(Some(ShellCommand::Transfer(action)));
         }
         if let Some(layout) = pages::layout::take_edited(ctx) {
