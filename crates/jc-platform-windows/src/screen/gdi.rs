@@ -4,10 +4,11 @@
 use std::ptr::null_mut;
 
 use jc_core::platform::PlatformError;
+use windows_sys::Win32::Foundation::RECT;
 use windows_sys::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CAPTUREBLT, CreateCompatibleDC, CreateDIBSection,
-    DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush, GetDC, HBITMAP, HDC, HGDIOBJ, ReleaseDC,
-    SRCCOPY, SelectObject,
+    DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush, GetDC, GetMonitorInfoW, HBITMAP, HDC,
+    HGDIOBJ, MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromRect, ReleaseDC, SRCCOPY, SelectObject,
 };
 
 use crate::capture::thread::{PhysicalPixels, os_error};
@@ -141,14 +142,44 @@ impl Drop for Selected<'_> {
     }
 }
 
+/// Whether a monitor of this PC covers exactly the rectangle at (`x`, `y`), `width` by
+/// `height` physical pixels, now. False once that monitor was unplugged, moved or resized.
+fn is_a_monitor(x: i32, y: i32, width: i32, height: i32) -> bool {
+    let rect = RECT {
+        left: x,
+        top: y,
+        right: x.saturating_add(width),
+        bottom: y.saturating_add(height),
+    };
+    // SAFETY: `rect` outlives the call; with MONITOR_DEFAULTTONULL a rectangle no monitor
+    // touches returns null.
+    let monitor = unsafe { MonitorFromRect(&raw const rect, MONITOR_DEFAULTTONULL) };
+    if monitor.is_null() {
+        return false;
+    }
+    let mut info = MONITORINFO {
+        cbSize: u32::try_from(size_of::<MONITORINFO>()).unwrap_or(0),
+        ..MONITORINFO::default()
+    };
+    // SAFETY: `info` is a MONITORINFO whose size field says so; a monitor that went away
+    // since makes the call fail, which counts as none.
+    if unsafe { GetMonitorInfoW(monitor, &raw mut info) } == 0 {
+        return false;
+    }
+    let found = info.rcMonitor;
+    (found.left, found.top, found.right, found.bottom)
+        == (rect.left, rect.top, rect.right, rect.bottom)
+}
+
 /// The desktop's pixels in the rectangle at (`x`, `y`), `width` by `height` physical pixels,
 /// 4 bytes each (blue, green, red, unused), top row first.
 ///
 /// The caller checked that the sizes are positive and that `width × height × 4` fits.
 ///
 /// # Errors
-/// [`PlatformError::Os`] when a GDI call fails, such as while the secure desktop (the lock
-/// screen or an elevation prompt) is showing, which no unelevated process can read.
+/// [`PlatformError::Os`] when no monitor covers exactly that rectangle any more, or a GDI
+/// call fails, such as while the secure desktop (the lock screen or an elevation prompt) is
+/// showing, which no unelevated process can read.
 pub(super) fn grab(
     x: i32,
     y: i32,
@@ -157,13 +188,19 @@ pub(super) fn grab(
     len: usize,
 ) -> Result<Vec<u8>, PlatformError> {
     let _pixels = PhysicalPixels::new();
+    if !is_a_monitor(x, y, width, height) {
+        return Err(PlatformError::Os {
+            op: "MonitorFromRect",
+            message: String::from("no monitor covers that area any more"),
+        });
+    }
     let screen = ScreenDc::new()?;
     let memory = MemoryDc::new(&screen)?;
     let dib = Dib::new(&memory, width, height, len)?;
     {
         let _selected = Selected::new(&memory, &dib)?;
         // SAFETY: both DCs are live; the destination's bitmap is `width` by `height`, and a
-        // source rectangle partly off the desktop copies as black rather than failing.
+        // source rectangle is a whole monitor, just checked.
         // CAPTUREBLT includes layered windows, as the user sees them.
         let copied = unsafe {
             BitBlt(

@@ -1,5 +1,5 @@
 //! Screenshots on Windows: one monitor as one PNG, taken when asked, never a stream
-//! ([ADR-0015](../../../../docs/adr/0015-agent-control-over-mcp.md)).
+//! (ADR-0017).
 //!
 //! GDI copies the monitor's rectangle of the desktop, in physical pixels, into a DIB section
 //! (`gdi.rs`), and the pixels are encoded as an opaque RGB PNG. Nothing is kept between
@@ -8,24 +8,48 @@
 mod gdi;
 
 use jc_core::msg::Monitor;
-use jc_core::platform::PlatformError;
+use jc_core::platform::{PlatformError, ScreenCapture, Screenshot};
 
 /// The longest side a screenshot may have, in pixels: GDI's own limit for a bitmap side, far
 /// past any monitor sold.
 const MAX_SIDE: u32 = 32_767;
 
-/// One monitor of this PC as PNG bytes, from its rectangle on the desktop.
-///
-/// `monitor` is one of the monitors [`WindowsDisplays`](crate::WindowsDisplays) lists now: its
-/// origin and size are physical pixels on the virtual desktop. The image is the monitor as
-/// the user sees it, turned as it is turned, every window on it included.
-///
-/// # Errors
-/// - [`PlatformError::Unsupported`] when the monitor has no area, or a side over
-///   32,767 pixels.
-/// - [`PlatformError::Os`] when Windows refuses the copy, such as while the lock screen or an
-///   elevation prompt is showing, or the PNG could not be made.
-pub fn capture_monitor(monitor: &Monitor) -> Result<Vec<u8>, PlatformError> {
+/// [`ScreenCapture`] on Windows, with GDI. It holds nothing: each capture opens and releases
+/// its own device contexts and bitmap.
+#[derive(Debug, Default)]
+pub struct WindowsScreen;
+
+impl WindowsScreen {
+    /// A screen capturer for this PC.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self
+    }
+}
+
+impl ScreenCapture for WindowsScreen {
+    /// The image is the monitor as the user sees it, turned as it is turned, every window on
+    /// it included.
+    ///
+    /// # Errors
+    /// - [`PlatformError::Unsupported`] when the monitor has no area, or a side over
+    ///   32,767 pixels.
+    /// - [`PlatformError::Os`] when no monitor covers that area any more, or Windows refuses
+    ///   the copy, such as while the lock screen or an elevation prompt is showing, or the
+    ///   PNG could not be made.
+    fn capture(&mut self, monitor: &Monitor) -> Result<Screenshot, PlatformError> {
+        let png = capture_monitor(monitor)?;
+        Ok(Screenshot {
+            width: monitor.width,
+            height: monitor.height,
+            png,
+        })
+    }
+}
+
+/// One monitor of this PC as PNG bytes, from its rectangle on the desktop, in physical
+/// pixels, as [`WindowsDisplays`](crate::WindowsDisplays) lists it.
+fn capture_monitor(monitor: &Monitor) -> Result<Vec<u8>, PlatformError> {
     let (width, height, len) = checked_size(monitor.width, monitor.height)?;
     let bgrx = gdi::grab(
         monitor.origin.x,
@@ -144,7 +168,7 @@ mod tests {
         for (width, height) in [(0, 1080), (1920, 0), (MAX_SIDE + 1, 1), (1, MAX_SIDE + 1)] {
             assert!(
                 matches!(
-                    capture_monitor(&monitor(width, height)),
+                    WindowsScreen::new().capture(&monitor(width, height)),
                     Err(PlatformError::Unsupported(_))
                 ),
                 "{width}x{height}"
@@ -166,8 +190,9 @@ mod tests {
             .iter()
             .find(|m| m.primary)
             .expect("a primary monitor");
-        let png = capture_monitor(primary).expect("a screenshot");
-        let (info, _) = decode(&png);
+        let shot = WindowsScreen::new().capture(primary).expect("a screenshot");
+        assert_eq!((shot.width, shot.height), (primary.width, primary.height));
+        let (info, _) = decode(&shot.png);
         assert_eq!((info.width, info.height), (primary.width, primary.height));
     }
 }

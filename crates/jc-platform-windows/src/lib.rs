@@ -17,4 +17,4 @@ pub use clipboard::WindowsClipboard;
 pub use displays::WindowsDisplays;
 pub use drag::WindowsDragDrop;
 pub use inject::WindowsInject;
-pub use screen::capture_monitor;
+pub use screen::WindowsScreen;
