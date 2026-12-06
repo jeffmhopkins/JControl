@@ -6,5 +6,7 @@
 pub(crate) mod clipboard;
 pub(crate) mod input;
 pub(crate) mod layout;
+#[cfg(target_os = "linux")]
+pub(crate) mod linux;
 pub(crate) mod pairing;
 pub(crate) mod transfer;

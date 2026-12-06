@@ -87,7 +87,7 @@ depends_on = ["ADR-0014", "ADR-0015"]
     the other peers, and each PC sends its own when a session opens, so PCs edited apart
     agree once they meet. Places of PCs that aren't paired are ignored, and so is a revision
     numbered past 2^48, so a peer can't push the number where later edits can't beat it. Each new layout goes
-    to the forwarding, the settings file (with the peers' monitors, so an offline PC is
+    to the forwarding, the platform backend (GNOME's capture moves its barriers with it), the settings file (with the peers' monitors, so an offline PC is
     still drawn) and the page. Until the user first moves a PC, and for a PC the
     arrangement doesn't place yet, PCs go left to right by fingerprint. If no backend is
     wired for the desktop, or capture can't start, input sharing is off, and with it the
@@ -109,11 +109,27 @@ depends_on = ["ADR-0014", "ADR-0015"]
     its folder (on Windows with the file selected), and Change folder isn't wired yet. On
     Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
     the sessions move to the runtime's other worker while the forwarding waits; Linux has
-    no drag reader until its desktop rows.
+    no drag reader: on GNOME Wayland a drag can't be read (M5-4), so it crosses as a plain
+    pointer, and X11 waits for its row.
+    `linux.rs` wires GNOME Wayland. Input capture is the InputCapture portal; injection
+    and the clipboard share one RemoteDesktop session. On a first run neither starts until
+    the user presses the first-start page's button for it (`ShellCommand::AskPortal`); once
+    the RemoteDesktop restore token is in the credential store, both start with the core
+    and the page hears only how they ended (`ShellUpdate::Portals`). The backends the core
+    gets at start pass calls on once their portal runs; until then injection and clipboard
+    writes answer `NotRunning` and capture reports nothing. `ashpd`'s one session-bus
+    connection is opened with no tokio runtime current, so zbus drives it for the life of
+    the process. On each new layout the input wiring hands it the crossing edges, and the
+    capture puts barriers only there; an unchanged list isn't sent again, and while the
+    pointer is away the move waits until it comes home, since moving barriers ends a
+    capture (issue #61). A drag whose release a capture swallowed is cancelled with an
+    Escape tapped through the injector on a thread of its own (M5-8). Absolute moves use
+    GNOME's stage factor, read when injection starts and at each monitor read.
   - `src/platform.rs`: which backend of `jc-core`'s platform traits this build hands the
     core, each boxed so the wiring takes one type: `jc-platform-windows` on Windows (input,
-    monitors and the clipboard); none yet on Linux, where input and clipboard sharing are
-    off until its wiring rows land.
+    monitors and the clipboard); on Linux, GNOME Wayland's through `wire/linux.rs`, picked
+    at start from `XDG_SESSION_TYPE` (or `WAYLAND_DISPLAY`). On X11 input and clipboard
+    sharing are off until its wiring row lands.
   - `src/autostart/`: Start at sign-in, per user and with no admin rights: the value
     `JControl` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` on Windows,
     through `windows-registry`, and `jcontrol.desktop` in the XDG autostart folder on Linux.

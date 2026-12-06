@@ -127,6 +127,16 @@ fn run(link: CoreLink) -> Result<(), StartError> {
                 let _ = shown.send(ShellUpdate::Layout { layout, pcs });
             }),
         );
+        // M5-6: on GNOME Wayland the portals behind input and the clipboard start as the
+        // first-start page asks, and the page hears where their prompts stand.
+        #[cfg(target_os = "linux")]
+        if crate::wire::linux::Session::current() == crate::wire::linux::Session::Wayland {
+            let shown = updates.clone();
+            crate::wire::linux::start(Box::new(move |capture, remote| {
+                // A window that closed doesn't need telling.
+                let _ = shown.send(ShellUpdate::Portals { capture, remote });
+            }));
+        }
         let discovery = match Discovery::new() {
             Ok(d) => Some(d),
             Err(e) => {
@@ -258,7 +268,7 @@ fn secret_store() -> Arc<dyn SecretStore + Send + Sync> {
 /// runtime's thread is the one blocked in the call, so the connection would never be driven
 /// and the call would never return. On a fresh thread no runtime is current, so zbus drives
 /// the connection itself (review of #56, B1).
-struct OffRuntime<S>(S);
+pub(crate) struct OffRuntime<S>(pub(crate) S);
 
 impl<S: SecretStore + Sync> SecretStore for OffRuntime<S> {
     fn get(&self, account: &str) -> Result<Option<Vec<u8>>, SecretStoreError> {
@@ -523,11 +533,13 @@ impl Core {
                     input.edit_layout(layout);
                 }
             }
+            // M5-6: only a Wayland session's first-start page asks.
+            #[cfg(target_os = "linux")]
+            ShellCommand::AskPortal(prompt) => crate::wire::linux::ask(prompt),
             // The other wiring rows answer these.
-            ShellCommand::SetPaused(_)
-            | ShellCommand::SetAppearance(_)
-            | ShellCommand::AskPortal(_)
-            | ShellCommand::Quit => {}
+            #[cfg(not(target_os = "linux"))]
+            ShellCommand::AskPortal(_) => {}
+            ShellCommand::SetPaused(_) | ShellCommand::SetAppearance(_) | ShellCommand::Quit => {}
         }
     }
 

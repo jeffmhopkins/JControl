@@ -1439,6 +1439,7 @@ dependencies = [
 name = "jcontrol"
 version = "0.1.0"
 dependencies = [
+ "ashpd",
  "eframe",
  "jc-core",
  "jc-discovery",

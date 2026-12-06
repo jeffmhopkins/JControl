@@ -119,8 +119,8 @@ pub(crate) enum ShellUpdate {
     /// Where the Wayland portal prompts stand. Only a Wayland session sends it, and the
     /// first one opens the first-start page while a prompt is not yet allowed.
     #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the Linux portal wiring row sends it")
+        not(any(test, target_os = "linux")),
+        expect(dead_code, reason = "only the Linux portal wiring (M5-6) sends it")
     )]
     Portals {
         /// The InputCapture prompt.
