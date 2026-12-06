@@ -99,9 +99,6 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 ["ARCH#components"."body"]
 stamp = { hash = "b3:d6d40e9059432c63", by = "agent:builder-M9-1", note = "Re-read the Components table: kept M9-1's move of the audit log from jc-mcp to jc-core (each target PC's main process writes it; jc-mcp is a stateless relay); the merge changed jc-mcp's ADR link to ADR-0017, kept; other rows unchanged" }
 
-["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:b8e8933743ffa9f4", by = "agent:builder-M9-2", note = "Re-read after the round-2 fix: the change stays inside jc-core's agent checks and pairing store; no row changes." }
-
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
@@ -124,7 +121,7 @@ stamp = { hash = "b3:c67a18b3ded890e3", by = "agent:builder-M9-2", note = "Re-re
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch: pause wiring uses jc-core's existing APIs, no crate's Owns or Never changes. Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register; still within jcontrol's row." }
+stamp = { hash = "b3:d5c5579fcd1489be", by = "agent:builder-M7-7", note = "This branch added the landing folder to the Settings file bullet. Round 1 fix: the folder picker now runs on a thread of its own instead of the blocking pool, so quitting never waits for an open dialog; the merge of main brought #118 (packaging notices only). The components table is unchanged." }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -164,9 +161,6 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 
 ["CLAUDE#which-repo"."dep:AGENT-INTAKE#outputs"]
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
-
-["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:b8e8933743ffa9f4", by = "agent:builder-M9-2", note = "Kept the round-1 note's content (persisted removals, checks before control, host kept against peers, REPLY_TIMEOUT) and updated it for round 2: a removed key is never paired again (approve_here returns ApproveError::Removed, is_removed for the prompt), the removed list keeps the newest MAX_REMOVED_AGENTS, and a peer's removal is recorded and forwarded only for an agent paired here. Checked against settings/agents.rs and agents/mod.rs." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -231,9 +225,6 @@ stamp = { hash = "b3:be82b84aad99aebb", by = "agent:builder-M2-9", note = "Re-re
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/lib.rs"]
 stamp = { hash = "b3:443df92fd3cc449c", by = "agent:builder-M9-2", note = "Added the AgentService paragraph: host request/relay and list_pcs, per-request checks on the target (approved on the source PC, then refusing), MonitorPoint bounds, US-layout typing, chord limit, audit append and prune_audit from one owner, control with CONTROL_IDLE, user input/Stop release via HeldInput and USER_QUIET, approval announce, removal forwarded only on change, name/reason caps, AgentStore on PairingStore and MemoryAgentStore; checked each against agents/mod.rs and pairing/mod.rs." }
 
-["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/mod.rs"]
-stamp = { hash = "b3:91637f3b4ff1c071", by = "agent:builder-M9-2", note = "Kept the AgentService paragraph from the earlier note and updated it for review round 1: the agent settings now keep removed agents' fingerprints (pair clears one, is_removed guards a peer's announcement); checks run before control; a peer can't replace an agent hosted here; removals are saved, repeated on every connect and forwarded only when they changed the settings; REPLY_TIMEOUT fails unanswered requests at tick. Checked against settings/agents.rs, agents/mod.rs and pairing/mod.rs." }
-
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/tests.rs"]
 stamp = { hash = "b3:7a597bff524c2885", by = "agent:builder-M1-9", note = "Re-read against set_name: added it to the PairingStore paragraph; the rest of the section (store, Peers flow, platform, layout) is unchanged by this diff" }
 
@@ -277,19 +268,22 @@ stamp = { hash = "b3:cd3eb18c08050ea6", by = "agent:builder-M9-2", note = "Kept 
 stamp = { hash = "b3:298524d300b36b57", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/mod.rs"]
-stamp = { hash = "b3:d0302ff3c7c2b9a6", by = "agent:builder-M9-1", note = "Re-read the whole Overview: M9-1's agent settings and audit log paragraphs and Owns line still match the code; the merge brought ADR-0017 (supersedes ADR-0015), so the paragraph and code comments now cite ADR-0017, and #107's ScreenCapture sentence sits beside them unchanged" }
+stamp = { hash = "b3:bc66554bfdb022b6", by = "agent:builder-M7-7", note = "This branch added Settings::transfers, checked_landing and PairingStore::set_landing_folder. Lane round: SETTINGS_SCHEMA 5 to 6 for [transfers]; the overview names SETTINGS_SCHEMA and the lane without a number, so it holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/paths.rs"]
 stamp = { hash = "b3:1b79c1a54617ec2c", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/schema.rs"]
-stamp = { hash = "b3:b022f3745aa51756", by = "agent:builder-M9-1", note = "Re-read the Overview for the lane round: SETTINGS_SCHEMA moves 4 to 5 for the [agents] table; the section names the constant and the lane, not the value, and the agent settings paragraph still holds (no migration step, the table defaults)" }
+stamp = { hash = "b3:fdf0e421c82f0de5", by = "agent:builder-M7-7", note = "This branch added Settings::transfers, checked_landing and PairingStore::set_landing_folder. Lane round: SETTINGS_SCHEMA 5 to 6 for [transfers]; the overview names SETTINGS_SCHEMA and the lane without a number, so it holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/secrets.rs"]
 stamp = { hash = "b3:4e86804c439ca29e", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/tests.rs"]
-stamp = { hash = "b3:8626437768bdd82a", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
+stamp = { hash = "b3:87766dea299b196e", by = "agent:builder-M7-7", note = "This branch added Settings::transfers and checked_landing (settings/transfers.rs) and PairingStore::set_landing_folder. Merge of main brought M7-8 (#109, autostart follows the binary), M7-9 (#112, pause), M9-1 (#108, agent settings), #106/#107 (screen capture, agent messages): the agent settings and audit log paragraphs came in from M9-1 and still hold." }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/transfers.rs"]
+stamp = { hash = "b3:bedd73c74ae288a0", by = "agent:builder-M7-7", note = "This branch added Settings::transfers and checked_landing (settings/transfers.rs) and PairingStore::set_landing_folder. Merge of main brought M7-8 (#109, autostart follows the binary), M7-9 (#112, pause), M9-1 (#108, agent settings), #106/#107 (screen capture, agent messages): the agent settings and audit log paragraphs came in from M9-1 and still hold." }
 
 ["CRATE-JC-DISCOVERY#overview"."body"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read against tag.rs/advert.rs: PairingSecret and the Fingerprint alias are gone, tags now come from jc_proto::TagSecret via PairingTag::of/is_from; TXT format and tag HMAC unchanged" }
@@ -703,7 +697,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch added the pause paragraph (SetPaused to input.rs and clipboard.rs, ShellUpdate::Paused, a peer's pointer sent home, peers may still cross in); re-read it, still intact after the merge. Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register; that bullet doesn't touch pause." }
+stamp = { hash = "b3:d5c5579fcd1489be", by = "agent:builder-M7-7", note = "This branch: transfer.rs lands files in the saved landing folder or Downloads/JControl; Change folder opens rfd's OS folder picker, saves and uses the folder for new transfers. Round 1 fix: the folder picker now runs on a thread of its own instead of the blocking pool, so quitting never waits for an open dialog; the merge of main brought #118 (packaging notices only). Edited the sentence to say so." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -841,7 +835,7 @@ stamp = { hash = "b3:b03e88b8356db02e", by = "agent:builder-M6-3", note = "platf
 stamp = { hash = "b3:1d120bf224e66cd4", by = "agent:builder-M7-9", note = "Re-read the whole overview against the pause change: added how SetPaused reaches input.rs (pointer home, positions held back, peers may still cross in) and clipboard.rs (sends stopped, peer copies dropped), answered with ShellUpdate::Paused; link.rs only lost a stale dead_code expectation, so its description holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
-stamp = { hash = "b3:ab9c21d2eed2cd19", by = "agent:builder-M6-3", note = "earlier: X11 wired via wire/x11.rs, session picking in platform.rs. Now also: transfer.rs paragraph says X11's drag reader runs off the runtime like Windows', and only GNOME Wayland crosses without files; x11.rs paragraph names X11DragDrop for transfer.rs" }
+stamp = { hash = "b3:3018c7fc20ab2320", by = "agent:builder-M7-7", note = "This branch: transfer.rs lands files in the saved landing folder or Downloads/JControl; Change folder opens rfd's OS folder picker, saves and uses the folder for new transfers. Round 1 fix: the folder picker now runs on a thread of its own instead of the blocking pool, so quitting never waits for an open dialog; the merge of main brought #118 (packaging notices only). Edited the sentence to say so." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/x11.rs"]
 stamp = { hash = "b3:4d10eb498d99b146", by = "agent:builder-M6-3", note = "earlier: X11 wired via wire/x11.rs, session picking in platform.rs. Now also: transfer.rs paragraph says X11's drag reader runs off the runtime like Windows', and only GNOME Wayland crosses without files; x11.rs paragraph names X11DragDrop for transfer.rs" }
@@ -1564,35 +1558,35 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch: pause doesn't touch the portal steps. Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register; nothing about the first-start page changed." }
+stamp = { hash = "b3:d5c5579fcd1489be", by = "agent:builder-M7-7", note = "Stale only through the crate overview's transfer text, which this section doesn't cover. Round 1 fix: the folder picker now runs on a thread of its own instead of the blocking pool, so quitting never waits for an open dialog; the merge of main brought #118 (packaging notices only). Re-read; holds." }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch: pause doesn't change the layout or edges. Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register; arranging unchanged." }
+stamp = { hash = "b3:d5c5579fcd1489be", by = "agent:builder-M7-7", note = "Stale only through the crate overview's transfer text, which this section doesn't cover. Round 1 fix: the folder picker now runs on a thread of its own instead of the blocking pool, so quitting never waits for an open dialog; the merge of main brought #118 (packaging notices only). Re-read; holds." }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch: pause doesn't touch naming. Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register; naming unchanged." }
+stamp = { hash = "b3:d5c5579fcd1489be", by = "agent:builder-M7-7", note = "Stale only through the crate overview's transfer text, which this section doesn't cover. Round 1 fix: the folder picker now runs on a thread of its own instead of the blocking pool, so quitting never waits for an open dialog; the merge of main brought #118 (packaging notices only). Re-read; holds." }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch: pairing carries on while paused. Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register; pairing steps unchanged." }
+stamp = { hash = "b3:d5c5579fcd1489be", by = "agent:builder-M7-7", note = "Stale only through the crate overview's transfer text, which this section doesn't cover. Round 1 fix: the folder picker now runs on a thread of its own instead of the blocking pool, so quitting never waits for an open dialog; the merge of main brought #118 (packaging notices only). Re-read; holds." }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch changed nothing here (pause isn't saved). Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register, and the section gained the matching sentence about a moved or installed copy; it agrees with the bullet." }
+stamp = { hash = "b3:d5c5579fcd1489be", by = "agent:builder-M7-7", note = "Stale only through the crate overview's transfer text, which this section doesn't cover. Round 1 fix: the folder picker now runs on a thread of its own instead of the blocking pool, so quitting never waits for an open dialog; the merge of main brought #118 (packaging notices only). Re-read; holds." }
 
 ["USER-GUIDE#use"."body"]
-stamp = { hash = "b3:430b516a1bf38f71", by = "agent:builder-M7-9", note = "Re-read Use it: replaced 'Pause sharing doesn't stop sharing yet' with what pausing does now (pointer stays/comes home, clipboard neither sent nor pasted, ticked menu item, peers can still cross in, pairing and files carry on); the other bullets don't touch the change." }
+stamp = { hash = "b3:9537fd583c9d2bdf", by = "agent:builder-M7-7", note = "This branch rewrote the Files bullet: Change beside the landing folder on Transfers opens the OS's folder picker, later files land there on every start, a running one finishes where it began. Merge of main brought M7-8 (#109, autostart follows the binary), M7-9 (#112, pause), M9-1 (#108, agent settings), #106/#107 (screen capture, agent messages): the Pause sharing bullet now says what pausing does; both agree with the code." }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch rewrote the Pause sharing text (pointer home, clipboard neither sent nor pasted, ticked item, peers can still cross in). Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register; Use it doesn't cover sign-in, so it holds." }
+stamp = { hash = "b3:d5c5579fcd1489be", by = "agent:builder-M7-7", note = "This branch's Files bullet (Change opens the OS picker, later files land in the chosen folder on every start, a running one finishes where it began) still matches. Round 1 fix: the folder picker now runs on a thread of its own instead of the blocking pool, so quitting never waits for an open dialog; the merge of main brought #118 (packaging notices only)." }
 

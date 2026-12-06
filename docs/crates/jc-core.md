@@ -32,7 +32,9 @@ Changing the settings file's `schema` goes through the `settings-schema` serial 
 The settings file and the pairing store are in `src/settings/`: `Settings` loads and saves the
 TOML file, migrating an older `schema` forward and refusing a newer one untouched, and holds
 this PC's name, one entry per paired PC and the screen layout, from which unpairing drops
-the PC. The `schema` number is `SETTINGS_SCHEMA` in
+the PC. `Settings::transfers` (`src/settings/transfers.rs`) holds the landing folder the user
+picked, written under `[transfers]` only once they pick one; `checked_landing` refuses a
+relative path or one that names a file. The `schema` number is `SETTINGS_SCHEMA` in
 `src/settings/schema.rs`, the lane's file. Each pairing's tag secret goes through the
 `SecretStore` trait, since the crate never calls an OS API: the binary hands in the store
 backed by the OS credential store, and tests use `MemorySecretStore`. Fingerprints and tag
@@ -84,7 +86,7 @@ rest); tests use `MemoryAgentStore`.
 The pairing flow and peer sessions are in `src/pairing/` and `src/session/`.
 `PairingStore` holds the settings and the secret store behind one lock, saves on every
 change (`set_name` renames this PC, refusing an empty name or one an advertisement can't
-carry), and is the transport's `Pins`, so a deleted pairing is refused at once, open
+carry; `set_landing_folder` keeps the folder received files land in), and is the transport's `Pins`, so a deleted pairing is refused at once, open
 connections included. `Peers` runs on the endpoint: `set_discoverable` opens the
 discoverable window and turns pairing requests on, and `tick` shuts it once its time is up
 (it also shuts when a PC pairs); `ask_to_pair` connects to a discoverable PC with

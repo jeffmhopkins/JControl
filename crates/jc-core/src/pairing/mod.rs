@@ -164,6 +164,32 @@ impl PairingStore {
         Ok(())
     }
 
+    /// The folder the user chose for received files, if they chose one; until then files
+    /// land in `Downloads/JControl`.
+    #[must_use]
+    pub fn landing_folder(&self) -> Option<PathBuf> {
+        self.read().transfers.landing.clone()
+    }
+
+    /// Makes `folder` the landing folder, and saves.
+    ///
+    /// # Errors
+    ///
+    /// [`StoreError::Save`] if the file can't be written, in which case the old folder is
+    /// restored.
+    pub fn set_landing_folder(&self, folder: PathBuf) -> Result<(), StoreError> {
+        let mut settings = self.write();
+        if settings.transfers.landing.as_ref() == Some(&folder) {
+            return Ok(());
+        }
+        let old = settings.transfers.landing.replace(folder);
+        if let Err(e) = self.save(&settings) {
+            settings.transfers.landing = old;
+            return Err(e);
+        }
+        Ok(())
+    }
+
     /// The paired PCs, in the order they were paired.
     #[must_use]
     pub fn paired(&self) -> Vec<PairedPc> {
