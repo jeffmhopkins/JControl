@@ -362,7 +362,6 @@ struct Incoming {
 struct Upload {
     id: u32,
     agent: Fingerprint,
-    name: Option<String>,
     len: usize,
     bytes: Vec<u8>,
     deadline: Instant,
@@ -709,14 +708,13 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
                 agent,
                 action: action @ AgentAction::SetClipboardImage { len },
             }) => match self.admit(from, agent, &action, now, out) {
-                Ok(name) => {
+                Ok(_) => {
                     // A newer image from the same PC replaces one still arriving.
                     self.uploads.insert(
                         from,
                         Upload {
                             id,
                             agent,
-                            name,
                             len: usize::try_from(len).unwrap_or(usize::MAX),
                             bytes: Vec::new(),
                             deadline: now + REPLY_TIMEOUT,
@@ -985,7 +983,15 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             return;
         }
         if let Some(upload) = self.uploads.remove(&from) {
-            let result = self.paste_image(from, upload.agent, upload.name, &upload.bytes, now, out);
+            // Checked again: the user may have turned the switch off, or taken control back,
+            // while the image arrived.
+            let action = AgentAction::SetClipboardImage {
+                len: u32::try_from(upload.len).unwrap_or(u32::MAX),
+            };
+            let result = match self.admit(from, upload.agent, &action, now, out) {
+                Ok(name) => self.paste_image(from, upload.agent, name, &upload.bytes, now, out),
+                Err(result) => result,
+            };
             reply(from, upload.id, result, out);
         }
     }

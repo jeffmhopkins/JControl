@@ -207,6 +207,7 @@ active peer waits and goes once one is active, and each peer gets a copy once. A
 clipboard once whole, only from a PC in the pairing store
 ([R-NET-003](../RULES.md#R-NET-003)); text must be UTF-8 and an image a PNG. It never echoes:
 a peer's copy cancels a waiting local one, and a reported change that is the copy just applied
-isn't sent. `Outgoing::send` sends a copy's messages one frame at a time on the peer's
+isn't sent. `write_unshared` writes an agent's `set_clipboard` (ADR-0019) with the same
+bookkeeping, so it cancels a waiting local copy and is never sent on. `Outgoing::send` sends a copy's messages one frame at a time on the peer's
 session; input waits behind chunks already buffered on that ordered stream, so the wiring
 paces a large copy. A chunk over `CLIPBOARD_CHUNK_LEN` drops the copy.

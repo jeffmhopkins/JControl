@@ -130,8 +130,8 @@ depends_on = ["ADR-0014", "ADR-0019"]
     peer one frame every 8 ms (about 8 MiB/s), so input on the same control stream waits
     behind at most one 64 KiB chunk; a newer copy replaces one still being sent. Without a
     clipboard backend, clipboard sharing is off and the rest runs. `for_agents` hands the
-    agent wiring a writer for `set_clipboard`, which writes on the sync thread, as a peer's
-    copy is written, so it is never shared on.
+    agent wiring a writer for `set_clipboard`, which writes on the sync thread through
+    `ClipboardSync::write_unshared`, so it is never shared on.
     `transfer.rs` sends and receives files. The forwarding hands it the files a drag
     dropped on a peer, and it sends each on its own stream of that peer's session; while a
     session is open it accepts the peer's transfer streams and lands each file, with no

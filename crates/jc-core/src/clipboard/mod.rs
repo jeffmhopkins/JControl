@@ -17,6 +17,9 @@
 //!   contract). On top of that, a peer's copy cancels any local copy still waiting to be sent,
 //!   and a reported change whose content is the copy just applied isn't sent, so a platform
 //!   that does report its writes can't bounce a copy back.
+//! - **Unshared writes.** [`ClipboardSync::write_unshared`] puts an agent's text or image on
+//!   the clipboard (ADR-0019) with the same bookkeeping as a peer's copy, so it never goes
+//!   on to another PC: not as the waiting copy, and not as a reported change.
 //! - **Size.** A copy over [`MAX_CLIPBOARD_LEN`] isn't sent ([`SyncError::TooLarge`]), and an
 //!   incoming start that announces more is refused.
 
@@ -306,6 +309,20 @@ impl<C: Clipboard> ClipboardSync<C> {
         self.applied = Some(self.hasher.hash_one(&content));
         self.waiting = None;
         Ok(true)
+    }
+
+    /// Writes `content` to this PC's clipboard and never shares it: an agent's
+    /// `set_clipboard` (ADR-0019). As with a peer's copy, a local copy still waiting to be
+    /// shared is cancelled, since the clipboard no longer holds it, and a platform that
+    /// reports the write as a change doesn't send it on.
+    ///
+    /// # Errors
+    /// [`SyncError::Platform`] if the clipboard can't be written.
+    pub fn write_unshared(&mut self, content: &ClipboardContent) -> Result<(), SyncError> {
+        self.clipboard.write(content)?;
+        self.applied = Some(self.hasher.hash_one(content));
+        self.waiting = None;
+        Ok(())
     }
 
     /// The session with `peer` ended: drops the copy it was sending, and forgets which copy

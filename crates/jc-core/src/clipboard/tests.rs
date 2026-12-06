@@ -420,3 +420,27 @@ fn a_chunk_without_a_start_is_refused() {
     });
     assert!(matches!(b.receive(A, chunk), Err(SyncError::Protocol(_))));
 }
+
+#[test]
+fn an_unshared_write_cancels_a_waiting_copy_and_is_never_sent() {
+    let (a_clip, mut a) = pc(&[B, C]);
+    a.set_active(Some(B)).expect("sets");
+    a_clip.user_copies(text("for B"));
+    assert!(a.local_changed().expect("reads").is_some());
+    // An agent puts a secret on A's clipboard; then the pointer goes to C.
+    a.write_unshared(&text("secret")).expect("writes");
+    assert_eq!(a_clip.content(), Some(text("secret")));
+    assert_eq!(a.set_active(Some(C)).expect("sets"), None);
+    assert_eq!(a.set_active(None).expect("sets"), None);
+    assert_eq!(a.set_active(Some(B)).expect("sets"), None);
+}
+
+#[test]
+fn an_unshared_write_reported_as_a_change_is_not_sent() {
+    let (_a_clip, mut a) = pc(&[B]);
+    a.set_active(Some(B)).expect("sets");
+    a.write_unshared(&ClipboardContent::Png(png(100)))
+        .expect("writes");
+    // A platform that reports its own writes reports this one.
+    assert_eq!(a.local_changed().expect("reads"), None);
+}

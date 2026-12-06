@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:a317c2c04f6a5701", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:c2122cbdafc17697", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
+stamp = { hash = "b3:d1ca876e5dee5238", by = "agent:m9-10-builder", note = "Earlier note holds (ADR-0019 re-cite, switches and sizes-only audit). Round 1 changed only crate-doc wording on write_unshared; table unchanged" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -124,7 +124,7 @@ stamp = { hash = "b3:a156759f1b780a79", by = "agent:m9-10-builder", note = "Re-c
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:5576a5670428852d", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
+stamp = { hash = "b3:324a6a8eae712755", by = "agent:m9-10-builder", note = "Earlier note holds (ADR-0019 re-cite, switches and sizes-only audit). Round 1 changed only crate-doc wording on write_unshared; table unchanged" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:c2122cbdafc17697", by = "agent:m9-10-builder", note = "Agent settings gain clipboard and files switches; audit sizes; AgentClipboard, request_image, chunked image uploads, FileAccepted and AgentStore::landing_folder described, checked against agents/mod.rs" }
+stamp = { hash = "b3:d1ca876e5dee5238", by = "agent:m9-10-builder", note = "Earlier note still holds (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted). Round 1: ClipboardSync::write_unshared added and described; an image is admitted again at its last chunk" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -175,10 +175,10 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Agent settings gain clipboard and files switches; audit sizes; AgentClipboard, request_image, chunked image uploads, FileAccepted and AgentStore::landing_folder described, checked against agents/mod.rs" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/mod.rs"]
-stamp = { hash = "b3:0eaf617eb8d3e363", by = "agent:m9-10-builder", note = "Agent settings gain clipboard and files switches; audit sizes; AgentClipboard, request_image, chunked image uploads, FileAccepted and AgentStore::landing_folder described, checked against agents/mod.rs" }
+stamp = { hash = "b3:8ebe6ce079c6bfb5", by = "agent:m9-10-builder", note = "Earlier note still holds (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted). Round 1: ClipboardSync::write_unshared added and described; an image is admitted again at its last chunk" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/tests.rs"]
-stamp = { hash = "b3:bacd4bddbfc69cf4", by = "agent:m9-10-builder", note = "Agent settings gain clipboard and files switches; audit sizes; AgentClipboard, request_image, chunked image uploads, FileAccepted and AgentStore::landing_folder described, checked against agents/mod.rs" }
+stamp = { hash = "b3:aa2043f4fae2109e", by = "agent:m9-10-builder", note = "Earlier note still holds (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted). Round 1: ClipboardSync::write_unshared added and described; an image is admitted again at its last chunk" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/typing.rs"]
 stamp = { hash = "b3:10f7b7d2583c86ed", by = "agent:builder-M9-2", note = "Added the AgentService paragraph: host request/relay and list_pcs, per-request checks on the target (approved on the source PC, then refusing), MonitorPoint bounds, US-layout typing, chord limit, audit append and prune_audit from one owner, control with CONTROL_IDLE, user input/Stop release via HeldInput and USER_QUIET, approval announce, removal forwarded only on change, name/reason caps, AgentStore on PairingStore and MemoryAgentStore; checked each against agents/mod.rs and pairing/mod.rs." }
@@ -196,10 +196,10 @@ stamp = { hash = "b3:2b9fd9f24c5968e1", by = "agent:builder-M9-1", note = "Re-re
 stamp = { hash = "b3:812ac412cfe1cf98", by = "agent:m9-10-builder", note = "Agent settings gain clipboard and files switches; audit sizes; AgentClipboard, request_image, chunked image uploads, FileAccepted and AgentStore::landing_folder described, checked against agents/mod.rs" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/mod.rs"]
-stamp = { hash = "b3:39a6714a02b8e93a", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the clipboard paragraph now says input waits behind chunks already buffered on the ordered stream so the wiring paces a large copy, and that a chunk over CLIPBOARD_CHUNK_LEN drops the copy, matching receive's new check; the rest holds." }
+stamp = { hash = "b3:5bd511e5a74455a7", by = "agent:m9-10-builder", note = "Earlier note still holds (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted). Round 1: ClipboardSync::write_unshared added and described; an image is admitted again at its last chunk" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/tests.rs"]
-stamp = { hash = "b3:b7e44cfcb804aa60", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the clipboard paragraph now says input waits behind chunks already buffered on the ordered stream so the wiring paces a large copy, and that a chunk over CLIPBOARD_CHUNK_LEN drops the copy, matching receive's new check; the rest holds." }
+stamp = { hash = "b3:0754f3f1210dd5d1", by = "agent:m9-10-builder", note = "Earlier note still holds (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted). Round 1: ClipboardSync::write_unshared added and described; an image is admitted again at its last chunk" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/mod.rs"]
 stamp = { hash = "b3:86a91afd7510b7aa", by = "agent:builder-M5-7", note = "Re-read against the CaptureLost change: added that InputCapture reports CaptureLost, that the crossing takes the pointer home and sends Leave on it while away, and FakeCapture::lose; the rest still holds." }
@@ -745,7 +745,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:5576a5670428852d", by = "agent:m9-10-builder", note = "MCP page lists Paste text and Receive files switches; clipboard.rs and transfer.rs for_agents handles; agents.rs set_clipboard/set_files, request_image and send_file flow; pairing.rs hands them over" }
+stamp = { hash = "b3:324a6a8eae712755", by = "agent:m9-10-builder", note = "Earlier note still holds (MCP page switches, for_agents handles, send_file flow). Round 1: clipboard.rs agent writes now go through ClipboardSync::write_unshared" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -880,7 +880,7 @@ stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs
 stamp = { hash = "b3:dadfa0c23f2cab3c", by = "agent:m9-10-builder", note = "MCP page lists Paste text and Receive files switches; clipboard.rs and transfer.rs for_agents handles; agents.rs set_clipboard/set_files, request_image and send_file flow; pairing.rs hands them over" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
-stamp = { hash = "b3:bf11cdd17c0dd381", by = "agent:m9-10-builder", note = "MCP page lists Paste text and Receive files switches; clipboard.rs and transfer.rs for_agents handles; agents.rs set_clipboard/set_files, request_image and send_file flow; pairing.rs hands them over" }
+stamp = { hash = "b3:c549cec4b74d1525", by = "agent:m9-10-builder", note = "Earlier note still holds (MCP page switches, for_agents handles, send_file flow). Round 1: clipboard.rs agent writes now go through ClipboardSync::write_unshared" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
 stamp = { hash = "b3:005b0c8ad5761b2b", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
@@ -1621,13 +1621,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:5576a5670428852d", by = "agent:m9-10-builder", note = "Re-read: dependency only (crate docs changed for ADR-0019 agent clipboard and files); nothing in this section changed" }
+stamp = { hash = "b3:324a6a8eae712755", by = "agent:m9-10-builder", note = "Re-read: dependency only (crate doc wording for write_unshared); nothing here changed" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:5576a5670428852d", by = "agent:m9-10-builder", note = "Re-read: dependency only (crate docs changed for ADR-0019 agent clipboard and files); nothing in this section changed" }
+stamp = { hash = "b3:324a6a8eae712755", by = "agent:m9-10-builder", note = "Re-read: dependency only (crate doc wording for write_unshared); nothing here changed" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:fc0d74ab005d562e", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
@@ -1636,29 +1636,29 @@ stamp = { hash = "b3:fc0d74ab005d562e", by = "agent:m9-10-builder", note = "Adde
 stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:5576a5670428852d", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
+stamp = { hash = "b3:324a6a8eae712755", by = "agent:m9-10-builder", note = "Earlier note holds (Paste text, Receive files, Pasting and files paragraph). Round 1: 'stays on this PC and isn't shared on' is now enforced by write_unshared; text unchanged" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:5576a5670428852d", by = "agent:m9-10-builder", note = "Re-read: dependency only (crate docs changed for ADR-0019 agent clipboard and files); nothing in this section changed" }
+stamp = { hash = "b3:324a6a8eae712755", by = "agent:m9-10-builder", note = "Re-read: dependency only (crate doc wording for write_unshared); nothing here changed" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:5576a5670428852d", by = "agent:m9-10-builder", note = "Re-read: dependency only (crate docs changed for ADR-0019 agent clipboard and files); nothing in this section changed" }
+stamp = { hash = "b3:324a6a8eae712755", by = "agent:m9-10-builder", note = "Re-read: dependency only (crate doc wording for write_unshared); nothing here changed" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:5576a5670428852d", by = "agent:m9-10-builder", note = "Re-read: dependency only (crate docs changed for ADR-0019 agent clipboard and files); nothing in this section changed" }
+stamp = { hash = "b3:324a6a8eae712755", by = "agent:m9-10-builder", note = "Re-read: dependency only (crate doc wording for write_unshared); nothing here changed" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:9537fd583c9d2bdf", by = "agent:builder-M7-7", note = "This branch rewrote the Files bullet: Change beside the landing folder on Transfers opens the OS's folder picker, later files land there on every start, a running one finishes where it began. Merge of main brought M7-8 (#109, autostart follows the binary), M7-9 (#112, pause), M9-1 (#108, agent settings), #106/#107 (screen capture, agent messages): the Pause sharing bullet now says what pausing does; both agree with the code." }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:5576a5670428852d", by = "agent:m9-10-builder", note = "Re-read: dependency only (crate docs changed for ADR-0019 agent clipboard and files); nothing in this section changed" }
+stamp = { hash = "b3:324a6a8eae712755", by = "agent:m9-10-builder", note = "Re-read: dependency only (crate doc wording for write_unshared); nothing here changed" }
 

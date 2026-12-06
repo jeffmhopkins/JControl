@@ -1363,3 +1363,41 @@ fn an_image_over_the_limit_is_refused_before_it_is_sent() {
         vec![AgentResult::Refused(AgentRefusal::TooLarge)]
     );
 }
+
+#[test]
+fn an_image_is_checked_again_when_its_last_chunk_arrives() {
+    let now = Instant::now();
+    let (mut host, mut target) = connected_pair(ALL_ON, ALL_ON);
+    let target_clip = FakeAgentClipboard::default();
+    target.service.set_clipboard(Box::new(target_clip.clone()));
+    let mut out = Vec::new();
+    host.service.request_image(
+        Ticket(9),
+        AGENT,
+        TARGET,
+        png(10, 10, SCREENSHOT_CHUNK_LEN + 5),
+        now,
+        &mut out,
+    );
+    let mut messages = sent(&out).into_iter();
+    let mut back = Vec::new();
+    let (_, request) = messages.next().expect("the request");
+    target.service.received(HOST, request, now, &mut back);
+    // The user turns the clipboard switch off while the image arrives.
+    target.store.set_switches(AgentSwitches {
+        clipboard: false,
+        ..ALL_ON
+    });
+    for (_, chunk) in messages {
+        target.service.received(HOST, chunk, now, &mut back);
+    }
+    assert!(target_clip.written().is_empty());
+    let mut answer = Vec::new();
+    for (_, message) in sent(&back) {
+        host.service.received(TARGET, message, now, &mut answer);
+    }
+    assert_eq!(
+        completed(&answer),
+        vec![AgentResult::Refused(AgentRefusal::ClipboardOff)]
+    );
+}

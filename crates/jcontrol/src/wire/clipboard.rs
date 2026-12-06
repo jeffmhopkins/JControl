@@ -22,7 +22,8 @@
 //!   it is at that moment, once that PC hasn't had it.
 //! - **Agents** (ADR-0019). [`ClipboardWire::for_agents`] hands the agent wiring a writer
 //!   for `set_clipboard`: its text or image goes on this PC's clipboard from the sync
-//!   thread, as a peer's copy does, so it is never reported as a copy and never sent on.
+//!   thread through `ClipboardSync::write_unshared`, which cancels any local copy still
+//!   waiting to be shared, so it is never sent on to another PC.
 //! - **Only paired PCs.** The sync takes a copy only from a PC in the pairing store, and
 //!   sends only to one (R-NET-003). Nothing here logs a copy's content.
 
@@ -380,7 +381,13 @@ impl<C: Clipboard, L: ClipboardLink> SyncThread<C, L> {
                 Note::Paused(paused) => self.pause(paused),
                 Note::AgentWrite { content, done } => {
                     // The agent wiring may have stopped waiting; then nobody needs it.
-                    let _ = done.send(self.sync.clipboard().write(&content));
+                    let _ = done.send(self.sync.write_unshared(&content).map_err(|e| match e {
+                        SyncError::Platform(e) => e,
+                        other => PlatformError::Os {
+                            op: "write the clipboard",
+                            message: other.to_string(),
+                        },
+                    }));
                     Ok(None)
                 }
             };
