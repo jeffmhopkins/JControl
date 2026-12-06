@@ -82,7 +82,10 @@ depends_on = ["ADR-0014", "ADR-0018"]
     banner at the top of the first naming the agent, with `Ctrl+Alt+Esc` and Stop. The
     banner only reports Stop (`ShellCommand::StopAgent`); the core ends the agent's control.
     The core reports the monitors in physical pixels (`Controlling`) and the shell places the
-    windows in points at its own scale. While an agent is in control the shell asks eframe
+    windows in points at its own scale. On a Wayland session (`overlays_placed`), where an
+    app can't place its windows or keep them on top, there is no border and the banner is a
+    small ordinary window round the same pill, placed by the desktop, as the maintainer
+    chose. While an agent is in control the shell asks eframe
     to run its ui even while the window is hidden, so the banner shows from the tray too.
   - `src/ui/prompt/`: the approve prompt over the window, "<name> wants to connect" with
     the asking PC's fingerprint and Approve or Decline, then its result. Only a button
@@ -171,9 +174,11 @@ depends_on = ["ADR-0014", "ADR-0018"]
     pointer's visibility goes through one X client, which the X server undoes when
     JControl exits.
     `agents.rs` runs agent control (ADR-0018): `jc-core`'s agent service on a thread of its
-    own, with this OS's injector, screen capture and monitor list (on Windows
-    `jc-platform-windows`' injector and GDI screenshots; elsewhere none yet, so the PC can
-    host an agent and relay its calls but refuses to act on itself). It listens on
+    own, with this OS's injector, screen capture and monitor list from `platform::agents`
+    (on Windows `jc-platform-windows`' injector and GDI screenshots; on GNOME Wayland the
+    RemoteDesktop session input sharing uses, the Screenshot portal and GNOME's idle time;
+    elsewhere none yet, so the PC can host an agent and relay its calls but refuses to act on
+    itself, naming why). It listens on
     `jc-mcp`'s local channel, which only the signed-in user can open: the OS user account is
     the trust boundary, so any program the user runs can reach it, and an agent acts only
     once this PC's user paired its key and only as far as the target PC's own switches
@@ -199,7 +204,15 @@ depends_on = ["ADR-0014", "ADR-0018"]
     pointer position, unless it matches (within 2 pixels, for up to a second) a position
     the agent's own injector just moved the pointer to, since Windows reports where an
     injected move left the pointer. A paired PC's user's input
-    arriving here ends it too. Quitting ends any agent's control first, releasing what it
+    arriving here ends it too. On GNOME Wayland the capture reports nothing while the pointer
+    is here, so GNOME's idle time stands in for it: input more than the clock's echo (40 ms)
+    after the agent's own last injected input (the injector stamps each) is the user's.
+    Idle time knows only the latest input, so before each press or move the agent's injector
+    waits out that echo, reads the clock, and refuses to go on when the user came in between
+    (releases never wait); the user is hidden for at most one echo however fast the agent
+    acts, and typing runs at about 20 keys a second. Between calls a watcher thread reads the
+    clock every 100 ms while an agent is in control. Either way the user's input ends the
+    control, and so does a read that fails. Quitting ends any agent's control first, releasing what it
     holds (R-INPUT-001).
   - `src/platform.rs`: which backend of `jc-core`'s platform traits this build hands the
     core, each boxed so the wiring takes one type: `jc-platform-windows` on Windows (input,
@@ -208,7 +221,9 @@ depends_on = ["ADR-0014", "ADR-0018"]
     when `XDG_SESSION_TYPE` is `x11` or, failing Wayland, `DISPLAY` is set (`startx` leaves
     the type `tty`). Wayland is decided only by `wire/linux.rs`, so the first-start page and
     the backends always agree. With neither, input and clipboard sharing are off and pairing
-    still runs.
+    still runs. `agents` picks what agents act through the same way, with
+    `wire/linux.rs`'s `agents` on GNOME Wayland; KDE Plasma and X11 refuse agents until
+    M9-8.
   - `src/autostart/`: Start at sign-in, per user and with no admin rights: the value
     `JControl` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` on Windows,
     through `windows-registry`, and `jcontrol.desktop` in the XDG autostart folder on Linux.
@@ -231,8 +246,10 @@ depends_on = ["ADR-0014", "ADR-0018"]
     bytes; the Transfers page publishes it and each backend redraws the icon when the ring
     moves a step. While an agent is in control, `agent.rs` adds an accent dot at
     the icon's top right, cut out of the mark by a clear ring: the agent wiring publishes
-    it and the Windows tray redraws with it. The Linux tray draws no dot yet; agents act on
-    Linux with M9-7.
+    it and both trays redraw with it; the Linux tray draws it in the dark theme's accent,
+    as on its ring. While an agent is in control the Linux menu starts with "Stop agent"
+    (`TrayAction::StopAgent`, which the shell sends as `ShellCommand::StopAgent`), since a
+    Wayland desktop can't keep the banner on top.
   - `src/linux/`: Linux desktop integration. The tray is a StatusNotifierItem with a
     dbusmenu menu, served over `zbus` 6 by this crate, because `tray-icon`'s Linux backend
     pulls in `ksni` (Unlicense) and `zbus` 5, which `cargo deny` refuses. GNOME shows it

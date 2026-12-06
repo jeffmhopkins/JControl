@@ -20,6 +20,10 @@ pub(crate) struct TrayMenu {
     pub pcs: Vec<TrayPc>,
     /// Whether sharing is paused.
     pub paused: bool,
+    /// Whether an agent is in control of this PC: the Linux menu then offers "Stop agent",
+    /// since a Wayland desktop can't keep the banner's Stop on top (M9-7).
+    #[cfg(any(target_os = "linux", test))]
+    pub agent: bool,
 }
 
 /// What a click on the tray asks for.
@@ -37,6 +41,8 @@ pub(crate) enum TrayAction {
     MakeDiscoverable,
     /// "Quit JControl".
     Quit,
+    /// "Stop agent", while an agent is in control.
+    StopAgent,
 }
 
 /// The menu's title line.
@@ -54,6 +60,9 @@ pub(crate) const ID_SETTINGS: &str = "jcontrol.settings";
 /// The id of "Quit JControl".
 #[cfg(any(windows, target_os = "linux", test))]
 pub(crate) const ID_QUIT: &str = "jcontrol.quit";
+/// The id of "Stop agent".
+#[cfg(any(windows, target_os = "linux", test))]
+pub(crate) const ID_STOP_AGENT: &str = "jcontrol.stop-agent";
 /// The prefix of a paired PC's line; the rest is its position.
 #[cfg(any(windows, test))]
 pub(crate) const ID_PC_PREFIX: &str = "jcontrol.pc.";
@@ -96,6 +105,7 @@ pub(crate) fn action_for(id: &str) -> Option<TrayAction> {
         ID_DISCOVERABLE => Some(TrayAction::MakeDiscoverable),
         ID_SETTINGS => Some(TrayAction::OpenSettings),
         ID_QUIT => Some(TrayAction::Quit),
+        ID_STOP_AGENT => Some(TrayAction::StopAgent),
         _ => None,
     }
 }
@@ -140,6 +150,7 @@ mod tests {
             Some(TrayAction::MakeDiscoverable)
         );
         assert_eq!(action_for(ID_QUIT), Some(TrayAction::Quit));
+        assert_eq!(action_for(ID_STOP_AGENT), Some(TrayAction::StopAgent));
         assert_eq!(action_for(&format!("{ID_PC_PREFIX}0")), None);
         assert_eq!(action_for("something else"), None);
     }

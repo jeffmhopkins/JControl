@@ -196,7 +196,8 @@ depends_on = ["CRATE-JCONTROL#overview", "ADR-0018"]
 JControl has a built-in [MCP](https://modelcontextprotocol.io/specification) server, so an AI
 agent such as Claude Desktop can take a screenshot of one of your PCs, move and click the
 mouse, scroll, press keys and type there. It is off on every PC until you turn it on. In this
-alpha an agent can act on Windows PCs; your Ubuntu PCs can't be controlled by an agent yet.
+alpha an agent can act on Windows PCs and on Ubuntu PCs running GNOME on Wayland, Ubuntu's
+default desktop; Ubuntu on X11 or KDE Plasma can't be controlled by an agent yet.
 
 **Turn it on.** On each PC an agent may use, open **MCP** in the rail and turn on **Allow
 agents to control this PC**, then the switches for what agents may do there: **Screenshots**,
@@ -241,6 +242,11 @@ interpreter such as `node` or `python3` is bound to that interpreter, whatever s
 naming the agent with **Stop**, and a dot on the tray icon. Moving your own mouse, pressing a
 key, **Stop** or `Ctrl+Alt+Esc` takes control back at once, and the agent waits until you've
 left the PC alone for a few seconds.
+
+On Ubuntu, GNOME doesn't let an app put windows where it wants or keep them on top, so there
+is no border, and the banner is a small window wherever GNOME places it; the tray icon's dot
+shows, and its menu starts with **Stop agent**. Your own mouse and keys still take control
+back. The first screenshot may ask you to allow JControl to take screenshots; it asks once.
 
 **The log.** The **MCP** page lists the latest things agents did or were refused on this PC,
 and **Open log folder** shows the whole log, which keeps 30 days. It records what was asked
