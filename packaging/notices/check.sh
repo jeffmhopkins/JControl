@@ -22,7 +22,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 "$here/crates.sh" > "$tmp/built"
 tr -d '\r' < "$file" \
-  | sed -n '/^Crates compiled into jcontrol/,/^End of crate list\.$/p' \
+  | sed -n '/^Crates jcontrol is built from/,/^End of crate list\.$/p' \
   | sed -e '1d' -e '$d' -e 's/^  //' > "$tmp/listed"
 
 if ! grep -q . "$tmp/listed"; then
