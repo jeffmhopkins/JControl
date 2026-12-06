@@ -1,3 +1,13 @@
 # JControl changelog
 
-Notable changes to JControl, by release. No release yet.
+Notable changes to JControl, by release. Each release's full notes are in
+[docs/releases/](docs/releases/README.md).
+
+## 0.1.0 (alpha)
+
+The first alpha, for Windows 10 and 11 and for Ubuntu on GNOME (Wayland or Xorg) and KDE
+Plasma (Wayland): approve-once pairing with no codes, one mouse and keyboard across PCs, a
+shared clipboard, file drag and drop, the Layout page, start at sign-in, a Windows installer
+and an Ubuntu `.deb`. Every connection uses TLS 1.3 with the hybrid post-quantum
+X25519MLKEM768 key exchange, AES-256-GCM and ECDSA P-384 identities.
+[Release notes](docs/releases/0.1.0.md).

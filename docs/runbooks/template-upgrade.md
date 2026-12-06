@@ -86,7 +86,7 @@ lost):
   (apart from the `template-version` fact marker) and `docs/progress.toml`;
 - the project's own ADRs, and the rule groups intake added to `docs/RULES.md`;
 - the values intake set inside template-owned files: `[stack]`, the project's extra
-  `[checks].required` names and lanes in `repo.toml`, the licence allow list in the stack
+  `[checks].required` names in `repo.toml`, the licence allow list in the stack
   pack, the project-instructions additions, the project's repo in the badge entries of
   `docs/external.toml`, and the security report link in `.github/ISSUE_TEMPLATE/config.yml`;
 - `lanes.toml`, and the ledger `docs/verified.toml`, which only `docs verify` writes.
