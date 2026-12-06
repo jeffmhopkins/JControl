@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Prints the crates compiled into jcontrol for the two package targets, one
+# "<name> v<version>" per line, sorted, without the workspace's own crates (M7-6).
+# generate.sh writes this list into THIRD-PARTY-NOTICES.txt, and check.sh compares the
+# two, so the file goes stale the moment Cargo.lock or a feature changes what is built.
+# Needs only cargo, so the package builds can run it without cargo-about.
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd "$here/../.." && pwd)"
+
+# Normal dependencies only: build scripts and dev-dependencies put nothing in the binary.
+# A path in parentheses is a workspace crate, which is JControl's own (/... on Linux,
+# C:\... or \\?\... on Windows); "(proc-macro)" stays, without its tag.
+cargo tree --quiet --locked \
+    --manifest-path "$root/Cargo.toml" -p jcontrol \
+    -e normal \
+    --target x86_64-pc-windows-msvc --target x86_64-unknown-linux-gnu \
+    --prefix none --format '{p}' \
+  | tr -d '\r' \
+  | sed -e 's/ (\*)$//' -e 's/ (proc-macro)$//' \
+  | grep -v '^$' \
+  | grep -Ev ' \((/|[A-Za-z]:|\\\\)' \
+  | LC_ALL=C sort -u

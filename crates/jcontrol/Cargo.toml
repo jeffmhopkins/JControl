@@ -101,4 +101,5 @@ assets = [
     ["assets/fonts/OFL-Figtree.txt", "usr/share/doc/jcontrol/fonts/", "644"],
     ["assets/fonts/OFL-GeistMono.txt", "usr/share/doc/jcontrol/fonts/", "644"],
     ["../../packaging/licences/AWS-LC.txt", "usr/share/doc/jcontrol/licences/", "644"],
+    ["../../packaging/notices/THIRD-PARTY-NOTICES.txt", "usr/share/doc/jcontrol/", "644"],
 ]
