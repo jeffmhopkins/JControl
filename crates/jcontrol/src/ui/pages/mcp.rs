@@ -107,6 +107,9 @@ pub(crate) struct AgentPrompt {
     pub host_colour: Color32,
     /// Its fingerprint, which the agent also prints.
     pub fingerprint: ShownFingerprint,
+    /// The program that started the agent and who signed it, such as "Claude.exe, signed by
+    /// Anthropic, PBC" (M9-9); `None` leaves the line out.
+    pub launcher: Option<String>,
 }
 
 /// What the core tells the page.
@@ -792,6 +795,10 @@ fn prompt_body(
                 .color(pal.text2),
         ));
     });
+    if let Some(launcher) = &prompt.launcher {
+        ui.add_space(2.0);
+        sub(ui, pal, &format!("Started by {launcher}"));
+    }
     ui.add_space(12.0);
     capability_chips(ui, pal, caps);
     ui.add_space(12.0);
@@ -1012,6 +1019,7 @@ mod tests {
             host: String::from("Main-PC"),
             host_colour: Color32::from_rgb(0x0a, 0x5c, 0xff),
             fingerprint: shown([0xe2, 0x18, 0x7c, 0x5b]),
+            launcher: None,
         }
     }
 
@@ -1236,7 +1244,9 @@ mod tests {
         page.set_agent_pairing(true, Instant::now());
         page.ask_remove(id(1));
         store(&ctx, page);
-        assert!(apply(&ctx, McpUpdate::Prompt(prompt(3, "Claude Desktop"))));
+        let mut asked = prompt(3, "Claude Desktop");
+        asked.launcher = Some(String::from("Claude.exe, signed by Anthropic, PBC"));
+        assert!(apply(&ctx, McpUpdate::Prompt(asked)));
         frame(&ctx);
         apply(&ctx, McpUpdate::Agents(Vec::new()));
         apply(&ctx, McpUpdate::Log(Vec::new()));

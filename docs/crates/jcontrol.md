@@ -69,7 +69,8 @@ depends_on = ["ADR-0014", "ADR-0017"]
     agent.
     The screenshot switch and the agent pairing prompt both say a screenshot may leave the
     LAN through the agent's AI provider. The same module draws that prompt over the window:
-    the agent's name, the PC it runs on, the abilities this PC allows, and its fingerprint
+    the agent's name, the PC it runs on, the program that started it when the core
+    names one (M9-9), the abilities this PC allows, and its fingerprint
     with Approve or Decline, then its result. Like the Transfers page it keeps its state in
     the window's memory (`apply` and `take_actions`) and shows the shell's placeholder until
     the core sends the switches. Until M9-6 wires them to the core, the MCP rail item shows
