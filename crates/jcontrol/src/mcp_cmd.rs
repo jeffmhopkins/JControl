@@ -119,6 +119,9 @@ fn standing(name: &str, shown: &str, status: AgentStatus) -> String {
             "the running JControl is another version; restart JControl.".to_owned()
         }
         AgentStatus::BadProof => format!("JControl refused the key of \"{name}\" ({shown})."),
+        AgentStatus::Removed => {
+            format!("\"{name}\" ({shown}) was removed on your PCs; making a new key to pair again.")
+        }
     }
 }
 

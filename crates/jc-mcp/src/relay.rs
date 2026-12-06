@@ -84,6 +84,9 @@ pub enum AgentStatus {
     WrongVersion(u16),
     /// The agent's signature didn't verify, or its hello was malformed.
     BadProof,
+    /// The user removed this key's agent: this PC never approves the key again. The agent
+    /// makes a new key under the same name and asks to pair with that.
+    Removed,
 }
 
 /// A PC, as named in a tool call: its name or its id from `list_pcs`. The process resolves

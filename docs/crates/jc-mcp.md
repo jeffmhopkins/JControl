@@ -38,7 +38,7 @@ depends_on = ["ADR-0014", "ADR-0017"]
   - `src/relay.rs`: the local channel's messages. `ToMain::Hello` names the agent and its
     public key, the process answers `FromMain::Challenge`, `ToMain::Proof` signs it, and
     `FromMain::Status` says where the agent stands (approved, not paired, prompt shown,
-    Agent pairing off, declined). Then each `Call` (`ListPcs`, or `Act` with a PC and an
+    Agent pairing off, declined, or removed: a key the user removed is never approved again, so `jcontrol mcp` deletes it, makes a new key under the same name and asks once more). Then each `Call` (`ListPcs`, or `Act` with a PC and an
     `AgentAction`) gets one `Reply`. These never leave the PC; the process relays an action
     for a peer as `jc-proto`'s `AgentRequest`.
   - `src/agent_key.rs`: the agent's ECDSA P-384 key pair, one per agent name, kept in the

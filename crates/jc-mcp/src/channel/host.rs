@@ -42,7 +42,9 @@ pub struct Agent {
 
 /// What the JControl process does for the channel.
 pub trait AgentHost: Send + Sync {
-    /// Whether `agent` is paired: [`AgentStatus::Approved`] or [`AgentStatus::NotPaired`].
+    /// Whether `agent` is paired: [`AgentStatus::Approved`], [`AgentStatus::NotPaired`], or
+    /// [`AgentStatus::Removed`] for a fingerprint the user removed, which is never approved
+    /// again.
     fn status(&self, agent: &Agent) -> AgentStatus;
 
     /// Asks the user to pair `agent`, if **Agent pairing** is on: the receiver gets `true`
@@ -73,6 +75,8 @@ where
     };
     match host.status(&agent) {
         AgentStatus::Approved => send_status(&mut stream, AgentStatus::Approved).await?,
+        // A removed key never raises a prompt: the agent makes a new key and asks with it.
+        AgentStatus::Removed => return send_status(&mut stream, AgentStatus::Removed).await,
         _ if !ask_to_pair => return send_status(&mut stream, AgentStatus::NotPaired).await,
         _ => {
             let Some(answer) = host.ask_to_pair(&agent) else {

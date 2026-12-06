@@ -10,9 +10,9 @@ use std::sync::{Arc, OnceLock};
 use jc_core::settings::SecretStore;
 use jc_proto::msg::Fingerprint;
 use rmcp::ServiceExt as _;
-use tokio::sync::OnceCell;
+use tokio::sync::Mutex;
 
-use crate::agent_key::AgentKey;
+use crate::agent_key::{AgentKey, key_account};
 use crate::channel::agent::AgentConnection;
 use crate::channel::{ChannelError, Endpoint, connect};
 use crate::relay::{AgentStatus, Call, MAX_NAME_CHARS, Reply};
@@ -56,7 +56,7 @@ pub struct ChannelRelay {
     store: Store,
     name: Option<String>,
     client_name: OnceLock<String>,
-    identity: OnceCell<Result<Arc<Identity>, String>>,
+    identity: Mutex<Option<Arc<Identity>>>,
     report: Report,
 }
 
@@ -79,62 +79,91 @@ impl ChannelRelay {
             store,
             name,
             client_name: OnceLock::new(),
-            identity: OnceCell::new(),
+            identity: Mutex::new(None),
             report,
         }
     }
 
     /// The agent's name and key, loaded or made on first use.
     async fn identity(&self) -> Result<Arc<Identity>, String> {
-        self.identity
-            .get_or_init(|| async {
-                let name = agent_name(
-                    self.name
-                        .as_deref()
-                        .or_else(|| self.client_name.get().map(String::as_str)),
-                );
-                let store = Arc::clone(&self.store);
-                let account_name = name.clone();
-                // The credential store may block, such as on a keyring's unlock dialog.
-                let key = tokio::task::spawn_blocking(move || {
-                    AgentKey::load_or_create(store.as_ref(), &account_name)
-                })
-                .await
-                .map_err(|e| format!("the agent key couldn't be loaded: {e}"))?
-                .map_err(|e| format!("the agent key couldn't be loaded: {e}"))?;
-                Ok(Arc::new(Identity { name, key }))
-            })
-            .await
-            .clone()
+        let mut identity = self.identity.lock().await;
+        if let Some(identity) = identity.as_ref() {
+            return Ok(Arc::clone(identity));
+        }
+        let loaded = Arc::new(self.load(false).await?);
+        *identity = Some(Arc::clone(&loaded));
+        Ok(loaded)
     }
 
-    /// Asks to pair, reporting each step, and waits for the user's answer.
+    /// Replaces the agent's key with a new one, for an agent whose old key was removed.
+    async fn new_key(&self) -> Result<Arc<Identity>, String> {
+        let mut identity = self.identity.lock().await;
+        let made = Arc::new(self.load(true).await?);
+        *identity = Some(Arc::clone(&made));
+        Ok(made)
+    }
+
+    /// Loads the key for the agent's name, or makes it; with `fresh`, deletes the stored one
+    /// first.
+    async fn load(&self, fresh: bool) -> Result<Identity, String> {
+        let name = agent_name(
+            self.name
+                .as_deref()
+                .or_else(|| self.client_name.get().map(String::as_str)),
+        );
+        let store = Arc::clone(&self.store);
+        let account_name = name.clone();
+        // The credential store may block, such as on a keyring's unlock dialog.
+        let key = tokio::task::spawn_blocking(move || {
+            if fresh {
+                store.delete(&key_account(&account_name))?;
+            }
+            AgentKey::load_or_create(store.as_ref(), &account_name)
+        })
+        .await
+        .map_err(|e| format!("the agent key couldn't be loaded: {e}"))?
+        .map_err(|e| format!("the agent key couldn't be loaded: {e}"))?;
+        Ok(Identity { name, key })
+    }
+
+    /// Asks to pair, reporting each step, and waits for the user's answer. A key the user
+    /// removed is never approved again: the agent makes a new key and asks once more.
     async fn ask_to_pair(&self) {
-        let identity = match self.identity().await {
+        let mut identity = match self.identity().await {
             Ok(identity) => identity,
             Err(why) => return (self.report)(Notice::Failed(why)),
         };
+        for attempt in 0..2 {
+            match self.ask_once(&identity).await {
+                Ok(AgentStatus::Removed) if attempt == 0 => {}
+                Ok(_) => return,
+                Err(why) => return (self.report)(Notice::Failed(why)),
+            }
+            identity = match self.new_key().await {
+                Ok(identity) => identity,
+                Err(why) => return (self.report)(Notice::Failed(why)),
+            };
+        }
+    }
+
+    /// One ask to pair with `identity`, reporting each status; returns the last.
+    async fn ask_once(&self, identity: &Identity) -> Result<AgentStatus, String> {
         let notice = |status| Notice::Standing {
             name: identity.name.clone(),
             fingerprint: identity.key.fingerprint(),
             status,
         };
-        let opened = match connect(&self.endpoint).await {
-            Ok(stream) => AgentConnection::open(stream, &identity.key, &identity.name, true).await,
-            Err(e) => Err(e),
-        };
-        let (mut connection, mut status) = match opened {
-            Ok(opened) => opened,
-            Err(e) => return (self.report)(Notice::Failed(e.to_string())),
-        };
+        let stream = connect(&self.endpoint).await.map_err(|e| e.to_string())?;
+        let (mut connection, mut status) =
+            AgentConnection::open(stream, &identity.key, &identity.name, true)
+                .await
+                .map_err(|e| e.to_string())?;
         (self.report)(notice(status));
         while status == AgentStatus::PairingAsked {
-            status = match connection.next_status().await {
-                Ok(status) => status,
-                Err(e) => return (self.report)(Notice::Failed(e.to_string())),
-            };
+            status = connection.next_status().await.map_err(|e| e.to_string())?;
             (self.report)(notice(status));
         }
+        Ok(status)
     }
 }
 
@@ -204,6 +233,11 @@ fn not_approved(status: AgentStatus) -> String {
                 .to_owned()
         }
         AgentStatus::BadProof => "JControl refused this agent's key".to_owned(),
+        AgentStatus::Removed => {
+            "this agent was removed from the user's PCs: restart this MCP server to pair it \
+             again"
+                .to_owned()
+        }
     }
 }
 
@@ -381,6 +415,90 @@ mod tests {
                     .expect("read")
                     .is_some()
             );
+        }
+
+        /// A host on which the user removed one key: it is never approved again.
+        struct RemovedOnce {
+            removed: Fingerprint,
+            inner: Host,
+        }
+
+        impl AgentHost for RemovedOnce {
+            fn status(&self, agent: &Agent) -> AgentStatus {
+                if agent.fingerprint == self.removed {
+                    AgentStatus::Removed
+                } else {
+                    self.inner.status(agent)
+                }
+            }
+
+            fn ask_to_pair(&self, agent: &Agent) -> Option<oneshot::Receiver<bool>> {
+                assert_ne!(
+                    agent.fingerprint, self.removed,
+                    "a removed key is never asked"
+                );
+                self.inner.ask_to_pair(agent)
+            }
+
+            async fn call(&self, agent: &Agent, call: Call) -> Reply {
+                self.inner.call(agent, call).await
+            }
+        }
+
+        #[tokio::test]
+        async fn a_removed_agent_pairs_again_with_a_new_key() {
+            let dir = tempfile::tempdir().expect("temp dir");
+            let endpoint = Endpoint::in_dir(dir.path());
+            let listener = Listener::bind(&endpoint).expect("bound");
+            let store = Arc::new(MemorySecretStore::new());
+            let old = AgentKey::load_or_create(store.as_ref(), "Claude").expect("made");
+            let host = Arc::new(RemovedOnce {
+                removed: old.fingerprint(),
+                inner: Host::default(),
+            });
+            let serving = Arc::clone(&host);
+            tokio::spawn(async move {
+                loop {
+                    let Ok(stream) = listener.accept().await else {
+                        return;
+                    };
+                    let host = Arc::clone(&serving);
+                    tokio::spawn(async move { serve(stream, host.as_ref()).await });
+                }
+            });
+            let notices = Arc::new(Mutex::new(Vec::new()));
+            let seen = Arc::clone(&notices);
+            let relay = Arc::new(ChannelRelay::new(
+                endpoint,
+                Arc::clone(&store) as Store,
+                Some("Claude".into()),
+                Arc::new(move |n| seen.lock().expect("lock").push(n)),
+            ));
+            relay.ask_to_pair().await;
+            let seen: Vec<(Fingerprint, AgentStatus)> = notices
+                .lock()
+                .expect("lock")
+                .iter()
+                .map(|n| match n {
+                    Notice::Standing {
+                        fingerprint,
+                        status,
+                        ..
+                    } => (*fingerprint, *status),
+                    Notice::Failed(why) => panic!("failed: {why}"),
+                })
+                .collect();
+            let new = AgentKey::load_or_create(store.as_ref(), "Claude").expect("stored");
+            assert_ne!(new.fingerprint(), old.fingerprint());
+            assert_eq!(
+                seen,
+                [
+                    (old.fingerprint(), AgentStatus::Removed),
+                    (new.fingerprint(), AgentStatus::PairingAsked),
+                    (new.fingerprint(), AgentStatus::Approved),
+                ]
+            );
+            assert_eq!(relay.call(Call::ListPcs).await, Ok(Reply::Done));
         }
 
         #[tokio::test]
