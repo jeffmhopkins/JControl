@@ -132,7 +132,13 @@ depends_on = ["ADR-0014", "ADR-0019"]
     behind at most one 64 KiB chunk; a newer copy replaces one still being sent. Without a
     clipboard backend, clipboard sharing is off and the rest runs. `for_agents` hands the
     agent wiring a writer for `set_clipboard`, which writes on the sync thread through
-    `ClipboardSync::write_unshared`, so it is never shared on.
+    `ClipboardSync::write_unshared`, so it is never shared on. `connect_files` joins it to
+    `transfer.rs` for copied files ([ADR-0020](../adr/0020-files-on-the-shared-clipboard.md)):
+    once a copy's list has gone out, its paced task hands the files to the transfer wiring,
+    and each file a peer sent is reported back once it has landed or failed, so the landed
+    files of a peer's copy go on the clipboard once all are settled. A newer local copy
+    cancels this PC's copied files still being sent, to every peer. Pausing cancels the
+    copied files still being sent and keeps landed ones off the clipboard.
     `transfer.rs` sends and receives files. The forwarding hands it the files a drag
     dropped on a peer, and it sends each on its own stream of that peer's session; while a
     session is open it accepts the peer's transfer streams and lands each file, with no
@@ -147,7 +153,11 @@ depends_on = ["ADR-0014", "ADR-0019"]
     folder picked and lands every transfer that starts after it there. `for_agents` hands
     the agent wiring a sender for `send_file`: a file for a peer goes as a dropped file does,
     one row on the page, and one for this PC is copied into the landing folder; the agent
-    hears once it has arrived, or why not. On
+    hears once it has arrived, or why not. `for_clipboard` hands the clipboard wiring a
+    sender for a copy's files, each one row as a dropped file is; a newer copy to the same
+    peer cancels the rows of the one before still running, and `cancel_all` cancels them all.
+    From then on it hears of every received file (sender, offered name, length, where it
+    landed or `None`). On
     Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
     the sessions move to the runtime's other worker while the forwarding waits, and so
     does X11's, which can take as long; on GNOME Wayland a drag can't be read (M5-4), so

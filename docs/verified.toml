@@ -124,7 +124,7 @@ stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earl
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:984935715b91816d", by = "agent:builder-M7-10", note = "Earlier: Input::Paused and the crossing's pause stay within each crate's Owns and Never. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD: jc-mcp's row and the Agents bullet cite ADR-0019; still holds." }
+stamp = { hash = "b3:ac3fec0dc4cba447", by = "agent:builder-M3-6", note = "Re-read: jcontrol row unchanged by M3-6 or Round-1 fix B1: a newer local copy cancels copied files still being sent (wire/clipboard.rs Changed)." }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -766,7 +766,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:984935715b91816d", by = "agent:builder-M7-10", note = "Earlier: pause sentences (crossing pause, peers can't cross in) and the capture relay kept for agents::user_input; re-read, intact. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD; the agent paragraph's clipboard and files parts don't touch pause." }
+stamp = { hash = "b3:ac3fec0dc4cba447", by = "agent:builder-M3-6", note = "M3-6 paragraphs (connect_files, for_clipboard, wrappers forwarding). Round-1 fix B1: a newer local copy cancels copied files still being sent (wire/clipboard.rs Changed): added one sentence saying so. Earlier merge of #122 left the pause paragraph consistent." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -808,7 +808,7 @@ stamp = { hash = "b3:3c25573c535381a7", by = "agent:builder-M9-5", note = "Re-re
 stamp = { hash = "b3:488c3412287ad8ef", by = "agent:m9-9-builder", note = "M9-9: agents.rs now finds each connection's launcher, shows it in the prompt, binds it on approval and refuses and logs other launchers; prompt line no longer 'when the core names one'; rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
-stamp = { hash = "b3:488a0ed2ec9b6d2e", by = "agent:claude-m9-8", note = "agents.rs and platform.rs paragraphs now cover KDE Plasma (KWin monitors, idle notifications, 90 ms echo) and X11 (XTest, GetImage, RandR); the gap check and watcher apply to all Wayland" }
+stamp = { hash = "b3:ce35ac1b84947fd5", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/agent.rs"]
 stamp = { hash = "b3:afcb9849cf15ac3c", by = "agent:claude-m9-7", note = "Re-read the tray/agent.rs bullet: dropping the dead-code expectations changes no behaviour; both trays draw the dot as written" }
@@ -901,7 +901,7 @@ stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs
 stamp = { hash = "b3:ae11f137960786ad", by = "agent:m9-10-builder", note = "Earlier notes hold (MCP page Paste text and Receive files, for_agents handles, send_file flow, write_unshared, pairing.rs hand-over). Merge of #140 (agent control on X11 and KDE Plasma): agents.rs bullet keeps ADR-0019 with main's X11 and Plasma backends; pairing.rs sentences still present" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
-stamp = { hash = "b3:c549cec4b74d1525", by = "agent:m9-10-builder", note = "Earlier note still holds (MCP page switches, for_agents handles, send_file flow). Round 1: clipboard.rs agent writes now go through ClipboardSync::write_unshared" }
+stamp = { hash = "b3:1cd50ad9c0a7d85c", by = "agent:builder-M3-6", note = "M3-6 paragraphs (connect_files, for_clipboard, wrappers forwarding). Round-1 fix B1: a newer local copy cancels copied files still being sent (wire/clipboard.rs Changed): added one sentence saying so. Earlier merge of #122 left the pause paragraph consistent." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
 stamp = { hash = "b3:40de835affa609a8", by = "agent:builder-M7-10", note = "Earlier: the pause sentences say the wiring pauses jc-core's crossing and peers can't cross in; re-read, intact. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter, which matches the overview's 'the capture's relay passes each local event to agents::user_input'; agents.rs paragraph read, no pause claim in it." }
@@ -910,16 +910,16 @@ stamp = { hash = "b3:40de835affa609a8", by = "agent:builder-M7-10", note = "Earl
 stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/linux.rs"]
-stamp = { hash = "b3:31b102bdaaf6beb3", by = "agent:claude-m9-8", note = "agents.rs and platform.rs paragraphs now cover KDE Plasma (KWin monitors, idle notifications, 90 ms echo) and X11 (XTest, GetImage, RandR); the gap check and watcher apply to all Wayland" }
+stamp = { hash = "b3:61798231be4eec56", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/mod.rs"]
 stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
-stamp = { hash = "b3:fb649af8a0f0f8cb", by = "agent:m9-10-builder", note = "MCP page lists Paste text and Receive files switches; clipboard.rs and transfer.rs for_agents handles; agents.rs set_clipboard/set_files, request_image and send_file flow; pairing.rs hands them over" }
+stamp = { hash = "b3:c4122f059a331ee2", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
-stamp = { hash = "b3:7837ca650c739291", by = "agent:m9-10-builder", note = "MCP page lists Paste text and Receive files switches; clipboard.rs and transfer.rs for_agents handles; agents.rs set_clipboard/set_files, request_image and send_file flow; pairing.rs hands them over" }
+stamp = { hash = "b3:a47294e44ccb2849", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/x11.rs"]
 stamp = { hash = "b3:3accaac8a16888e1", by = "agent:claude-m9-8", note = "agents.rs and platform.rs paragraphs now cover KDE Plasma (KWin monitors, idle notifications, 90 ms echo) and X11 (XTest, GetImage, RandR); the gap check and watcher apply to all Wayland" }
@@ -1642,13 +1642,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:984935715b91816d", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD; this section mentions neither, unchanged." }
+stamp = { hash = "b3:ac3fec0dc4cba447", by = "agent:builder-M3-6", note = "Re-read: this section says nothing about copying files. Round-1 fix B1: a newer local copy cancels copied files still being sent (wire/clipboard.rs Changed) changes only the jcontrol overview's clipboard text; still holds." }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:984935715b91816d", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD; this section mentions neither, unchanged." }
+stamp = { hash = "b3:ac3fec0dc4cba447", by = "agent:builder-M3-6", note = "Re-read: this section says nothing about copying files. Round-1 fix B1: a newer local copy cancels copied files still being sent (wire/clipboard.rs Changed) changes only the jcontrol overview's clipboard text; still holds." }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:96854ad794e35225", by = "agent:m9-10-builder", note = "Earlier notes hold (Paste text and Receive files switches, Pasting and files paragraph, sizes-only log). Merge of #140 (agent control on X11 and KDE Plasma): intro now combines paste and send-file with main's list of Windows, Ubuntu default, Ubuntu on Xorg and KDE Plasma" }
@@ -1657,29 +1657,29 @@ stamp = { hash = "b3:96854ad794e35225", by = "agent:m9-10-builder", note = "Earl
 stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:984935715b91816d", by = "agent:builder-M7-10", note = "Earlier: no pause claims. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD: re-read the new Pasting and files paragraph and log wording; nothing about pause, holds." }
+stamp = { hash = "b3:ac3fec0dc4cba447", by = "agent:builder-M3-6", note = "Re-read: this section says nothing about copying files. Round-1 fix B1: a newer local copy cancels copied files still being sent (wire/clipboard.rs Changed) changes only the jcontrol overview's clipboard text; still holds." }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:984935715b91816d", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD; this section mentions neither, unchanged." }
+stamp = { hash = "b3:ac3fec0dc4cba447", by = "agent:builder-M3-6", note = "Re-read: this section says nothing about copying files. Round-1 fix B1: a newer local copy cancels copied files still being sent (wire/clipboard.rs Changed) changes only the jcontrol overview's clipboard text; still holds." }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:984935715b91816d", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD; this section mentions neither, unchanged." }
+stamp = { hash = "b3:ac3fec0dc4cba447", by = "agent:builder-M3-6", note = "Re-read: this section says nothing about copying files. Round-1 fix B1: a newer local copy cancels copied files still being sent (wire/clipboard.rs Changed) changes only the jcontrol overview's clipboard text; still holds." }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:984935715b91816d", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD; this section mentions neither, unchanged." }
+stamp = { hash = "b3:ac3fec0dc4cba447", by = "agent:builder-M3-6", note = "Re-read: this section says nothing about copying files. Round-1 fix B1: a newer local copy cancels copied files still being sent (wire/clipboard.rs Changed) changes only the jcontrol overview's clipboard text; still holds." }
 
 ["USER-GUIDE#use"."body"]
-stamp = { hash = "b3:237bd9b5338298a5", by = "agent:builder-M7-10", note = "Earlier: Pause text says other PCs' pointer stops at its edge, copies stay until you resume. Merge of main brought #110 (Change folder): the landing folder in settings, the transfers wiring and the Files bullet; the Files bullet now explains Change folder; 'pairing and files carry on' while paused still holds." }
+stamp = { hash = "b3:c68e148219590d66", by = "agent:builder-M3-6", note = "M3-6: Clipboard bullet describes copied files (sent on moving, paste once all land, copy stays in landing folder, folders skipped, 2 GiB, paused, Windows-only). The merge brought #122 (pause tells peers, so no peer crosses in) and #131 (agent clipboard and files): the Pause bullet now says other PCs can't cross in; 'files carry on' means drags, and the clipboard bullet says copied files pause, so both hold." }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:984935715b91816d", by = "agent:builder-M7-10", note = "Earlier: pause text (other PCs stop at its edge, copies stay until resume). Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD; Use it is unchanged and still matches." }
+stamp = { hash = "b3:ac3fec0dc4cba447", by = "agent:builder-M3-6", note = "M3-6 Clipboard bullet on copied files. Round-1 fix B1: a newer local copy cancels copied files still being sent (wire/clipboard.rs Changed): the bullet doesn't promise otherwise (paste gives the latest copy), so it holds." }
 

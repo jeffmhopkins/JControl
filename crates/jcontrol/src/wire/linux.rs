@@ -664,6 +664,21 @@ impl Clipboard for LateClipboard {
             .write(content)
     }
 
+    fn read_files(&mut self) -> Result<Option<Vec<std::path::PathBuf>>, PlatformError> {
+        match lock(&self.0.clipboard).clipboard.as_mut() {
+            Some(clipboard) => clipboard.read_files(),
+            None => Ok(None),
+        }
+    }
+
+    fn write_files(&mut self, paths: &[std::path::PathBuf]) -> Result<(), PlatformError> {
+        lock(&self.0.clipboard)
+            .clipboard
+            .as_mut()
+            .ok_or(PlatformError::NotRunning)?
+            .write_files(paths)
+    }
+
     fn watch(&mut self, sink: Sink<ClipboardChanged>) -> Result<(), PlatformError> {
         let mut slot = lock(&self.0.clipboard);
         slot.sink = Some(sink.clone());
