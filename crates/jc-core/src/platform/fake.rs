@@ -9,6 +9,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use jc_proto::msg::{ButtonEvent, KeyEvent, Monitors, PointerMotion, Position, Wheel};
 
+pub use super::screen::FakeScreen;
+
 use super::{
     CapturedEvent, Clipboard, ClipboardChanged, ClipboardContent, Displays, DisplaysChanged,
     DragDrop, InputCapture, InputInject, PlatformError, Sink,
