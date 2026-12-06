@@ -10,6 +10,8 @@
 //!   put under the pointer as it leaves with a button held ([`drag`]); the transfer wiring
 //!   runs its look off the runtime, since it can take
 //!   [`LOOK_WAIT`](jc_platform_linux::x11::drag::LOOK_WAIT).
+//! - **Agents** ([`agents`], M9-8) get their own injector, screenshot and monitor
+//!   connections; the user's own input reaches them through the capture as on Windows.
 //! - **Edges.** The capture sees every edge itself, so a layout change needs nothing here.
 //! - **The pointer.** The capture hides the local pointer while it swallows input and the
 //!   injector shows it while a peer drives this PC; both go through one X client, so the PC
@@ -20,6 +22,7 @@ use jc_platform_linux::x11::clipboard::X11Clipboard;
 use jc_platform_linux::x11::displays::X11Displays;
 use jc_platform_linux::x11::drag::X11DragDrop;
 use jc_platform_linux::x11::input::X11Input;
+use jc_platform_linux::x11::screen::X11Screen;
 
 use crate::platform::{Input, OsClipboard};
 
@@ -34,6 +37,24 @@ pub(crate) fn input() -> Result<Input, PlatformError> {
     let input = X11Input::connect(None)?;
     let displays = X11Displays::connect(None)?;
     Ok(Input::new(input.capture(), input.inject(), displays))
+}
+
+/// What agents act through on X11 (M9-8): an XTest injector of its own, `GetImage`
+/// screenshots and RandR monitors, each on its own connection. The capture's XInput2 raw
+/// events see the user's own input whatever has the focus, and leave out XTest's keys and
+/// buttons, so no idle clock is needed.
+///
+/// # Errors
+///
+/// [`PlatformError::Unsupported`] naming what the X server lacks, or [`PlatformError::Os`]
+/// when it can't be reached.
+pub(crate) fn agents() -> Result<crate::platform::AgentBackend, PlatformError> {
+    Ok(crate::platform::AgentBackend::new(
+        X11Input::connect(None)?.inject(),
+        X11Screen::connect(None)?,
+        X11Displays::connect(None)?,
+        None,
+    ))
 }
 
 /// The X11 clipboard: the `CLIPBOARD` selection on `$DISPLAY`, text and images.

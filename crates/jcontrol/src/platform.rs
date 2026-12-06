@@ -16,10 +16,11 @@
 //! [`Session::current`] tells the Linux sessions apart.
 //!
 //! **Agents** ([`agents`], ADR-0018) get their own injector, screen capture and monitor list:
-//! `SendInput` and GDI on Windows; on GNOME Wayland the same RemoteDesktop session as input
-//! sharing, the Screenshot portal, and GNOME's idle time to see the user's own input, which
-//! the portal capture reports only while the pointer is away. Any other desktop refuses
-//! agents on this PC until its row wires it (M9-8), though it still hosts and relays them.
+//! `SendInput` and GDI on Windows; on Wayland (GNOME and KDE Plasma) the same RemoteDesktop
+//! session as input sharing, the Screenshot portal, and the desktop's idle time to see the
+//! user's own input, which the portal capture reports only while the pointer is away; on X11
+//! XTest, `GetImage` and RandR. Without a desktop session agents are refused on this PC,
+//! though it still hosts and relays them.
 
 use jc_core::layout::Layout;
 use jc_core::msg::{ButtonEvent, KeyEvent, Monitor, Monitors, PointerMotion, Position, Wheel};
@@ -239,8 +240,9 @@ pub(crate) fn agents() -> Result<AgentBackend, PlatformError> {
     {
         match Session::current() {
             Session::Wayland => crate::wire::linux::agents(),
-            Session::X11 | Session::None => Err(PlatformError::Unsupported(
-                "agent control of this desktop, which a later release adds",
+            Session::X11 => crate::wire::x11::agents(),
+            Session::None => Err(PlatformError::Unsupported(
+                "agent control without a desktop session",
             )),
         }
     }
