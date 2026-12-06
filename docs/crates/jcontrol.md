@@ -17,7 +17,7 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jcontrol/src/**"]
-depends_on = ["ADR-0014", "ADR-0015"]
+depends_on = ["ADR-0014", "ADR-0017"]
 -->
 
 - **Owns:** the binary: the tray icon, the settings window, the agent banner, wiring the crates together, and the `jcontrol mcp` subcommand.
