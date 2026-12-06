@@ -124,7 +124,7 @@ stamp = { hash = "b3:bc0ce635c12afdb6", by = "agent:builder-M2-9", note = "Re-re
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
+stamp = { hash = "b3:88961923b6054f9d", by = "agent:builder-M9-5", note = "Re-read the components table after M9-5's overview change: the jcontrol row already names the agent banner, and the new MCP page, prompt and tray dot sit inside the binary's settings window and tray, so no row changes" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
