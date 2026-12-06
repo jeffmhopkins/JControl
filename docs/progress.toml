@@ -362,7 +362,8 @@ title = "User guide and alpha release notes"
 deps = ["M7-1"]
 hardware = false
 
-# M9 (ADR-0015) from the planner's re-plan. Optional: not part of the alpha or beta bar.
+# M9 (ADR-0015, ADR-0017 once accepted): agent control is optional for the user, and on
+# Windows (M9-1 to M9-6) it is part of the 0.1.0 alpha bar; the Linux rows follow with the beta.
 # Starts once M2 works, Windows first; each Linux desktop follows M5 or M6.
 
 [[milestone]]
