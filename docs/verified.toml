@@ -667,7 +667,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read the Linux wiring paragraph against wire/linux.rs: added that on KDE Plasma the monitors and stage factor come from PlasmaDisplays and barriers follow KWin's whole-edge rule, with GNOME's path unchanged elsewhere; the rest holds." }
+stamp = { hash = "b3:88961923b6054f9d", by = "agent:builder-M9-5", note = "Re-read the overview against M9-5: added the MCP page and prompt (ui/pages/mcp.rs), the agent banner (ui/banner/) and the tray dot (tray/agent.rs), and noted they stay unshown until M9-6 wires them; the rest of the section is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -703,10 +703,13 @@ stamp = { hash = "b3:879fe6225a1407f8", by = "agent:builder-M4-3", note = "Re-re
 stamp = { hash = "b3:2ec8009c5f8815bb", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
-stamp = { hash = "b3:309473d0889bb07e", by = "agent:builder-M7-1", note = "Earlier note: added the src/autostart/ bullet and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call. Merge brought main's input.rs and platform.rs text; resolved by keeping both, autostart bullet after platform.rs; main.rs now also has mod platform, still one autostart call" }
+stamp = { hash = "b3:c47c1df3e370ed08", by = "agent:builder-M9-5", note = "Re-read the overview against M9-5: added the MCP page and prompt (ui/pages/mcp.rs), the agent banner (ui/banner/) and the tray dot (tray/agent.rs), and noted they stay unshown until M9-6 wires them; the rest of the section is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
 stamp = { hash = "b3:003956f5c0a5a4b2", by = "agent:builder-M6-3", note = "platform.rs entry now says X11 is wired through wire/x11.rs and how the session is picked (x11 type, or DISPLAY when not Wayland; Wayland decided only by wire/linux.rs); added the x11.rs paragraph (X11Input capture+inject, RandR, CLIPBOARD, no prompts, no layout hook, one client for pointer visibility); transfer.rs's 'X11 waits for its row' still holds, no drag reader wired here" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/agent.rs"]
+stamp = { hash = "b3:388daf2dbf115fda", by = "agent:builder-M9-5", note = "Re-read the overview against M9-5: added the MCP page and prompt (ui/pages/mcp.rs), the agent banner (ui/banner/) and the tray dot (tray/agent.rs), and noted they stay unshown until M9-6 wires them; the rest of the section is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/icon.rs"]
 stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
@@ -715,13 +718,16 @@ stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-re
 stamp = { hash = "b3:8e21d39d532e463e", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/mod.rs"]
-stamp = { hash = "b3:a7599bd0a4a64753", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
+stamp = { hash = "b3:501e6d86fca0e5c1", by = "agent:builder-M9-5", note = "Re-read the overview against M9-5: added the MCP page and prompt (ui/pages/mcp.rs), the agent banner (ui/banner/) and the tray dot (tray/agent.rs), and noted they stay unshown until M9-6 wires them; the rest of the section is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/progress.rs"]
 stamp = { hash = "b3:de2c951fa73aa4cb", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/windows.rs"]
 stamp = { hash = "b3:a246062e3437d1d0", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/banner/mod.rs"]
+stamp = { hash = "b3:19a62733376367cc", by = "agent:builder-M9-5", note = "Re-read the overview against M9-5: added the MCP page and prompt (ui/pages/mcp.rs), the agent banner (ui/banner/) and the tray dot (tray/agent.rs), and noted they stay unshown until M9-6 wires them; the rest of the section is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/canvas.rs"]
 stamp = { hash = "b3:cfe5102fe273d8f5", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
@@ -735,8 +741,11 @@ stamp = { hash = "b3:f181b99768c92412", by = "agent:builder-M2-6", note = "Re-re
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/tests.rs"]
 stamp = { hash = "b3:1da0c076c5de8bbc", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
 
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mcp.rs"]
+stamp = { hash = "b3:37bb4de93610a0b4", by = "agent:builder-M9-5", note = "Re-read the overview against M9-5: added the MCP page and prompt (ui/pages/mcp.rs), the agent banner (ui/banner/) and the tray dot (tray/agent.rs), and noted they stay unshown until M9-6 wires them; the rest of the section is unchanged by this diff" }
+
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
-stamp = { hash = "b3:8e8099c1dfeb3004", by = "agent:builder-M1-9", note = "Re-read after merging main: M1-9's lines (This PC, Paired PCs, prompt, wire, outbox) still hold; the merge added M4-3's Transfers page line (kept, before the prompt line) and the tray progress ring, and the Transfers arm in pages/mod.rs; transfers.rs's test fixture gained PcSummary's id and address" }
+stamp = { hash = "b3:1e32c6febc7c9544", by = "agent:builder-M9-5", note = "Re-read the overview against M9-5: added the MCP page and prompt (ui/pages/mcp.rs), the agent banner (ui/banner/) and the tray dot (tray/agent.rs), and noted they stay unshown until M9-6 wires them; the rest of the section is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/onboarding.rs"]
 stamp = { hash = "b3:2ae02ea409a7b938", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }
