@@ -23,6 +23,15 @@ fn agent_on(pc: Fingerprint) -> PairedAgent {
         name: String::from("Claude Desktop"),
         pc,
         pc_name: String::from("pc"),
+        launcher: None,
+    }
+}
+
+fn launcher() -> AgentLauncher {
+    AgentLauncher {
+        name: String::from("Claude.exe"),
+        publisher: Some(String::from("Anthropic, PBC")),
+        path: None,
     }
 }
 
@@ -643,7 +652,7 @@ fn approval_reaches_peers_with_the_sender_as_host() {
     let mut out = Vec::new();
     host.service.connected(TARGET, &mut out);
     host.service
-        .approve_here(AGENT, &"x".repeat(200), &mut out)
+        .approve_here(AGENT, &"x".repeat(200), launcher(), &mut out)
         .expect("approves");
     let now = Instant::now();
     let mut seen = Vec::new();
@@ -659,6 +668,15 @@ fn approval_reaches_peers_with_the_sender_as_host() {
     assert_eq!(entry.pc, HOST);
     assert_eq!(entry.name.len(), MAX_AGENT_NAME_LEN);
     assert!(seen.contains(&Output::AgentsChanged));
+    // The host binds the agent to its launcher; a peer never sees the launcher.
+    assert_eq!(entry.launcher, None);
+    let hosted = host
+        .store
+        .agent_settings()
+        .paired_agent(&AGENT)
+        .cloned()
+        .expect("recorded");
+    assert_eq!(hosted.launcher, Some(launcher()));
 }
 
 #[test]
@@ -859,7 +877,7 @@ fn a_removal_made_while_the_host_is_away_survives_a_restart() {
     let mut out = Vec::new();
     assert!(restarted.is_removed(&AGENT));
     assert!(matches!(
-        restarted.approve_here(AGENT, "Claude Desktop", &mut out),
+        restarted.approve_here(AGENT, "Claude Desktop", launcher(), &mut out),
         Err(ApproveError::Removed)
     ));
     assert!(out.is_empty());
@@ -965,11 +983,12 @@ fn an_agent_paired_again_with_a_fresh_key_stays_approved_after_a_reconnect() {
     // Re-approving the old key on its host is refused, so jcontrol mcp pairs a fresh key.
     let mut out = Vec::new();
     assert!(matches!(
-        host.service.approve_here(AGENT, "Claude Desktop", &mut out),
+        host.service
+            .approve_here(AGENT, "Claude Desktop", launcher(), &mut out),
         Err(ApproveError::Removed)
     ));
     host.service
-        .approve_here(FRESH, "Claude Desktop", &mut out)
+        .approve_here(FRESH, "Claude Desktop", launcher(), &mut out)
         .expect("a fresh key pairs");
     for (_, message) in sent(&out) {
         target.service.received(HOST, message, now, &mut Vec::new());

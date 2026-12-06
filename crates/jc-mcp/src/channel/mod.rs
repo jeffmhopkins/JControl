@@ -8,10 +8,12 @@
 //!
 //! On it, each side sends frames: a `u32` little-endian body length, then the body, the
 //! `postcard` encoding of one [`relay`](crate::relay) message. [`agent`] is `jcontrol mcp`'s
-//! side and [`host`] the JControl process's.
+//! side and [`host`] the JControl process's. [`launcher`] finds the program that started the
+//! `jcontrol mcp` on a connection, which each agent is bound to (ADR-0018).
 
 pub mod agent;
 pub mod host;
+pub mod launcher;
 #[cfg(unix)]
 mod unix;
 #[cfg(windows)]

@@ -238,6 +238,17 @@ fn not_approved(status: AgentStatus) -> String {
              again"
                 .to_owned()
         }
+        AgentStatus::WrongLauncher => {
+            "JControl refused this agent: it was paired from another program than the one \
+             that started this MCP server. Start it from the MCP client it was paired from, \
+             or remove the agent on JControl's MCP page and pair it again"
+                .to_owned()
+        }
+        AgentStatus::UnknownLauncher => {
+            "JControl refused this agent: it couldn't tell which program started this MCP \
+             server. Start it from the MCP client, with the jcontrol that is running"
+                .to_owned()
+        }
     }
 }
 
@@ -296,6 +307,8 @@ mod tests {
             AgentStatus::PairingAsked,
             AgentStatus::WrongVersion(2),
             AgentStatus::BadProof,
+            AgentStatus::WrongLauncher,
+            AgentStatus::UnknownLauncher,
         ] {
             assert!(!not_approved(status).is_empty(), "{status:?}");
         }
@@ -315,6 +328,15 @@ mod tests {
         use crate::agent_key::key_account;
         use crate::channel::Listener;
         use crate::channel::host::{Agent, AgentHost, serve};
+
+        /// The MCP client the tests' `jcontrol mcp` is started by.
+        fn node() -> crate::channel::launcher::AgentLauncher {
+            crate::channel::launcher::AgentLauncher {
+                name: "node".into(),
+                publisher: None,
+                path: Some("/usr/bin/node".into()),
+            }
+        }
 
         /// A host whose user approves every prompt, and that answers every call.
         #[derive(Default)]
@@ -366,7 +388,7 @@ mod tests {
                         return;
                     };
                     let host = Arc::clone(&serving);
-                    tokio::spawn(async move { serve(stream, host.as_ref()).await });
+                    tokio::spawn(async move { serve(stream, Some(node()), host.as_ref()).await });
                 }
             });
             let store = Arc::new(MemorySecretStore::new());
@@ -463,7 +485,7 @@ mod tests {
                         return;
                     };
                     let host = Arc::clone(&serving);
-                    tokio::spawn(async move { serve(stream, host.as_ref()).await });
+                    tokio::spawn(async move { serve(stream, Some(node()), host.as_ref()).await });
                 }
             });
             let notices = Arc::new(Mutex::new(Vec::new()));

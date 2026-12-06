@@ -5,8 +5,9 @@
 //! ```
 //!
 //! The action is the MCP tool's name, followed by `:<width>x<height>` for a screenshot that
-//! was taken or `:<n>` for the characters of `type_text`. The monitor is its index, or `-`.
-//! The outcome is `done`, `refused:<switch>`, `not_approved` or `failed`. The agent's name is
+//! was taken or `:<n>` for the characters of `type_text`, or `connect` for a refused
+//! connection. The monitor is its index, or `-`. The outcome is `done`, `refused:<switch>`,
+//! `not_approved`, `failed` or `wrong_launcher`. The agent's name is
 //! the only free text; a backslash, tab, carriage return or newline in it is escaped.
 
 use std::fmt::Write as _;
@@ -84,6 +85,7 @@ fn action(action: AuditAction) -> String {
         AuditAction::Scroll => "scroll".to_owned(),
         AuditAction::KeyPress => "key_press".to_owned(),
         AuditAction::TypeText { chars } => format!("type_text:{chars}"),
+        AuditAction::Connect => "connect".to_owned(),
     }
 }
 
@@ -101,6 +103,7 @@ fn parse_action(text: &str) -> Option<AuditAction> {
         "mouse_drag" => plain(AuditAction::MouseDrag),
         "scroll" => plain(AuditAction::Scroll),
         "key_press" => plain(AuditAction::KeyPress),
+        "connect" => plain(AuditAction::Connect),
         "screenshot" => {
             let size = match size {
                 None => None,
@@ -127,6 +130,7 @@ fn outcome(outcome: AuditOutcome) -> String {
         AuditOutcome::Refused(switch) => format!("refused:{}", switch.key()),
         AuditOutcome::NotApproved => "not_approved".to_owned(),
         AuditOutcome::Failed => "failed".to_owned(),
+        AuditOutcome::WrongLauncher => "wrong_launcher".to_owned(),
     }
 }
 
@@ -135,6 +139,7 @@ fn parse_outcome(text: &str) -> Option<AuditOutcome> {
         "done" => Some(AuditOutcome::Done),
         "not_approved" => Some(AuditOutcome::NotApproved),
         "failed" => Some(AuditOutcome::Failed),
+        "wrong_launcher" => Some(AuditOutcome::WrongLauncher),
         _ => text
             .strip_prefix("refused:")
             .and_then(AgentSwitch::from_key)

@@ -419,6 +419,7 @@ fn paired_agent(digit: char, name: &str) -> PairedAgent {
         name: name.to_owned(),
         pc: fp('e'),
         pc_name: "Desk".to_owned(),
+        launcher: None,
     }
 }
 
@@ -489,6 +490,7 @@ fn a_hand_written_agents_table_fills_missing_switches_with_off() {
             name: "Claude".to_owned(),
             pc: fp('b'),
             pc_name: "Laptop".to_owned(),
+            launcher: None,
         }]
     );
 }

@@ -122,6 +122,14 @@ fn standing(name: &str, shown: &str, status: AgentStatus) -> String {
         AgentStatus::Removed => {
             format!("\"{name}\" ({shown}) was removed on your PCs; making a new key to pair again.")
         }
+        AgentStatus::WrongLauncher => format!(
+            "JControl refused \"{name}\" ({shown}): it was paired from another program than \
+             the one that started this agent."
+        ),
+        AgentStatus::UnknownLauncher => format!(
+            "JControl refused \"{name}\" ({shown}): it couldn't tell which program started \
+             this agent, or this jcontrol isn't the one running."
+        ),
     }
 }
 

@@ -19,6 +19,10 @@
 //! pc = "<64 hex digits>"
 //! pc_name = "Desk"
 //!
+//! [agents.paired.launcher]
+//! name = "Claude.exe"
+//! publisher = "Anthropic, PBC"
+//!
 //! [[agents.removed]]
 //! fingerprint = "<64 hex digits>"
 //! ```
@@ -26,6 +30,11 @@
 //! A removed agent's fingerprint stays in `removed` ([`AgentSettings::is_removed`]), at most
 //! [`MAX_REMOVED_AGENTS`] of them, so a PC that was away can't approve it here again by
 //! announcing it. A removed key is never approved again: the agent pairs with a fresh one.
+//!
+//! An agent approved on this PC also records its [`AgentLauncher`] (ADR-0018): the program
+//! that started `jcontrol mcp` when the user approved it. This PC refuses a later connection
+//! from that agent whose launcher differs. An agent approved on another PC has none here,
+//! since only the PC it runs on sees its launcher.
 
 use std::fmt;
 
@@ -162,6 +171,52 @@ pub struct PairedAgent {
     pub pc: Fingerprint,
     /// That PC's name when the agent was approved.
     pub pc_name: String,
+    /// The program that started the agent when it was approved, if it was approved on this
+    /// PC; `None` for an agent approved on another PC, or approved here before launchers were
+    /// recorded, which must pair again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub launcher: Option<AgentLauncher>,
+}
+
+/// The program that started an agent's `jcontrol mcp`: its MCP client (ADR-0018).
+///
+/// On Windows it is the executable's name and the publisher its Authenticode signature
+/// names, so an update the same publisher signs, even in a new versioned folder, still
+/// matches; an unsigned program is held to its full path instead. On Linux it is the
+/// executable's name and full path, which a package update keeps.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AgentLauncher {
+    /// The executable's file name, such as `Claude.exe`.
+    pub name: String,
+    /// The publisher its verified code signature names (Windows only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub publisher: Option<String>,
+    /// The executable's full path: on Linux, and on Windows for an unsigned program.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+}
+
+impl AgentLauncher {
+    /// Whether `found`, the launcher of a new connection, is this recorded one. Names are
+    /// compared ignoring ASCII case, as Windows does; the publisher and path exactly, and
+    /// each must be present in both or in neither.
+    #[must_use]
+    pub fn matches(&self, found: &AgentLauncher) -> bool {
+        self.name.eq_ignore_ascii_case(&found.name)
+            && self.publisher == found.publisher
+            && self.path == found.path
+    }
+}
+
+impl fmt::Display for AgentLauncher {
+    /// As the pairing prompt shows it: `Claude.exe, signed by Anthropic, PBC`, or the path.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match (&self.publisher, &self.path) {
+            (Some(publisher), _) => write!(f, "{}, signed by {publisher}", self.name),
+            (None, Some(path)) => f.write_str(path),
+            (None, None) => f.write_str(&self.name),
+        }
+    }
 }
 
 /// The agent part of the settings: the switches and the paired agents.
@@ -290,7 +345,61 @@ mod tests {
             name: name.to_owned(),
             pc: Fingerprint([0xee; 32]),
             pc_name: "Desk".to_owned(),
+            launcher: None,
         }
+    }
+
+    fn signed(name: &str, publisher: &str) -> AgentLauncher {
+        AgentLauncher {
+            name: name.to_owned(),
+            publisher: Some(publisher.to_owned()),
+            path: None,
+        }
+    }
+
+    fn at_path(path: &str) -> AgentLauncher {
+        AgentLauncher {
+            name: path.rsplit('/').next().unwrap_or(path).to_owned(),
+            publisher: None,
+            path: Some(path.to_owned()),
+        }
+    }
+
+    #[test]
+    fn a_launcher_matches_by_name_and_publisher_or_path() {
+        let claude = signed("Claude.exe", "Anthropic, PBC");
+        // An update in a new versioned folder, by the same publisher, still matches.
+        assert!(claude.matches(&signed("claude.EXE", "Anthropic, PBC")));
+        assert!(!claude.matches(&signed("Claude.exe", "Someone Else")));
+        assert!(!claude.matches(&signed("python.exe", "Anthropic, PBC")));
+        // An unsigned program by the same name doesn't.
+        assert!(!claude.matches(&AgentLauncher {
+            publisher: None,
+            ..at_path(r"C:\Temp\Claude.exe")
+        }));
+        let node = at_path("/usr/bin/node");
+        assert!(node.matches(&at_path("/usr/bin/node")));
+        assert!(!node.matches(&at_path("/home/user/bin/node")));
+    }
+
+    #[test]
+    fn a_launcher_shows_its_publisher_or_its_path() {
+        assert_eq!(
+            signed("Claude.exe", "Anthropic, PBC").to_string(),
+            "Claude.exe, signed by Anthropic, PBC"
+        );
+        assert_eq!(at_path("/usr/bin/node").to_string(), "/usr/bin/node");
+    }
+
+    #[test]
+    fn a_launcher_round_trips_and_an_entry_without_one_still_reads() {
+        let mut entry = agent(1, "Claude");
+        let toml = toml::to_string(&entry).expect("written");
+        assert!(!toml.contains("launcher"), "{toml}");
+        entry.launcher = Some(signed("Claude.exe", "Anthropic, PBC"));
+        let toml = toml::to_string(&entry).expect("written");
+        let read: PairedAgent = toml::from_str(&toml).expect("read");
+        assert_eq!(read, entry);
     }
 
     #[test]

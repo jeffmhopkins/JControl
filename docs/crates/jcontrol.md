@@ -71,8 +71,7 @@ depends_on = ["ADR-0014", "ADR-0018"]
     agent.
     The screenshot switch and the agent pairing prompt both say a screenshot may leave the
     LAN through the agent's AI provider. The same module draws that prompt over the window:
-    the agent's name, the PC it runs on, the program that started it when the core
-    names one (M9-9), the abilities this PC allows, and its fingerprint
+    the agent's name, the PC it runs on, the program that started it, the abilities this PC allows, and its fingerprint
     with Approve or Decline, then its result. Like the Transfers page it keeps its state in
     the window's memory (`apply` and `take_actions`) and shows the shell's placeholder until
     the core sends the switches. The core names each agent's PC by fingerprint, and the
@@ -180,7 +179,13 @@ depends_on = ["ADR-0014", "ADR-0018"]
     once this PC's user paired its key and only as far as the target PC's own switches
     allow. Each `jcontrol mcp` is served by `jc-mcp`'s `serve`, which checks the agent's key;
     an ask to pair raises the agent prompt while the MCP page's Agent pairing is on (two
-    minutes, ended by one approval, which declines any other open ask). A tool call names
+    minutes, ended by one approval, which declines any other open ask). Before serving a
+    connection it finds the program that started that `jcontrol mcp`
+    (`jc_mcp::channel::launcher`, off the runtime since it blocks): the prompt shows it as
+    "Started by …", approving binds the agent to it, and a later connection from that agent
+    whose launcher differs or can't be found is refused and logged as a refused connection.
+    An agent paired here before launchers were recorded counts as not paired, so it pairs
+    again. A tool call names
     its PC by name or by the id `list_pcs` gives; `list_pcs` lists this PC, the connected
     paired PCs, and the others as offline. Calls for this PC are acted on at once; others go
     over that PC's session, every peer message from one sending task so a screenshot's
