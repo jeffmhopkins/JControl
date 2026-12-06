@@ -10,17 +10,22 @@
 //! - **Images** are read from the registered `PNG` format when an app offers it, else from
 //!   `CF_DIBV5` or `CF_DIB`, converted to PNG. They are written as both `PNG` and `CF_DIBV5`,
 //!   so apps that read either get them; Windows makes `CF_DIB` and `CF_BITMAP` from the latter.
+//! - **Files** are `CF_HDROP`, a list of full paths. They are written with `Preferred
+//!   DropEffect` set to copy, so Explorer pastes a copy, never moves them (ADR-0020).
 //! - **No echo:** after a write, the thread keeps the clipboard's sequence number, and drops
 //!   the change notice for that same number, so a peer's copy is never reported back.
 
 mod convert;
 mod win32;
 
+use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::JoinHandle;
 
 use jc_core::platform::{Clipboard, ClipboardChanged, ClipboardContent, PlatformError, Sink};
-use windows_sys::Win32::System::Ole::{CF_DIB, CF_DIBV5, CF_UNICODETEXT};
+use windows_sys::Win32::System::Ole::{
+    CF_DIB, CF_DIBV5, CF_HDROP, CF_UNICODETEXT, DROPEFFECT_COPY,
+};
 use windows_sys::Win32::UI::WindowsAndMessaging::{WM_APP, WM_CLIPBOARDUPDATE, WM_QUIT};
 
 use win32::Window;
@@ -31,6 +36,9 @@ const WM_REQUEST: u32 = WM_APP;
 /// The name apps register for PNG images on the clipboard.
 const PNG_FORMAT: &str = "PNG";
 
+/// The name of the format that tells a file manager whether pasted files are copied or moved.
+const DROP_EFFECT_FORMAT: &str = "Preferred DropEffect";
+
 /// The thread's answer to one request.
 type Reply<T> = Sender<Result<T, PlatformError>>;
 
@@ -38,10 +46,12 @@ type Reply<T> = Sender<Result<T, PlatformError>>;
 enum Request {
     Read(Reply<Option<ClipboardContent>>),
     Write(ClipboardContent, Reply<()>),
+    ReadFiles(Reply<Option<Vec<PathBuf>>>),
+    WriteFiles(Vec<PathBuf>, Reply<()>),
     Watch(Sink<ClipboardChanged>, Reply<()>),
 }
 
-/// The Windows clipboard, text and images, implementing [`Clipboard`].
+/// The Windows clipboard, text, images and files, implementing [`Clipboard`].
 ///
 /// Dropping it stops its thread and removes its listener.
 #[derive(Debug)]
@@ -97,6 +107,16 @@ impl Clipboard for WindowsClipboard {
         self.ask(Request::Write(content.clone(), reply), &answer)
     }
 
+    fn read_files(&mut self) -> Result<Option<Vec<PathBuf>>, PlatformError> {
+        let (reply, answer) = mpsc::channel();
+        self.ask(Request::ReadFiles(reply), &answer)
+    }
+
+    fn write_files(&mut self, paths: &[PathBuf]) -> Result<(), PlatformError> {
+        let (reply, answer) = mpsc::channel();
+        self.ask(Request::WriteFiles(paths.to_vec(), reply), &answer)
+    }
+
     fn watch(&mut self, sink: Sink<ClipboardChanged>) -> Result<(), PlatformError> {
         let (reply, answer) = mpsc::channel();
         self.ask(Request::Watch(sink, reply), &answer)
@@ -138,6 +158,7 @@ fn run(inbox: &Receiver<Request>, started: &Sender<Result<u32, PlatformError>>) 
     let mut thread = Thread {
         window,
         png_format: win32::register_format(PNG_FORMAT),
+        drop_effect_format: win32::register_format(DROP_EFFECT_FORMAT),
         sink: None,
         written: None,
         reported: None,
@@ -160,6 +181,8 @@ struct Thread {
     window: Window,
     /// The registered `PNG` format, when it could be registered.
     png_format: Option<u32>,
+    /// The registered `Preferred DropEffect` format, when it could be registered.
+    drop_effect_format: Option<u32>,
     sink: Option<Sink<ClipboardChanged>>,
     /// The sequence number right after this thread's last write.
     written: Option<u32>,
@@ -176,6 +199,12 @@ impl Thread {
             }
             Request::Write(content, reply) => {
                 let _ = reply.send(self.write(&content));
+            }
+            Request::ReadFiles(reply) => {
+                let _ = reply.send(self.read_files());
+            }
+            Request::WriteFiles(paths, reply) => {
+                let _ = reply.send(self.write_files(&paths));
             }
             Request::Watch(sink, reply) => {
                 let listening = self.window.listen();
@@ -233,6 +262,28 @@ impl Thread {
         Ok(None)
     }
 
+    /// The paths in `CF_HDROP`, or `None` without one.
+    fn read_files(&self) -> Result<Option<Vec<PathBuf>>, PlatformError> {
+        let clipboard = self.window.open()?;
+        let hdrop = u32::from(CF_HDROP);
+        if !clipboard.has(hdrop) {
+            return Ok(None);
+        }
+        Ok(clipboard
+            .get(hdrop)
+            .as_deref()
+            .and_then(convert::paths_from_hdrop))
+    }
+
+    /// Puts `paths` on the clipboard as `CF_HDROP`, marked to be copied.
+    fn write_files(&mut self, paths: &[PathBuf]) -> Result<(), PlatformError> {
+        let mut formats = vec![(u32::from(CF_HDROP), convert::hdrop_from_paths(paths))];
+        if let Some(format) = self.drop_effect_format {
+            formats.push((format, DROPEFFECT_COPY.to_le_bytes().to_vec()));
+        }
+        self.place(&formats)
+    }
+
     fn write(&mut self, content: &ClipboardContent) -> Result<(), PlatformError> {
         // Convert before opening, so content that can't be written leaves the clipboard as
         // it was.
@@ -252,6 +303,11 @@ impl Thread {
                 formats
             }
         };
+        self.place(&formats)
+    }
+
+    /// Empties the clipboard and puts `formats` on it, each a format and its bytes.
+    fn place(&mut self, formats: &[(u32, Vec<u8>)]) -> Result<(), PlatformError> {
         let clipboard = self.window.open()?;
         clipboard.empty()?;
         let placed = formats

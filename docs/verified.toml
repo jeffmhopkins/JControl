@@ -115,7 +115,7 @@ stamp = { hash = "b3:ef6ed29addbbe2c1", by = "agent:builder-pqc", note = "Re-rea
 stamp = { hash = "b3:f8fee4c481cf1552", by = "agent:m9-10-builder", note = "Earlier note holds (ADR-0019 clipboard and files). Merge of #134 M9-7 added GNOME Wayland agent control: crate overview changes are within the jcontrol agents wiring; components table and boundaries unchanged" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:828da463c97a8624", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
+stamp = { hash = "b3:eb0e59fde6c10294", by = "agent:m9-10-builder", note = "Earlier notes hold (ADR-0019 switches and sizes-only audit; M9-7 and M3-4 merges). Merge of #139 changed only the jc-platform-windows clipboard bullet; components table and boundaries unchanged" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:9c091e22d088f749", by = "agent:m9-10-builder", note = "Earlier notes hold (ADR-0019 switches and sizes-only audit; M9-7 merge). Merge of #138 M3-4 (copied files on the shared clipboard) changed only the jc-core and jc-proto overviews within their clipboard areas; components table and boundaries unchanged" }
@@ -613,7 +613,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:828da463c97a8624", by = "agent:m9-10-builder", note = "Only the ADR citation moved to ADR-0019; screenshot text unchanged and still true" }
+stamp = { hash = "b3:eb0e59fde6c10294", by = "agent:m9-10-builder", note = "Earlier note holds: the screenshot bullet cites ADR-0019, text unchanged. Merge of #139 (Windows copied files on the clipboard): kept main's CF_HDROP and Preferred DropEffect sentences in the clipboard bullet" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -631,13 +631,13 @@ stamp = { hash = "b3:155c276b738e31e7", by = "agent:builder-M4-2", note = "Re-re
 stamp = { hash = "b3:4b5e3f4da9e1e8bf", by = "agent:builder-M2-4", note = "Rewrote for M2-4: capture hook thread, pointer hiding by a 1x1 topmost window (crash-safe), monitor enumeration; dependencies now jc-proto and windows-sys; unsafe declared at the crate root" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/clipboard/convert.rs"]
-stamp = { hash = "b3:1182bdb8141766c9", by = "agent:builder-M3-2", note = "Rewrote the code paragraph for the clipboard module (thread, listener, formats, text-over-image order, sequence-number echo guard) and the crate-root unsafe_code expectation; checked each claim against src/clipboard/mod.rs and win32.rs" }
+stamp = { hash = "b3:7d75110b1eabd013", by = "agent:builder-M3-5", note = "Re-read against M3-5: Clipboard bullet gains CF_HDROP files with Preferred DropEffect copy; the clipboard's Win32 calls stay in win32.rs (no new unsafe). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/clipboard/mod.rs"]
-stamp = { hash = "b3:2aec1ae74a631800", by = "agent:builder-M3-2", note = "Rewrote the code paragraph for the clipboard module (thread, listener, formats, text-over-image order, sequence-number echo guard) and the crate-root unsafe_code expectation; checked each claim against src/clipboard/mod.rs and win32.rs" }
+stamp = { hash = "b3:8da061c5759d8f11", by = "agent:builder-M3-5", note = "Re-read against M3-5: Clipboard bullet gains CF_HDROP files with Preferred DropEffect copy; the clipboard's Win32 calls stay in win32.rs (no new unsafe). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/clipboard/tests.rs"]
-stamp = { hash = "b3:aa2e82cfec660c37", by = "agent:builder-M3-2", note = "Rewrote the code paragraph for the clipboard module (thread, listener, formats, text-over-image order, sequence-number echo guard) and the crate-root unsafe_code expectation; checked each claim against src/clipboard/mod.rs and win32.rs" }
+stamp = { hash = "b3:91a75d95f87c9de3", by = "agent:builder-M3-5", note = "Re-read against M3-5: Clipboard bullet gains CF_HDROP files with Preferred DropEffect copy; the clipboard's Win32 calls stay in win32.rs (no new unsafe). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/clipboard/win32.rs"]
 stamp = { hash = "b3:6b8204a92f753c19", by = "agent:builder-M3-2", note = "Rewrote the code paragraph for the clipboard module (thread, listener, formats, text-over-image order, sequence-number echo guard) and the crate-root unsafe_code expectation; checked each claim against src/clipboard/mod.rs and win32.rs" }
