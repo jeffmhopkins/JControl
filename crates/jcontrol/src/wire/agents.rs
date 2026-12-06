@@ -17,9 +17,11 @@
 //!   while an agent is in control; and the page's lists.
 //! - **The user wins.** The capture's relay passes every local event to [`user_input`],
 //!   which never waits (R-INPUT-002). A key, a button, the wheel or a swallowed motion ends an
-//!   agent's control at once; so does a pointer position, unless it comes just after the
-//!   agent's own action here, since Windows reports the pointer an injected move left, and
-//!   that is the agent's, not the user's. A paired PC's user sending input here counts too.
+//!   agent's control at once, and so does every pointer position but the ones the agent's own
+//!   moves put the pointer at: Windows reports where an injected move left the pointer, so
+//!   the agent's injector records each position it moves to ([`Recorded`]) and the service
+//!   thread drops a reported position only when it matches one of those. A paired PC's user
+//!   sending input here counts too.
 //! - **Platforms.** On Windows the service acts through `jc-platform-windows`' injector and
 //!   GDI screenshots. Elsewhere this PC can still host an agent and relay its calls to paired
 //!   PCs, but refuses to act on itself until its desktop's rows (M9-7, M9-8) add them.
@@ -33,7 +35,7 @@ use std::time::{Duration, Instant, SystemTime};
 use eframe::egui::Color32;
 use jc_core::agents::{AgentPc, AgentResult, AgentService, AgentStore, Output, Ticket};
 use jc_core::audit::{AuditAction, AuditEntry, AuditLog, AuditOutcome};
-use jc_core::msg::{Agent as AgentMessage, Input, Message, Monitors};
+use jc_core::msg::{Agent as AgentMessage, Input, Message, Monitors, Position};
 use jc_core::pairing::{PairingStore, StoreError};
 use jc_core::platform::{CapturedEvent, Displays, InputInject, ScreenCapture};
 use jc_core::session::{Event, Peers};
@@ -55,9 +57,12 @@ use crate::wire::pairing::shown;
 /// pairing's end.
 const TICK: Duration = Duration::from_millis(250);
 
-/// How long after the agent's own action here a reported pointer position is taken for that
-/// action's, not the user's.
-const INJECT_ECHO: Duration = Duration::from_millis(500);
+/// How long a position the agent moved the pointer to waits for the capture to report it.
+const ECHO_KEEP: Duration = Duration::from_secs(1);
+
+/// How far, in pixels each way, a reported position may be from the injected one and still be
+/// its echo: Windows rounds an absolute move through its 0 to 65535 scale.
+const ECHO_SLOP: i32 = 2;
 
 /// The most often the page's activity log is re-read.
 const LOG_EVERY: Duration = Duration::from_secs(1);
@@ -111,36 +116,109 @@ enum Note {
     Received(Fingerprint, AgentMessage),
     /// A PC was paired or unpaired: the agents' PC names may have changed.
     PairingsChanged,
-    /// The user's own input, or a paired PC's user's, arrived; [`Tap`] says which kind.
+    /// The user's own keys, buttons, wheel or motion, or a paired PC's user's input, arrived
+    /// since [`Tap`] was last read.
     User,
+    /// The capture reported the pointer here: the user's move, or the echo of the agent's.
+    Pointer(Position),
     Quit,
 }
 
-/// The user's input, reported from the capture's relay thread without waiting: one note
-/// stands for every event since the service thread last read it.
+/// The user's keys, buttons, wheel and motion, reported from the capture's relay thread
+/// without waiting: one note stands for every one since the service thread last read it.
 #[derive(Debug, Default)]
 struct Tap {
     /// A note is on its way.
     pending: AtomicBool,
-    /// Something other than a pointer position came: a key, a button, the wheel, a motion.
-    real: AtomicBool,
 }
 
 impl Tap {
-    fn report(&self, real: bool, notes: &std_mpsc::Sender<Note>) {
-        if real {
-            self.real.store(true, Ordering::SeqCst);
-        }
+    fn report(&self, notes: &std_mpsc::Sender<Note>) {
         if !self.pending.swap(true, Ordering::SeqCst) {
             // An unbounded std channel never waits; a closed one means agents are off.
             let _ = notes.send(Note::User);
         }
     }
 
-    /// Takes the report: whether anything but pointer positions came.
-    fn take(&self) -> bool {
+    /// Takes the report, so the next event sends a note again.
+    fn take(&self) {
         self.pending.store(false, Ordering::SeqCst);
-        self.real.swap(false, Ordering::SeqCst)
+    }
+}
+
+/// The positions the agent's own moves put the pointer at, oldest first, each with when.
+type Echoes = Arc<std::sync::Mutex<std::collections::VecDeque<(Position, Instant)>>>;
+
+/// The agent's injector, recording each position it moves the pointer to, so the service
+/// thread can tell that move's echo from the user's. Only the service thread touches the
+/// list: the injector runs there.
+struct Recorded<I> {
+    inner: I,
+    echoes: Echoes,
+}
+
+impl<I: InputInject> InputInject for Recorded<I> {
+    fn move_to(&mut self, at: Position) -> Result<(), jc_core::platform::PlatformError> {
+        self.echoes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push_back((at, Instant::now()));
+        self.inner.move_to(at)
+    }
+
+    fn motion(
+        &mut self,
+        by: jc_core::msg::PointerMotion,
+    ) -> Result<(), jc_core::platform::PlatformError> {
+        self.inner.motion(by)
+    }
+
+    fn button(
+        &mut self,
+        event: jc_core::msg::ButtonEvent,
+    ) -> Result<(), jc_core::platform::PlatformError> {
+        self.inner.button(event)
+    }
+
+    fn wheel(
+        &mut self,
+        wheel: jc_core::msg::Wheel,
+    ) -> Result<(), jc_core::platform::PlatformError> {
+        self.inner.wheel(wheel)
+    }
+
+    fn key(
+        &mut self,
+        event: jc_core::msg::KeyEvent,
+    ) -> Result<(), jc_core::platform::PlatformError> {
+        self.inner.key(event)
+    }
+
+    fn set_pointer_shown(&mut self, shown: bool) -> Result<(), jc_core::platform::PlatformError> {
+        self.inner.set_pointer_shown(shown)
+    }
+}
+
+/// Whether the reported position `at` is the echo of a move the agent made since `now -
+/// ECHO_KEEP`; if so, that move is taken off the list. Older moves are dropped.
+fn take_echo(echoes: &Echoes, at: Position, now: Instant) -> bool {
+    let mut echoes = echoes
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    while echoes
+        .front()
+        .is_some_and(|(_, when)| now.saturating_duration_since(*when) > ECHO_KEEP)
+    {
+        echoes.pop_front();
+    }
+    let close = |p: &Position| (p.x - at.x).abs() <= ECHO_SLOP && (p.y - at.y).abs() <= ECHO_SLOP;
+    match echoes.iter().position(|(p, _)| close(p)) {
+        Some(i) => {
+            // The moves before it were reported, or never will be, once a later one is.
+            echoes.drain(..=i);
+            true
+        }
+        None => false,
     }
 }
 
@@ -151,12 +229,14 @@ static TAP: OnceLock<(Arc<Tap>, std_mpsc::Sender<Note>)> = OnceLock::new();
 /// capture passes on only its pointer positions). Never waits (R-INPUT-002).
 pub(crate) fn user_input(event: &CapturedEvent) {
     if let Some((tap, notes)) = TAP.get() {
-        let real = !matches!(
-            event,
-            CapturedEvent::PointerAt(_) | CapturedEvent::CaptureLost
-        );
-        if real || matches!(event, CapturedEvent::PointerAt(_)) {
-            tap.report(real, notes);
+        match event {
+            // Each position goes on its own, so the service thread can match it against the
+            // agent's moves; an unbounded std channel never waits.
+            CapturedEvent::PointerAt(at) => {
+                let _ = notes.send(Note::Pointer(*at));
+            }
+            CapturedEvent::CaptureLost => {}
+            _ => tap.report(notes),
         }
     }
 }
@@ -190,7 +270,7 @@ impl AgentWire {
                     ),
                 ..
             } => {
-                self.tap.report(true, &self.notes);
+                self.tap.report(&self.notes);
                 return;
             }
             Event::Paired(_) | Event::Unpaired(_) => Note::PairingsChanged,
@@ -376,6 +456,11 @@ where
     let (sends, sent) = mpsc::unbounded_channel();
     let pairing = Arc::new(AtomicBool::new(false));
     let tap = Arc::new(Tap::default());
+    let echoes = Echoes::default();
+    let inject = Recorded {
+        inner: inject,
+        echoes: Arc::clone(&echoes),
+    };
     let service_store: Arc<dyn AgentStore> = store.clone();
     let mut agents = Agents {
         me,
@@ -393,7 +478,7 @@ where
         tickets: HashMap::new(),
         next_ticket: 0,
         tap: Arc::clone(&tap),
-        acted_at: None,
+        echoes,
         log_dirty: false,
         log_sent: None,
         pruned: None,
@@ -421,7 +506,7 @@ where
 /// The service thread's state.
 struct Agents<I: InputInject, S: ScreenCapture, D> {
     me: Fingerprint,
-    service: AgentService<I, S>,
+    service: AgentService<Recorded<I>, S>,
     store: Arc<dyn WireStore>,
     audit: AuditLog,
     displays: D,
@@ -440,8 +525,8 @@ struct Agents<I: InputInject, S: ScreenCapture, D> {
     tickets: HashMap<Ticket, (oneshot::Sender<Reply>, String)>,
     next_ticket: u64,
     tap: Arc<Tap>,
-    /// When the agent last acted on this PC.
-    acted_at: Option<Instant>,
+    /// Where the agent's own moves put the pointer, for telling their echoes from the user.
+    echoes: Echoes,
     /// Entries were written since the page's log was last read.
     log_dirty: bool,
     log_sent: Option<Instant>,
@@ -505,17 +590,16 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
                 }
                 self.service.received(from, message, now, &mut out);
                 if request {
-                    self.acted_at = Some(Instant::now());
                     self.log_dirty = true;
                 }
             }
             Note::PairingsChanged => self.send_agents(),
             Note::User => {
-                let real = self.tap.take();
-                let echo = self
-                    .acted_at
-                    .is_some_and(|at| now.saturating_duration_since(at) < INJECT_ECHO);
-                if real || !echo {
+                self.tap.take();
+                self.service.user_input(now, &mut out);
+            }
+            Note::Pointer(at) => {
+                if !take_echo(&self.echoes, at, now) {
                     self.service.user_input(now, &mut out);
                 }
             }
@@ -562,9 +646,6 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
                 self.tickets.insert(ticket, (reply, name));
                 self.service
                     .request(ticket, agent.fingerprint, target, action, now, out);
-                if here {
-                    self.acted_at = Some(Instant::now());
-                }
             }
         }
     }
@@ -1217,6 +1298,14 @@ mod tests {
             };
             futures_lite(self.host.call(agent, call))
         }
+
+        /// The capture reports the pointer at (`x`, `y`), as the relay would.
+        fn pointer_at(&self, x: i32, y: i32) {
+            self.wire
+                .notes
+                .send(Note::Pointer(Position { x, y }))
+                .expect("the service runs");
+        }
     }
 
     /// Runs a future to its end on a small runtime of its own.
@@ -1345,9 +1434,9 @@ mod tests {
         pc.switches(everything());
         assert_eq!(pc.act(&agent, "Desk", click()), Reply::Done);
         // Windows reports where the injected click left the pointer.
-        pc.wire.tap.report(false, &pc.wire.notes);
+        pc.pointer_at(10, 20);
         assert_eq!(pc.act(&agent, "Desk", click()), Reply::Done);
-        pc.wire.tap.report(true, &pc.wire.notes);
+        pc.wire.tap.report(&pc.wire.notes);
         pc.update(|u| matches!(u, ShellUpdate::AgentControl(None)).then_some(()));
         assert_eq!(
             pc.act(&agent, "Desk", click()),
@@ -1356,6 +1445,44 @@ mod tests {
                 why: AgentRefusal::StoppedByUser
             }
         );
+    }
+
+    #[test]
+    fn the_users_move_inside_an_agents_burst_ends_its_control() {
+        let agent = claude();
+        let pc = Pc::start(&[&agent]);
+        pc.switches(everything());
+        assert_eq!(pc.act(&agent, "Desk", click()), Reply::Done);
+        // The echo of the agent's click, then the user's hand, both straight after it.
+        pc.pointer_at(11, 19);
+        pc.pointer_at(600, 400);
+        pc.update(|u| matches!(u, ShellUpdate::AgentControl(None)).then_some(()));
+        assert_eq!(
+            pc.act(&agent, "Desk", click()),
+            Reply::Refused {
+                pc: String::from("Desk"),
+                why: AgentRefusal::StoppedByUser
+            }
+        );
+    }
+
+    #[test]
+    fn an_echo_is_taken_once_and_only_near_the_agents_move() {
+        let echoes = Echoes::default();
+        let now = Instant::now();
+        echoes
+            .lock()
+            .expect("unlocked")
+            .push_back((Position { x: 10, y: 20 }, now));
+        assert!(!take_echo(&echoes, Position { x: 13, y: 20 }, now));
+        assert!(take_echo(&echoes, Position { x: 12, y: 18 }, now));
+        assert!(!take_echo(&echoes, Position { x: 10, y: 20 }, now));
+        echoes
+            .lock()
+            .expect("unlocked")
+            .push_back((Position { x: 10, y: 20 }, now));
+        let later = now + ECHO_KEEP + Duration::from_millis(1);
+        assert!(!take_echo(&echoes, Position { x: 10, y: 20 }, later));
     }
 
     #[test]

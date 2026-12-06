@@ -191,8 +191,9 @@ depends_on = ["ADR-0014", "ADR-0018"]
     shows the banner and border and the Windows tray the dot. The capture's relay passes
     each local event to `agents::user_input`, which never waits (R-INPUT-002): a key, a
     button, the wheel or a swallowed motion ends the agent's control at once, as does a
-    pointer position, unless it comes within 500 ms of the agent's own action here, since
-    Windows reports where an injected move left the pointer. A paired PC's user's input
+    pointer position, unless it matches (within 2 pixels, for up to a second) a position
+    the agent's own injector just moved the pointer to, since Windows reports where an
+    injected move left the pointer. A paired PC's user's input
     arriving here ends it too. Quitting ends any agent's control first, releasing what it
     holds (R-INPUT-001).
   - `src/platform.rs`: which backend of `jc-core`'s platform traits this build hands the
