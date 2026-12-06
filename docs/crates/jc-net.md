@@ -24,11 +24,13 @@ depends_on = ["ADR-0014"]
 - **Never:** trusts a peer it wasn't told to trust.
 - **Depends on:** `jc-proto` only ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
-- **Identity** (`src/identity/`): on first run, an ECDSA P-256 key pair and a self-signed
+- **Identity** (`src/identity/`): on first run, an ECDSA P-384 key pair and a self-signed
   certificate (`rcgen`), both kept in the OS credential store (R-SEC-001) and loaded on every
   later run: Windows Credential Manager through `keyring-core`, and the Secret Service through
   `secret-service` 6, since `keyring`'s Linux store still pulls in unmaintained `zbus` 5 crates. A malformed stored entry is an error, never replaced, since a new
-  certificate would change the PC's id. The PC's id is the SHA-256 fingerprint of the
+  certificate would change the PC's id. The one exception is an older P-256 identity (stored
+  encoding version 1): the transport no longer accepts P-256, so it is replaced with a new
+  P-384 one, and that PC's pairings have to be made again. The PC's id is the SHA-256 fingerprint of the
   certificate's DER. People compare its short form: the first 4 bytes as 8 uppercase hex
   characters in two groups (`5B20 E7D1`), plus four colour squares from the next 4 bytes, each
   byte's top three bits picking one of the 8 Okabe-Ito colours, which carry names for screen
@@ -36,8 +38,13 @@ depends_on = ["ADR-0014"]
   crates; jc-net computes it (`fingerprint_of`) and owns its text forms (`FingerprintExt`:
   the 64-character hex form and `ShortFingerprint`).
 - **Transport** (`src/transport/`): one `quinn` endpoint per PC both listens and connects,
-  with mutual TLS 1.3 (`rustls` on the `ring` provider) on the two self-signed certificates
-  and ALPN `jcontrol`. Each side accepts the other only by fingerprint, never through a CA:
+  with mutual TLS 1.3 (`rustls` on the `aws-lc-rs` provider) on the two self-signed
+  certificates and ALPN `jcontrol`. Since both ends are JControl, `src/transport/suite.rs`
+  narrows TLS to one suite. The key exchange is only the hybrid post-quantum X25519MLKEM768,
+  so recorded traffic stays secret unless both X25519 and ML-KEM-768 are broken. Traffic uses
+  only AES-256-GCM; QUIC's Initial packets keep AES-128-GCM, as RFC 9001 requires. Handshake
+  signatures are only ECDSA P-384 with SHA-384. A peer that offers anything else fails the
+  handshake. `ring` has no ML-KEM, which is why the provider is `aws-lc-rs`. Each side accepts the other only by fingerprint, never through a CA:
   a client accepts only the certificate it expects (a pinned one, or for a pairing request
   the one the discoverable PC advertised), and a server accepts a pinned client, or an
   unpinned one only while pairing requests are on. The pins come from a `Pins` trait that

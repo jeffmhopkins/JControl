@@ -11,14 +11,16 @@ publish.workspace = true
 [dependencies]
 jc-proto.workspace = true
 # M1-3 identity: the PC's key pair and certificate and its fingerprint.
-rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
-ring = "0.17"
+# Both run on `aws-lc-rs`, the provider with ML-KEM: see the transport note below.
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "aws_lc_rs"] }
+sha2.workspace = true
 thiserror = "2"
 zeroize = "1.8"
-# M1-4 transport: QUIC (`quinn`) with mutual TLS (`rustls`, on the `ring` provider rcgen
-# already uses), and tokio, the runtime quinn drives.
-quinn = { version = "0.11", default-features = false, features = ["runtime-tokio", "rustls-ring"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+# M1-4 transport: QUIC (`quinn`) with mutual TLS (`rustls`), and tokio, the runtime quinn
+# drives. rustls runs on the `aws-lc-rs` provider, the one with the hybrid post-quantum key
+# exchange X25519MLKEM768; `ring` has no ML-KEM.
+quinn = { version = "0.11", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
 tokio = { version = "1", default-features = false, features = ["sync"] }
 
 # M1-3 identity: the OS credential store (identity/store.rs says why Linux skips `keyring`).

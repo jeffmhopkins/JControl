@@ -3,13 +3,13 @@
 use std::fmt;
 
 pub use jc_proto::{FINGERPRINT_LEN, Fingerprint};
-use ring::digest::{SHA256, digest};
+use sha2::{Digest, Sha256};
 
 /// The fingerprint of a certificate, given its DER encoding: its SHA-256 digest.
 #[must_use]
 pub fn fingerprint_of(cert_der: &[u8]) -> Fingerprint {
     let mut bytes = [0; FINGERPRINT_LEN];
-    bytes.copy_from_slice(digest(&SHA256, cert_der).as_ref());
+    bytes.copy_from_slice(&Sha256::digest(cert_der));
     Fingerprint(bytes)
 }
 

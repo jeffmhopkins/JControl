@@ -205,3 +205,62 @@ async fn a_message_other_than_pairing_from_an_unpaired_pc_is_refused_and_closes(
     );
     assert!(closed_with(&to_discoverable.closed().await, CLOSE_UNPAIRED));
 }
+
+/// A client like ours in every way but its key exchange, which offers only `groups`.
+async fn connect_offering(
+    client: &Endpoint,
+    server: &Endpoint,
+    groups: Vec<&'static dyn rustls::crypto::SupportedKxGroup>,
+) -> Result<quinn::Connection, quinn::ConnectionError> {
+    let provider = Arc::new(rustls::crypto::CryptoProvider {
+        kx_groups: groups,
+        ..suite::provider()
+    });
+    let verifier = ExpectedServer {
+        expected: server.fingerprint(),
+        require_pinned: true,
+        pins: Arc::clone(&client.pins),
+        provider: Arc::clone(&provider),
+    };
+    let mut tls = rustls::ClientConfig::builder_with_provider(provider)
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .unwrap()
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(verifier))
+        .with_client_auth_cert(vec![client.cert.clone()], client.key.clone_key())
+        .unwrap();
+    tls.alpn_protocols = vec![ALPN.to_vec()];
+    let quic = QuicClientConfig::with_initial(Arc::new(tls), initial_suite().unwrap()).unwrap();
+    let config = quinn::ClientConfig::new(Arc::new(quic));
+    client
+        .quinn
+        .connect_with(config, server.local_addr().unwrap(), CERT_NAME)
+        .unwrap()
+        .await
+}
+
+#[tokio::test]
+async fn a_client_offering_only_classical_key_exchange_is_refused() {
+    use rustls::crypto::aws_lc_rs::kx_group;
+    let (client, server) = paired();
+    let accepted = accept_speaking(&server, Hello::ours());
+    let classical = vec![kx_group::X25519, kx_group::SECP256R1, kx_group::SECP384R1];
+    let at_client = connect_offering(&client, &server, classical).await;
+    assert!(
+        matches!(
+            &at_client,
+            Err(quinn::ConnectionError::ConnectionClosed(close))
+                if close.reason.as_ref() == b"peer is incompatible: NoKxGroupsInCommon"
+        ),
+        "{at_client:?}"
+    );
+    assert!(matches!(
+        accepted.await.unwrap(),
+        Err(TransportError::Connection(_))
+    ));
+    // The same client with the hybrid group connects, so the group is what was refused.
+    let accepted = accept_speaking(&server, Hello::ours());
+    let hybrid = vec![kx_group::X25519MLKEM768];
+    assert!(connect_offering(&client, &server, hybrid).await.is_ok());
+    accepted.abort();
+}
