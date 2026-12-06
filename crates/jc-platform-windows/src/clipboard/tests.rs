@@ -39,7 +39,7 @@ fn the_clipboard_round_trips_text_images_and_files_and_reports_only_other_writer
     let image = ClipboardContent::Png(png);
     theirs.write(&image).expect("writes");
     assert_eq!(received.recv_timeout(NOTICE), Ok(ClipboardChanged));
-    assert_eq!(ours.read().expect("reads"), Some(image));
+    assert_eq!(ours.read().expect("reads"), Some(image.clone()));
 
     // Files: a peer's landed files, written by us, read back as the same paths, not
     // reported, and not seen as text.
