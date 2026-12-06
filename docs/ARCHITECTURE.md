@@ -62,7 +62,7 @@ One Rust workspace. Each crate owns one thing:
 <!-- @section
 -->
 
-- **Identity:** a key pair and self-signed certificate made on first run. The private key
+- **Identity:** an ECDSA P-384 key pair and self-signed certificate made on first run. The private key
   lives in the OS credential store ([R-SEC-001](RULES.md#R-SEC-001)): Windows Credential
   Manager, or the Secret Service on Linux. A PC's id is its certificate's fingerprint.
 - **Settings file:** TOML in the user's config folder (`%APPDATA%\JControl` or
@@ -93,7 +93,10 @@ One Rust workspace. Each crate owns one thing:
   OS thread (on Windows, the thread with the low-level hooks' message loop), and hands
   events to the runtime through a bounded channel; nothing on that thread blocks on the
   network ([R-INPUT-002](RULES.md#R-INPUT-002)).
-- Between two paired PCs: one QUIC connection, with mutual TLS on pinned certificates. One
+- Between two paired PCs: one QUIC connection, with mutual TLS 1.3 on pinned certificates,
+  narrowed to one suite: the hybrid post-quantum X25519MLKEM768 key exchange, AES-256-GCM
+  and ECDSA P-384 signatures, on `rustls` with the `aws-lc-rs` provider
+  ([jc-net](crates/jc-net.md#overview)). One
   ordered stream carries control and input; each file transfer has its own stream, so a big
   file never delays a keystroke.
 - The settings window (`egui`) opens from the tray icon and talks to the core through

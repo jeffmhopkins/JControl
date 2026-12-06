@@ -163,7 +163,7 @@ stamp = { hash = "b3:77b4d9a0d3382d15", by = "agent:trust-fixer", note = "Added 
 stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New first section; template mode by [template].source equal to origin's owner/repo, project mode while PRODUCT.md is draft; product docs match AGENT-INTAKE#outputs" }
 
 ["CLAUDE#which-repo"."dep:AGENT-INTAKE#outputs"]
-stamp = { hash = "b3:a90795a8b2fb7ea8", by = "agent:drift-batch", note = "Intake outputs gained item 14 (SECURITY.md contact on a private repo); which-repo only says intake owns the product docs until its design PR, which still holds" }
+stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
 stamp = { hash = "b3:18fe887e1bf3ca36", by = "agent:builder-M2-9", note = "Re-read against layout/mod.rs and stored.rs: added Layout::arranged (arranged PCs at their places, snapping only on overlap with an earlier PC or meeting none; the rest by fingerprint), Layout::arrangement, the [layout] revision and editor, and PairingStore::set_layout" }
@@ -1306,10 +1306,10 @@ stamp = { hash = "b3:d64141081adc2a87", by = "agent:routing-fixer", note = "New:
 stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:routing-fixer", note = "New: each CHANGELOG version is tagged v<version> at its merge commit by the maintainer, as an outside action needing their words" }
 
 ["RUNBOOK-TEMPLATE-UPGRADE#what"."body"]
-stamp = { hash = "b3:b2f603530fe1e778", by = "agent:drift-batch", note = "Added how template and project ADRs share one number sequence, and a Ported-from line that lets later upgrades find ported ADRs; the comes-over and never-overwritten lists are unchanged" }
+stamp = { hash = "b3:92e83e0031b66390", by = "agent:docs-staleness", note = "Lanes live in lanes.toml (listed under never overwritten), not repo.toml: dropped 'and lanes in repo.toml', matching the intake outputs fix for issue #8" }
 
 ["RUNBOOK-TEMPLATE-UPGRADE#what"."dep:AGENT-INTAKE#outputs"]
-stamp = { hash = "b3:a90795a8b2fb7ea8", by = "agent:drift-batch", note = "Intake's new SECURITY.md item touches a file neither list names, and upgrades don't copy SECURITY.md, so both lists still hold" }
+stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Lanes live in lanes.toml (listed under never overwritten), not repo.toml: dropped 'and lanes in repo.toml', matching the intake outputs fix for issue #8" }
 
 ["RUNBOOK-WAVES#current"."body"]
 stamp = { hash = "b3:8aa60d15758aa947", by = "agent:skeleton-verifier", note = "Checked against DOCS#merge: merge-main --from wave/<name> merges origin/wave/<name>, resolves ledger and generated-block conflicts, lists stale sections; merge never rebase" }
@@ -1522,7 +1522,7 @@ stamp = { hash = "b3:d4fc94b8a3074a1d", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added [ci].setup, [ci].deps_paths and [[sweep]] rows and the new config check rules; they match Ci, SweepItem and ci_problems in config.rs and setup/sweep in stack.rs" }
 
 ["USER-GUIDE#first-start-ubuntu"."body"]
-stamp = { hash = "b3:c08ca052bb689567", by = "agent:builder-M6-3", note = "added that Ubuntu on Xorg asks nothing and opens on This PC: pairing.rs starts the portals and the first-start page only on Wayland" }
+stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
 stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
@@ -1552,7 +1552,7 @@ stamp = { hash = "b3:eb2a2de3f5ad6f27", by = "agent:builder-M7-5", note = "Check
 stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }
 
 ["USER-GUIDE#use"."body"]
-stamp = { hash = "b3:ea60de94ea7c0890", by = "agent:builder-M6-3", note = "Files bullet now says files drag off Windows or Ubuntu on Xorg (drag_os returns X11DragDrop when Session is X11) and not off Ubuntu's default Wayland session" }
+stamp = { hash = "b3:d95bf9ee3db628cc", by = "agent:docs-staleness", note = "Files bullet: drag off works from Windows and X11 (X11DragDrop); on any Wayland desktop WaylandDragDrop answers Unsupported, so GNOME and KDE receive but can't send (issue #79 N1)" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
 stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-read against the KDE Plasma hooks in wire/linux.rs: they only change which monitor reader and barrier rule run when XDG_CURRENT_DESKTOP names KDE; this section describes Ubuntu's GNOME and Xorg sessions and Windows, whose behaviour is unchanged, so it holds. KDE user steps wait for the hardware run (#90)." }

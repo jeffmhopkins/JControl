@@ -9,74 +9,175 @@ review_every = "90d"
 # JControl
 
 [![CI](https://github.com/jeffmhopkins/JControl/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
-[![Licence: MIT OR Apache-2.0](https://img.shields.io/badge/licence-MIT%20OR%20Apache--2.0-blue)](LICENSE-MIT)
+[![Release](https://img.shields.io/github/v/release/jeffmhopkins/JControl?include_prereleases&label=release)](https://github.com/jeffmhopkins/JControl/releases)
+[![Built with Rust](https://img.shields.io/badge/built%20with-Rust-dea584)](rust-toolchain.toml)
+[![Encryption: post-quantum TLS 1.3](https://img.shields.io/badge/encryption-post--quantum%20TLS%201.3-2e7d32)](#security)
+[![Licence: MIT OR Apache-2.0](https://img.shields.io/badge/licence-MIT%20OR%20Apache--2.0-blue)](#licence)
 
-> JControl shares one mouse, keyboard and clipboard across Windows and Linux PCs on your
-> local network, with drag-and-drop file transfer, automatic discovery and quick pairing.
+> One mouse, keyboard and clipboard across your Windows and Linux PCs on the local network,
+> with drag-and-drop files, automatic discovery and approve-once pairing.
 
-> [!TIP]
-> **Human?** Read [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) first. It explains how
-> this works and how to start a project, with no git experience needed.
+JControl lets the PCs on your desk act like one. Push the pointer off the edge of one
+screen and it carries on onto the next PC, with the keyboard following it. Copy on one PC
+and paste on another. Drag a file across the edge and it lands on the other PC. There's no
+account, no cloud and no server: your PCs find each other on the local network, you approve
+each one once, and everything between them is encrypted.
 
-> [!IMPORTANT]
-> **Agent?** Read [CLAUDE.md](CLAUDE.md) and your brief in [docs/agents/](docs/agents/README.md)
-> first.
+> [!NOTE]
+> JControl is in **alpha**. It works between Windows PCs, and between Windows and Ubuntu,
+> but expect rough edges, and install the same release on every PC. The
+> [release notes](docs/releases/README.md) list what doesn't work yet.
 
-The full pitch, users, demos and never-rules are in [docs/PRODUCT.md](docs/PRODUCT.md). Every
-doc, with what it is for, is listed in [docs/README.md](docs/README.md).
+![The Layout page: Ubuntu-Box's monitor in green and Desk-PC's in red, side by side, with the shared edge drawn bold and listed below as 1080 pixels where the pointer crosses](docs/media/readme-layout.png)
 
-<a id="how"></a>
-## How this repo works
+<sub>Every screenshot here is the real app, running on Ubuntu on Xorg. The window looks the
+same on Windows and Ubuntu; only the title bar and the tray follow the OS.</sub>
+
+<a id="features"></a>
+## What it does
 <!-- @section
 -->
 
-AI agents write the code here, and GitHub runs the checks on every change before it is
-accepted. The repo
-is made of a few parts, each with one job.
+<a id="share"></a>
+### One mouse and keyboard
 
-**The instructions.** Each kind of agent has a short brief in
-[docs/agents/](docs/agents/README.md) saying what it does and what it must never do. Agents
-that write code start at [CLAUDE.md](CLAUDE.md). The agent that reviews code follows
-[REVIEW.md](REVIEW.md).
+Arrange your PCs on the **Layout** page the way they sit on your desk. Every monitor of every
+PC is drawn to scale, and the edges where two PCs touch are where the pointer crosses. The
+arrangement is shared with your other PCs, so they all agree, and it stays after a restart.
+The keyboard follows the pointer, and pushing back across the same edge brings it home.
 
-**The docs.** Everything the project knows is written down in [docs/](docs/README.md): what
-the product is, the plan, the rules and the decisions made along the way. Each part of a doc
-names the code it describes. When that code changes, the doc is flagged as possibly out of
-date, and the change can't be accepted until an agent has re-read it and confirmed or fixed
-it. That is how the docs stay true without anyone remembering to update them.
+<a id="clipboard"></a>
+### Shared clipboard and file drag and drop
 
-**The rules and decisions.** [docs/RULES.md](docs/RULES.md) lists every rule, each with a
-permanent ID such as `R-GOV-001`. [docs/adr/](docs/adr/README.md) holds the decisions, each
-on its own page with the reasons. Some decisions only you, the maintainer, can make.
+Text and images you copy on one PC paste on the PC you move to. Drag files off one PC's
+screen and let go on the other: they land in a `JControl` folder in its Downloads, each on
+its own stream so a big file never holds up a keystroke. Progress shows as a ring on the
+tray icon and on the **Transfers** page, with Cancel and Retry.
 
-**The checking tool.** `scripts/repo` is a small program that does the checking: are the docs
-up to date, does a change touch something sensitive, is the change titled properly, what is
-finished on the plan. [`repo.toml`](repo.toml) is its settings file.
+<a id="pairing"></a>
+### Pairing with no codes
 
-**The language kit.** [stacks/](stacks/README.md) holds the commands for the project's
-programming language: how to check formatting, run the tests and audit dependencies. Rust is
-included; other languages can be added.
+Name each PC, turn on **Discoverable** on one, and press **Connect** on the other. The first
+PC asks you to approve, showing the other PC's fingerprint as eight characters and four
+colour squares, so you can check it's the right one. Paired PCs find each other again after
+every restart, until you remove the pairing on either PC.
 
-**The automatic checks.** [`.github/workflows/`](.github/workflows/) tells GitHub what to run
-on every proposed change: the tests, the docs check, and the review gate, which turns green
-on a passing verdict from the reviewer agent. Other jobs open an issue when `main` breaks, keep a
-progress issue up to date, and run a weekly sweep.
+| | |
+|---|---|
+| ![This PC lists Ubuntu-Box under Nearby PCs, discoverable, with a Connect button](docs/media/readme-nearby.png) | ![Ubuntu-Box's approve prompt: "Desk-PC wants to connect", with Desk-PC's fingerprint AF5B 1305 and its colour squares, and Decline or Approve](docs/media/readme-prompt.png) |
 
-**The one-time setup.** [`scripts/bootstrap.sh`](scripts/bootstrap.sh) switches on the GitHub
-settings that make the checks binding, so GitHub merges nothing until they pass
-([getting started](docs/GETTING-STARTED.md#setup)). The agents act under the maintainer's
-GitHub login, so some protections rest on the agents following their rules and are audited
-afterwards; [what keeps it safe](docs/GETTING-STARTED.md#safety) says which.
+<a id="app"></a>
+### Tray icon and settings window
 
-A change goes through four steps:
+JControl lives in the tray. Left click opens the window; right click shows each paired PC,
+**Make discoverable**, **Settings…** and **Quit**. The window follows your OS's light or
+dark setting, or the one you pick, and JControl starts at sign-in unless you turn that off.
 
-1. An agent takes one item from the plan and proposes it as a pull request.
-2. GitHub runs the automatic checks on it.
-3. The reviewer agent reads it and approves it or asks for fixes.
-4. Once everything is green, GitHub merges it on its own, and the plan marks the item done.
+| | |
+|---|---|
+| ![Paired PCs: Desk-PC connected, with its address, its fingerprint, Arrange in layout and Remove](docs/media/readme-paired.png) | ![This PC in the dark theme: the PC's name, its fingerprint, Appearance, Start at sign-in and Discoverable](docs/media/readme-this-pc-dark.png) |
 
-The full design is in [docs/design/template-design.md](docs/design/template-design.md).
-This repo uses template version 0.1.0<!--fact:template-version-->.
+<a id="platforms"></a>
+## Platforms
+<!-- @section
+-->
+
+| Platform | Mouse and keyboard | Clipboard | Drag files off it | Drop files on it |
+|---|---|---|---|---|
+| **Windows 10 and 11**, 64-bit | yes | yes | yes | yes |
+| **Ubuntu, GNOME on Wayland** (the default) | yes | yes | no | yes |
+| **Ubuntu, GNOME on Xorg** | yes | yes | yes | yes |
+| **KDE Plasma on Wayland** | yes | yes | no | yes |
+
+On Wayland, an app can't see a drag leaving the screen, so the pointer crosses but the files
+stay behind; dragging files onto a Wayland PC works. On Wayland, the first start explains
+the two questions the desktop asks before JControl may use the mouse and keyboard; Xorg
+asks nothing. Xorg and KDE Plasma are the newest and least tested. Only Ubuntu is packaged,
+and macOS isn't supported.
+
+<a id="install"></a>
+## Get started
+<!-- @section
+-->
+
+| PC | Download | Install |
+|---|---|---|
+| **Windows 10 or 11**, 64-bit | `JControl-<version>-setup.exe`: installs for your account only, no admin rights | [Windows](docs/USER-GUIDE.md#install) |
+| **Ubuntu**, current release, 64-bit | `jcontrol_<version>-1_amd64.deb` | [Ubuntu](docs/USER-GUIDE.md#install) |
+
+1. **Download** the file for each PC from the
+   [releases page](https://github.com/jeffmhopkins/JControl/releases). Neither is signed,
+   so Windows may say **"Windows protected your PC"**: press **More info**, then **Run
+   anyway**.
+2. **Answer the first-start questions:** on Windows, allow JControl through the firewall on
+   private networks; on Ubuntu on Wayland, allow the two questions the welcome page explains.
+3. **Pair and arrange your PCs** as the [user guide](docs/USER-GUIDE.md) says: name each PC,
+   pair them, and drag them into place on the Layout page.
+
+Found a bug? Open an [issue](https://github.com/jeffmhopkins/JControl/issues) saying which
+PCs you used, what you did and what happened. Report a security problem privately, as
+[SECURITY.md](SECURITY.md) says.
+
+<a id="security"></a>
+## Private and encrypted
+<!-- @section
+-->
+
+- **Local only.** JControl never contacts anything outside your local network: no account,
+  no cloud, no telemetry, no update checks.
+- **Post-quantum encryption.** Every connection is mutual TLS 1.3 over QUIC, narrowed to one
+  suite: the hybrid **X25519MLKEM768** key exchange and **AES-256-GCM**. Traffic recorded
+  today stays secret even against a future quantum computer, unless both X25519 and
+  ML-KEM-768 are broken. It runs on [`rustls`](https://github.com/rustls/rustls) with the
+  [`aws-lc-rs`](https://github.com/aws/aws-lc-rs) provider.
+- **Pinned identities.** Each PC has its own **ECDSA P-384** key, made on first start and
+  kept in Windows Credential Manager or the Linux desktop's keyring. A PC is accepted only
+  by the fingerprint you approved, never through a certificate authority, and only while
+  you keep it paired.
+- **No admin rights.** JControl runs as you, with no service and no driver.
+
+The details are in [jc-net](docs/crates/jc-net.md) and
+[ADR-0012](docs/adr/0012-security-and-privacy.md).
+
+<a id="build"></a>
+## Build from source
+<!-- @section
+-->
+
+You need Rust through `rustup` (`rust-toolchain.toml` pins the version), and a C compiler
+and CMake for AWS-LC.
+
+```sh
+cargo build --release -p jcontrol
+cargo test --workspace
+```
+
+The Ubuntu package is built with `cargo deb -p jcontrol`
+([Ubuntu package](docs/crates/jcontrol.md#package)), and the Windows installer with
+`packaging/windows/build.sh`, which needs NSIS 3.
+
+<a id="documentation"></a>
+## Documentation
+<!-- @section
+-->
+
+| For | Read |
+|---|---|
+| Using JControl | The [user guide](docs/USER-GUIDE.md) and the [release notes](docs/releases/README.md) |
+| What it is and where it's going | [PRODUCT.md](docs/PRODUCT.md) and the [roadmap](docs/ROADMAP.md) |
+| How it works | [Architecture](docs/ARCHITECTURE.md), the [crate docs](docs/crates/) and the [decisions](docs/adr/README.md) |
+| Working on it | [CONTRIBUTING.md](CONTRIBUTING.md), [RULES.md](docs/RULES.md) and every doc in [docs/](docs/README.md) |
+
+<a id="status"></a>
+## Status
+<!-- @section
+-->
+
+JControl's first alpha, [0.1.0](docs/releases/0.1.0.md), covers pairing, sharing the mouse,
+keyboard and clipboard, file drag and drop, the Layout page, start at sign-in and the two
+installers. Next is the beta (M8): every feature across two Windows PCs and one Ubuntu PC,
+when outside contributions open ([CONTRIBUTING.md](CONTRIBUTING.md)). Optional control by an
+AI agent over MCP comes after it (M9, [ADR-0015](docs/adr/0015-agent-control-over-mcp.md)).
 
 <a id="progress"></a>
 ## Progress
@@ -88,14 +189,34 @@ commits on `main` ([DOCS › Progress](docs/DOCS.md#progress)) and kept in the p
 **Progress** issue on the repo's Issues tab, rewritten on every push to `main`.
 `scripts/repo progress` prints the same table from a clone.
 
-<a id="status"></a>
-## Status
+<a id="how"></a>
+## How this repo works
 <!-- @section
 -->
 
-JControl is being designed: the roadmap starts at M1, finding, naming and pairing PCs
-([docs/ROADMAP.md](docs/ROADMAP.md)). Outside contributions are closed until the beta release
-([CONTRIBUTING.md](CONTRIBUTING.md)).
+> [!IMPORTANT]
+> **Agent?** Read [CLAUDE.md](CLAUDE.md) and your brief in [docs/agents/](docs/agents/README.md)
+> first. **Maintainer?** [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) explains how this
+> works, with no git experience needed.
+
+AI agents write the code here, and GitHub runs the checks on every change before it is
+accepted. Each kind of agent has a short brief in [docs/agents/](docs/agents/README.md);
+builders start at [CLAUDE.md](CLAUDE.md), and the reviewer agent follows
+[REVIEW.md](REVIEW.md). Each part of a doc names the code it describes, and when that code
+changes the doc must be re-read and confirmed before the change can land, so the docs stay
+true. [docs/RULES.md](docs/RULES.md) lists every rule and [docs/adr/](docs/adr/README.md)
+every decision; `scripts/repo` is the checking tool, and [`repo.toml`](repo.toml) its
+settings.
+
+A change goes through four steps:
+
+1. An agent takes one item from the plan and proposes it as a pull request.
+2. GitHub runs the automatic checks on it.
+3. The reviewer agent reads it and approves it or asks for fixes.
+4. Once everything is green, GitHub merges it on its own, and the plan marks the item done.
+
+The full design is in [docs/design/template-design.md](docs/design/template-design.md).
+This repo uses template version 0.1.0<!--fact:template-version-->.
 
 <a id="licence"></a>
 ## Licence
@@ -103,4 +224,5 @@ JControl is being designed: the roadmap starts at M1, finding, naming and pairin
 -->
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
-[MIT license](LICENSE-MIT), at your option.
+[MIT license](LICENSE-MIT), at your option. The bundled fonts are under the SIL Open Font
+Licence 1.1 ([ADR-0016](docs/adr/0016-bundled-font-licences.md)).

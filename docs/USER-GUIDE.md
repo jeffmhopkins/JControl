@@ -11,10 +11,14 @@ review_every = "90d"
 > How to install JControl on Windows and Ubuntu, name each PC, pair them, arrange them, and
 > answer the questions Windows and Ubuntu ask the first time.
 
+JControl runs on Windows 10 and 11, and on Ubuntu with GNOME (on Wayland, the default, or on
+Xorg) or KDE Plasma on Wayland.
+
 JControl lets one mouse and keyboard move between your PCs: push the pointer off the edge of
 one screen and it carries on onto the next PC, with the keyboard and clipboard following it.
-Files you drag across the edge land on the other PC. Everything stays on your local network
-and is encrypted, and JControl needs no account.
+Files you drag across the edge land on the other PC (from Windows or an Xorg session; see
+[Use it](#use)). Everything stays on your local network and is encrypted, and JControl needs
+no account.
 
 This release is an **alpha**. Read its [release notes](releases/README.md) for what works and
 what doesn't yet.
@@ -36,11 +40,11 @@ account only, so it doesn't ask for admin rights, and it starts JControl when it
   **More info**, then **Run anyway**.
 - JControl goes in `%LOCALAPPDATA%\Programs\JControl`, with a Start menu entry.
 
-**Ubuntu.** Download `jcontrol_<version>_amd64.deb`, then in a terminal in the download
+**Ubuntu.** Download `jcontrol_<version>-1_amd64.deb`, then in a terminal in the download
 folder run:
 
 ```sh
-sudo apt install ./jcontrol_<version>_amd64.deb
+sudo apt install ./jcontrol_<version>-1_amd64.deb
 ```
 
 Then start JControl from the app grid. It also starts by itself at your next sign-in.
@@ -83,6 +87,9 @@ will ask. Neither one appears until you press the button for it.
 3. Once both are allowed the page says **You're all set**. Press **Pair a PC**.
 
 Ubuntu remembers both answers, so JControl doesn't ask again.
+
+On **KDE Plasma** the page is the same, and Plasma asks the same two things in its own
+windows: allow JControl to capture input, then to control this PC remotely. Allow both.
 
 If you sign in to **Ubuntu on Xorg** (chosen with the gear on the sign-in screen), Ubuntu
 asks nothing: JControl opens on **This PC** and sharing works straight away.
@@ -165,8 +172,8 @@ depends_on = ["CRATE-JCONTROL#overview"]
   PC. They land in a `JControl` folder in that PC's Downloads folder. Progress shows as a ring
   on the tray icon and on the **Transfers** page, where you can cancel a transfer, retry one
   that failed, or open the folder. In this alpha you can drag files off a Windows PC, or off
-  an Ubuntu PC signed in to **Ubuntu on Xorg**; on Ubuntu's default session a PC receives
-  them but can't send them yet.
+  an Ubuntu PC signed in to **Ubuntu on Xorg**. On Wayland (Ubuntu's default session, or KDE
+  Plasma) a PC receives files but can't send them by dragging.
 - **Tray icon.** Left click opens the window. Right click shows each paired PC and whether
   it's connected, **Pause sharing**, **Make discoverable**, **Settings…** and **Quit
   JControl**. In this alpha **Pause sharing** doesn't stop sharing yet; to stop it, quit
