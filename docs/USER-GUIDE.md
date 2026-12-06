@@ -173,8 +173,8 @@ depends_on = ["CRATE-JCONTROL#overview"]
   on the **Transfers** page), and they paste once every file has arrived; until then, a
   paste gives what that PC's clipboard held before. A copy stays in the landing folder too.
   Folders are skipped, and a copy over 2 GiB in all isn't sent: drag it instead. While
-  sharing is paused, copied files are neither sent nor pasted. In this alpha, copying files
-  works between Windows PCs; Ubuntu follows.
+  sharing is paused, copied files are neither sent nor pasted. On Ubuntu, files copied in
+  Files paste on Windows, and files from Windows paste in Files.
 - **Files.** Drag files from one PC's screen across the crossing edge and let go on the other
   PC. They land in a `JControl` folder in that PC's Downloads folder, until you choose another
   with **Change** beside the landing folder on the **Transfers** page, which opens your OS's

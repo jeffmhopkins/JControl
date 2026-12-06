@@ -109,3 +109,37 @@ fn a_dropped_clipboard_gives_up_the_selection() {
     drop(a);
     assert_eq!(b.read().unwrap(), None);
 }
+
+#[test]
+fn copied_files_read_on_another_client_and_are_not_text() {
+    let x = Xvfb::start();
+    let mut a = X11Clipboard::connect(Some(&x.display)).unwrap();
+    let mut b = X11Clipboard::connect(Some(&x.display)).unwrap();
+    let (a_sink, a_changes) = sink(8);
+    a.watch(a_sink).unwrap();
+
+    let paths = vec![
+        std::path::PathBuf::from("/home/me/Downloads/JControl/report.pdf"),
+        std::path::PathBuf::from("/home/me/Été/photo 1.jpg"),
+    ];
+    a.write_files(&paths).unwrap();
+    assert_eq!(
+        a.read_files().unwrap(),
+        Some(paths.clone()),
+        "its own write"
+    );
+    assert_eq!(a.read().unwrap(), None, "files aren't text");
+    assert_eq!(b.read_files().unwrap(), Some(paths));
+    assert_eq!(b.read().unwrap(), None);
+    assert_eq!(
+        a_changes.recv_timeout(Duration::from_millis(300)),
+        Err(RecvTimeoutError::Timeout),
+        "a write of its own is never reported"
+    );
+
+    // Text replaces the files.
+    b.write(&ClipboardContent::Text(String::from("now text")))
+        .unwrap();
+    assert!(a_changes.recv_timeout(Duration::from_secs(2)).is_ok());
+    assert_eq!(a.read_files().unwrap(), None);
+}
