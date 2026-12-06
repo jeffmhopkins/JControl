@@ -108,9 +108,9 @@ depends_on = ["ADR-0014", "ADR-0015"]
     stops it on both PCs, Retry sends a cancelled or failed file again, Show in folder opens
     its folder (on Windows with the file selected), and Change folder isn't wired yet. On
     Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
-    the sessions move to the runtime's other worker while the forwarding waits; Linux has
-    no drag reader: on GNOME Wayland a drag can't be read (M5-4), so it crosses as a plain
-    pointer, and X11 waits for its row.
+    the sessions move to the runtime's other worker while the forwarding waits, and so
+    does X11's, which can take as long; on GNOME Wayland a drag can't be read (M5-4), so
+    it crosses as a plain pointer.
     `linux.rs` wires GNOME Wayland. Input capture is the InputCapture portal; injection
     and the clipboard share one RemoteDesktop session. On a first run neither starts until
     the user presses the first-start page's button for it (`ShellCommand::AskPortal`); once
@@ -125,11 +125,21 @@ depends_on = ["ADR-0014", "ADR-0015"]
     capture (issue #61). A drag whose release a capture swallowed is cancelled with an
     Escape tapped through the injector on a thread of its own (M5-8). Absolute moves use
     GNOME's stage factor, read when injection starts and at each monitor read.
+    `x11.rs` wires an X11 session: XInput2 capture and XTest injection over two
+    connections from `jc-platform-linux`'s `X11Input`, RandR monitors and the `CLIPBOARD`
+    selection, each on its own connection to `$DISPLAY`, and the drag reader
+    (`X11DragDrop`, an XDND drop window) for `transfer.rs`. Nothing prompts, so all start with
+    the core; the capture sees every edge itself, so a new layout needs nothing, and the
+    pointer's visibility goes through one X client, which the X server undoes when
+    JControl exits.
   - `src/platform.rs`: which backend of `jc-core`'s platform traits this build hands the
     core, each boxed so the wiring takes one type: `jc-platform-windows` on Windows (input,
     monitors and the clipboard); on Linux, GNOME Wayland's through `wire/linux.rs`, picked
-    at start from `XDG_SESSION_TYPE` (or `WAYLAND_DISPLAY`). On X11 input and clipboard
-    sharing are off until its wiring row lands.
+    at start from `XDG_SESSION_TYPE` (or `WAYLAND_DISPLAY`); on X11, through `wire/x11.rs`,
+    when `XDG_SESSION_TYPE` is `x11` or, failing Wayland, `DISPLAY` is set (`startx` leaves
+    the type `tty`). Wayland is decided only by `wire/linux.rs`, so the first-start page and
+    the backends always agree. With neither, input and clipboard sharing are off and pairing
+    still runs.
   - `src/autostart/`: Start at sign-in, per user and with no admin rights: the value
     `JControl` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` on Windows,
     through `windows-registry`, and `jcontrol.desktop` in the XDG autostart folder on Linux.
