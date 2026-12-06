@@ -10,7 +10,7 @@
 //! secret is kept in the credential store ([`SecretStore`]), never in the file.
 //!
 //! ```toml
-//! schema = 5
+//! schema = 6
 //! name = "Desk"
 //!
 //! [[paired]]
