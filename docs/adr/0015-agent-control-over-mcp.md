@@ -2,14 +2,15 @@
 id = "ADR-0015"
 title = "Agent control over MCP"
 kind = "adr"
-status = "accepted"
+status = "superseded"
 tier = "maintainer"
+superseded_by = "ADR-0017"
 -->
 
 # ADR-0015: Agent control over MCP
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0017](0017-agent-control-in-alpha.md)
 <!-- @generated end adr-status -->
 
 > An optional MCP server lets an AI agent the user paired take screenshots and drive the

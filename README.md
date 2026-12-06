@@ -87,7 +87,7 @@ dark setting, or the one you pick, and JControl starts at sign-in unless you tur
 <a id="mcp"></a>
 ### Agent control over MCP (in progress)
 
-Being built now, and not in this alpha yet: an optional, built-in
+Being built now for the 0.1.0 alpha on Windows, with each Linux desktop following in the beta: an optional, built-in
 [MCP](https://modelcontextprotocol.io/specification) server that lets an AI agent, such as
 Claude Desktop or Claude Code, take a screenshot of any of your paired PCs, move and click
 the mouse, and type there. It is off on every PC until you turn it on, with separate
@@ -95,7 +95,7 @@ switches for screenshots, mouse and keyboard. An agent pairs like a PC, with you
 While an agent acts, the PC shows a banner naming it with a **Stop** button, and moving your
 own mouse takes control back at once. Every request is kept in a 30-day log on that PC. It
 runs locally only: the agent starts `jcontrol mcp`, and nothing opens a network port for it.
-The design is [ADR-0015](docs/adr/0015-agent-control-over-mcp.md).
+The design is [ADR-0017](docs/adr/0017-agent-control-in-alpha.md).
 
 <a id="platforms"></a>
 ## Platforms
@@ -196,9 +196,10 @@ The Ubuntu package is built with `cargo deb -p jcontrol`
 
 JControl's first alpha, [0.1.0](docs/releases/0.1.0.md), covers pairing, sharing the mouse,
 keyboard and clipboard, file drag and drop, the Layout page, start at sign-in and the two
-installers. Next is the beta (M8): every feature across two Windows PCs and one Ubuntu PC,
-when outside contributions open ([CONTRIBUTING.md](CONTRIBUTING.md)). Agent control over MCP
-([M9](docs/ROADMAP.md#m9)) is being built now ([above](#mcp)).
+installers, and optional control by an AI agent over MCP on Windows, which is being built now
+([above](#mcp), [ADR-0017](docs/adr/0017-agent-control-in-alpha.md)). Next is the beta (M8):
+every feature across two Windows PCs and one Ubuntu PC, when outside contributions open
+([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 <a id="progress"></a>
 ## Progress

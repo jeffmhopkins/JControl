@@ -11,6 +11,7 @@
 //! - [`Clipboard`] reads and writes the clipboard, and reports the user's copies.
 //! - [`DragDrop`] tells which files the user is dragging, and ends a drag that left the PC.
 //! - [`Displays`] reads the monitor list, and reports when it changes.
+//! - [`ScreenCapture`] takes one still image of one monitor when an agent asks (ADR-0015).
 //!
 //! Events reach `jc-core` through a [`Sink`]: a bounded channel whose sender never waits,
 //! since it runs on a capture thread or in an OS hook (R-INPUT-002).
@@ -22,6 +23,7 @@ mod dragdrop;
 #[cfg(any(test, feature = "fakes"))]
 pub mod fake;
 mod inject;
+mod screen;
 mod sink;
 
 pub use capture::{CapturedEvent, InputCapture};
@@ -29,6 +31,7 @@ pub use clipboard::{Clipboard, ClipboardChanged, ClipboardContent};
 pub use displays::{Displays, DisplaysChanged};
 pub use dragdrop::DragDrop;
 pub use inject::{HeldInput, InputInject};
+pub use screen::{ScreenCapture, Screenshot};
 pub use sink::{Sink, sink};
 
 /// Why a platform call failed.

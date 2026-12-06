@@ -1,4 +1,4 @@
-//! The agent settings (ADR-0015): this PC's agent switches and its paired agents.
+//! The agent settings (ADR-0017): this PC's agent switches and its paired agents.
 //!
 //! Every switch is off on install, and only this PC's own settings window changes them. An
 //! agent is paired like a PC: one entry per agent, naming the PC it runs on, each fingerprint

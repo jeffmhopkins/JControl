@@ -1,4 +1,4 @@
-//! The agent audit log (ADR-0015): one line per agent request this PC acted on or refused.
+//! The agent audit log (ADR-0017): one line per agent request this PC acted on or refused.
 //!
 //! The log is an append-only text file in the user's data folder ([`audit_path`]). Each line
 //! records the time, the agent, the PC the request came from, the action, its target and

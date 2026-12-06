@@ -17,7 +17,7 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jc-core/src/**"]
-depends_on = ["ADR-0014", "ADR-0015"]
+depends_on = ["ADR-0014", "ADR-0017"]
 -->
 
 - **Owns:** the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, the agent audit log, and the platform traits `InputCapture`, `InputInject`, `ScreenCapture`, `Clipboard`, `DragDrop` and `Displays`.
@@ -40,7 +40,7 @@ secrets are `jc_proto::Fingerprint` and `jc_proto::TagSecret`; the file keeps a 
 as 64 lowercase hex digits (`settings::fingerprint_hex`) and the credential store files a
 secret under `pairing-tag:<hex>`.
 
-The agent settings ([ADR-0015](../adr/0015-agent-control-over-mcp.md)) are `Settings::agents`,
+The agent settings ([ADR-0017](../adr/0017-agent-control-in-alpha.md)) are `Settings::agents`,
 in `src/settings/agents.rs`: this PC's `AgentSwitches` (allow agents, screenshots, mouse,
 keyboard and agents on other PCs, all off on install, and the whole `[agents]` table left out
 of the file while they are) and one `PairedAgent` per agent (its fingerprint, name, and the
@@ -89,7 +89,7 @@ and reports changes. A platform hands events on through a `Sink`, a bounded chan
 and button still held, in reverse order, when control leaves
 ([R-INPUT-001](../RULES.md#R-INPUT-001)). `platform::fake` holds in-memory fakes of every
 trait for tests (`FakeCapture::lose` plays a lost capture), built only for this crate's tests and with the `fakes` feature, which other
-crates enable in their `[dev-dependencies]`. `ScreenCapture` comes with the agent rows.
+crates enable in their `[dev-dependencies]`. `ScreenCapture` takes one still image of one monitor, as a `Screenshot` (its size and PNG bytes, whose `Debug` form shows only the size), each time it is asked and never as a stream; `platform::fake::FakeScreen` is its fake.
 
 The screen layout is in `src/layout/`: `Layout` holds every PC, this one included, as its
 monitors (each at its real size in physical pixels, so portrait monitors stand tall) and one

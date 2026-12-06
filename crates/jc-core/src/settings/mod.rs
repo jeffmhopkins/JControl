@@ -109,7 +109,7 @@ pub struct Settings {
     /// Where each PC's monitors sit, this PC's included. A PC leaves it when it is unpaired.
     #[serde(default, skip_serializing_if = "Layout::is_empty")]
     pub layout: Layout,
-    /// The agent switches and paired agents (ADR-0015), all off and empty on install.
+    /// The agent switches and paired agents (ADR-0017), all off and empty on install.
     #[serde(default, skip_serializing_if = "AgentSettings::is_default")]
     pub agents: AgentSettings,
 }
