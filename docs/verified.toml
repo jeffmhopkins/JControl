@@ -1018,7 +1018,7 @@ stamp = { hash = "b3:d660821ebeafff46", by = "agent:reviewer-fix", note = "REVIE
 stamp = { hash = "b3:af4a97ec4e1048f7", by = "agent:reviewer-fix", note = "Added that governance.yml and review-gate.yml fail closed off main and wave/*, the review-gate paragraph's base check, and the YAML test's guard assertions" }
 
 ["DESIGN#ci"."file:.github/workflows/after-review.yml"]
-stamp = { hash = "b3:1382c885a818803f", by = "agent:builder-M1-10", note = "B1 fix: section now says the dispatch runs on the after-review branch, holding only main's commits and moved by the workflow on each push to main, so PR code never gets main's cache scope; rest of the after-review paragraph re-checked against the workflow" }
+stamp = { hash = "b3:3ebe4c7d8ca6de08", by = "agent:ops", note = "Re-read 'after-review.yml' against fetch-depth: 0 on the sync job's checkout. It still says the workflow moves the after-review branch to main's head on each push; this change makes that push succeed (a shallow clone refused it as 'fetch first'). Nothing else changes." }
 
 ["DESIGN#ci"."file:.github/workflows/ci.yml"]
 stamp = { hash = "b3:584ca2c1b95cc68b", by = "agent:drift-batch", note = "New CI section covering ci.yml, main-health, progress, after-review, the four composite actions, the node tests and the session hook; each paragraph checked against its file, including the pack-driven stack setup and main-health's main-only check_suite filter" }
