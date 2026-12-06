@@ -165,8 +165,13 @@ impl Wayland {
                 return;
             }
             let Some(sink) = state.sink.clone() else {
-                // The core starts the capture with its sink; the prompt waits for that.
+                // The core starts the capture with its sink; the prompt waits for that. Until
+                // it comes the page shows it as not allowed, so the button never seems dead:
+                // input sharing didn't start (review of #85, N2).
                 state.capture_wanted = true;
+                eprintln!("jcontrol: input capture waits for input sharing, which isn't running");
+                state.capture_answer = Answer::Denied;
+                Self::report(&state);
                 return;
             };
             state.capture_wanted = false;

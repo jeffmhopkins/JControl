@@ -691,7 +691,7 @@ stamp = { hash = "b3:2ec8009c5f8815bb", by = "agent:builder-M4-3", note = "Re-re
 stamp = { hash = "b3:309473d0889bb07e", by = "agent:builder-M7-1", note = "Earlier note: added the src/autostart/ bullet and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call. Merge brought main's input.rs and platform.rs text; resolved by keeping both, autostart bullet after platform.rs; main.rs now also has mod platform, still one autostart call" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
-stamp = { hash = "b3:0345b2e2951068fc", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }
+stamp = { hash = "b3:0db6f5b9106fbb4b", by = "agent:builder-M5-6", note = "Review round 1 of #85: layout_changed drops its expect for a let on non-Linux; a capture asked before input sharing runs shows as not allowed. The section's linux.rs and platform.rs text still holds (earlier note: added wire/linux.rs, Wayland picked from XDG_SESSION_TYPE, layout to the backend)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/icon.rs"]
 stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
@@ -781,7 +781,7 @@ stamp = { hash = "b3:3e768e435b8fd4c0", by = "agent:builder-M5-6", note = "M5-6:
 stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/linux.rs"]
-stamp = { hash = "b3:74b84aa8561a5d94", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }
+stamp = { hash = "b3:cef69bac42d62280", by = "agent:builder-M5-6", note = "Review round 1 of #85: layout_changed drops its expect for a let on non-Linux; a capture asked before input sharing runs shows as not allowed. The section's linux.rs and platform.rs text still holds (earlier note: added wire/linux.rs, Wayland picked from XDG_SESSION_TYPE, layout to the backend)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/mod.rs"]
 stamp = { hash = "b3:3bb1cefe8310be7c", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }

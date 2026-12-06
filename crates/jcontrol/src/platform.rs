@@ -108,13 +108,11 @@ fn linux_clipboard(session: crate::wire::linux::Session) -> Result<OsClipboard, 
 /// Tells the backend the layout the PC `me` is in, as it changes: on GNOME Wayland the
 /// capture puts its barriers only where the pointer crosses to another PC. Other backends
 /// see every edge themselves and need nothing.
-#[cfg_attr(
-    not(target_os = "linux"),
-    expect(unused_variables, reason = "only the Wayland capture needs the layout")
-)]
 pub(crate) fn layout_changed(me: &Fingerprint, layout: &Layout) {
     #[cfg(target_os = "linux")]
     crate::wire::linux::set_layout(me, layout);
+    #[cfg(not(target_os = "linux"))]
+    let _ = (me, layout);
 }
 
 /// This PC's clipboard, from whichever backend runs (M3-3).
