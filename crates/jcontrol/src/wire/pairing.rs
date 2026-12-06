@@ -12,6 +12,9 @@
 //! - **The prompt:** a PC asking to pair becomes a [`PairPrompt`]; the user's answer goes back
 //!   through [`Peers::answer`]. Only an Approve pins it (R-NET-003).
 //! - **Paired PCs:** the list with each PC's connection, and Remove ([`Peers::unpair`]).
+//! - **Pause sharing** (M7-9): the tray's switch pauses input and clipboard sharing, or
+//!   resumes them ([`InputWire::set_paused`], [`ClipboardWire::set_paused`]), and the window
+//!   is told what holds now. Pairing, discovery and file transfers carry on.
 //!
 //! The advertisement is renewed whenever what it carries changes: the discoverable window
 //! opens or shuts, the name changes, a pairing is added or deleted, or the hour turns.
@@ -539,8 +542,20 @@ impl Core {
             // The other wiring rows answer these.
             #[cfg(not(target_os = "linux"))]
             ShellCommand::AskPortal(_) => {}
-            ShellCommand::SetPaused(_) | ShellCommand::SetAppearance(_) | ShellCommand::Quit => {}
+            ShellCommand::SetPaused(paused) => self.set_paused(paused),
+            ShellCommand::SetAppearance(_) | ShellCommand::Quit => {}
         }
+    }
+
+    /// Pauses input and clipboard sharing, or resumes them, and tells the window.
+    fn set_paused(&self, paused: bool) {
+        if let Some(input) = &self.input {
+            input.set_paused(paused);
+        }
+        if let Some(clipboard) = &self.clipboard {
+            clipboard.set_paused(paused);
+        }
+        self.send(ShellUpdate::Paused(paused));
     }
 
     fn connect(&mut self, id: Fingerprint) {
@@ -1216,6 +1231,20 @@ mod tests {
             })
             .await;
         assert_eq!(gone, prompt.prompt);
+    }
+
+    /// M7-9: Pause sharing in the tray reaches the core, which tells the window what holds.
+    #[tokio::test]
+    async fn pause_and_resume_are_answered() {
+        let laptop = Pc::start("Laptop", Vec::new());
+        laptop.tell(ShellCommand::SetPaused(true));
+        laptop
+            .wait_for(|u| matches!(u, ShellUpdate::Paused(true)).then_some(()))
+            .await;
+        laptop.tell(ShellCommand::SetPaused(false));
+        laptop
+            .wait_for(|u| matches!(u, ShellUpdate::Paused(false)).then_some(()))
+            .await;
     }
 
     /// Connect on a PC that is no longer heard fails at once, and a rename is saved and

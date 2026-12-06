@@ -20,19 +20,27 @@
 //!   the settings file and the page. Every PC builds it the same way from the same
 //!   arrangement and lists, so the edge one PC crosses at is the one the other comes back
 //!   across.
+//! - **Pause** (M7-9). [`InputWire::set_paused`] takes the pointer home from a peer, telling
+//!   it and releasing every key and button held (R-INPUT-001), and then keeps it home: while
+//!   paused, the capture's pointer positions don't reach the crossing ([`Pausable`]), so it
+//!   never sees the pointer push past an edge. A peer can still hand this PC its pointer and
+//!   take it back, since its own crossing can't know this one paused. Resuming lets the
+//!   positions through again.
 
 use std::collections::HashSet;
 use std::future::Future;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use jc_core::drag::Dropped;
 use jc_core::layout::Layout;
 use jc_core::msg::{Arrangement, Message, Monitors};
 use jc_core::platform::{
-    Displays, DisplaysChanged, DragDrop, InputCapture, InputInject, PlatformError, sink,
+    CapturedEvent, Displays, DisplaysChanged, DragDrop, InputCapture, InputInject, PlatformError,
+    Sink, sink,
 };
-use jc_core::session::input::{self, InputForwarding, InputHandle, InputLink};
+use jc_core::session::input::{self, CAPTURE_CAPACITY, InputForwarding, InputHandle, InputLink};
 use jc_core::session::{Event, Peers};
 use jc_core::settings::Fingerprint;
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
@@ -86,6 +94,7 @@ enum Note {
 pub(crate) struct InputWire {
     handle: InputHandle,
     notes: UnboundedSender<Note>,
+    paused: Arc<AtomicBool>,
     forwarding: JoinHandle<()>,
     monitors: JoinHandle<()>,
 }
@@ -124,6 +133,17 @@ impl InputWire {
     pub(crate) fn edit_layout(&self, layout: Layout) {
         // A stopped task has nothing left to do with it.
         let _ = self.notes.send(Note::Edited(layout));
+    }
+
+    /// Pauses sharing, or resumes it. Pausing takes the pointer home from a peer, which is
+    /// told, with every key and button held released (R-INPUT-001), and keeps it home: the
+    /// crossing stops seeing the local pointer until sharing resumes. Pausing a paused wiring,
+    /// or resuming a running one, does nothing.
+    pub(crate) fn set_paused(&self, paused: bool) {
+        // The positions stop first, so the pointer can't cross again once it is home.
+        if self.paused.swap(paused, Ordering::SeqCst) != paused && paused {
+            self.handle.come_home_now();
+        }
     }
 
     /// Takes the pointer home, tells the peers, stops the capture and waits, for at most
@@ -217,6 +237,11 @@ where
         Monitors(Vec::new())
     });
     let book = LayoutBook::new(me, local, &layout.store.layout());
+    let paused = Arc::new(AtomicBool::new(false));
+    let capture = Pausable {
+        inner: capture,
+        paused: Arc::clone(&paused),
+    };
     let mut forwarding = InputForwarding::new(me, book.layout().clone(), capture, inject);
     if let Some((platform, drops)) = drag {
         forwarding = forwarding.with_drag(platform, drops);
@@ -264,9 +289,58 @@ where
     Ok(InputWire {
         handle,
         notes,
+        paused,
         forwarding,
         monitors,
     })
+}
+
+/// A capture whose pointer positions don't reach the crossing while sharing is paused, so
+/// the pointer never crosses out at an edge. Everything else still does: keys and buttons,
+/// so the crossing knows what is held, and the motion a capture still swallowing reports
+/// until the pointer is home.
+struct Pausable<C> {
+    inner: C,
+    paused: Arc<AtomicBool>,
+}
+
+impl<C: InputCapture> InputCapture for Pausable<C> {
+    fn start(&mut self, to: Sink<CapturedEvent>) -> Result<(), PlatformError> {
+        // The capture thread hands its events to a sink of its own, which never waits
+        // (R-INPUT-002); this relay thread passes them on, but for the positions dropped
+        // while paused. It ends once the capture drops its sink.
+        let (relay, events) = sink(CAPTURE_CAPACITY);
+        let paused = Arc::clone(&self.paused);
+        std::thread::Builder::new()
+            .name(String::from("jc-capture-relay"))
+            .spawn(move || {
+                while let Ok(event) = events.recv() {
+                    if paused.load(Ordering::SeqCst) && matches!(event, CapturedEvent::PointerAt(_))
+                    {
+                        continue;
+                    }
+                    // A full forwarding queue drops it, as the capture's own sink would.
+                    to.push(event);
+                }
+            })
+            .map_err(|e| PlatformError::Os {
+                op: "spawn the capture relay thread",
+                message: e.to_string(),
+            })?;
+        self.inner.start(relay)
+    }
+
+    fn set_swallow(&mut self, swallow: bool) -> Result<(), PlatformError> {
+        self.inner.set_swallow(swallow)
+    }
+
+    fn set_pointer_hidden(&mut self, hidden: bool) -> Result<(), PlatformError> {
+        self.inner.set_pointer_hidden(hidden)
+    }
+
+    fn stop(&mut self) -> Result<(), PlatformError> {
+        self.inner.stop()
+    }
 }
 
 /// Keeps the monitor lists and the arrangement: sends this PC's, takes the peers', and hands
@@ -408,7 +482,7 @@ mod tests {
     use std::sync::Mutex;
 
     use jc_core::layout::Offset;
-    use jc_core::msg::{Input, Monitor, Orientation, Position};
+    use jc_core::msg::{Input, KeyEvent, Monitor, Orientation, Position, Press, ScanCode};
     use jc_core::platform::CapturedEvent;
     use jc_core::platform::fake::{FakeCapture, FakeDisplays, FakeInject, Injected};
 
@@ -722,6 +796,154 @@ mod tests {
                 .any(|(t, m)| *t == high && matches!(m, Message::Input(Input::Leave(_))))
         })
         .await;
+        b.wire.stop().await;
+    }
+
+    /// M7-9: pausing while the pointer is on the peer brings it home, shown, with the peer
+    /// told and everything it held released; while paused, pushing at the edge crosses
+    /// nothing; resuming crosses again.
+    #[tokio::test]
+    async fn pausing_while_away_brings_the_pointer_home_and_keeps_it() {
+        let (sent, mut net) = mpsc::unbounded_channel();
+        let (low, high) = (fp(1), fp(2));
+        let a = pc(low, one(1920, 1080), &sent);
+        let b = pc(high, one(1920, 1080), &sent);
+        let mut log = Vec::new();
+        a.wire.event(&connected(high));
+        b.wire.event(&connected(low));
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| {
+            monitors_to(log, low) == 1 && monitors_to(log, high) == 1
+        })
+        .await;
+        let (edge, past) = (Position { x: 1900, y: 500 }, Position { x: 1930, y: 500 });
+        cross_until_entered(&[&a, &b], &mut net, &mut log, (&a, high), (edge, past)).await;
+        assert!(a.capture.is_pointer_hidden(), "hidden on A while away");
+
+        // A key held on A goes down on B.
+        let down = KeyEvent {
+            key: ScanCode(0x1E),
+            press: Press::Down,
+        };
+        a.capture.emit(CapturedEvent::Key(down));
+        tokio::time::timeout(GUARD, async {
+            loop {
+                if b.inject.take().contains(&Injected::Key(down)) {
+                    break;
+                }
+                let Ok(Some((from, to, message))) =
+                    tokio::time::timeout(Duration::from_millis(10), net.recv()).await
+                else {
+                    continue;
+                };
+                log.push((to, message.clone()));
+                if to == high {
+                    b.wire.event(&Event::Received { from, message });
+                }
+            }
+        })
+        .await
+        .expect("B presses the key");
+
+        a.wire.set_paused(true);
+        let leaves = |log: &[(Fingerprint, Message)]| {
+            log.iter()
+                .filter(|(t, m)| *t == high && matches!(m, Message::Input(Input::Leave(_))))
+                .count()
+        };
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| leaves(log) == 1).await;
+        tokio::time::timeout(GUARD, async {
+            while a.capture.is_pointer_hidden() || a.capture.is_swallowing() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .expect("A shows its pointer and gives input back");
+        // B released the key A held there (R-INPUT-001).
+        tokio::time::timeout(GUARD, async {
+            let up = Injected::Key(KeyEvent {
+                press: Press::Up,
+                ..down
+            });
+            while !b.inject.take().contains(&up) {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .expect("B releases what A held");
+
+        // Paused, pushing at the edge goes nowhere.
+        let entered = |log: &[(Fingerprint, Message)]| {
+            log.iter()
+                .filter(|(t, m)| *t == high && matches!(m, Message::Input(Input::Enter(_))))
+                .count()
+        };
+        for _ in 0..20 {
+            a.capture.emit(CapturedEvent::PointerAt(edge));
+            a.capture.emit(CapturedEvent::PointerAt(past));
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        while let Ok((_, to, message)) = net.try_recv() {
+            log.push((to, message));
+        }
+        assert_eq!(entered(&log), 1, "no crossing while paused");
+        assert!(!a.capture.is_pointer_hidden());
+        assert!(!a.capture.is_swallowing());
+
+        // Resumed, it crosses again.
+        a.wire.set_paused(false);
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| {
+            if entered(log) < 2 {
+                a.capture.emit(CapturedEvent::PointerAt(edge));
+                a.capture.emit(CapturedEvent::PointerAt(past));
+            }
+            entered(log) == 2
+        })
+        .await;
+        a.wire.stop().await;
+        b.wire.stop().await;
+    }
+
+    /// M7-9: pausing A while B's pointer is on A, as when the user reaches A's tray with B's
+    /// mouse, sends B's pointer home, shown on B.
+    #[tokio::test]
+    async fn pausing_while_controlled_sends_the_peers_pointer_home() {
+        let (sent, mut net) = mpsc::unbounded_channel();
+        let (low, high) = (fp(1), fp(2));
+        let a = pc(low, one(1920, 1080), &sent);
+        let b = pc(high, one(1920, 1080), &sent);
+        let mut log = Vec::new();
+        a.wire.event(&connected(high));
+        b.wire.event(&connected(low));
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| {
+            monitors_to(log, low) == 1 && monitors_to(log, high) == 1
+        })
+        .await;
+        // B sits right of A: B's pointer pushed off its left edge enters A.
+        cross_until_entered(
+            &[&a, &b],
+            &mut net,
+            &mut log,
+            (&b, low),
+            (Position { x: 20, y: 500 }, Position { x: -10, y: 500 }),
+        )
+        .await;
+        assert!(b.capture.is_pointer_hidden(), "hidden on B while on A");
+
+        a.wire.set_paused(true);
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| {
+            log.iter()
+                .any(|(t, m)| *t == high && matches!(m, Message::Input(Input::Leave(_))))
+        })
+        .await;
+        tokio::time::timeout(GUARD, async {
+            while b.capture.is_pointer_hidden() || b.capture.is_swallowing() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .expect("B's pointer is home and shown");
+        assert!(!a.capture.is_pointer_hidden());
+        a.wire.stop().await;
         b.wire.stop().await;
     }
 
