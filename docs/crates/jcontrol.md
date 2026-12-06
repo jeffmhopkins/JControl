@@ -17,7 +17,7 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jcontrol/src/**"]
-depends_on = ["ADR-0014", "ADR-0017"]
+depends_on = ["ADR-0014", "ADR-0018"]
 -->
 
 - **Owns:** the binary: the tray icon, the settings window, the agent banner, wiring the crates together, and the `jcontrol mcp` subcommand.
@@ -182,7 +182,7 @@ depends_on = ["ADR-0014", "ADR-0017"]
     Service store behind `jc-core`'s `SecretStore`, on `secret-service` 6 as in `jc-net`
     (issue #24); the pairing wiring hands it to the pairing store.
   - `src/mcp_cmd.rs`: `jcontrol mcp [--name <agent name>]`, the MCP server an agent's MCP
-    client starts ([ADR-0017](../adr/0017-agent-control-in-alpha.md)). `main.rs` runs it
+    client starts ([ADR-0018](../adr/0018-agents-bound-to-launcher.md)). `main.rs` runs it
     before anything else, with no window, tray or autostart. It runs `jc-mcp`'s server on
     stdio with the OS credential store for the agent's key (the Secret Service store behind
     `OffRuntime` on Linux, Credential Manager on Windows), and writes to stderr only, since

@@ -97,16 +97,16 @@ stamp = { hash = "b3:219c1665e82c6d61", by = "agent:reviewer-fix", note = "Revie
 stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewrote: ops/maintainer.md and heads/<role>.txt added, hw/ files dropped for the hardware issue, every file's format and day-0 content; roster tables match plan.rs (role table skipped, row table read, merged/ended finished) per TOOL#plans" }
 
 ["ARCH#components"."body"]
-stamp = { hash = "b3:d6d40e9059432c63", by = "agent:builder-M9-3", note = "Earlier this PR moved the audit log out of jc-mcp's row. Merge of main: #108 made the same change (audit log in jc-core's row); took main's rows, which hold for this PR's jc-mcp" }
+stamp = { hash = "b3:d5a1390eff3a32c5", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:a28ac6a5517266f3", by = "agent:builder-M9-2", note = "Re-read after merging main (#110, the landing folder) and the settings-schema bump to 7: the table still holds; this PR's agent service stays inside jc-core's agent checks and pairing store, and #110's landing folder is jc-core/jc-transfer as listed." }
+stamp = { hash = "b3:39727c577df79c1f", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
 ["ARCH#components"."dep:CRATE-JC-MCP#overview"]
-stamp = { hash = "b3:a71eeb109bda2963", by = "agent:builder-M9-3", note = "jc-mcp's overview changed only in the local status list (Removed); the jc-mcp and jcontrol rows still hold" }
+stamp = { hash = "b3:7a343efe81478123", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:ef6ed29addbbe2c1", by = "agent:builder-pqc", note = "Re-read the components table after the jc-net overview changed (aws-lc-rs provider, X25519MLKEM768-only key exchange, P-384 identity): jc-net still owns QUIC, the identity certificate and pinning, and its boundary is unchanged; no edit needed." }
@@ -115,7 +115,7 @@ stamp = { hash = "b3:ef6ed29addbbe2c1", by = "agent:builder-pqc", note = "Re-rea
 stamp = { hash = "b3:9cadbdd6de211b5c", by = "agent:builder-M6-4", note = "Re-read the components table: jc-platform-linux is still 'portals and libei on Wayland, XInput2, XTest and XGetImage on X11'; the KDE module uses the same portals and libei, with a Wayland output reader only for monitors, so the row holds." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:15dfed493ce2463e", by = "agent:builder-M9-4", note = "Earlier: jc-platform-windows row already lists screen capture. Now: still holds with WindowsScreen implementing ScreenCapture; no new dependency or boundary" }
+stamp = { hash = "b3:45533e5a0fe4c349", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:c67a18b3ded890e3", by = "agent:builder-M9-2", note = "Re-read the table: jc-proto still owns the wire messages (now with msg::agent) and jc-core the platform traits (now with ScreenCapture); no row changes." }
@@ -124,7 +124,7 @@ stamp = { hash = "b3:c67a18b3ded890e3", by = "agent:builder-M9-2", note = "Re-re
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:dee91c216eb20cbe", by = "agent:builder-M9-3", note = "Earlier: this PR adds jcontrol mcp (mcp_cmd.rs line) and jc-mcp; merge of main brought #110 (Change folder via the OS folder picker) and #118 (notice generation stops on NOTICE files); re-read, both hold beside this PR's lines; the jc-mcp and jcontrol rows hold" }
+stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -166,13 +166,13 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:a28ac6a5517266f3", by = "agent:builder-M9-2", note = "Earlier notes on this branch: the AgentService paragraph (relay, per-request checks, audit and prune_audit, control and user stop, approval announce) and the agent settings' persisted removed list (never re-paired, newest MAX_REMOVED_AGENTS, peer removals only for agents paired here). The merge brought #110's landing_folder/set_landing_folder in pairing/mod.rs and its paragraph, which sit beside my impl block without overlap; the settings-schema lane value moved to 7, which the section doesn't name. Re-read both paragraphs against the merged code." }
+stamp = { hash = "b3:39727c577df79c1f", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
-["CRATE-JC-CORE#overview"."dep:ADR-0017"]
-stamp = { hash = "b3:2f2944055aa8d0d3", by = "agent:planner", note = "re-read after ADR-0017 superseded ADR-0015 (#104): only the ADR link and depends_on moved to ADR-0017; ADR-0017's decision is ADR-0015's word for word except Delivery, so the owns, channel, pairing and audit claims still hold" }
+["CRATE-JC-CORE#overview"."dep:ADR-0018"]
+stamp = { hash = "b3:a9c14ce0ecbb1deb", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/mod.rs"]
 stamp = { hash = "b3:e949a2e75d7b29f8", by = "agent:builder-M9-2", note = "Kept the round-1 note's content (persisted removals, checks before control, host kept against peers, REPLY_TIMEOUT) and updated it for round 2: a removed key is never paired again (approve_here returns ApproveError::Removed, is_removed for the prompt), the removed list keeps the newest MAX_REMOVED_AGENTS, and a peer's removal is recorded and forwarded only for an agent paired here. Checked against settings/agents.rs and agents/mod.rs." }
@@ -322,13 +322,13 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
 ["CRATE-JC-MCP#overview"."body"]
-stamp = { hash = "b3:a71eeb109bda2963", by = "agent:builder-M9-3", note = "Re-read after adding AgentStatus::Removed (M9-2 review B2, option a): relay.rs line now lists removed, and that jcontrol mcp deletes the removed key, makes a new one under the same name and asks once more; host.rs never prompts for it; rest holds" }
+stamp = { hash = "b3:7a343efe81478123", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
-["CRATE-JC-MCP#overview"."dep:ADR-0017"]
-stamp = { hash = "b3:2f2944055aa8d0d3", by = "agent:planner", note = "re-read after ADR-0017 superseded ADR-0015 (#104): only the ADR link and depends_on moved to ADR-0017; ADR-0017's decision is ADR-0015's word for word except Delivery, so the owns, channel, pairing and audit claims still hold" }
+["CRATE-JC-MCP#overview"."dep:ADR-0018"]
+stamp = { hash = "b3:a9c14ce0ecbb1deb", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/agent_key.rs"]
 stamp = { hash = "b3:f4ad75b805d9041a", by = "agent:builder-M9-3", note = "Re-read against the new crate after relaying through jc-proto's AgentAction (#107): Owns now ends at agent pairing requests (the audit log is jc-core's, M9-1/M9-2), Never (no network listener) and Depends on hold; Layout of server, keys, relay, agent_key, channel and run; Windows-only unsafe" }
@@ -595,7 +595,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:15dfed493ce2463e", by = "agent:builder-M9-4", note = "Earlier: added the Screenshots bullet for src/screen/. Now: rewrote it for WindowsScreen implementing jc-core's ScreenCapture (from #107, merged in), the MonitorFromRect check that the monitor still exists, error kinds matching the trait's docs, and cited ADR-0017 since ADR-0015 is superseded; lib.rs exports WindowsScreen" }
+stamp = { hash = "b3:45533e5a0fe4c349", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -736,13 +736,13 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:dee91c216eb20cbe", by = "agent:builder-M9-3", note = "Earlier: this PR adds jcontrol mcp (mcp_cmd.rs line) and jc-mcp; merge of main brought #110 (Change folder via the OS folder picker) and #118 (notice generation stops on NOTICE files); re-read, both hold beside this PR's lines" }
+stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
-["CRATE-JCONTROL#overview"."dep:ADR-0017"]
-stamp = { hash = "b3:2f2944055aa8d0d3", by = "agent:planner", note = "re-read after ADR-0017 superseded ADR-0015 (#104): only the ADR link and depends_on moved to ADR-0017; ADR-0017's decision is ADR-0015's word for word except Delivery, so the owns, channel, pairing and audit claims still hold" }
+["CRATE-JCONTROL#overview"."dep:ADR-0018"]
+stamp = { hash = "b3:a9c14ce0ecbb1deb", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/linux.rs"]
 stamp = { hash = "b3:c3aea566566a0bdb", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
@@ -1600,35 +1600,35 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:dee91c216eb20cbe", by = "agent:builder-M9-3", note = "Earlier: unaffected by the jcontrol mcp line. Merge of main: #110 changed the transfers folder text elsewhere; re-read, this section holds" }
+stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: jcontrol's overview only re-cites ADR-0018 in place of ADR-0017; this user-facing section holds" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:dee91c216eb20cbe", by = "agent:builder-M9-3", note = "Earlier: unaffected by the jcontrol mcp line. Merge of main: #110 changed the transfers folder text elsewhere; re-read, this section holds" }
+stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: jcontrol's overview only re-cites ADR-0018 in place of ADR-0017; this user-facing section holds" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:dee91c216eb20cbe", by = "agent:builder-M9-3", note = "Earlier: unaffected by the jcontrol mcp line. Merge of main: #110 changed the transfers folder text elsewhere; re-read, this section holds" }
+stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: jcontrol's overview only re-cites ADR-0018 in place of ADR-0017; this user-facing section holds" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:dee91c216eb20cbe", by = "agent:builder-M9-3", note = "Earlier: unaffected by the jcontrol mcp line. Merge of main: #110 changed the transfers folder text elsewhere; re-read, this section holds" }
+stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: jcontrol's overview only re-cites ADR-0018 in place of ADR-0017; this user-facing section holds" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:dee91c216eb20cbe", by = "agent:builder-M9-3", note = "Earlier: unaffected by the jcontrol mcp line. Merge of main: #110 changed the transfers folder text elsewhere; re-read, this section holds" }
+stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: jcontrol's overview only re-cites ADR-0018 in place of ADR-0017; this user-facing section holds" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:9537fd583c9d2bdf", by = "agent:builder-M7-7", note = "This branch rewrote the Files bullet: Change beside the landing folder on Transfers opens the OS's folder picker, later files land there on every start, a running one finishes where it began. Merge of main brought M7-8 (#109, autostart follows the binary), M7-9 (#112, pause), M9-1 (#108, agent settings), #106/#107 (screen capture, agent messages): the Pause sharing bullet now says what pausing does; both agree with the code." }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:dee91c216eb20cbe", by = "agent:builder-M9-3", note = "Earlier: unaffected by the jcontrol mcp line. Merge of main: #110 changed the transfers folder text elsewhere; re-read, this section holds" }
+stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: jcontrol's overview only re-cites ADR-0018 in place of ADR-0017; this user-facing section holds" }
 
