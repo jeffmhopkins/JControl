@@ -36,6 +36,10 @@ pub(crate) struct Palette {
     pub ok: Color32,
     /// Destructive actions.
     pub bad: Color32,
+    /// The amber ground of the "Sharing is paused" card.
+    pub warn: Color32,
+    /// Text on [`Palette::warn`].
+    pub warn_ink: Color32,
 }
 
 /// The light palette.
@@ -54,6 +58,8 @@ pub(crate) const LIGHT: Palette = Palette {
     tint: Color32::from_rgb(0xea, 0xf1, 0xff),
     ok: Color32::from_rgb(0x00, 0xa0, 0x5a),
     bad: Color32::from_rgb(0xe6, 0x26, 0x1f),
+    warn: Color32::from_rgb(0xff, 0xf4, 0xdc),
+    warn_ink: Color32::from_rgb(0x7a, 0x4f, 0x00),
 };
 
 /// The dark palette.
@@ -72,6 +78,8 @@ pub(crate) const DARK: Palette = Palette {
     tint: Color32::from_rgb(0x15, 0x23, 0x40),
     ok: Color32::from_rgb(0x2e, 0xd1, 0x7f),
     bad: Color32::from_rgb(0xff, 0x5a, 0x52),
+    warn: Color32::from_rgb(0x33, 0x29, 0x14),
+    warn_ink: Color32::from_rgb(0xf5, 0xc9, 0x6a),
 };
 
 impl Palette {
@@ -100,6 +108,7 @@ mod tests {
         for p in [LIGHT, DARK] {
             let lum = |c: Color32| u32::from(c.r()) + u32::from(c.g()) + u32::from(c.b());
             assert!(lum(p.text).abs_diff(lum(p.bg)) > 600);
+            assert!(lum(p.warn_ink).abs_diff(lum(p.warn)) > 300);
         }
     }
 }

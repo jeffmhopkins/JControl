@@ -35,7 +35,9 @@ depends_on = ["ADR-0014", "ADR-0019"]
     paired, otherwise on This PC. It talks to the core only through the channels in
     `link.rs`: the core sends `ShellUpdate`s and the window answers with `ShellCommand`s,
     which pages queue on the state's outbox for the shell to send. A page not built yet
-    shows a placeholder from the shell. On a Wayland
+    shows a placeholder from the shell. While sharing is paused, every page opens with the
+    "Sharing is paused" card (`paused.rs`, the palette's amber `warn` tokens), whose Resume
+    sends `SetPaused(false)` as the tray's Resume does. On a Wayland
     session, once the core reports the portal prompts, the first-start page takes the
     whole window, without the rail, while a prompt is not yet allowed; "Set up later"
     leaves a banner on This PC that reopens it.

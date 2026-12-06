@@ -5,9 +5,11 @@
 //! click and "Settings…" open it the same way. Its close button hides it to the tray
 //! (design/gui-decisions.md, decisions 6 and 8). On a Wayland session the first-start page
 //! takes the whole window, without the rail, until both portal prompts are allowed or the
-//! user puts it off.
+//! user puts it off. While sharing is paused, every page opens with the "Sharing is paused"
+//! card and its Resume ([`paused`]).
 
 pub(crate) mod link;
+mod paused;
 mod placeholder;
 mod rail;
 pub(crate) mod state;
@@ -266,6 +268,9 @@ impl Shell {
     }
 
     fn page(&mut self, ui: &mut Ui, pal: &Palette) {
+        if self.state.paused && paused::show(ui, pal) {
+            self.state.resume();
+        }
         let before = self.state.appearance;
         if !pages::show(ui, pal, &mut self.state) {
             placeholder::show(ui, pal, &self.state);
@@ -325,6 +330,9 @@ mod tests {
                 let mut out = ctx.run_ui(Default::default(), |ui| {
                     let pal = Palette::of(ui.ctx().theme());
                     assert_eq!(rail::show(ui, pal, state.page), None);
+                    if state.paused {
+                        assert!(!paused::show(ui, pal));
+                    }
                     if !pages::show(ui, pal, state) {
                         placeholder::show(ui, pal, state);
                     }
@@ -415,6 +423,9 @@ mod tests {
         state.prompt_result = Some(state::PromptResult::Declined {
             name: "Ubuntu-Box".to_owned(),
         });
+        draw_all(&ctx, &mut state);
+        // Paused: every page opens with the card.
+        state.apply(ShellUpdate::Paused(true));
         draw_all(&ctx, &mut state);
     }
 }
