@@ -178,9 +178,10 @@ depends_on = ["CRATE-JCONTROL#overview"]
   it's connected, **Pause sharing**, **Make discoverable**, **Settings…** and **Quit
   JControl**. **Pause sharing** keeps your mouse and keyboard on this PC: the pointer no
   longer crosses at the edges, and if it was on another PC it comes back. Copies made on this
-  PC stay here, and copies from your other PCs aren't pasted here. The menu then says
-  **Sharing paused** and ticks **Pause sharing**; choose it again to carry on. Another PC's mouse can
-  still cross onto a paused PC, and pairing and files carry on.
+  PC stay here until you resume, and copies from your other PCs aren't pasted here. Your
+  other PCs' mouse can't cross onto it either: their pointer stops at its edge. The menu then
+  says **Sharing paused** and ticks **Pause sharing**; choose it again to carry on. Pairing
+  and files carry on.
 - **Appearance.** JControl follows the light or dark setting of your OS. To choose one, use
   **Appearance** on **This PC**.
 

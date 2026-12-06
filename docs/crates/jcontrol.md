@@ -77,10 +77,8 @@ depends_on = ["ADR-0014", "ADR-0017"]
     and `transfer.rs` beside `Peers`, passes them every session event, and stops them
     before closing the sessions. The tray's Pause sharing (`ShellCommand::SetPaused`)
     pauses input and the clipboard and is answered with `ShellUpdate::Paused`: the input
-    wiring takes the pointer home from a peer, or sends a peer's pointer on this PC home
-    (telling it, keys and buttons released), and
-    keeps the capture's pointer positions from the crossing until resumed, so nothing
-    crosses out at an edge, while a peer may still cross in; the clipboard stops its sends
+    wiring pauses `jc-core`'s crossing, which brings any pointer home, crosses nothing out
+    at an edge and tells every peer, so no peer crosses in; the clipboard stops its sends
     and drops what peers send. Pairing, discovery and transfers carry on.
     `input.rs` runs `jc-core`'s input forwarding on the OS backend, and keeps the monitor
     lists: this PC's goes to each peer when its session opens and to every connected peer

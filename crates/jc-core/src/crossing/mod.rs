@@ -33,6 +33,15 @@
 //! controlled. Whichever applies is clear from the receiver's state, since no PC is both away
 //! at a peer and controlled by it.
 //!
+//! **Pause.** While this PC is paused ([`Crossing::set_paused`]) its pointer stays home:
+//! pausing takes it home from a peer, or sends a peer's pointer on this PC home, and the
+//! local pointer pushing past an edge crosses nothing, though its position is still followed,
+//! so nothing stale is left when sharing resumes. Every connected peer is told with
+//! [`Input::Paused`], and so is a peer whose session opens while paused. A PC never hands
+//! the pointer to a peer that said it is paused; an [`Input::Enter`] that reaches a paused PC
+//! all the same, sent before the peer heard, is answered with [`Input::Leave`], which sends
+//! that pointer home.
+//!
 //! **Races.** An [`Input::Enter`] always wins: a PC away at a peer, or controlled by another
 //! one, first tells that PC with [`Input::Leave`] and then takes the new controller. Two PCs
 //! that cross into each other at once therefore both end up at home. A session that opens or
@@ -214,6 +223,10 @@ pub struct Crossing {
     pressed: Pressed,
     /// Pointer moves this PC injected whose echo the capture hasn't reported yet.
     echoes: VecDeque<Position>,
+    /// Whether this PC paused sharing.
+    paused: bool,
+    /// The connected peers that said they paused sharing.
+    paused_peers: HashSet<Fingerprint>,
 }
 
 impl Crossing {
@@ -229,7 +242,21 @@ impl Crossing {
             last_at: None,
             pressed: Pressed::default(),
             echoes: VecDeque::new(),
+            paused: false,
+            paused_peers: HashSet::new(),
         }
+    }
+
+    /// Whether this PC paused sharing.
+    #[must_use]
+    pub const fn is_paused(&self) -> bool {
+        self.paused
+    }
+
+    /// The connected peers that said they paused sharing.
+    #[must_use]
+    pub const fn paused_peers(&self) -> &HashSet<Fingerprint> {
+        &self.paused_peers
     }
 
     /// Who holds the pointer.
@@ -315,6 +342,9 @@ impl Crossing {
         let Some(before) = self.last_at.replace(at) else {
             return;
         };
+        if self.paused {
+            return;
+        }
         let Some(pc) = self.layout.pc(&self.me) else {
             return;
         };
@@ -345,7 +375,7 @@ impl Crossing {
         for side in sides.into_iter().flatten() {
             if let Some(hop) = self.layout.cross(&self.me, edge, side)
                 && hop.to.pc != self.me
-                && self.connected.contains(&hop.to.pc)
+                && self.can_enter(hop.to.pc)
             {
                 self.go_away(hop.to.pc, hop.at, edge, effects);
                 return;
@@ -380,6 +410,7 @@ impl Crossing {
     /// controlled by is stale, and dropped, apart from [`Input::Enter`].
     pub fn received(&mut self, from: Fingerprint, input: Input, effects: &mut Vec<Effect>) {
         match (self.holder, input) {
+            (_, Input::Paused(paused)) => self.peer_paused(from, paused),
             (_, Input::Enter(at)) => self.entered(from, at, effects),
             (Holder::Away { peer, from: left }, Input::Leave(at)) if peer == from => {
                 self.handed_back(peer, at, left, effects);
@@ -406,6 +437,15 @@ impl Crossing {
     /// `from` hands this PC its pointer and keyboard, at `at`.
     fn entered(&mut self, from: Fingerprint, at: Position, effects: &mut Vec<Effect>) {
         if from == self.me || !self.connected.contains(&from) {
+            return;
+        }
+        if self.paused {
+            // Sent before `from` heard this PC paused: a point on this PC, which `from` maps
+            // back onto this PC and so takes its pointer home where it left.
+            effects.push(Effect::Send {
+                to: from,
+                input: Input::Leave(self.home_point()),
+            });
             return;
         }
         match self.holder {
@@ -459,7 +499,7 @@ impl Crossing {
         });
         match landing {
             Some((pc, at)) if pc == self.me => self.come_home(at, effects),
-            Some((pc, at)) if pc != peer && self.connected.contains(&pc) => {
+            Some((pc, at)) if pc != peer && self.can_enter(pc) => {
                 self.holder = Holder::Away {
                     peer: pc,
                     from: left,
@@ -538,12 +578,21 @@ impl Crossing {
     pub fn connected(&mut self, peer: Fingerprint, effects: &mut Vec<Effect>) {
         self.reset(peer, effects);
         self.connected.insert(peer);
+        // A new session starts unpaused on both sides.
+        self.paused_peers.remove(&peer);
+        if self.paused {
+            effects.push(Effect::Send {
+                to: peer,
+                input: Input::Paused(true),
+            });
+        }
     }
 
     /// The session with `peer` closed. If this PC was away at it the pointer comes home where
     /// it left; if it controlled this PC, everything it pressed is released.
     pub fn disconnected(&mut self, peer: Fingerprint, effects: &mut Vec<Effect>) {
         self.connected.remove(&peer);
+        self.paused_peers.remove(&peer);
         self.reset(peer, effects);
     }
 
@@ -604,7 +653,46 @@ impl Crossing {
         }
     }
 
+    /// Pauses sharing on this PC, or resumes it ([module docs](self)). Pausing takes the
+    /// pointer home as [`Crossing::come_home_now`] does; either way every connected peer is
+    /// told. Setting what already holds does nothing.
+    pub fn set_paused(&mut self, paused: bool, effects: &mut Vec<Effect>) {
+        if self.paused == paused {
+            return;
+        }
+        self.paused = paused;
+        if paused {
+            self.come_home_now(effects);
+        }
+        let mut peers: Vec<Fingerprint> = self.connected.iter().copied().collect();
+        peers.sort_by_key(|p| p.0);
+        for to in peers {
+            effects.push(Effect::Send {
+                to,
+                input: Input::Paused(paused),
+            });
+        }
+    }
+
+    /// `from` paused sharing, or resumed it. Its own pause sends any pointer of this PC's
+    /// home with an [`Input::Leave`], so only whether it may be entered changes here.
+    fn peer_paused(&mut self, from: Fingerprint, paused: bool) {
+        if !self.connected.contains(&from) {
+            return;
+        }
+        if paused {
+            self.paused_peers.insert(from);
+        } else {
+            self.paused_peers.remove(&from);
+        }
+    }
+
     // ---- Helpers ------------------------------------------------------------------------
+
+    /// Whether this PC may hand its pointer to `peer`: a session is open and it hasn't paused.
+    fn can_enter(&self, peer: Fingerprint) -> bool {
+        self.connected.contains(&peer) && !self.paused_peers.contains(&peer)
+    }
 
     fn move_to(&mut self, at: Position, effects: &mut Vec<Effect>) {
         if self.echoes.len() == ECHOES {

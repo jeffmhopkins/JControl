@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:d6d40e9059432c63", by = "agent:builder-M9-1", note = "Re-read the Components table: kept M9-1's move of the audit log from jc-mcp to jc-core (each target PC's main process writes it; jc-mcp is a stateless relay); the merge changed jc-mcp's ADR link to ADR-0017, kept; other rows unchanged" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:4cc18dda19fdead0", by = "agent:builder-M9-1", note = "Re-read the Components table: kept M9-1's move of the audit log from jc-mcp to jc-core (each target PC's main process writes it; jc-mcp is a stateless relay); the merge changed jc-mcp's ADR link to ADR-0017, kept; other rows unchanged" }
+stamp = { hash = "b3:75034f1411cacf42", by = "agent:builder-M7-10", note = "M7-10: re-read the crate table: a new Input variant in jc-proto and pause in jc-core's crossing stay within each crate's Owns and Never." }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -118,13 +118,13 @@ stamp = { hash = "b3:9cadbdd6de211b5c", by = "agent:builder-M6-4", note = "Re-re
 stamp = { hash = "b3:15dfed493ce2463e", by = "agent:builder-M9-4", note = "Earlier: jc-platform-windows row already lists screen capture. Now: still holds with WindowsScreen implementing ScreenCapture; no new dependency or boundary" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:c67a18b3ded890e3", by = "agent:builder-M9-2", note = "Re-read the table: jc-proto still owns the wire messages (now with msg::agent) and jc-core the platform traits (now with ScreenCapture); no row changes." }
+stamp = { hash = "b3:e850e88b603efeeb", by = "agent:builder-M7-10", note = "M7-10: re-read the crate table: a new Input variant in jc-proto and pause in jc-core's crossing stay within each crate's Owns and Never." }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch: pause wiring uses jc-core's existing APIs, no crate's Owns or Never changes. Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register; still within jcontrol's row." }
+stamp = { hash = "b3:93d783f551fe31c4", by = "agent:builder-M7-10", note = "M7-10: re-read the crate table: a new Input variant in jc-proto and pause in jc-core's crossing stay within each crate's Owns and Never." }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:4cc18dda19fdead0", by = "agent:builder-M9-1", note = "Re-read the whole Overview: M9-1's agent settings and audit log paragraphs and Owns line still match the code; the merge brought ADR-0017 (supersedes ADR-0015), so the paragraph and code comments now cite ADR-0017, and #107's ScreenCapture sentence sits beside them unchanged" }
+stamp = { hash = "b3:75034f1411cacf42", by = "agent:builder-M7-10", note = "M7-10: re-read the crossing paragraph against set_paused/peer_paused/can_enter and the entered() bounce, and added how a pause comes home, tells peers, keeps following the pointer (no stale last_at, no queued crossing) and closes a paused peer's edges; session::input paragraph now names InputHandle::set_paused." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -193,10 +193,10 @@ stamp = { hash = "b3:39a6714a02b8e93a", by = "agent:builder-M3-1", note = "Re-re
 stamp = { hash = "b3:b7e44cfcb804aa60", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the clipboard paragraph now says input waits behind chunks already buffered on the ordered stream so the wiring paces a large copy, and that a chunk over CLIPBOARD_CHUNK_LEN drops the copy, matching receive's new check; the rest holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/mod.rs"]
-stamp = { hash = "b3:86a91afd7510b7aa", by = "agent:builder-M5-7", note = "Re-read against the CaptureLost change: added that InputCapture reports CaptureLost, that the crossing takes the pointer home and sends Leave on it while away, and FakeCapture::lose; the rest still holds." }
+stamp = { hash = "b3:d00f257793fe141e", by = "agent:builder-M7-10", note = "M7-10: re-read the crossing paragraph against set_paused/peer_paused/can_enter and the entered() bounce, and added how a pause comes home, tells peers, keeps following the pointer (no stale last_at, no queued crossing) and closes a paused peer's edges; session::input paragraph now names InputHandle::set_paused." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/tests.rs"]
-stamp = { hash = "b3:ee1d6feaac526ad5", by = "agent:builder-M5-7", note = "Re-read against the CaptureLost change: added that InputCapture reports CaptureLost, that the crossing takes the pointer home and sends Leave on it while away, and FakeCapture::lose; the rest still holds." }
+stamp = { hash = "b3:8f2b63f686bc5f64", by = "agent:builder-M7-10", note = "M7-10: re-read the crossing paragraph against set_paused/peer_paused/can_enter and the entered() bounce, and added how a pause comes home, tells peers, keeps following the pointer (no stale last_at, no queued crossing) and closes a paused peer's edges; session::input paragraph now names InputHandle::set_paused." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/mod.rs"]
 stamp = { hash = "b3:342da78e7b71faa6", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
@@ -256,7 +256,7 @@ stamp = { hash = "b3:f8688da8efbea3d0", by = "agent:builder-M9-2", note = "Repla
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/input.rs"]
-stamp = { hash = "b3:f23dca9f8a623cbb", by = "agent:builder-M4-4", note = "Re-read against InputForwarding::with_drag: added how FileDrag runs inside the forwarding (after the crossing, before effects; moved on every step; drops on a channel; blocking look wrapped by the app). Rest unchanged." }
+stamp = { hash = "b3:aba2a80ec7172100", by = "agent:builder-M7-10", note = "M7-10: re-read the crossing paragraph against set_paused/peer_paused/can_enter and the entered() bounce, and added how a pause comes home, tells peers, keeps following the pointer (no stale last_at, no queued crossing) and closes a paused peer's edges; session::input paragraph now names InputHandle::set_paused." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/mod.rs"]
 stamp = { hash = "b3:314feb9b7e3d2fc3", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
@@ -625,7 +625,7 @@ stamp = { hash = "b3:7385c7ef044eb728", by = "agent:builder-M9-4", note = "Earli
 stamp = { hash = "b3:0a1520a4c6e17da4", by = "agent:builder-M9-4", note = "Earlier: added the Screenshots bullet for src/screen/. Now: rewrote it for WindowsScreen implementing jc-core's ScreenCapture (from #107, merged in), the MonitorFromRect check that the monitor still exists, error kinds matching the trait's docs, and cited ADR-0017 since ADR-0015 is superseded; lib.rs exports WindowsScreen" }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:c67a18b3ded890e3", by = "agent:builder-M9-2", note = "Added the msg::agent bullet: request/action/reply/refusal, screenshot chunks, Approved/Removed, limits and the size-only Debug forms; matches msg/agent.rs and the new Message::Agent variant at the end." }
+stamp = { hash = "b3:e850e88b603efeeb", by = "agent:builder-M7-10", note = "M7-10: re-read msg::input against Input::Paused (new last variant, earlier encodings unchanged) and added it; PROTOCOL_VERSION 7 to 8 goes through the protocol lane, which the section already says; nothing names the number." }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -649,7 +649,7 @@ stamp = { hash = "b3:11e0b58a5be442f9", by = "agent:builder-M3-1", note = "Re-re
 stamp = { hash = "b3:5fce6a95347c7d13", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/input.rs"]
-stamp = { hash = "b3:0e8abfc57111eb7a", by = "agent:builder-M2-1", note = "Re-read against the new msg::input and msg::layout modules and the two Message variants appended at the end; added bullets for both modules" }
+stamp = { hash = "b3:5d1d35264df44562", by = "agent:builder-M7-10", note = "M7-10: re-read msg::input against Input::Paused (new last variant, earlier encodings unchanged) and added it; PROTOCOL_VERSION 7 to 8 goes through the protocol lane, which the section already says; nothing names the number." }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/layout.rs"]
 stamp = { hash = "b3:81c6190211741b8c", by = "agent:builder-M2-9", note = "Re-read against msg/layout.rs and msg/mod.rs: added Arrangement, Place and Revision (number, then editor fingerprint) and the Message::Arrangement variant at the end" }
@@ -664,7 +664,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:1aa17df76e971462", by = "agent:builder-M9-2", note = "Re-read after the lane bump to 7: the section names PROTOCOL_VERSION and the lane but no value, and the msg::agent bullet from the earlier stamp still matches msg/agent.rs; the merge of main changed nothing in jc-proto." }
+stamp = { hash = "b3:1ba7b5072d8b4f68", by = "agent:builder-M7-10", note = "M7-10: re-read msg::input against Input::Paused (new last variant, earlier encodings unchanged) and added it; PROTOCOL_VERSION 7 to 8 goes through the protocol lane, which the section already says; nothing names the number." }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
@@ -694,7 +694,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch added the pause paragraph (SetPaused to input.rs and clipboard.rs, ShellUpdate::Paused, a peer's pointer sent home, peers may still cross in); re-read it, still intact after the merge. Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register; that bullet doesn't touch pause." }
+stamp = { hash = "b3:93d783f551fe31c4", by = "agent:builder-M7-10", note = "M7-10: re-read the pause sentences: the wiring now pauses jc-core's crossing instead of filtering positions, and peers can no longer cross in; rewrote them to say so; clipboard part unchanged." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -817,7 +817,7 @@ stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs
 stamp = { hash = "b3:e4f547f5fb2f7bc1", by = "agent:builder-M7-9", note = "Re-read the whole overview against the pause change: added how SetPaused reaches input.rs (pointer home, positions held back, peers may still cross in) and clipboard.rs (sends stopped, peer copies dropped), answered with ShellUpdate::Paused; link.rs only lost a stale dead_code expectation, so its description holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
-stamp = { hash = "b3:9a8742e14b8a8ca1", by = "agent:builder-M7-9", note = "Re-read the pause sentences after adding the controlled-case test: pausing also sends a peer's pointer on this PC home, so the overview now says so; the rest of the overview is unchanged by input.rs's new test." }
+stamp = { hash = "b3:8dcb2af128e66fa6", by = "agent:builder-M7-10", note = "M7-10: re-read the pause sentences: the wiring now pauses jc-core's crossing instead of filtering positions, and peers can no longer cross in; rewrote them to say so; clipboard part unchanged." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/layout.rs"]
 stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
@@ -1555,35 +1555,35 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch: pause doesn't touch the portal steps. Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register; nothing about the first-start page changed." }
+stamp = { hash = "b3:93d783f551fe31c4", by = "agent:builder-M7-10", note = "M7-10: the jcontrol overview only reworded how Pause works (peers told through the crossing); this section doesn't mention pause, unchanged." }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch: pause doesn't change the layout or edges. Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register; arranging unchanged." }
+stamp = { hash = "b3:93d783f551fe31c4", by = "agent:builder-M7-10", note = "M7-10: the jcontrol overview only reworded how Pause works (peers told through the crossing); this section doesn't mention pause, unchanged." }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch: pause doesn't touch naming. Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register; naming unchanged." }
+stamp = { hash = "b3:93d783f551fe31c4", by = "agent:builder-M7-10", note = "M7-10: the jcontrol overview only reworded how Pause works (peers told through the crossing); this section doesn't mention pause, unchanged." }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch: pairing carries on while paused. Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register; pairing steps unchanged." }
+stamp = { hash = "b3:93d783f551fe31c4", by = "agent:builder-M7-10", note = "M7-10: the jcontrol overview only reworded how Pause works (peers told through the crossing); this section doesn't mention pause, unchanged." }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch changed nothing here (pause isn't saved). Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register, and the section gained the matching sentence about a moved or installed copy; it agrees with the bullet." }
+stamp = { hash = "b3:93d783f551fe31c4", by = "agent:builder-M7-10", note = "M7-10: the jcontrol overview only reworded how Pause works (peers told through the crossing); this section doesn't mention pause, unchanged." }
 
 ["USER-GUIDE#use"."body"]
-stamp = { hash = "b3:430b516a1bf38f71", by = "agent:builder-M7-9", note = "Re-read Use it: replaced 'Pause sharing doesn't stop sharing yet' with what pausing does now (pointer stays/comes home, clipboard neither sent nor pasted, ticked menu item, peers can still cross in, pairing and files carry on); the other bullets don't touch the change." }
+stamp = { hash = "b3:67956bf730277c34", by = "agent:builder-M7-10", note = "M7-10: re-read Use it: replaced 'another PC's mouse can still cross onto a paused PC' with their pointer stopping at its edge, and added 'until you resume' for copies (review N4 of #112)." }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:327e11297ceaecea", by = "agent:builder-M7-9", note = "This branch rewrote the Pause sharing text (pointer home, clipboard neither sent nor pasted, ticked item, peers can still cross in). Merge of main brought M7-8 (#109): the overview's src/autostart/ bullet now says the entry follows the running binary and target/ builds never register; Use it doesn't cover sign-in, so it holds." }
+stamp = { hash = "b3:93d783f551fe31c4", by = "agent:builder-M7-10", note = "M7-10: re-read Use it: replaced 'another PC's mouse can still cross onto a paused PC' with their pointer stopping at its edge, and added 'until you resume' for copies (review N4 of #112)." }
 
