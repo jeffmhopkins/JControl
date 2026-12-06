@@ -222,7 +222,7 @@ hardware = true
 id = "M3-7"
 milestone = "M3"
 title = "Linux: files on the clipboard on GNOME Wayland and X11"
-deps = ["M3-4", "M3-6"]
+deps = ["M3-4", "M3-6", "M5-3", "M6-2"]
 hardware = true
 
 [[milestone]]
