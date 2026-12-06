@@ -124,7 +124,9 @@ pointer while the pointer is on another PC, reporting `CaptureLost` when the sys
 swallowing by itself; `InputInject` plays a peer's input and keeps the
 pointer shown while a peer controls this PC, so the pointer is never hidden on the PC it
 is on; `Clipboard` reads and writes text and PNG
-images and reports the user's copies, never its own writes; `DragDrop` names the files being
+images, and copied files as local paths (`read_files` and `write_files`, which answer
+none and unsupported until a platform implements them), and reports the user's copies,
+never its own writes; `DragDrop` names the files being
 dragged and ends a drag that crossed; `Displays` reads the monitor list (`jc_proto::msg::Monitors`)
 and reports changes. A platform hands events on through a `Sink`, a bounded channel whose
 `push` never waits and counts what it drops when full
@@ -208,6 +210,17 @@ clipboard once whole, only from a PC in the pairing store
 ([R-NET-003](../RULES.md#R-NET-003)); text must be UTF-8 and an image a PNG. It never echoes:
 a peer's copy cancels a waiting local one, and a reported change that is the copy just applied
 isn't sent. `write_unshared` writes an agent's `set_clipboard` (ADR-0019) with the same
-bookkeeping, so it cancels a waiting local copy and is never sent on. `Outgoing::send` sends a copy's messages one frame at a time on the peer's
+bookkeeping, so it cancels a waiting local copy and any files a peer copied that are still
+landing, and is never sent on. `Outgoing::send` sends a copy's messages one frame at a time on the peer's
 session; input waits behind chunks already buffered on that ordered stream, so the wiring
 paces a large copy. A chunk over `CLIPBOARD_CHUNK_LEN` drops the copy.
+
+Copied files ([ADR-0020](../adr/0020-files-on-the-shared-clipboard.md)) are read before
+text, since a Linux file manager offers their paths as text too. The only I/O the sync
+does itself is reading their sizes: folders and unreadable files are left out, and a copy
+over `MAX_CLIPBOARD_FILES` files or `MAX_CLIPBOARD_FILES_LEN` bytes isn't sent. The copy
+goes as a `ClipboardFiles` list of names and sizes, never paths; `take_files` hands the
+app the paths to send on transfer streams after it. The receiver keeps the list
+(`expects_file`), the app reports each transfer with `file_landed` or `file_failed`, and
+once every file is settled the landed ones go on the clipboard (`write_files`). A newer
+copy on either PC drops a list still landing.

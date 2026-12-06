@@ -444,3 +444,317 @@ fn an_unshared_write_reported_as_a_change_is_not_sent() {
     // A platform that reports its own writes reports this one.
     assert_eq!(a.local_changed().expect("reads"), None);
 }
+
+/// A clipboard that also holds files: a [`FakeClipboard`] for text and images, and a list
+/// of paths, as a file manager's copy puts there.
+#[derive(Debug, Clone, Default)]
+struct FilesClipboard {
+    inner: FakeClipboard,
+    files: Arc<std::sync::Mutex<Option<Vec<PathBuf>>>>,
+}
+
+impl FilesClipboard {
+    /// The user copies `paths` in a file manager, which also offers them as text, as Linux
+    /// file managers do.
+    fn user_copies_files(&self, paths: &[PathBuf]) {
+        *self.files.lock().expect("lock") = Some(paths.to_vec());
+        self.inner.user_copies(text(&format!("{paths:?}")));
+    }
+
+    fn files(&self) -> Option<Vec<PathBuf>> {
+        self.files.lock().expect("lock").clone()
+    }
+}
+
+impl Clipboard for FilesClipboard {
+    fn read(&mut self) -> Result<Option<ClipboardContent>, PlatformError> {
+        self.inner.read()
+    }
+
+    fn write(&mut self, content: &ClipboardContent) -> Result<(), PlatformError> {
+        *self.files.lock().expect("lock") = None;
+        self.inner.write(content)
+    }
+
+    fn read_files(&mut self) -> Result<Option<Vec<PathBuf>>, PlatformError> {
+        Ok(self.files())
+    }
+
+    fn write_files(&mut self, paths: &[PathBuf]) -> Result<(), PlatformError> {
+        *self.files.lock().expect("lock") = Some(paths.to_vec());
+        Ok(())
+    }
+
+    fn watch(
+        &mut self,
+        sink: crate::platform::Sink<crate::platform::ClipboardChanged>,
+    ) -> Result<(), PlatformError> {
+        self.inner.watch(sink)
+    }
+}
+
+fn files_pc(peers: &[Fingerprint]) -> (FilesClipboard, ClipboardSync<FilesClipboard>) {
+    let clip = FilesClipboard::default();
+    (clip.clone(), ClipboardSync::new(clip, store(peers)))
+}
+
+fn deliver_to<C: Clipboard>(
+    outgoing: Outgoing,
+    from: Fingerprint,
+    to: &mut ClipboardSync<C>,
+) -> Result<bool, SyncError> {
+    let mut applied = false;
+    for message in clipboard_messages(outgoing) {
+        applied = to.receive(from, message)?;
+    }
+    Ok(applied)
+}
+
+/// Writes `files` (name, length) into a new temporary folder.
+fn source(files: &[(&str, usize)]) -> (tempfile::TempDir, Vec<PathBuf>) {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let paths = files
+        .iter()
+        .map(|&(name, len)| {
+            let path = dir.path().join(name);
+            std::fs::write(&path, vec![7_u8; len]).expect("writes");
+            path
+        })
+        .collect();
+    (dir, paths)
+}
+
+#[test]
+fn copied_files_are_listed_and_paste_once_they_land() {
+    let (a_clip, mut a) = files_pc(&[B]);
+    let (b_clip, mut b) = files_pc(&[A]);
+    let (_dir, paths) = source(&[("report.pdf", 10), ("photo.jpg", 3)]);
+    a.set_active(Some(B)).expect("sets");
+    a_clip.user_copies_files(&paths);
+
+    let outgoing = a.local_changed().expect("reads").expect("a copy for B");
+    let files = a.take_files(&B).expect("files to send");
+    assert_eq!(files.to, B);
+    assert_eq!(files.paths, paths);
+    assert_eq!(a.take_files(&B), None, "handed out once");
+
+    // The list arrives; nothing is pasted until the files land.
+    assert!(!deliver_to(outgoing, A, &mut b).expect("applies"));
+    assert_eq!(b_clip.files(), None);
+    assert!(b.expects_file(&A, "report.pdf", 10));
+    assert!(!b.expects_file(&A, "report.pdf", 11), "the size must match");
+    assert!(
+        !b.expects_file(&C, "report.pdf", 10),
+        "only from the PC that sent it"
+    );
+
+    let landed = PathBuf::from("/landing/report.pdf");
+    assert!(
+        !b.file_landed(A, "report.pdf", 10, landed.clone())
+            .expect("lands")
+    );
+    assert!(!b.expects_file(&A, "report.pdf", 10), "it landed");
+    let photo = PathBuf::from("/landing/photo.jpg");
+    assert!(
+        b.file_landed(A, "photo.jpg", 3, photo.clone())
+            .expect("lands")
+    );
+    assert_eq!(b_clip.files(), Some(vec![landed, photo]));
+
+    // Pasted files aren't sent back when the platform reports them.
+    assert_eq!(b.set_active(Some(A)).expect("sets"), None);
+    assert_eq!(b.local_changed().expect("reads"), None);
+}
+
+#[test]
+fn a_failed_file_leaves_the_others_on_the_clipboard() {
+    let (a_clip, mut a) = files_pc(&[B]);
+    let (b_clip, mut b) = files_pc(&[A]);
+    let (_dir, paths) = source(&[("one.txt", 1), ("two.txt", 2)]);
+    a.set_active(Some(B)).expect("sets");
+    a_clip.user_copies_files(&paths);
+    let outgoing = a.local_changed().expect("reads").expect("a copy");
+    deliver_to(outgoing, A, &mut b).expect("applies");
+
+    assert!(!b.file_failed(A, "one.txt", 1).expect("settles"));
+    let two = PathBuf::from("/landing/two.txt");
+    assert!(b.file_landed(A, "two.txt", 2, two.clone()).expect("lands"));
+    assert_eq!(b_clip.files(), Some(vec![two]));
+}
+
+#[test]
+fn every_file_failing_leaves_the_clipboard_as_it_was() {
+    let (a_clip, mut a) = files_pc(&[B]);
+    let (b_clip, mut b) = files_pc(&[A]);
+    b_clip.inner.user_copies(text("kept"));
+    let (_dir, paths) = source(&[("one.txt", 1)]);
+    a.set_active(Some(B)).expect("sets");
+    a_clip.user_copies_files(&paths);
+    let outgoing = a.local_changed().expect("reads").expect("a copy");
+    deliver_to(outgoing, A, &mut b).expect("applies");
+
+    assert!(!b.file_failed(A, "one.txt", 1).expect("settles"));
+    assert_eq!(b_clip.files(), None);
+    assert_eq!(b_clip.inner.content(), Some(text("kept")));
+}
+
+#[test]
+fn a_newer_copy_cancels_files_still_landing() {
+    let (a_clip, mut a) = files_pc(&[B]);
+    let (b_clip, mut b) = files_pc(&[A]);
+    let (_dir, paths) = source(&[("one.txt", 1)]);
+    a.set_active(Some(B)).expect("sets");
+    a_clip.user_copies_files(&paths);
+    let outgoing = a.local_changed().expect("reads").expect("a copy");
+    deliver_to(outgoing, A, &mut b).expect("applies");
+
+    // B's user copies something before the file lands.
+    b_clip.inner.user_copies(text("newer"));
+    b.local_changed().expect("reads");
+    assert!(!b.expects_file(&A, "one.txt", 1));
+    assert!(
+        !b.file_landed(A, "one.txt", 1, PathBuf::from("/landing/one.txt"))
+            .expect("lands")
+    );
+    assert_eq!(b_clip.files(), None);
+}
+
+#[test]
+fn a_newer_copy_from_the_sender_replaces_its_files() {
+    let (a_clip, mut a) = files_pc(&[B]);
+    let (b_clip, mut b) = files_pc(&[A]);
+    let (_dir, paths) = source(&[("one.txt", 1)]);
+    a.set_active(Some(B)).expect("sets");
+    a_clip.user_copies_files(&paths);
+    let outgoing = a.local_changed().expect("reads").expect("a copy");
+    deliver_to(outgoing, A, &mut b).expect("applies");
+
+    *a_clip.files.lock().expect("lock") = None;
+    a_clip.inner.user_copies(text("text now"));
+    let outgoing = a.local_changed().expect("reads").expect("a copy");
+    assert_eq!(a.take_files(&B), None, "text has no files");
+    assert!(deliver_to(outgoing, A, &mut b).expect("applies"));
+    assert!(!b.expects_file(&A, "one.txt", 1));
+    assert_eq!(b_clip.inner.content(), Some(text("text now")));
+}
+
+#[test]
+fn folders_are_left_out_and_a_copy_of_only_folders_isnt_shared() {
+    let (a_clip, mut a) = files_pc(&[B]);
+    let (dir, mut paths) = source(&[("one.txt", 1)]);
+    let folder = dir.path().join("folder");
+    std::fs::create_dir(&folder).expect("creates");
+    paths.push(folder.clone());
+    a.set_active(Some(B)).expect("sets");
+    a_clip.user_copies_files(&paths);
+    a.local_changed().expect("reads").expect("a copy");
+    assert_eq!(
+        a.take_files(&B).expect("files").paths,
+        vec![dir.path().join("one.txt")]
+    );
+
+    a_clip.user_copies_files(&[folder]);
+    assert_eq!(a.local_changed().expect("reads"), None);
+    assert_eq!(a.take_files(&B), None);
+}
+
+#[test]
+fn too_many_files_arent_sent() {
+    let (a_clip, mut a) = files_pc(&[B]);
+    let names: Vec<String> = (0..=MAX_CLIPBOARD_FILES)
+        .map(|i| format!("{i}.txt"))
+        .collect();
+    let files: Vec<(&str, usize)> = names.iter().map(|name| (name.as_str(), 0)).collect();
+    let (_dir, paths) = source(&files);
+    a.set_active(Some(B)).expect("sets");
+    a_clip.user_copies_files(&paths);
+    assert!(matches!(
+        a.local_changed(),
+        Err(SyncError::FilesTooLarge { count, len: 0 }) if count == MAX_CLIPBOARD_FILES + 1
+    ));
+    assert_eq!(a.take_files(&B), None);
+}
+
+#[test]
+fn a_file_list_over_the_limits_is_refused() {
+    let (_b_clip, mut b) = files_pc(&[A]);
+    for files in [
+        Vec::new(),
+        vec![ClipboardFile {
+            name: String::from("huge.iso"),
+            len: MAX_CLIPBOARD_FILES_LEN + 1,
+        }],
+        vec![ClipboardFile {
+            name: String::new(),
+            len: 1,
+        }],
+    ] {
+        let bytes = codec::encode(&ClipboardFiles { files }).expect("encodes");
+        let outgoing = Outgoing {
+            to: B,
+            messages: vec![
+                Message::Clipboard(ClipboardMessage::Start(ClipboardStart {
+                    id: 1,
+                    format: ClipboardFormat::Files,
+                    len: u32::try_from(bytes.len()).expect("small"),
+                })),
+                Message::Clipboard(ClipboardMessage::Chunk(ClipboardChunk { id: 1, bytes })),
+            ],
+        };
+        assert!(matches!(
+            deliver_to(outgoing, A, &mut b),
+            Err(SyncError::Protocol(_))
+        ));
+        assert!(!b.expects_file(&A, "huge.iso", MAX_CLIPBOARD_FILES_LEN + 1));
+    }
+}
+
+#[test]
+fn files_from_an_unpaired_pc_are_refused() {
+    let (_b_clip, mut b) = files_pc(&[A]);
+    assert!(matches!(
+        b.file_landed(STRANGER, "x", 1, PathBuf::from("/x")),
+        Err(SyncError::NotPaired(_))
+    ));
+}
+
+#[test]
+fn forgetting_the_sender_drops_its_files() {
+    let (a_clip, mut a) = files_pc(&[B]);
+    let (_b_clip, mut b) = files_pc(&[A]);
+    let (_dir, paths) = source(&[("one.txt", 1)]);
+    a.set_active(Some(B)).expect("sets");
+    a_clip.user_copies_files(&paths);
+    let outgoing = a.local_changed().expect("reads").expect("a copy");
+    deliver_to(outgoing, A, &mut b).expect("applies");
+    b.forget(&A);
+    assert!(!b.expects_file(&A, "one.txt", 1));
+    a.forget(&B);
+    assert_eq!(a.take_files(&B), None);
+}
+
+#[test]
+fn a_platform_without_files_shares_text_as_before() {
+    let (a_clip, mut a) = pc(&[B]);
+    a.set_active(Some(B)).expect("sets");
+    a_clip.user_copies(text("plain"));
+    a.local_changed().expect("reads").expect("a copy");
+    assert_eq!(a.take_files(&B), None);
+}
+
+#[test]
+fn an_unshared_write_drops_files_a_peer_copied_still_landing() {
+    let (a_clip, mut a) = files_pc(&[B]);
+    let (b_clip, mut b) = files_pc(&[A]);
+    let (_dir, paths) = source(&[("report.pdf", 10)]);
+    a.set_active(Some(B)).expect("sets");
+    a_clip.user_copies_files(&paths);
+    let outgoing = a.local_changed().expect("reads").expect("a copy for B");
+    assert!(!deliver_to(outgoing, A, &mut b).expect("applies"));
+    assert!(b.expects_file(&A, "report.pdf", 10));
+
+    // An agent's paste replaces the copy before its files land: they never paste over it.
+    b.write_unshared(&text("from the agent")).expect("writes");
+    assert!(!b.expects_file(&A, "report.pdf", 10));
+    assert_eq!(b_clip.files(), None);
+}

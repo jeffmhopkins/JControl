@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:a317c2c04f6a5701", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:d1ca876e5dee5238", by = "agent:m9-10-builder", note = "Earlier note holds (ADR-0019 re-cite, switches and sizes-only audit). Round 1 changed only crate-doc wording on write_unshared; table unchanged" }
+stamp = { hash = "b3:9de175fcdc1a9c21", by = "agent:m9-10-builder", note = "Earlier notes hold (ADR-0019 switches and sizes-only audit; M9-7 merge). Merge of #138 M3-4 (copied files on the shared clipboard) changed only the jc-core and jc-proto overviews within their clipboard areas; components table and boundaries unchanged" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -118,7 +118,7 @@ stamp = { hash = "b3:f8fee4c481cf1552", by = "agent:m9-10-builder", note = "Earl
 stamp = { hash = "b3:828da463c97a8624", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:a156759f1b780a79", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
+stamp = { hash = "b3:9c091e22d088f749", by = "agent:m9-10-builder", note = "Earlier notes hold (ADR-0019 switches and sizes-only audit; M9-7 merge). Merge of #138 M3-4 (copied files on the shared clipboard) changed only the jc-core and jc-proto overviews within their clipboard areas; components table and boundaries unchanged" }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:d1ca876e5dee5238", by = "agent:m9-10-builder", note = "Earlier note still holds (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted). Round 1: ClipboardSync::write_unshared added and described; an image is admitted again at its last chunk" }
+stamp = { hash = "b3:9de175fcdc1a9c21", by = "agent:m9-10-builder", note = "Earlier notes hold (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted, landing_folder; write_unshared; re-admit at the last chunk). Merge of #138 M3-4 (copied files on the shared clipboard): write_unshared now hashes as Copied::Content and also drops files a peer copied that are still landing; the sentence says so, and main's copied-files paragraph is kept" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -196,10 +196,10 @@ stamp = { hash = "b3:2b9fd9f24c5968e1", by = "agent:builder-M9-1", note = "Re-re
 stamp = { hash = "b3:812ac412cfe1cf98", by = "agent:m9-10-builder", note = "Agent settings gain clipboard and files switches; audit sizes; AgentClipboard, request_image, chunked image uploads, FileAccepted and AgentStore::landing_folder described, checked against agents/mod.rs" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/mod.rs"]
-stamp = { hash = "b3:5bd511e5a74455a7", by = "agent:m9-10-builder", note = "Earlier note still holds (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted). Round 1: ClipboardSync::write_unshared added and described; an image is admitted again at its last chunk" }
+stamp = { hash = "b3:5b616e63075bb094", by = "agent:m9-10-builder", note = "Earlier notes hold (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted, landing_folder; write_unshared; re-admit at the last chunk). Merge of #138 M3-4 (copied files on the shared clipboard): write_unshared now hashes as Copied::Content and also drops files a peer copied that are still landing; the sentence says so, and main's copied-files paragraph is kept" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/tests.rs"]
-stamp = { hash = "b3:0754f3f1210dd5d1", by = "agent:m9-10-builder", note = "Earlier note still holds (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted). Round 1: ClipboardSync::write_unshared added and described; an image is admitted again at its last chunk" }
+stamp = { hash = "b3:2e9e855a65a5772a", by = "agent:m9-10-builder", note = "Earlier notes hold (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted, landing_folder; write_unshared; re-admit at the last chunk). Merge of #138 M3-4 (copied files on the shared clipboard): write_unshared now hashes as Copied::Content and also drops files a peer copied that are still landing; the sentence says so, and main's copied-files paragraph is kept" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/mod.rs"]
 stamp = { hash = "b3:86a91afd7510b7aa", by = "agent:builder-M5-7", note = "Re-read against the CaptureLost change: added that InputCapture reports CaptureLost, that the crossing takes the pointer home and sends Leave on it while away, and FakeCapture::lose; the rest still holds." }
@@ -241,7 +241,7 @@ stamp = { hash = "b3:7a597bff524c2885", by = "agent:builder-M1-9", note = "Re-re
 stamp = { hash = "b3:963a99758470314b", by = "agent:builder-M5-7", note = "Re-read against the CaptureLost change: added that InputCapture reports CaptureLost, that the crossing takes the pointer home and sends Leave on it while away, and FakeCapture::lose; the rest still holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/clipboard.rs"]
-stamp = { hash = "b3:cabf149b960dd9d5", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
+stamp = { hash = "b3:3b39cfe160c1d614", by = "agent:builder-M3-4", note = "Re-read against M3-4: Clipboard trait gains read_files/write_files with default none/unsupported; new paragraph on file copies in ClipboardSync (list of names and sizes, take_files, expects_file, file_landed/file_failed, cancel on newer copy, limits). Rest unchanged." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/displays.rs"]
 stamp = { hash = "b3:375d2df3e4a44079", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
@@ -685,7 +685,7 @@ stamp = { hash = "b3:7385c7ef044eb728", by = "agent:builder-M9-4", note = "Earli
 stamp = { hash = "b3:0a1520a4c6e17da4", by = "agent:builder-M9-4", note = "Earlier: added the Screenshots bullet for src/screen/. Now: rewrote it for WindowsScreen implementing jc-core's ScreenCapture (from #107, merged in), the MonitorFromRect check that the monitor still exists, error kinds matching the trait's docs, and cited ADR-0017 since ADR-0015 is superseded; lib.rs exports WindowsScreen" }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:a156759f1b780a79", by = "agent:m9-10-builder", note = "msg::agent now lists SetClipboard, SetClipboardImage with ClipboardChunk, SendFile, FileAccepted and the new limits (ADR-0019)" }
+stamp = { hash = "b3:9c091e22d088f749", by = "agent:m9-10-builder", note = "Earlier note holds (SetClipboard, SetClipboardImage with ClipboardChunk, SendFile, FileAccepted, new limits). Merge of #138 M3-4 (copied files on the shared clipboard) added ClipboardFiles and the files format; both sets of bullets kept, msg/mod.rs re-exports both" }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -703,7 +703,7 @@ stamp = { hash = "b3:bb1f0111271a7f93", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:0150c9612f1f91ee", by = "agent:m9-10-builder", note = "msg::agent now lists SetClipboard, SetClipboardImage with ClipboardChunk, SendFile, FileAccepted and the new limits (ADR-0019)" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/clipboard.rs"]
-stamp = { hash = "b3:11e0b58a5be442f9", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the msg::clipboard bullet no longer claims input always goes between chunks (it waits behind buffered ones) and says a longer chunk is refused; msg::transfer bullet from main untouched." }
+stamp = { hash = "b3:b08ff6d20a3c8c13", by = "agent:builder-M3-4", note = "Re-read against M3-4: msg::clipboard gains the Files format, ClipboardFiles/ClipboardFile, MAX_CLIPBOARD_FILES(_LEN); PROTOCOL_VERSION 7 to 8 pending the protocol lane slot. Rest unchanged." }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/hello.rs"]
 stamp = { hash = "b3:5fce6a95347c7d13", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }
@@ -715,7 +715,7 @@ stamp = { hash = "b3:0e8abfc57111eb7a", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:81c6190211741b8c", by = "agent:builder-M2-9", note = "Re-read against msg/layout.rs and msg/mod.rs: added Arrangement, Place and Revision (number, then editor fingerprint) and the Message::Arrangement variant at the end" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/mod.rs"]
-stamp = { hash = "b3:2b1805c5a571fb57", by = "agent:m9-10-builder", note = "msg::agent now lists SetClipboard, SetClipboardImage with ClipboardChunk, SendFile, FileAccepted and the new limits (ADR-0019)" }
+stamp = { hash = "b3:ee92263242492506", by = "agent:m9-10-builder", note = "Earlier note holds (SetClipboard, SetClipboardImage with ClipboardChunk, SendFile, FileAccepted, new limits). Merge of #138 M3-4 (copied files on the shared clipboard) added ClipboardFiles and the files format; both sets of bullets kept, msg/mod.rs re-exports both" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/pairing.rs"]
 stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: PairRequest::fingerprint's doc now says it must match the authenticated certificate's; the overview's 'carry no trust by themselves' line still holds" }
@@ -724,7 +724,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:1aa17df76e971462", by = "agent:builder-M9-2", note = "Re-read after the lane bump to 7: the section names PROTOCOL_VERSION and the lane but no value, and the msg::agent bullet from the earlier stamp still matches msg/agent.rs; the merge of main changed nothing in jc-proto." }
+stamp = { hash = "b3:1ba7b5072d8b4f68", by = "agent:builder-M3-4", note = "Re-read after taking protocol slot 8 (LANE-HOLD): PROTOCOL_VERSION 7 to 8 for the clipboard Files format; the overview names no number and its msg::clipboard text holds." }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Landing::copy_in added for an agent's send_file to its own PC; checked against landing.rs" }
