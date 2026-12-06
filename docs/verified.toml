@@ -274,7 +274,7 @@ stamp = { hash = "b3:d0302ff3c7c2b9a6", by = "agent:builder-M9-1", note = "Re-re
 stamp = { hash = "b3:1b79c1a54617ec2c", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/schema.rs"]
-stamp = { hash = "b3:54b89431fd2c4263", by = "agent:builder-M2-9", note = "Re-read: Layout::arranged, Layout::arrangement, the [layout] revision and editor, and PairingStore::set_layout as before; now also SETTINGS_SCHEMA 3 to 4 in the lane file, which the section names without a value; still holds" }
+stamp = { hash = "b3:b022f3745aa51756", by = "agent:builder-M9-1", note = "Re-read the Overview for the lane round: SETTINGS_SCHEMA moves 4 to 5 for the [agents] table; the section names the constant and the lane, not the value, and the agent settings paragraph still holds (no migration step, the table defaults)" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/secrets.rs"]
 stamp = { hash = "b3:4e86804c439ca29e", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
