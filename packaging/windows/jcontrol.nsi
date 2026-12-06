@@ -12,7 +12,8 @@
 ;   VERSION     the workspace version, such as 0.1.0 (shown under Settings > Apps)
 ;   VI_VERSION  the same as four numbers, such as 0.1.0.0 (the file's version resource)
 ;   BINARY      the release jcontrol.exe to install
-;   LICENCES    the folder holding LICENSE-MIT, LICENSE-APACHE and the fonts' OFL texts
+;   LICENCES    the folder holding LICENSE-MIT, LICENSE-APACHE, the fonts' OFL texts and
+;               AWS-LC.txt, the notice of the TLS library built into the binary
 ;   OUTFILE     where to write the installer
 ;
 ; Switches: /NOLAUNCH installs without starting JControl (for scripts and CI).
@@ -125,6 +126,7 @@ Section "Install"
   File "${LICENCES}\LICENSE-APACHE"
   File "${LICENCES}\OFL-Figtree.txt"
   File "${LICENCES}\OFL-GeistMono.txt"
+  File "${LICENCES}\AWS-LC.txt"
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
@@ -165,6 +167,7 @@ Section "Uninstall"
   Delete "$INSTDIR\licences\LICENSE-APACHE"
   Delete "$INSTDIR\licences\OFL-Figtree.txt"
   Delete "$INSTDIR\licences\OFL-GeistMono.txt"
+  Delete "$INSTDIR\licences\AWS-LC.txt"
   RMDir "$INSTDIR\licences"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"

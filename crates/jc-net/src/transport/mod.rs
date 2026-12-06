@@ -33,6 +33,7 @@
 
 mod control;
 mod lan;
+mod suite;
 mod verify;
 
 use std::net::SocketAddr;
@@ -175,7 +176,7 @@ impl Endpoint {
         identity: &Identity,
         pins: Arc<dyn Pins>,
     ) -> Result<Self, TransportError> {
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let provider = suite::shared_provider();
         let cert = CertificateDer::from(identity.cert_der().to_vec());
         let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(
             identity.private_key_der().to_vec(),
@@ -192,8 +193,8 @@ impl Endpoint {
             .with_client_cert_verifier(Arc::new(verifier))
             .with_single_cert(vec![cert.clone()], key.clone_key())?;
         tls.alpn_protocols = vec![ALPN.to_vec()];
-        let quic =
-            QuicServerConfig::try_from(tls).map_err(|e| TransportError::Quic(Box::new(e)))?;
+        let quic = QuicServerConfig::with_initial(Arc::new(tls), initial_suite()?)
+            .map_err(|e| TransportError::Quic(Box::new(e)))?;
         let mut server = quinn::ServerConfig::with_crypto(Arc::new(quic));
         server.transport_config(transport_config());
 
@@ -313,8 +314,8 @@ impl Endpoint {
             .with_custom_certificate_verifier(Arc::new(verifier))
             .with_client_auth_cert(vec![self.cert.clone()], self.key.clone_key())?;
         tls.alpn_protocols = vec![ALPN.to_vec()];
-        let quic =
-            QuicClientConfig::try_from(tls).map_err(|e| TransportError::Quic(Box::new(e)))?;
+        let quic = QuicClientConfig::with_initial(Arc::new(tls), initial_suite()?)
+            .map_err(|e| TransportError::Quic(Box::new(e)))?;
         let mut client = quinn::ClientConfig::new(Arc::new(quic));
         client.transport_config(transport_config());
 
@@ -406,6 +407,15 @@ impl Incoming {
         let control = (send, recv);
         Connection::finish_handshake(conn, peer, Opened::ByPeer, endpoint.pins, control, outcome)
     }
+}
+
+/// QUIC's Initial-packet suite ([`suite::initial_suite`]).
+fn initial_suite() -> Result<rustls::quic::Suite, TransportError> {
+    suite::initial_suite().ok_or_else(|| {
+        TransportError::Quic(Box::from(
+            "the TLS provider has no AES-128-GCM for QUIC's Initial packets",
+        ))
+    })
 }
 
 /// The transport settings both sides use.

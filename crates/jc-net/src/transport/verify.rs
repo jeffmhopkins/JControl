@@ -10,7 +10,8 @@
 //!   advertised.
 //!
 //! Both check the handshake signature against the certificate's key, so the peer proves it
-//! holds the key behind the fingerprint.
+//! holds the key behind the fingerprint. Only ECDSA P-384 signatures are accepted
+//! ([`suite`](super::suite)).
 
 use std::collections::HashSet;
 use std::fmt;
@@ -23,6 +24,7 @@ use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
 use rustls::{CertificateError, DigitallySignedStruct, DistinguishedName, Error, SignatureScheme};
 
+use super::suite::SIGNATURE_SCHEME;
 use crate::identity::{Fingerprint, fingerprint_of};
 
 /// The fingerprints this PC trusts: its paired PCs.
@@ -119,6 +121,7 @@ impl ClientCertVerifier for PinnedClients {
         cert: &CertificateDer<'_>,
         dss: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, Error> {
+        only_our_scheme(dss)?;
         verify_tls12_signature(
             message,
             cert,
@@ -133,6 +136,7 @@ impl ClientCertVerifier for PinnedClients {
         cert: &CertificateDer<'_>,
         dss: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, Error> {
+        only_our_scheme(dss)?;
         verify_tls13_signature(
             message,
             cert,
@@ -142,9 +146,7 @@ impl ClientCertVerifier for PinnedClients {
     }
 
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
-        self.provider
-            .signature_verification_algorithms
-            .supported_schemes()
+        vec![SIGNATURE_SCHEME]
     }
 }
 
@@ -190,6 +192,7 @@ impl ServerCertVerifier for ExpectedServer {
         cert: &CertificateDer<'_>,
         dss: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, Error> {
+        only_our_scheme(dss)?;
         verify_tls12_signature(
             message,
             cert,
@@ -204,6 +207,7 @@ impl ServerCertVerifier for ExpectedServer {
         cert: &CertificateDer<'_>,
         dss: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, Error> {
+        only_our_scheme(dss)?;
         verify_tls13_signature(
             message,
             cert,
@@ -213,9 +217,19 @@ impl ServerCertVerifier for ExpectedServer {
     }
 
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
-        self.provider
-            .signature_verification_algorithms
-            .supported_schemes()
+        vec![SIGNATURE_SCHEME]
+    }
+}
+
+/// Refuses a handshake signature in any scheme but [`SIGNATURE_SCHEME`], so a peer with an
+/// older P-256 identity can't connect.
+fn only_our_scheme(dss: &DigitallySignedStruct) -> Result<(), Error> {
+    if dss.scheme == SIGNATURE_SCHEME {
+        Ok(())
+    } else {
+        Err(Error::PeerIncompatible(
+            rustls::PeerIncompatible::NoSignatureSchemesInCommon,
+        ))
     }
 }
 
@@ -224,7 +238,7 @@ mod tests {
     use super::*;
 
     fn provider() -> Arc<CryptoProvider> {
-        Arc::new(rustls::crypto::ring::default_provider())
+        crate::transport::suite::shared_provider()
     }
 
     fn cert(byte: u8) -> CertificateDer<'static> {

@@ -1,11 +1,15 @@
 //! This PC's identity: its key pair, its self-signed certificate and the fingerprint that is
 //! its id.
 //!
-//! On first run [`Identity::load_or_create`] makes an ECDSA P-256 key pair and a self-signed
+//! On first run [`Identity::load_or_create`] makes an ECDSA P-384 key pair and a self-signed
 //! certificate (`rcgen`) and keeps both in the OS credential store (R-SEC-001). Every later
 //! run loads them, so the PC's id, its certificate's [`Fingerprint`] (`jc_proto`'s, the one
 //! type for it), stays the same. Peers pin that fingerprint after Approve; the certificate is
 //! never checked against a CA.
+//!
+//! Builds before P-384 stored a P-256 identity, encoding version 1. The transport no longer
+//! accepts P-256, so such an identity is replaced by a new one on load. This changes the PC's
+//! id, and its pairings have to be made again.
 
 mod fingerprint;
 mod store;
@@ -16,7 +20,7 @@ pub use fingerprint::{
 };
 pub use store::{IDENTITY_USER, KeyStore, MemoryKeyStore, OsKeyStore, SERVICE, StoreError};
 
-use rcgen::{CertificateParams, DistinguishedName, DnType, KeyPair};
+use rcgen::{CertificateParams, DistinguishedName, DnType, KeyPair, PKCS_ECDSA_P384_SHA384};
 use zeroize::Zeroizing;
 
 /// The certificate's subject common name and only subject alternative name.
@@ -25,8 +29,11 @@ use zeroize::Zeroizing;
 /// send.
 pub const CERT_NAME: &str = "jcontrol";
 
-/// The version byte that starts the stored encoding.
-const ENCODING_VERSION: u8 = 1;
+/// The version byte that starts the stored encoding: 2 for a P-384 identity.
+const ENCODING_VERSION: u8 = 2;
+
+/// The version byte of an older P-256 identity, which [`Identity::load_or_create`] replaces.
+const ENCODING_VERSION_P256: u8 = 1;
 
 /// This PC's key pair and self-signed certificate.
 ///
@@ -48,13 +55,15 @@ pub enum IdentityError {
     #[error("could not reach this PC's identity in the credential store")]
     Store(#[from] StoreError),
     /// The credential store holds an identity this version can't read. It is left as it is,
-    /// since replacing it would change the PC's id and break every pairing.
+    /// since replacing it would change the PC's id and break every pairing. (An older P-256
+    /// identity is the exception: it is replaced.)
     #[error("the stored identity is malformed: {0}")]
     Malformed(&'static str),
 }
 
 impl Identity {
-    /// Loads this PC's identity from `store`, or creates and stores one on first run.
+    /// Loads this PC's identity from `store`, or creates and stores one on first run, or
+    /// when the store holds an older P-256 identity.
     ///
     /// # Errors
     ///
@@ -62,7 +71,9 @@ impl Identity {
     /// [`IdentityError::Malformed`] if it holds something that isn't an identity, and
     /// [`IdentityError::Generate`] if a new one can't be made.
     pub fn load_or_create(store: &impl KeyStore) -> Result<Self, IdentityError> {
-        if let Some(encoded) = store.load()? {
+        if let Some(encoded) = store.load()?
+            && encoded.first() != Some(&ENCODING_VERSION_P256)
+        {
             return Self::decode(&encoded);
         }
         let identity = Self::generate()?;
@@ -76,7 +87,8 @@ impl Identity {
     ///
     /// [`IdentityError::Generate`] if the key pair or certificate can't be made.
     pub fn generate() -> Result<Self, IdentityError> {
-        let key = KeyPair::generate().map_err(IdentityError::Generate)?;
+        let key =
+            KeyPair::generate_for(&PKCS_ECDSA_P384_SHA384).map_err(IdentityError::Generate)?;
         let mut params =
             CertificateParams::new(vec![CERT_NAME.to_owned()]).map_err(IdentityError::Generate)?;
         let mut name = DistinguishedName::new();
@@ -113,7 +125,7 @@ impl Identity {
     /// The stored form: a version byte, the certificate's length as a big-endian `u16`, the
     /// certificate, then the private key.
     fn encode(&self) -> Result<Zeroizing<Vec<u8>>, IdentityError> {
-        // A certificate rcgen makes from a P-256 key is a few hundred bytes.
+        // A certificate rcgen makes from a P-384 key is a few hundred bytes.
         let len = u16::try_from(self.cert_der.len())
             .map_err(|_| IdentityError::Malformed("the certificate is too long to store"))?;
         let mut out = Zeroizing::new(Vec::with_capacity(
@@ -142,6 +154,11 @@ impl Identity {
         }
         let key = KeyPair::try_from(key_der)
             .map_err(|_| IdentityError::Malformed("the private key can't be read"))?;
+        if !key.is_compatible(&PKCS_ECDSA_P384_SHA384) {
+            return Err(IdentityError::Malformed(
+                "the private key isn't ECDSA P-384",
+            ));
+        }
         let public = key.public_key_raw();
         if !cert_der.windows(public.len()).any(|w| w == public) {
             return Err(IdentityError::Malformed(
@@ -211,8 +228,8 @@ mod tests {
         for bad in [
             &b""[..],
             &[9, 0, 1, 0][..],
-            &[1, 0, 200, 1, 2][..],
-            &[1, 0, 1, 7, 8, 9][..],
+            &[2, 0, 200, 1, 2][..],
+            &[2, 0, 1, 7, 8, 9][..],
         ] {
             let store = MemoryKeyStore::new();
             store.save(bad).unwrap();
@@ -238,6 +255,57 @@ mod tests {
         };
         assert!(matches!(
             Identity::decode(&mixed.encode().unwrap()),
+            Err(IdentityError::Malformed(_))
+        ));
+    }
+
+    /// An identity as builds before P-384 stored it: a P-256 key, encoding version 1.
+    fn p256_entry() -> Zeroizing<Vec<u8>> {
+        let key = KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).unwrap();
+        let params = CertificateParams::new(vec![CERT_NAME.to_owned()]).unwrap();
+        let cert = params.self_signed(&key).unwrap();
+        let old = Identity {
+            fingerprint: fingerprint_of(cert.der()),
+            cert_der: cert.der().to_vec(),
+            key_der: Zeroizing::new(key.serialize_der()),
+        };
+        let mut encoded = old.encode().unwrap();
+        if let Some(version) = encoded.first_mut() {
+            *version = ENCODING_VERSION_P256;
+        }
+        encoded
+    }
+
+    #[test]
+    fn a_new_identity_is_ecdsa_p384() {
+        let identity = Identity::generate().unwrap();
+        let key = KeyPair::try_from(identity.private_key_der()).unwrap();
+        assert!(key.is_compatible(&PKCS_ECDSA_P384_SHA384));
+    }
+
+    #[test]
+    fn an_older_p256_identity_is_replaced_with_a_p384_one() {
+        let store = MemoryKeyStore::new();
+        let old = p256_entry();
+        store.save(&old).unwrap();
+        let identity = Identity::load_or_create(&store).unwrap();
+        let key = KeyPair::try_from(identity.private_key_der()).unwrap();
+        assert!(key.is_compatible(&PKCS_ECDSA_P384_SHA384));
+        let stored = store.load().unwrap().unwrap();
+        assert_ne!(stored.as_slice(), old.as_slice());
+        assert_eq!(stored.first(), Some(&ENCODING_VERSION));
+        let again = Identity::load_or_create(&store).unwrap();
+        assert_eq!(again.fingerprint(), identity.fingerprint());
+    }
+
+    #[test]
+    fn a_p256_key_under_the_current_version_is_refused() {
+        let mut entry = p256_entry();
+        if let Some(version) = entry.first_mut() {
+            *version = ENCODING_VERSION;
+        }
+        assert!(matches!(
+            Identity::decode(&entry),
             Err(IdentityError::Malformed(_))
         ));
     }
