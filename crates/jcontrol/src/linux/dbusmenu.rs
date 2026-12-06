@@ -12,7 +12,8 @@ use super::png;
 use super::sni::Shared;
 use crate::tray::icon::square;
 use crate::tray::menu::{
-    ID_DISCOVERABLE, ID_PAUSE, ID_QUIT, ID_SETTINGS, TITLE, TrayAction, TrayMenu, action_for,
+    ID_DISCOVERABLE, ID_PAUSE, ID_QUIT, ID_SETTINGS, ID_STOP_AGENT, TITLE, TrayAction, TrayMenu,
+    action_for,
 };
 
 /// The object path the menu is served at.
@@ -35,6 +36,8 @@ const DISCOVERABLE_ID: i32 = 6;
 const SETTINGS_ID: i32 = 7;
 const SEP_QUIT: i32 = 8;
 const QUIT_ID: i32 = 9;
+const STOP_AGENT_ID: i32 = 10;
+const SEP_AGENT: i32 = 11;
 const PC_BASE: i32 = 100;
 
 /// One line of the menu.
@@ -118,6 +121,14 @@ pub(crate) fn items(menu: &TrayMenu) -> Vec<Item> {
         Item::text(STATUS_ID, menu.status(), false),
         Item::separator(SEP_TOP),
     ];
+    // While an agent is in control, Stop is the first thing offered: on Wayland the banner
+    // can't stay on top, so the menu is where Stop always is (M9-7).
+    if menu.agent {
+        out.extend([
+            Item::text(STOP_AGENT_ID, "Stop agent", true),
+            Item::separator(SEP_AGENT),
+        ]);
+    }
     for (i, pc) in menu.pcs.iter().enumerate() {
         let id = PC_BASE.saturating_add(i32::try_from(i).unwrap_or(i32::MAX - PC_BASE));
         let mut line = Item::text(id, pc.label(), true);
@@ -146,6 +157,7 @@ pub(crate) fn action_of(id: i32) -> Option<TrayAction> {
         DISCOVERABLE_ID => ID_DISCOVERABLE,
         SETTINGS_ID => ID_SETTINGS,
         QUIT_ID => ID_QUIT,
+        STOP_AGENT_ID => ID_STOP_AGENT,
         _ => return None,
     };
     action_for(key)
@@ -333,6 +345,7 @@ mod tests {
                 })
                 .collect(),
             paused,
+            agent: false,
         }
     }
 
@@ -358,6 +371,19 @@ mod tests {
                 "Quit JControl"
             ]
         );
+    }
+
+    #[test]
+    fn stop_agent_comes_first_while_an_agent_is_in_control() {
+        let mut m = menu(1, false);
+        m.agent = true;
+        let lines = items(&m);
+        assert_eq!(lines[3].label, "Stop agent");
+        assert!(lines[3].enabled);
+        assert!(lines[4].separator);
+        assert_eq!(action_of(STOP_AGENT_ID), Some(TrayAction::StopAgent));
+        assert_eq!(action_of(SEP_AGENT), None);
+        assert!(items(&menu(1, false)).iter().all(|i| i.id != STOP_AGENT_ID));
     }
 
     #[test]

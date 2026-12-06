@@ -3,7 +3,7 @@
 //! opens the settings window; a right click opens the [dbusmenu](super::dbusmenu) menu
 //! (design/gui-decisions.md, decision 6).
 
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use zbus::{OwnedObjectPath, interface};
@@ -11,7 +11,7 @@ use zbus::{OwnedObjectPath, interface};
 use super::dbusmenu;
 use crate::tray::icon::mark;
 use crate::tray::menu::{TITLE, TrayAction, TrayMenu};
-use crate::tray::progress;
+use crate::tray::{agent, progress};
 
 /// The object path the item is served at.
 pub(crate) const PATH: &str = "/StatusNotifierItem";
@@ -36,6 +36,8 @@ pub(crate) struct Shared {
     pub on_action: Box<dyn Fn(TrayAction) + Send + Sync>,
     /// The transfer ring's step on the icon, or [`NO_RING`].
     ring: AtomicU32,
+    /// Whether the agent dot is on the icon.
+    dot: AtomicBool,
 }
 
 /// No transfer ring on the icon.
@@ -63,6 +65,7 @@ impl Shared {
             }),
             on_action: Box::new(on_action),
             ring: AtomicU32::new(NO_RING),
+            dot: AtomicBool::new(false),
         })
     }
 
@@ -82,6 +85,11 @@ impl Shared {
     pub(crate) fn set_ring(&self, step: Option<u16>) -> bool {
         let next = step.map_or(NO_RING, u32::from);
         self.ring.swap(next, Ordering::Relaxed) != next
+    }
+
+    /// Puts the agent dot on the icon, or takes it off. Returns whether the icon changed.
+    pub(crate) fn set_dot(&self, dot: bool) -> bool {
+        self.dot.swap(dot, Ordering::Relaxed) != dot
     }
 
     fn ring(&self) -> Option<u16> {
@@ -108,6 +116,29 @@ fn ring_pixmap(size: u32, step: u16) -> Pixmap {
         progress::accent(true),
         Some(step),
     ))
+}
+
+/// The icon in every size, with the transfer ring at `ring` and the agent dot if `dot`.
+fn icon_pixmaps(ring: Option<u16>, dot: bool) -> Vec<Pixmap> {
+    if !dot {
+        return match ring {
+            Some(step) => ICON_SIZES
+                .into_iter()
+                .map(|size| ring_pixmap(size, step))
+                .collect(),
+            None => pixmaps().to_vec(),
+        };
+    }
+    ICON_SIZES
+        .into_iter()
+        .map(|size| {
+            let icon = match ring {
+                Some(step) => progress::icon(size, INK, progress::accent(true), Some(step)),
+                None => mark(size, INK),
+            };
+            argb(&agent::with_dot(icon, progress::accent(true)))
+        })
+        .collect()
 }
 
 /// An image as ARGB32 in network byte order.
@@ -185,16 +216,11 @@ impl StatusNotifierItem {
         ""
     }
 
-    /// The mark in each size, inside the transfer ring while a transfer runs.
+    /// The mark in each size, inside the transfer ring while a transfer runs, with the dot
+    /// while an agent is in control.
     #[zbus(property)]
     fn icon_pixmap(&self) -> Vec<Pixmap> {
-        match self.shared.ring() {
-            Some(step) => ICON_SIZES
-                .into_iter()
-                .map(|size| ring_pixmap(size, step))
-                .collect(),
-            None => pixmaps().to_vec(),
-        }
+        icon_pixmaps(self.shared.ring(), self.shared.dot.load(Ordering::Relaxed))
     }
 
     /// No overlay.
@@ -286,6 +312,22 @@ mod tests {
         let (w, _, px) = ring_pixmap(22, 40);
         assert_eq!((w, px.len()), (22, 22 * 22 * 4));
         assert_ne!(ring_pixmap(22, 40), pixmap(22));
+    }
+
+    #[test]
+    fn the_agent_dot_is_set_once_and_drawn_on_every_size() {
+        let shared = Shared::new(&TrayMenu::default(), |_| {});
+        assert!(shared.set_dot(true));
+        assert!(!shared.set_dot(true));
+        let dotted = icon_pixmaps(None, true);
+        assert_eq!(
+            dotted.iter().map(|p| p.0).collect::<Vec<_>>(),
+            [16, 22, 32, 48]
+        );
+        assert_ne!(dotted, pixmaps().to_vec());
+        assert_ne!(icon_pixmaps(Some(40), true), icon_pixmaps(Some(40), false));
+        assert_eq!(icon_pixmaps(None, false), pixmaps().to_vec());
+        assert!(shared.set_dot(false));
     }
 
     #[test]

@@ -112,7 +112,7 @@ stamp = { hash = "b3:7444d05ea42d34c2", by = "agent:m9-9-builder", note = "M9-9 
 stamp = { hash = "b3:ef6ed29addbbe2c1", by = "agent:builder-pqc", note = "Re-read the components table after the jc-net overview changed (aws-lc-rs provider, X25519MLKEM768-only key exchange, P-384 identity): jc-net still owns QUIC, the identity certificate and pinning, and its boundary is unchanged; no edit needed." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:9cadbdd6de211b5c", by = "agent:builder-M6-4", note = "Re-read the components table: jc-platform-linux is still 'portals and libei on Wayland, XInput2, XTest and XGetImage on X11'; the KDE module uses the same portals and libei, with a Wayland output reader only for monitors, so the row holds." }
+stamp = { hash = "b3:c89eee07eafc434e", by = "agent:claude-m9-7", note = "Re-read: no structural change" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:0bcb24de65f82100", by = "agent:builder-M3-5", note = "Re-read after M3-5's jc-platform-windows overview edit (CF_HDROP files on the clipboard): its row still owns hooks, injection, capture, clipboard and drag on Windows; no change." }
@@ -124,7 +124,7 @@ stamp = { hash = "b3:42c4dd3627626484", by = "agent:builder-M3-4", note = "Re-re
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:f8ac26a080e2ab56", by = "agent:m9-9-builder", note = "M9-9 re-read: crate ownership rows unchanged; launcher lookup sits in jc-mcp's local channel, opens no listener" }
+stamp = { hash = "b3:4362bfeaa440b561", by = "agent:claude-m9-7", note = "Re-read: no structural change" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -409,13 +409,13 @@ stamp = { hash = "b3:c3b823b96e8e7ba9", by = "agent:builder-pqc", note = "Re-rea
 stamp = { hash = "b3:72f84de73864fc79", by = "agent:builder-pqc", note = "Re-read against the switch to aws-lc-rs: identity is now ECDSA P-384 and a stored P-256 (version 1) identity is replaced; transport narrowed in suite.rs to X25519MLKEM768, AES-256-GCM (AES-128-GCM for QUIC Initial only) and ECDSA P-384 signatures; fingerprint now via sha2. Edited the identity and transport bullets to match." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:9cadbdd6de211b5c", by = "agent:builder-M6-4", note = "Re-read against the new wayland::kde module: added its barriers (KWin's whole-edge rule) and PlasmaDisplays (wl_output/xdg-output/kde_output_order) entries and the Wayland client crates under Depends on; the rest of the section is unchanged and still holds." }
+stamp = { hash = "b3:c89eee07eafc434e", by = "agent:claude-m9-7", note = "Round 1 B1: added GnomeIdle::ECHO (40 ms) to the wayland::idle entry; screen entries unchanged" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/lib.rs"]
-stamp = { hash = "b3:af4e904e3e130f44", by = "agent:builder-M6-4", note = "Re-read against the new wayland::kde module: added its barriers (KWin's whole-edge rule) and PlasmaDisplays (wl_output/xdg-output/kde_output_order) entries and the Wayland client crates under Depends on; the rest of the section is unchanged and still holds." }
+stamp = { hash = "b3:023d7f8eb185964c", by = "agent:claude-m9-7", note = "Added wayland::screen (Screenshot portal, cut and resample to the monitor, file deleted) and wayland::idle (Mutter idle monitor) entries and png dependency; rest unchanged by this diff" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/barriers.rs"]
 stamp = { hash = "b3:4a20c982b477646d", by = "agent:builder-M5-1", note = "Re-read against the new wayland::capture and wayland::displays modules: added the module list, the PointerAt-on-activation, 250 ms release and show-wins behaviour, the StageMap rule, and jc-proto as a dependency for the trait types" }
@@ -456,6 +456,9 @@ stamp = { hash = "b3:6eeab5d1adfb402d", by = "agent:builder-M5-4", note = "Added
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/drag/tests.rs"]
 stamp = { hash = "b3:ebd865e6127eedc0", by = "agent:builder-M5-4", note = "Added the wayland::drag bullet (WaylandDragDrop always Unsupported, and why) and checked it against drag/mod.rs and the lib.rs module list; the rest is unchanged." }
 
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/idle.rs"]
+stamp = { hash = "b3:b5195c7d31d5d0e3", by = "agent:claude-m9-7", note = "Round 1 B1: added GnomeIdle::ECHO (40 ms) to the wayland::idle entry; screen entries unchanged" }
+
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/inject/ei.rs"]
 stamp = { hash = "b3:427f1386e0c2c89f", by = "agent:builder-M5-8", note = "Re-read against M5-8: added how a drag whose button release a capture swallowed is cancelled with Escape after the capture ends (DragCanceller, set_drag_canceller, WaylandInject::cancel_drag); the rest of the capture and module list still matches the code." }
 
@@ -488,6 +491,12 @@ stamp = { hash = "b3:af4033acf09286c0", by = "agent:builder-M6-4", note = "Re-re
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/kde/mod.rs"]
 stamp = { hash = "b3:2755898d0e2dae37", by = "agent:builder-M6-4", note = "Re-read against the new wayland::kde module: added its barriers (KWin's whole-edge rule) and PlasmaDisplays (wl_output/xdg-output/kde_output_order) entries and the Wayland client crates under Depends on; the rest of the section is unchanged and still holds." }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/screen/image.rs"]
+stamp = { hash = "b3:a0d64b1ff5dcc200", by = "agent:claude-m9-7", note = "Added wayland::screen (Screenshot portal, cut and resample to the monitor, file deleted) and wayland::idle (Mutter idle monitor) entries and png dependency; rest unchanged by this diff" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/screen/mod.rs"]
+stamp = { hash = "b3:f00fb7284dc90baa", by = "agent:claude-m9-7", note = "Added wayland::screen (Screenshot portal, cut and resample to the monitor, file deleted) and wayland::idle (Mutter idle monitor) entries and png dependency; rest unchanged by this diff" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/mod.rs"]
 stamp = { hash = "b3:6c62d6872d75e09f", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
@@ -715,7 +724,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:1ba7b5072d8b4f68", by = "agent:builder-M3-4", note = "Re-read against M3-4: msg::clipboard gains the Files format, ClipboardFiles/ClipboardFile, MAX_CLIPBOARD_FILES(_LEN); PROTOCOL_VERSION 7 to 8 pending the protocol lane slot. Rest unchanged." }
+stamp = { hash = "b3:1ba7b5072d8b4f68", by = "agent:builder-M3-4", note = "Re-read after taking protocol slot 8 (LANE-HOLD): PROTOCOL_VERSION 7 to 8 for the clipboard Files format; the overview names no number and its msg::clipboard text holds." }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
@@ -745,7 +754,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:f8ac26a080e2ab56", by = "agent:m9-9-builder", note = "M9-9: agents.rs now finds each connection's launcher, shows it in the prompt, binds it on approval and refuses and logs other launchers; prompt line no longer 'when the core names one'; rest unchanged" }
+stamp = { hash = "b3:4362bfeaa440b561", by = "agent:claude-m9-7", note = "Round 1 B1: agents.rs paragraph now describes the injector's gap check before each press or move (40 ms echo, releases never wait, ~20 keys/s) beside the 100 ms watcher" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -763,7 +772,7 @@ stamp = { hash = "b3:46b10f79ac0b2154", by = "agent:builder-M7-8", note = "M7-8:
 stamp = { hash = "b3:72fee0a8683c76d1", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/dbusmenu.rs"]
-stamp = { hash = "b3:eb23754a3dadb98d", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:1ba2c2543ca89189", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/mod.rs"]
 stamp = { hash = "b3:c1ca0312ee68fa21", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
@@ -775,10 +784,10 @@ stamp = { hash = "b3:9834212c74b4229a", by = "agent:builder-M5-5", note = "Re-re
 stamp = { hash = "b3:710e0ab349fcc5c8", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/sni.rs"]
-stamp = { hash = "b3:879fe6225a1407f8", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
+stamp = { hash = "b3:5dac02629f3457ed", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/tray.rs"]
-stamp = { hash = "b3:2ec8009c5f8815bb", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
+stamp = { hash = "b3:3a339d80b1a81bc2", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
 stamp = { hash = "b3:3c25573c535381a7", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page (with the same-user caveat) and agent prompt (optional launcher line), the banner and the tray dot, citing ADR-0017; the core wiring is M9-6. The merge added #116's mcp_cmd.rs line (jcontrol mcp on stdio, stderr only, fingerprint printed to compare with the pairing prompt), which agrees with this branch's prompt showing the agent's fingerprint" }
@@ -787,16 +796,16 @@ stamp = { hash = "b3:3c25573c535381a7", by = "agent:builder-M9-5", note = "Re-re
 stamp = { hash = "b3:488c3412287ad8ef", by = "agent:m9-9-builder", note = "M9-9: agents.rs now finds each connection's launcher, shows it in the prompt, binds it on approval and refuses and logs other launchers; prompt line no longer 'when the core names one'; rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
-stamp = { hash = "b3:003956f5c0a5a4b2", by = "agent:builder-M6-3", note = "platform.rs entry now says X11 is wired through wire/x11.rs and how the session is picked (x11 type, or DISPLAY when not Wayland; Wayland decided only by wire/linux.rs); added the x11.rs paragraph (X11Input capture+inject, RandR, CLIPBOARD, no prompts, no layout hook, one client for pointer visibility); transfer.rs's 'X11 waits for its row' still holds, no drag reader wired here" }
+stamp = { hash = "b3:7f723ac3953ffa35", by = "agent:claude-m9-7", note = "Round 1 B1: agents.rs paragraph now describes the injector's gap check before each press or move (40 ms echo, releases never wait, ~20 keys/s) beside the 100 ms watcher" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/agent.rs"]
-stamp = { hash = "b3:0c026341742ed4c5", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
+stamp = { hash = "b3:afcb9849cf15ac3c", by = "agent:claude-m9-7", note = "Re-read the tray/agent.rs bullet: dropping the dead-code expectations changes no behaviour; both trays draw the dot as written" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/icon.rs"]
 stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/menu.rs"]
-stamp = { hash = "b3:8e21d39d532e463e", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:3d5990ca37598523", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/mod.rs"]
 stamp = { hash = "b3:501e6d86fca0e5c1", by = "agent:builder-M9-5", note = "Re-read the overview against M9-5: added the MCP page and prompt (ui/pages/mcp.rs), the agent banner (ui/banner/) and the tray dot (tray/agent.rs), and noted they stay unshown until M9-6 wires them; the rest of the section is unchanged by this diff" }
@@ -808,7 +817,7 @@ stamp = { hash = "b3:de2c951fa73aa4cb", by = "agent:builder-M4-3", note = "Re-re
 stamp = { hash = "b3:08f5709296fe42a6", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/banner/mod.rs"]
-stamp = { hash = "b3:7418a10a9ce53230", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
+stamp = { hash = "b3:8d8fe3b0c5435092", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/canvas.rs"]
 stamp = { hash = "b3:cfe5102fe273d8f5", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
@@ -856,7 +865,7 @@ stamp = { hash = "b3:d425ebe3116e1219", by = "agent:builder-M9-5", note = "Re-re
 stamp = { hash = "b3:9736f88e69d3e71b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
-stamp = { hash = "b3:0031a2034c928089", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
+stamp = { hash = "b3:e7fa169fe368a632", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
 stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
@@ -877,7 +886,7 @@ stamp = { hash = "b3:3693d3f7870553ff", by = "agent:builder-M1-8", note = "Re-re
 stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs: colour_squares now lays the squares out last first in a right-to-left layout so they read left to right everywhere, and returns their rects; the theme bullet's list of widgets still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
-stamp = { hash = "b3:aa98e4aaa6b30721", by = "agent:m9-9-builder", note = "Round-1: only a wire test changed; the agents.rs launcher paragraph still holds" }
+stamp = { hash = "b3:31c39a403933287d", by = "agent:claude-m9-7", note = "Round 1 B1: agents.rs paragraph now describes the injector's gap check before each press or move (40 ms echo, releases never wait, ~20 keys/s) beside the 100 ms watcher" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
 stamp = { hash = "b3:e4f547f5fb2f7bc1", by = "agent:builder-M7-9", note = "Re-read the whole overview against the pause change: added how SetPaused reaches input.rs (pointer home, positions held back, peers may still cross in) and clipboard.rs (sends stopped, peer copies dropped), answered with ShellUpdate::Paused; link.rs only lost a stale dead_code expectation, so its description holds." }
@@ -889,7 +898,7 @@ stamp = { hash = "b3:005b0c8ad5761b2b", by = "agent:builder-M9-6", note = "Re-re
 stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/linux.rs"]
-stamp = { hash = "b3:d4995d0e58785524", by = "agent:builder-M6-4", note = "Re-read the Linux wiring paragraph against wire/linux.rs: added that on KDE Plasma the monitors and stage factor come from PlasmaDisplays and barriers follow KWin's whole-edge rule, with GNOME's path unchanged elsewhere; the rest holds." }
+stamp = { hash = "b3:f34ef1734fcf3e65", by = "agent:claude-m9-7", note = "Round 1 B1: agents.rs paragraph now describes the injector's gap check before each press or move (40 ms echo, releases never wait, ~20 keys/s) beside the 100 ms watcher" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/mod.rs"]
 stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
@@ -1621,44 +1630,44 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:f8ac26a080e2ab56", by = "agent:m9-9-builder", note = "M9-9 re-read: the jcontrol overview change is agent-only (launcher binding); this section's steps are unaffected" }
+stamp = { hash = "b3:4362bfeaa440b561", by = "agent:claude-m9-7", note = "Re-read: the overview change is the agent injector's gap check only; nothing here changed" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:f8ac26a080e2ab56", by = "agent:m9-9-builder", note = "M9-9 re-read: the jcontrol overview change is agent-only (launcher binding); this section's steps are unaffected" }
+stamp = { hash = "b3:4362bfeaa440b561", by = "agent:claude-m9-7", note = "Re-read: the overview change is the agent injector's gap check only; nothing here changed" }
 
 ["USER-GUIDE#mcp"."body"]
-stamp = { hash = "b3:2a780f0f066c67d0", by = "agent:m9-9-builder", note = "Round-1 N1/N2: guide now says the binding is the program not its script (interpreters), and a program under the account could start or imitate the approved one; earlier note's launcher lines still hold" }
+stamp = { hash = "b3:1e74e7da7597896d", by = "agent:claude-m9-7", note = "Now says GNOME Wayland Ubuntu PCs can be controlled (X11 and Plasma not yet) and describes the Wayland banner window, tray dot, Stop agent and the one-time screenshot prompt" }
 
 ["USER-GUIDE#mcp"."dep:ADR-0018"]
 stamp = { hash = "b3:a9c14ce0ecbb1deb", by = "agent:builder-M9-6", note = "This branch: the MCP section checked against the page, prompt, banner, jcontrol mcp --name, install path, log; it states the OS user account as the trust boundary, which ADR-0018 says. The merge brought #124 (ADR-0018 accepted, superseding ADR-0017; docs now cite it); this branch's new agent references now cite ADR-0018 too, now its depends_on" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:f8ac26a080e2ab56", by = "agent:m9-9-builder", note = "M9-9: pairing prompt names the starting program; agent bound to it, other programs refused and logged, same-publisher/same-path updates match; trust-boundary bullet updated" }
+stamp = { hash = "b3:4362bfeaa440b561", by = "agent:claude-m9-7", note = "Re-read after B1: 'your own mouse and keys still take control back' now holds during bursts too; unchanged" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:f8ac26a080e2ab56", by = "agent:m9-9-builder", note = "M9-9 re-read: the jcontrol overview change is agent-only (launcher binding); this section's steps are unaffected" }
+stamp = { hash = "b3:4362bfeaa440b561", by = "agent:claude-m9-7", note = "Re-read: the overview change is the agent injector's gap check only; nothing here changed" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:f8ac26a080e2ab56", by = "agent:m9-9-builder", note = "M9-9 re-read: the jcontrol overview change is agent-only (launcher binding); this section's steps are unaffected" }
+stamp = { hash = "b3:4362bfeaa440b561", by = "agent:claude-m9-7", note = "Re-read: the overview change is the agent injector's gap check only; nothing here changed" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:f8ac26a080e2ab56", by = "agent:m9-9-builder", note = "M9-9 re-read: the jcontrol overview change is agent-only (launcher binding); this section's steps are unaffected" }
+stamp = { hash = "b3:4362bfeaa440b561", by = "agent:claude-m9-7", note = "Re-read: the overview change is the agent injector's gap check only; nothing here changed" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:9537fd583c9d2bdf", by = "agent:builder-M7-7", note = "This branch rewrote the Files bullet: Change beside the landing folder on Transfers opens the OS's folder picker, later files land there on every start, a running one finishes where it began. Merge of main brought M7-8 (#109, autostart follows the binary), M7-9 (#112, pause), M9-1 (#108, agent settings), #106/#107 (screen capture, agent messages): the Pause sharing bullet now says what pausing does; both agree with the code." }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:f8ac26a080e2ab56", by = "agent:m9-9-builder", note = "M9-9 re-read: the jcontrol overview change is agent-only (launcher binding); this section's steps are unaffected" }
+stamp = { hash = "b3:4362bfeaa440b561", by = "agent:claude-m9-7", note = "Re-read: the overview change is the agent injector's gap check only; nothing here changed" }
 

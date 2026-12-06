@@ -14,12 +14,18 @@
 //!   pairing still runs.
 //!
 //! [`Session::current`] tells the Linux sessions apart.
+//!
+//! **Agents** ([`agents`], ADR-0018) get their own injector, screen capture and monitor list:
+//! `SendInput` and GDI on Windows; on GNOME Wayland the same RemoteDesktop session as input
+//! sharing, the Screenshot portal, and GNOME's idle time to see the user's own input, which
+//! the portal capture reports only while the pointer is away. Any other desktop refuses
+//! agents on this PC until its row wires it (M9-8), though it still hosts and relays them.
 
 use jc_core::layout::Layout;
-use jc_core::msg::{ButtonEvent, KeyEvent, Monitors, PointerMotion, Position, Wheel};
+use jc_core::msg::{ButtonEvent, KeyEvent, Monitor, Monitors, PointerMotion, Position, Wheel};
 use jc_core::platform::{
     CapturedEvent, Clipboard, ClipboardChanged, ClipboardContent, Displays, DisplaysChanged,
-    InputCapture, InputInject, PlatformError, Sink,
+    InputCapture, InputInject, PlatformError, ScreenCapture, Screenshot, Sink,
 };
 use jc_core::settings::Fingerprint;
 
@@ -163,6 +169,93 @@ pub(crate) fn layout_changed(me: &Fingerprint, layout: &Layout) {
     crate::wire::linux::set_layout(me, layout);
     #[cfg(not(target_os = "linux"))]
     let _ = (me, layout);
+}
+
+/// One screenshot of one monitor, by whichever backend runs.
+pub(crate) struct Shots(Box<dyn ScreenCapture>);
+
+/// How long since this PC's last input of any kind, the agent's own included: how agents
+/// see the user's own input where the capture can't report it.
+pub(crate) trait IdleClock: Send {
+    /// The time since the last input.
+    ///
+    /// # Errors
+    /// When the desktop doesn't answer.
+    fn idle(&mut self) -> Result<std::time::Duration, PlatformError>;
+
+    /// How long after an injected input the clock may still count it as the latest: input
+    /// later than that is the user's.
+    fn echo(&self) -> std::time::Duration;
+}
+
+/// What agents act through on this PC.
+pub(crate) struct AgentBackend {
+    /// Plays the agent's mouse and keys.
+    pub inject: Inject,
+    /// Takes its screenshots.
+    pub screen: Shots,
+    /// Lists the monitors its requests count in.
+    pub displays: Screens,
+    /// Where the capture can't see the user's own input while the pointer is here, the
+    /// desktop's idle time, which the agent wiring watches while an agent is in control.
+    pub idle: Option<Box<dyn IdleClock>>,
+}
+
+impl AgentBackend {
+    /// Boxes one backend's parts.
+    pub(crate) fn new(
+        inject: impl InputInject + 'static,
+        screen: impl ScreenCapture + 'static,
+        displays: impl Displays + 'static,
+        idle: Option<Box<dyn IdleClock>>,
+    ) -> Self {
+        Self {
+            inject: Inject(Box::new(inject)),
+            screen: Shots(Box::new(screen)),
+            displays: Screens(Box::new(displays)),
+            idle,
+        }
+    }
+}
+
+/// What agents act through on this OS's desktop.
+///
+/// # Errors
+///
+/// [`PlatformError::Unsupported`] where agents can't act on this desktop yet, and the
+/// backend's own error when it can't start; agents are then refused on this PC.
+pub(crate) fn agents() -> Result<AgentBackend, PlatformError> {
+    #[cfg(windows)]
+    {
+        use jc_platform_windows::{WindowsDisplays, WindowsInject, WindowsScreen};
+        Ok(AgentBackend::new(
+            WindowsInject::new(),
+            WindowsScreen::new(),
+            WindowsDisplays::new(),
+            None,
+        ))
+    }
+    #[cfg(target_os = "linux")]
+    {
+        match Session::current() {
+            Session::Wayland => crate::wire::linux::agents(),
+            Session::X11 | Session::None => Err(PlatformError::Unsupported(
+                "agent control of this desktop, which a later release adds",
+            )),
+        }
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        Err(PlatformError::Unsupported(
+            "agent control of this desktop, which isn't wired yet",
+        ))
+    }
+}
+
+impl ScreenCapture for Shots {
+    fn capture(&mut self, monitor: &Monitor) -> Result<Screenshot, PlatformError> {
+        self.0.capture(monitor)
+    }
 }
 
 /// This PC's clipboard, from whichever backend runs (M3-3).
