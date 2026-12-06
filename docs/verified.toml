@@ -115,7 +115,7 @@ stamp = { hash = "b3:ef6ed29addbbe2c1", by = "agent:builder-pqc", note = "Re-rea
 stamp = { hash = "b3:9cadbdd6de211b5c", by = "agent:builder-M6-4", note = "Re-read the components table: jc-platform-linux is still 'portals and libei on Wayland, XInput2, XTest and XGetImage on X11'; the KDE module uses the same portals and libei, with a Wayland output reader only for monitors, so the row holds." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:7b18d24456f98516", by = "agent:builder-M4-2", note = "Re-read the components table after the Windows capture bullet gained the reported drag release: jc-platform-windows still owns input hooks and drag, holds no session state; table unchanged." }
+stamp = { hash = "b3:0aa50f43e3346213", by = "agent:builder-M9-4", note = "jc-platform-windows row already lists screen capture on Windows; the new src/screen/ module matches it and adds no dependency or boundary" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:bc0ce635c12afdb6", by = "agent:builder-M2-9", note = "Re-read the components table: jc-proto still holds the messages, jc-core the screen layout, jcontrol the wiring; the arrangement adds no crate or boundary; still holds" }
@@ -535,7 +535,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:7b18d24456f98516", by = "agent:builder-M4-2", note = "Re-read against the route.rs change (M4-2 row now owns it): the Capture bullet gains that a button down locally and up while swallowing is still reported, for the drop of a carried file drag; parking, side-of-release and visibility text unchanged and still holds." }
+stamp = { hash = "b3:0aa50f43e3346213", by = "agent:builder-M9-4", note = "Added the Screenshots bullet for src/screen/ (capture_monitor via GDI BitBlt+CAPTUREBLT into a DIB, RGB PNG, size limits, secure desktop fails, owned handles in gdi.rs); lib.rs only gained mod screen and the pub use; Owns already lists screen capture" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -598,7 +598,13 @@ stamp = { hash = "b3:f1c15c00a6bca8c6", by = "agent:builder-M2-8", note = "Re-re
 stamp = { hash = "b3:c5d3b933fdb4b4a9", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/lib.rs"]
-stamp = { hash = "b3:a16729ae467d21ea", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
+stamp = { hash = "b3:c22e17c55c812fdd", by = "agent:builder-M9-4", note = "Added the Screenshots bullet for src/screen/ (capture_monitor via GDI BitBlt+CAPTUREBLT into a DIB, RGB PNG, size limits, secure desktop fails, owned handles in gdi.rs); lib.rs only gained mod screen and the pub use; Owns already lists screen capture" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/gdi.rs"]
+stamp = { hash = "b3:ee0b0080078f2e79", by = "agent:builder-M9-4", note = "Added the Screenshots bullet for src/screen/ (capture_monitor via GDI BitBlt+CAPTUREBLT into a DIB, RGB PNG, size limits, secure desktop fails, owned handles in gdi.rs); lib.rs only gained mod screen and the pub use; Owns already lists screen capture" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/mod.rs"]
+stamp = { hash = "b3:8dc984d04e8bb703", by = "agent:builder-M9-4", note = "Added the Screenshots bullet for src/screen/ (capture_monitor via GDI BitBlt+CAPTUREBLT into a DIB, RGB PNG, size limits, secure desktop fails, owned handles in gdi.rs); lib.rs only gained mod screen and the pub use; Owns already lists screen capture" }
 
 ["CRATE-JC-PROTO#overview"."body"]
 stamp = { hash = "b3:bc0ce635c12afdb6", by = "agent:builder-M2-9", note = "Re-read against msg/layout.rs and msg/mod.rs: added Arrangement, Place and Revision (number, then editor fingerprint) and the Message::Arrangement variant at the end" }

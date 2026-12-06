@@ -10,9 +10,11 @@ mod clipboard;
 mod displays;
 mod drag;
 pub mod inject;
+mod screen;
 
 pub use capture::WindowsCapture;
 pub use clipboard::WindowsClipboard;
 pub use displays::WindowsDisplays;
 pub use drag::WindowsDragDrop;
 pub use inject::WindowsInject;
+pub use screen::capture_monitor;
