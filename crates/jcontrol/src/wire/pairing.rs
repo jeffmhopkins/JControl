@@ -157,9 +157,12 @@ fn run(link: CoreLink) -> Result<(), StartError> {
             },
             Some(dropped),
         );
+        // M9-6: agent control, on the same sessions, with its own page, prompt and banner.
+        let agents = crate::wire::agents::start_os(&peers, updates.clone());
         let mut core = Core::new(peers, updates, discovery, input);
         core.clipboard = clipboard;
         core.transfers = Some(transfers);
+        core.agents = agents;
         core.run(events, commands).await;
         Ok(())
     })
@@ -390,6 +393,9 @@ struct Core {
     clipboard: Option<ClipboardWire>,
     /// File transfers (M4-4), which every session event is passed to as well.
     transfers: Option<TransferWire>,
+    /// Agent control (M9-6), which every session event is passed to as well; `None` while
+    /// it is off.
+    agents: Option<crate::wire::agents::AgentWire>,
     /// Every JControl service heard, by its DNS-SD full name.
     found: HashMap<String, Found>,
     /// The window's prompt numbers for [`Peers`]' prompt ids.
@@ -419,6 +425,7 @@ impl Core {
             input,
             clipboard: None,
             transfers: None,
+            agents: None,
             found: HashMap::new(),
             prompts: HashMap::new(),
             next_prompt: 0,
@@ -543,6 +550,16 @@ impl Core {
             #[cfg(not(target_os = "linux"))]
             ShellCommand::AskPortal(_) => {}
             ShellCommand::SetPaused(paused) => self.set_paused(paused),
+            ShellCommand::Mcp(action) => {
+                if let Some(agents) = &self.agents {
+                    agents.action(action);
+                }
+            }
+            ShellCommand::StopAgent => {
+                if let Some(agents) = &self.agents {
+                    agents.stop_agent();
+                }
+            }
             ShellCommand::SetAppearance(_) | ShellCommand::Quit => {}
         }
     }
@@ -591,6 +608,9 @@ impl Core {
         }
         if let Some(transfers) = &self.transfers {
             transfers.event(&event);
+        }
+        if let Some(agents) = &self.agents {
+            agents.event(&event);
         }
         match event {
             Event::PairRequest(prompt) => {

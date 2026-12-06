@@ -13,7 +13,7 @@ use super::menu::{
     ID_DISCOVERABLE, ID_PAUSE, ID_PC_PREFIX, ID_QUIT, ID_SETTINGS, TITLE, TrayAction, TrayMenu,
     action_for,
 };
-use super::{Tray, mark_ink, progress};
+use super::{Tray, agent, mark_ink, progress};
 
 /// The tray icon's size in pixels; Windows scales it to the taskbar.
 const ICON_PX: u32 = 32;
@@ -26,6 +26,8 @@ pub(super) struct WindowsTray {
     dark: bool,
     /// The transfer ring's step on the icon, if one runs.
     ring: Option<u16>,
+    /// Whether the agent dot is on the icon (M9-6).
+    dot: bool,
 }
 
 /// Why the tray couldn't start.
@@ -74,7 +76,7 @@ impl WindowsTray {
             }
         })));
         let icon = TrayIconBuilder::new()
-            .with_icon(tray_mark(dark, None)?)
+            .with_icon(tray_mark(dark, None, false)?)
             .with_tooltip(menu.tooltip())
             .with_menu(Box::new(native_menu(menu)?))
             .with_menu_on_left_click(false)
@@ -85,6 +87,7 @@ impl WindowsTray {
             shown: menu.clone(),
             dark,
             ring: None,
+            dot: false,
         })
     }
 }
@@ -92,8 +95,10 @@ impl WindowsTray {
 impl Tray for WindowsTray {
     fn show(&mut self, menu: &TrayMenu) {
         let ring = progress::current();
-        if ring != self.ring {
+        let dot = agent::current();
+        if ring != self.ring || dot != self.dot {
             self.ring = ring;
+            self.dot = dot;
             self.redraw();
         }
         if *menu == self.shown {
@@ -117,9 +122,9 @@ impl Tray for WindowsTray {
 }
 
 impl WindowsTray {
-    /// Sets the icon for the taskbar's shade and the transfer ring.
+    /// Sets the icon for the taskbar's shade, the transfer ring and the agent dot.
     fn redraw(&mut self) {
-        match tray_mark(self.dark, self.ring) {
+        match tray_mark(self.dark, self.ring, self.dot) {
             Ok(icon) => {
                 let _ = self.icon.set_icon(Some(icon));
             }
@@ -128,9 +133,14 @@ impl WindowsTray {
     }
 }
 
-/// The mark for a dark or light taskbar, inside the transfer ring at `ring` while one runs.
-fn tray_mark(dark: bool, ring: Option<u16>) -> Result<Icon, StartError> {
-    let img = progress::icon(ICON_PX, mark_ink(dark), progress::accent(dark), ring);
+/// The mark for a dark or light taskbar, inside the transfer ring at `ring` while one runs,
+/// with the agent dot while an agent is in control.
+fn tray_mark(dark: bool, ring: Option<u16>, dot: bool) -> Result<Icon, StartError> {
+    let accent = progress::accent(dark);
+    let mut img = progress::icon(ICON_PX, mark_ink(dark), accent, ring);
+    if dot {
+        img = agent::with_dot(img, accent);
+    }
     Icon::from_rgba(img.pixels, img.size, img.size).map_err(StartError::Icon)
 }
 

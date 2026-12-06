@@ -29,6 +29,10 @@ thiserror.workspace = true
 # client, so no GTK. The `wayland` feature only parents the dialog to a window, which the
 # wiring has none of.
 rfd = { version = "0.18.0", default-features = false, features = ["xdg-portal"] }
+# M9-6: the MCP page's activity log shows each entry's time in the PC's own time zone. Already
+# in the tree through rmcp; `tz-system` reads the zone from the OS, and on Windows, which has
+# no zoneinfo files, the bundled tz database names it (Unlicense OR MIT).
+jiff = { version = "1.1.0", default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
 
 # M2-7: the input wiring's tests run on jc-core's in-memory platform fakes.
 [dev-dependencies]

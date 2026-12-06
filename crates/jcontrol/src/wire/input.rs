@@ -315,6 +315,8 @@ impl<C: InputCapture> InputCapture for Pausable<C> {
             .name(String::from("jc-capture-relay"))
             .spawn(move || {
                 while let Ok(event) = events.recv() {
+                    // M9-6: the user's own input ends an agent's control; this never waits.
+                    crate::wire::agents::user_input(&event);
                     if paused.load(Ordering::SeqCst) && matches!(event, CapturedEvent::PointerAt(_))
                     {
                         continue;
