@@ -152,7 +152,10 @@ impl Tray for LinuxTray {
         {
             eprintln!("jcontrol: tray menu: {e}");
         }
-        if self.shared.set_ring(crate::tray::progress::current())
+        // Both run, so each flag is up to date.
+        let ring = self.shared.set_ring(crate::tray::progress::current());
+        let dot = self.shared.set_dot(crate::tray::agent::current());
+        if (ring || dot)
             && let Err(e) = zruntime::block_on(announce_icon(&self.conn))
         {
             eprintln!("jcontrol: tray icon: {e}");
@@ -260,6 +263,7 @@ mod tests {
                 connected: true,
             }],
             paused: false,
+            agent: false,
         }
     }
 

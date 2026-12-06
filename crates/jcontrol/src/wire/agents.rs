@@ -27,9 +27,16 @@
 //!   the agent's injector records each position it moves to ([`Recorded`]) and the service
 //!   thread drops a reported position only when it matches one of those. A paired PC's user
 //!   sending input here counts too.
-//! - **Platforms.** On Windows the service acts through `jc-platform-windows`' injector and
-//!   GDI screenshots. Elsewhere this PC can still host an agent and relay its calls to paired
-//!   PCs, but refuses to act on itself until its desktop's rows (M9-7, M9-8) add them.
+//! - **Where the capture can't see the user** (GNOME Wayland, M9-7): the portal capture
+//!   reports input only while the pointer is away, so a watcher thread reads the desktop's
+//!   idle time while an agent is in control ([`IdleClock`]). Input that came after the
+//!   control started and more than [`AGENT_ECHO`] after the agent's own last injected input
+//!   ([`Recorded`] stamps each) is the user's, and ends the control as the capture's report
+//!   would. A read that fails ends it too.
+//! - **Platforms.** [`crate::platform::agents`] picks the injector, screenshots and monitor
+//!   list: `jc-platform-windows`' on Windows, the RemoteDesktop session and the Screenshot
+//!   portal on GNOME Wayland. Elsewhere this PC can still host an agent and relay its calls
+//!   to paired PCs, but refuses to act on itself until its desktop's row (M9-8) adds it.
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -42,7 +49,7 @@ use jc_core::agents::{AgentPc, AgentResult, AgentService, AgentStore, Output, Ti
 use jc_core::audit::{AuditAction, AuditEntry, AuditLog, AuditOutcome};
 use jc_core::msg::{Agent as AgentMessage, Input, Message, Monitors, Position};
 use jc_core::pairing::{PairingStore, StoreError};
-use jc_core::platform::{CapturedEvent, Displays, InputInject, ScreenCapture};
+use jc_core::platform::{CapturedEvent, Displays, InputInject, PlatformError, ScreenCapture};
 use jc_core::session::{Event, Peers};
 use jc_core::settings::{AgentSwitches, Fingerprint};
 use jc_mcp::channel::host::{Agent, AgentHost, serve};
@@ -52,6 +59,7 @@ use jc_net::identity::FingerprintExt as _;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
+use crate::platform::IdleClock;
 use crate::ui::banner::Controlling;
 use crate::ui::pages::mcp::{
     AGENT_PAIRING_FOR, AgentPrompt, AgentView, LOG_SHOWN, LogLine, McpAction, McpUpdate, Switches,
@@ -69,6 +77,13 @@ const ECHO_KEEP: Duration = Duration::from_secs(1);
 /// How far, in pixels each way, a reported position may be from the injected one and still be
 /// its echo: Windows rounds an absolute move through its 0 to 65535 scale.
 const ECHO_SLOP: i32 = 2;
+
+/// How long after the agent's own last injected input the desktop's idle time may still be
+/// counting it: input later than that is the user's.
+const AGENT_ECHO: Duration = Duration::from_millis(300);
+
+/// How often the watcher reads the desktop's idle time while an agent is in control.
+const IDLE_EVERY: Duration = Duration::from_millis(100);
 
 /// The most often the page's activity log is re-read.
 const LOG_EVERY: Duration = Duration::from_secs(1);
@@ -157,12 +172,37 @@ impl Tap {
 /// The positions the agent's own moves put the pointer at, oldest first, each with when.
 type Echoes = Arc<std::sync::Mutex<std::collections::VecDeque<(Position, Instant)>>>;
 
+/// When the agent's injector last played input, shared with the idle watcher.
+type LastAct = Arc<std::sync::Mutex<Option<Instant>>>;
+
+/// When the agent took control of this PC, while it has it, shared with the idle watcher.
+type ControlSince = Arc<std::sync::Mutex<Option<Instant>>>;
+
+fn stamp(at: &std::sync::Mutex<Option<Instant>>, value: Option<Instant>) {
+    *at.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = value;
+}
+
+fn read_stamp(at: &std::sync::Mutex<Option<Instant>>) -> Option<Instant> {
+    *at.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 /// The agent's injector, recording each position it moves the pointer to, so the service
-/// thread can tell that move's echo from the user's. Only the service thread touches the
-/// list: the injector runs there.
+/// thread can tell that move's echo from the user's, and when it last played anything, so
+/// the idle watcher can. Only the service thread touches the list: the injector runs there.
 struct Recorded<I> {
     inner: I,
     echoes: Echoes,
+    acted: LastAct,
+}
+
+impl<I> Recorded<I> {
+    /// Runs one injection, stamping when it ended: the desktop counts the input once the
+    /// call has handed it on.
+    fn act<T>(&mut self, call: impl FnOnce(&mut I) -> T) -> T {
+        let result = call(&mut self.inner);
+        stamp(&self.acted, Some(Instant::now()));
+        result
+    }
 }
 
 impl<I: InputInject> InputInject for Recorded<I> {
@@ -171,35 +211,35 @@ impl<I: InputInject> InputInject for Recorded<I> {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .push_back((at, Instant::now()));
-        self.inner.move_to(at)
+        self.act(|inner| inner.move_to(at))
     }
 
     fn motion(
         &mut self,
         by: jc_core::msg::PointerMotion,
     ) -> Result<(), jc_core::platform::PlatformError> {
-        self.inner.motion(by)
+        self.act(|inner| inner.motion(by))
     }
 
     fn button(
         &mut self,
         event: jc_core::msg::ButtonEvent,
     ) -> Result<(), jc_core::platform::PlatformError> {
-        self.inner.button(event)
+        self.act(|inner| inner.button(event))
     }
 
     fn wheel(
         &mut self,
         wheel: jc_core::msg::Wheel,
     ) -> Result<(), jc_core::platform::PlatformError> {
-        self.inner.wheel(wheel)
+        self.act(|inner| inner.wheel(wheel))
     }
 
     fn key(
         &mut self,
         event: jc_core::msg::KeyEvent,
     ) -> Result<(), jc_core::platform::PlatformError> {
-        self.inner.key(event)
+        self.act(|inner| inner.key(event))
     }
 
     fn set_pointer_shown(&mut self, shown: bool) -> Result<(), jc_core::platform::PlatformError> {
@@ -228,6 +268,52 @@ fn take_echo(echoes: &Echoes, at: Position, now: Instant) -> bool {
         }
         None => false,
     }
+}
+
+/// Watches the desktop's idle time while an agent is in control, where the capture can't
+/// report the user's own input ([module docs](self)).
+struct IdleWatch {
+    clock: Box<dyn IdleClock>,
+    control: ControlSince,
+    acted: LastAct,
+    tap: Arc<Tap>,
+    notes: std_mpsc::Sender<Note>,
+}
+
+impl IdleWatch {
+    /// Runs until the service thread has gone.
+    fn run(mut self) {
+        // The service thread holds the other handle on `control` until it ends.
+        while Arc::strong_count(&self.control) > 1 {
+            std::thread::sleep(IDLE_EVERY);
+            let Some(since) = read_stamp(&self.control) else {
+                continue;
+            };
+            let read = self.clock.idle();
+            let now = Instant::now();
+            let user = match read {
+                Ok(idle) => user_acted(now, idle, since, read_stamp(&self.acted)),
+                Err(e) => {
+                    // Not knowing must not leave the agent in control.
+                    eprintln!("jcontrol: the user's input couldn't be watched: {e}");
+                    true
+                }
+            };
+            if user {
+                self.tap.report(&self.notes);
+            }
+        }
+    }
+}
+
+/// Whether input the desktop last saw `idle` before `now` is the user's: it came after the
+/// agent took control at `since`, and more than [`AGENT_ECHO`] after the agent's own last
+/// input at `acted`.
+fn user_acted(now: Instant, idle: Duration, since: Instant, acted: Option<Instant>) -> bool {
+    let Some(last_input) = now.checked_sub(idle) else {
+        return false;
+    };
+    last_input > since && acted.is_none_or(|acted| last_input > acted + AGENT_ECHO)
 }
 
 /// Where the capture's relay reports the user's input, once the agent wiring runs.
@@ -392,13 +478,18 @@ pub(crate) fn start_os(peers: &Peers, updates: Updates) -> Option<AgentWire> {
             return None;
         }
     };
-    let (inject, screen, displays) = backend();
+    let backend = crate::platform::agents().unwrap_or_else(|e| {
+        eprintln!("jcontrol: agents can't act on this PC: {e}");
+        let refused = Unsupported(e);
+        crate::platform::AgentBackend::new(refused.clone(), refused.clone(), refused, None)
+    });
     let store: Arc<dyn WireStore> = peers.store().clone();
     let started = match start(
         peers.fingerprint(),
         store,
         audit,
-        (inject, screen, displays),
+        (backend.inject, backend.screen, backend.displays),
+        backend.idle,
         updates,
     ) {
         Ok(started) => started,
@@ -472,12 +563,14 @@ struct Started {
 }
 
 /// Starts the service thread for the PC `me` on `platform` (injector, screen capture,
-/// monitors), with its settings in `store` and its log in `audit`.
+/// monitors), with its settings in `store` and its log in `audit`, and the idle watcher when
+/// the desktop's `idle` time is how the user's own input is seen.
 fn start<I, S, D>(
     me: Fingerprint,
     store: Arc<dyn WireStore>,
     audit: AuditLog,
     platform: (I, S, D),
+    idle: Option<Box<dyn IdleClock>>,
     updates: Updates,
 ) -> std::io::Result<Started>
 where
@@ -491,9 +584,12 @@ where
     let pairing = Arc::new(AtomicBool::new(false));
     let tap = Arc::new(Tap::default());
     let echoes = Echoes::default();
+    let acted = LastAct::default();
+    let control = ControlSince::default();
     let inject = Recorded {
         inner: inject,
         echoes: Arc::clone(&echoes),
+        acted: Arc::clone(&acted),
     };
     let service_store: Arc<dyn AgentStore> = store.clone();
     let mut agents = Agents {
@@ -513,6 +609,7 @@ where
         next_ticket: 0,
         tap: Arc::clone(&tap),
         echoes,
+        control: Arc::clone(&control),
         log_dirty: false,
         log_sent: None,
         pruned: None,
@@ -520,6 +617,18 @@ where
     std::thread::Builder::new()
         .name(String::from("jcontrol-agents"))
         .spawn(move || agents.run(&received))?;
+    if let Some(clock) = idle {
+        let watch = IdleWatch {
+            clock,
+            control,
+            acted,
+            tap: Arc::clone(&tap),
+            notes: notes.clone(),
+        };
+        std::thread::Builder::new()
+            .name(String::from("jcontrol-agent-idle"))
+            .spawn(move || watch.run())?;
+    }
     let host = Arc::new(Host {
         me,
         store,
@@ -561,6 +670,8 @@ struct Agents<I: InputInject, S: ScreenCapture, D> {
     tap: Arc<Tap>,
     /// Where the agent's own moves put the pointer, for telling their echoes from the user.
     echoes: Echoes,
+    /// When the agent in control took it, for the idle watcher.
+    control: ControlSince,
     /// Entries were written since the page's log was last read.
     log_dirty: bool,
     log_sent: Option<Instant>,
@@ -861,6 +972,7 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
                     }
                 }
                 Output::ControlStarted { name, .. } => {
+                    stamp(&self.control, Some(Instant::now()));
                     crate::tray::agent::publish(true);
                     self.send(ShellUpdate::AgentControl(Some(Controlling {
                         agent: name,
@@ -868,6 +980,7 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
                     })));
                 }
                 Output::ControlEnded { .. } => {
+                    stamp(&self.control, None);
                     crate::tray::agent::publish(false);
                     self.send(ShellUpdate::AgentControl(None));
                     self.send_agents();
@@ -1113,93 +1226,54 @@ fn open_folder(folder: &std::path::Path) {
     }
 }
 
-/// This OS's injector, screen capture and monitor list for agents.
-#[cfg(windows)]
-fn backend() -> (
-    jc_platform_windows::WindowsInject,
-    jc_platform_windows::WindowsScreen,
-    jc_platform_windows::WindowsDisplays,
-) {
-    (
-        jc_platform_windows::WindowsInject::new(),
-        jc_platform_windows::WindowsScreen::new(),
-        jc_platform_windows::WindowsDisplays::new(),
-    )
-}
+/// Agents can't act on this desktop: every call says why, and no monitors are listed.
+#[derive(Debug, Clone)]
+struct Unsupported(PlatformError);
 
-/// This OS's injector, screen capture and monitor list for agents: none yet off Windows, so
-/// agents can't act on this PC, though it can still host one and relay its calls.
-#[cfg(not(windows))]
-fn backend() -> (Unsupported, Unsupported, Unsupported) {
-    (Unsupported, Unsupported, Unsupported)
-}
-
-/// Agents can't act on this desktop yet (M9-7 and M9-8 add Linux).
-#[cfg(not(windows))]
-#[derive(Debug, Clone, Copy)]
-struct Unsupported;
-
-#[cfg(not(windows))]
-const NOT_HERE: jc_core::platform::PlatformError = jc_core::platform::PlatformError::Unsupported(
-    "agent control of this desktop, which a later release adds",
-);
-
-#[cfg(not(windows))]
 impl InputInject for Unsupported {
-    fn move_to(
-        &mut self,
-        _: jc_core::msg::Position,
-    ) -> Result<(), jc_core::platform::PlatformError> {
-        Err(NOT_HERE)
+    fn move_to(&mut self, _: jc_core::msg::Position) -> Result<(), PlatformError> {
+        Err(self.0.clone())
     }
 
-    fn motion(
-        &mut self,
-        _: jc_core::msg::PointerMotion,
-    ) -> Result<(), jc_core::platform::PlatformError> {
-        Err(NOT_HERE)
+    fn motion(&mut self, _: jc_core::msg::PointerMotion) -> Result<(), PlatformError> {
+        Err(self.0.clone())
     }
 
-    fn button(
-        &mut self,
-        _: jc_core::msg::ButtonEvent,
-    ) -> Result<(), jc_core::platform::PlatformError> {
-        Err(NOT_HERE)
+    fn button(&mut self, _: jc_core::msg::ButtonEvent) -> Result<(), PlatformError> {
+        Err(self.0.clone())
     }
 
-    fn wheel(&mut self, _: jc_core::msg::Wheel) -> Result<(), jc_core::platform::PlatformError> {
-        Err(NOT_HERE)
+    fn wheel(&mut self, _: jc_core::msg::Wheel) -> Result<(), PlatformError> {
+        Err(self.0.clone())
     }
 
-    fn key(&mut self, _: jc_core::msg::KeyEvent) -> Result<(), jc_core::platform::PlatformError> {
-        Err(NOT_HERE)
+    fn key(&mut self, _: jc_core::msg::KeyEvent) -> Result<(), PlatformError> {
+        Err(self.0.clone())
     }
 
-    fn set_pointer_shown(&mut self, _: bool) -> Result<(), jc_core::platform::PlatformError> {
+    fn set_pointer_shown(&mut self, _: bool) -> Result<(), PlatformError> {
         Ok(())
     }
 }
 
-#[cfg(not(windows))]
 impl ScreenCapture for Unsupported {
     fn capture(
         &mut self,
         _: &jc_core::msg::Monitor,
-    ) -> Result<jc_core::platform::Screenshot, jc_core::platform::PlatformError> {
-        Err(NOT_HERE)
+    ) -> Result<jc_core::platform::Screenshot, PlatformError> {
+        Err(self.0.clone())
     }
 }
 
-#[cfg(not(windows))]
 impl Displays for Unsupported {
-    fn monitors(&mut self) -> Result<Monitors, jc_core::platform::PlatformError> {
+    fn monitors(&mut self) -> Result<Monitors, PlatformError> {
         Ok(Monitors(Vec::new()))
     }
 
     fn watch(
         &mut self,
         _: jc_core::platform::Sink<jc_core::platform::DisplaysChanged>,
-    ) -> Result<(), jc_core::platform::PlatformError> {
+    ) -> Result<(), PlatformError> {
         Ok(())
     }
 }
@@ -1278,6 +1352,11 @@ mod tests {
     impl Pc {
         /// `paired` agents start approved here.
         fn start(paired: &[&Agent]) -> Self {
+            Self::start_watching(paired, None)
+        }
+
+        /// As [`Pc::start`], with the user's input seen through `idle`, as on GNOME Wayland.
+        fn start_watching(paired: &[&Agent], idle: Option<Box<dyn IdleClock>>) -> Self {
             let mut agents = AgentSettings::default();
             for agent in paired {
                 agents.pair(PairedAgent {
@@ -1311,6 +1390,7 @@ mod tests {
                 store,
                 audit,
                 (inject.clone(), FakeScreen::default(), displays),
+                idle,
                 core.updates,
             )
             .expect("started");
@@ -1570,6 +1650,74 @@ mod tests {
             .push_back((Position { x: 10, y: 20 }, now));
         let later = now + ECHO_KEEP + Duration::from_millis(1);
         assert!(!take_echo(&echoes, Position { x: 10, y: 20 }, later));
+    }
+
+    /// A desktop idle clock the test sets: the time of the last input it reports.
+    #[derive(Clone)]
+    struct FakeIdle(Arc<std::sync::Mutex<Instant>>);
+
+    impl IdleClock for FakeIdle {
+        fn idle(&mut self) -> Result<Duration, PlatformError> {
+            let last = *self.0.lock().expect("unlocked");
+            Ok(Instant::now().saturating_duration_since(last))
+        }
+    }
+
+    #[test]
+    fn idle_time_counts_as_the_user_only_after_control_and_the_agents_own_input() {
+        let since = Instant::now();
+        let acted = since + Duration::from_millis(50);
+        let now = since + Duration::from_secs(2);
+        // Nothing since long before control started.
+        assert!(!user_acted(
+            now,
+            Duration::from_secs(10),
+            since,
+            Some(acted)
+        ));
+        // The agent's own input, as the desktop counts it a little late.
+        let echo = now.saturating_duration_since(acted + AGENT_ECHO);
+        assert!(!user_acted(now, echo, since, Some(acted)));
+        // Input well after the agent's.
+        assert!(user_acted(
+            now,
+            Duration::from_millis(10),
+            since,
+            Some(acted)
+        ));
+        // Input after control started, before the agent played any.
+        assert!(user_acted(now, Duration::from_millis(10), since, None));
+        // An idle time longer than the clock has run reads as nothing.
+        assert!(!user_acted(
+            since,
+            Duration::from_secs(3600 * 24 * 365 * 100),
+            since,
+            None
+        ));
+    }
+
+    #[test]
+    fn the_users_input_seen_through_idle_time_ends_an_agents_control() {
+        let agent = claude();
+        let last = Arc::new(std::sync::Mutex::new(Instant::now()));
+        let pc = Pc::start_watching(&[&agent], Some(Box::new(FakeIdle(Arc::clone(&last)))));
+        pc.switches(everything());
+        assert_eq!(pc.act(&agent, "Desk", click()), Reply::Done);
+        // The agent's own click counts as input, and is not the user.
+        *last.lock().expect("unlocked") = Instant::now();
+        std::thread::sleep(IDLE_EVERY * 3);
+        assert_eq!(pc.act(&agent, "Desk", click()), Reply::Done);
+        // Now the user moves the mouse, well after the agent's last click.
+        std::thread::sleep(AGENT_ECHO + IDLE_EVERY);
+        *last.lock().expect("unlocked") = Instant::now();
+        std::thread::sleep(IDLE_EVERY * 4);
+        assert_eq!(
+            pc.act(&agent, "Desk", click()),
+            Reply::Refused {
+                pc: String::from("Desk"),
+                why: AgentRefusal::StoppedByUser
+            }
+        );
     }
 
     #[test]
