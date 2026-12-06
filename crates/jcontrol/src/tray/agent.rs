@@ -29,19 +29,11 @@ pub(crate) fn publish(active: bool) -> bool {
 }
 
 /// Whether an agent is in control now.
-#[cfg_attr(
-    not(any(windows, target_os = "linux", test)),
-    expect(dead_code, reason = "only the Windows and Linux trays draw the dot")
-)]
 pub(crate) fn current() -> bool {
     ACTIVE.load(Ordering::Relaxed)
 }
 
 /// `icon` with the dot in `accent` at its top right, the icon cleared in a ring round it.
-#[cfg_attr(
-    not(any(windows, target_os = "linux", test)),
-    expect(dead_code, reason = "only the Windows and Linux trays draw the dot")
-)]
 pub(crate) fn with_dot(mut icon: Rgba, accent: [u8; 3]) -> Rgba {
     let s = icon.size as f32;
     let r = (DOT * s / 2.0).max(2.0);
