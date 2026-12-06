@@ -22,3 +22,12 @@ Copyright: 2023 Vercel, in collaboration with basement.studio
 License: OFL-1.1
  Built into the jcontrol binary. The full text is in
  /usr/share/doc/jcontrol/fonts/OFL-GeistMono.txt.
+
+Files: aws-lc/*
+Copyright: Amazon.com, Inc. or its affiliates; Google Inc. (BoringSSL);
+ The OpenSSL Project; Eric Young (SSLeay); and the other authors listed
+ in the notice
+License: Apache-2.0 and ISC and MIT and BSD-3-Clause
+ AWS-LC, the TLS crypto library, is built into the jcontrol binary through
+ the aws-lc-rs and aws-lc-sys crates. Its full notice, with every licence
+ text it names, is in /usr/share/doc/jcontrol/licences/AWS-LC.txt.

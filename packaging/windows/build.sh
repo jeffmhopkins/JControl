@@ -40,12 +40,14 @@ if [[ ! "$core" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-# The licence texts the installer carries (ADR-0016: the fonts' licences ship with the binary).
+# The licence texts the installer carries (ADR-0016: the fonts' licences ship with the binary;
+# AWS-LC.txt is the notice of aws-lc, the TLS crypto library built into it).
 licences="$(mktemp -d)"
 trap 'rm -rf "$licences"' EXIT
 cp "$root/LICENSE-MIT" "$root/LICENSE-APACHE" \
    "$root/crates/jcontrol/assets/fonts/OFL-Figtree.txt" \
-   "$root/crates/jcontrol/assets/fonts/OFL-GeistMono.txt" "$licences/"
+   "$root/crates/jcontrol/assets/fonts/OFL-GeistMono.txt" \
+   "$root/packaging/licences/AWS-LC.txt" "$licences/"
 
 outfile="$out_dir/JControl-$version-setup.exe"
 

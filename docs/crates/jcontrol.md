@@ -190,7 +190,9 @@ installs besides the binary:
   vector, the same geometry and accent as `app_icon` in `src/tray/icon.rs`.
 - `copyright` → `/usr/share/doc/jcontrol/copyright`: JControl's dual licence and the
   bundled fonts' OFL-1.1 notices, with the licence texts installed beside it
-  ([ADR-0016](../adr/0016-bundled-font-licences.md)).
+  ([ADR-0016](../adr/0016-bundled-font-licences.md)), and the notice of AWS-LC, the TLS
+  crypto library built into the binary. Its full text, `packaging/licences/AWS-LC.txt`, goes
+  to `/usr/share/doc/jcontrol/licences/`, and the Windows installer carries it too.
 
 The windowing libraries (EGL, GL, Wayland, X11, xkbcommon) are loaded at run time, so
 `dpkg-shlibdeps` can't find them; `depends` lists them by hand. The tray's AppIndicator

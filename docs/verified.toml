@@ -811,7 +811,7 @@ stamp = { hash = "b3:ab9c21d2eed2cd19", by = "agent:builder-M6-3", note = "earli
 stamp = { hash = "b3:4d10eb498d99b146", by = "agent:builder-M6-3", note = "earlier: X11 wired via wire/x11.rs, session picking in platform.rs. Now also: transfer.rs paragraph says X11's drag reader runs off the runtime like Windows', and only GNOME Wayland crosses without files; x11.rs paragraph names X11DragDrop for transfer.rs" }
 
 ["CRATE-JCONTROL#package"."body"]
-stamp = { hash = "b3:968d14cc2ab9ecb5", by = "agent:builder-M7-3", note = "Earlier: packaging/linux files and install paths match the built .deb, depends match the binary's dlopen'd libraries. Now: after merging main (#67 added src/autostart/), the system autostart runs jcontrol --autostart like the per-user entry, and the per-user file of the same name overrides it; checked against autostart/linux.rs" }
+stamp = { hash = "b3:674aeb29bffc920d", by = "agent:builder-pqc", note = "Re-read the Ubuntu package section against the copyright change: added the AWS-LC stanza for the aws-lc TLS library now linked into the binary, with its notice installed to /usr/share/doc/jcontrol/licences/ (deb assets) and in the Windows installer; the section now says so." }
 
 ["CRATE-JCONTROL#package"."dep:ADR-0013"]
 stamp = { hash = "b3:073f4b9b23a04b08", by = "agent:builder-M7-3", note = "New section: packaging/linux files and their install paths match the built .deb (dpkg-deb -c), depends list matches the binary's dlopen'd libraries, recommends and licence notices as in Cargo.toml" }
@@ -820,7 +820,7 @@ stamp = { hash = "b3:073f4b9b23a04b08", by = "agent:builder-M7-3", note = "New s
 stamp = { hash = "b3:483494aa6886aca2", by = "agent:builder-M7-3", note = "New section: packaging/linux files and their install paths match the built .deb (dpkg-deb -c), depends list matches the binary's dlopen'd libraries, recommends and licence notices as in Cargo.toml" }
 
 ["CRATE-JCONTROL#package"."file:packaging/linux/copyright"]
-stamp = { hash = "b3:9bfe0d25d50d607e", by = "agent:builder-M7-3", note = "New section: packaging/linux files and their install paths match the built .deb (dpkg-deb -c), depends list matches the binary's dlopen'd libraries, recommends and licence notices as in Cargo.toml" }
+stamp = { hash = "b3:acff38d3825d964e", by = "agent:builder-pqc", note = "Re-read the Ubuntu package section against the copyright change: added the AWS-LC stanza for the aws-lc TLS library now linked into the binary, with its notice installed to /usr/share/doc/jcontrol/licences/ (deb assets) and in the Windows installer; the section now says so." }
 
 ["CRATE-JCONTROL#package"."file:packaging/linux/jcontrol-autostart.desktop"]
 stamp = { hash = "b3:a59245f69ba9737e", by = "agent:builder-M7-3", note = "Earlier: packaging/linux files and install paths match the built .deb, depends match the binary's dlopen'd libraries. Now: after merging main (#67 added src/autostart/), the system autostart runs jcontrol --autostart like the per-user entry, and the per-user file of the same name overrides it; checked against autostart/linux.rs" }
