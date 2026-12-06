@@ -187,6 +187,70 @@ depends_on = ["CRATE-JCONTROL#overview"]
 - **Appearance.** JControl follows the light or dark setting of your OS. To choose one, use
   **Appearance** on **This PC**.
 
+<a id="mcp"></a>
+## Let an AI agent use your PCs (MCP)
+<!-- @section
+depends_on = ["CRATE-JCONTROL#overview", "ADR-0017"]
+-->
+
+JControl has a built-in [MCP](https://modelcontextprotocol.io/specification) server, so an AI
+agent such as Claude Desktop can take a screenshot of one of your PCs, move and click the
+mouse, scroll, press keys and type there. It is off on every PC until you turn it on. In this
+alpha an agent can act on Windows PCs; your Ubuntu PCs can't be controlled by an agent yet.
+
+**Turn it on.** On each PC an agent may use, open **MCP** in the rail and turn on **Allow
+agents to control this PC**, then the switches for what agents may do there: **Screenshots**,
+**Mouse** and **Keyboard**. **Agents on my other PCs** lets an agent that runs on another of
+your PCs reach this one too; leave it off and only an agent running on this PC can.
+
+**Add JControl to the agent.** The agent starts JControl's MCP server itself, with the
+command `jcontrol mcp`. For Claude Desktop on Windows, open **Settings › Developer › Edit
+Config** and add JControl to `claude_desktop_config.json`, with your own user name in the
+path:
+
+```json
+{
+  "mcpServers": {
+    "jcontrol": {
+      "command": "C:\\Users\\<you>\\AppData\\Local\\Programs\\JControl\\jcontrol.exe",
+      "args": ["mcp", "--name", "Claude Desktop"]
+    }
+  }
+}
+```
+
+`--name` is the name JControl shows for the agent; each name is paired on its own.
+
+**Pair the agent.** On the PC the agent runs on, turn on **Agent pairing** on the **MCP**
+page; it stays on for two minutes. Then restart the agent (quit Claude Desktop and open it
+again). JControl asks **"<agent> wants to control your PCs"**, naming the agent and showing
+its fingerprint and colour squares. The agent writes the same fingerprint to its MCP log;
+check they match, then press **Approve**. Agent pairing turns itself off once you approve.
+An agent paired on one PC is known to all your paired PCs, and each PC still decides with
+its own switches what the agent may do there.
+
+**While an agent acts.** The PC shows an accent border round every screen, a banner at the top
+naming the agent with **Stop**, and a dot on the tray icon. Moving your own mouse, pressing a
+key, **Stop** or `Ctrl+Alt+Esc` takes control back at once, and the agent waits until you've
+left the PC alone for a few seconds.
+
+**The log.** The **MCP** page lists the latest things agents did or were refused on this PC,
+and **Open log folder** shows the whole log, which keeps 30 days. It records what was asked
+and the size of a screenshot or how many characters were typed, never the picture or the
+text.
+
+**Remove an agent.** Press **Remove** beside it on the **MCP** page. It's removed on all your
+PCs, and its key is never accepted again; to use the agent again, pair it again.
+
+**What to keep in mind.**
+
+- A screenshot goes to the agent, and from there to its AI provider, so it can leave your
+  network. Turn on **Screenshots** only where that's fine.
+- The agent talks to JControl only on this PC, over a channel only your Windows account (or
+  Ubuntu account) can open; JControl opens no network port for it. Your OS user account is
+  the boundary: approving an agent keeps out other people and other PCs, but a program that
+  already runs under your account could start `jcontrol mcp` as an agent you approved.
+
 <a id="sign-in"></a>
 ## Start at sign-in
 <!-- @section

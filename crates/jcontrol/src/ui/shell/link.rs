@@ -11,7 +11,9 @@ use jc_core::settings::Fingerprint;
 
 use jc_core::layout::Layout;
 
+use crate::ui::banner::Controlling;
 use crate::ui::pages::layout::LayoutPc;
+use crate::ui::pages::mcp::{McpAction, McpUpdate};
 use crate::ui::pages::onboarding::{Answer, Prompt};
 use crate::ui::pages::transfers::{TransferAction, TransferView};
 use crate::ui::theme::Appearance;
@@ -143,6 +145,12 @@ pub(crate) enum ShellUpdate {
         /// The PCs in it, as the page names them.
         pcs: Vec<LayoutPc>,
     },
+    /// The MCP page and the agent pairing prompt (M9-6): the switches, the paired agents,
+    /// Agent pairing, the log, and agents asking to pair.
+    Mcp(Box<McpUpdate>),
+    /// An agent took control of this PC, or `None` once its control ended: the banner, the
+    /// border and the tray dot (M9-6).
+    AgentControl(Option<Controlling>),
 }
 
 /// What the window asks of the core.
@@ -177,6 +185,10 @@ pub(crate) enum ShellCommand {
     Transfer(TransferAction),
     /// The user dropped a PC somewhere else on the Layout page: save and share this layout.
     Layout(Layout),
+    /// The user pressed something on the MCP page or the agent pairing prompt (M9-6).
+    Mcp(McpAction),
+    /// Stop on the agent banner: end the agent's control now (M9-6).
+    StopAgent,
     /// The user quit JControl.
     Quit,
 }

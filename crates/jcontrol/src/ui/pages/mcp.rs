@@ -12,14 +12,6 @@
 //! hands it what the core says with [`apply`] and takes what the user pressed with
 //! [`take_actions`]. [`show_prompt`] draws the agent pairing prompt over the window.
 
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "M9-6 wires the MCP page and the agent prompt into the shell"
-    )
-)]
-
 use std::time::{Duration, Instant};
 
 use eframe::egui::{
@@ -73,7 +65,9 @@ pub(crate) struct AgentView {
     pub name: String,
     /// The PC it runs on.
     pub host: String,
-    /// That PC's colour.
+    /// That PC's fingerprint, which picks its colour.
+    pub host_id: Fingerprint,
+    /// That PC's colour, which the shell fills in from `host_id`.
     pub host_colour: Color32,
     /// Its fingerprint, as the agent itself prints it.
     pub fingerprint: ShownFingerprint,
@@ -103,7 +97,9 @@ pub(crate) struct AgentPrompt {
     pub name: String,
     /// The PC it runs on.
     pub host: String,
-    /// That PC's colour.
+    /// That PC's fingerprint, which picks its colour.
+    pub host_id: Fingerprint,
+    /// That PC's colour, which the shell fills in from `host_id`.
     pub host_colour: Color32,
     /// Its fingerprint, which the agent also prints.
     pub fingerprint: ShownFingerprint,
@@ -1005,6 +1001,7 @@ mod tests {
             id: id(byte),
             name: name.to_owned(),
             host: String::from("Main-PC"),
+            host_id: id(1),
             host_colour: Color32::from_rgb(0x0a, 0x5c, 0xff),
             fingerprint: shown([0xc7, 0xa2, 0x19, 0xe4]),
             last_used: Some(Duration::from_secs(4 * 60)),
@@ -1017,6 +1014,7 @@ mod tests {
             id: id(9),
             name: name.to_owned(),
             host: String::from("Main-PC"),
+            host_id: id(1),
             host_colour: Color32::from_rgb(0x0a, 0x5c, 0xff),
             fingerprint: shown([0xe2, 0x18, 0x7c, 0x5b]),
             launcher: None,

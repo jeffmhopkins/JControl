@@ -32,6 +32,8 @@ const TITLE: &str = "JControl";
 /// The window's inner size, as in the mockup.
 const SIZE: [f32; 2] = [780.0, 520.0];
 const MIN_SIZE: [f32; 2] = [620.0, 420.0];
+/// How often the agent banner is redrawn while an agent is in control (M9-6).
+const AGENT_REDRAW: std::time::Duration = std::time::Duration::from_millis(250);
 
 /// Runs the window on this thread until the user quits.
 pub(crate) fn run(link: ShellLink) -> eframe::Result {
@@ -129,6 +131,15 @@ impl eframe::App for Shell {
                 pages::layout::set(ctx, layout, pcs);
                 continue;
             }
+            // M9-6: so does the MCP page, once each agent has its PC's colour; an agent asking
+            // to pair brings the window up, as a PC asking does.
+            if let ShellUpdate::Mcp(mut update) = update {
+                self.state.colour_mcp(&mut update);
+                if pages::mcp::apply(ctx, *update) {
+                    self.act(ctx, WindowEffect::Show);
+                }
+                continue;
+            }
             let before = self.state.appearance;
             let effect = self.state.apply(update);
             if self.state.appearance != before {
@@ -141,6 +152,15 @@ impl eframe::App for Shell {
         }
         if let Some(layout) = pages::layout::take_edited(ctx) {
             self.send(Some(ShellCommand::Layout(layout)));
+        }
+        for action in pages::mcp::take_actions(ctx) {
+            self.send(Some(ShellCommand::Mcp(action)));
+        }
+        // M9-6: the banner and border are drawn by `ui`, which a hidden window skips unless
+        // asked, every frame while an agent is in control.
+        if self.state.agent.is_some() {
+            ctx.send_viewport_cmd(ViewportCommand::RequestPaintWhileHidden);
+            ctx.request_repaint_after(AGENT_REDRAW);
         }
         while let Ok(action) = self.tray_actions.try_recv() {
             let (effect, command) = self.state.on_tray(action);
@@ -192,6 +212,16 @@ impl eframe::App for Shell {
                 });
             });
         prompt::show(ui.ctx(), pal, &mut self.state);
+        // M9-6: the agent pairing prompt, and the banner while an agent is in control.
+        if pages::mcp::show_prompt(ui.ctx(), pal) == pages::mcp::PromptOutcome::OpenPage {
+            self.state.page = state::Page::Mcp;
+        }
+        if let Some(control) = &self.state.agent {
+            let shown = control.in_points(ui.ctx().pixels_per_point());
+            if crate::ui::banner::show(ui.ctx(), pal, Some(&shown)) {
+                self.state.outbox.push(ShellCommand::StopAgent);
+            }
+        }
         self.flush(ui.ctx());
     }
 }

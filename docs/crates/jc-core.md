@@ -49,7 +49,9 @@ of the file while they are) and one `PairedAgent` per agent (its fingerprint, na
 PC it runs on), each fingerprint at most once, and the fingerprints of removed agents (the newest
 `MAX_REMOVED_AGENTS`), so a removal outlives a restart. A removed key is never paired again. `AgentSwitches::refusing` names the switch
 that refuses an ability, checking allow first, then other PCs for an agent running
-elsewhere, then the ability's own switch. The audit log is in `src/audit/`: `AuditLog`
+elsewhere, then the ability's own switch. The pairing store reads them with
+`agent_settings` and saves them with `pair_agent`, `remove_agent` and `set_agent_switches`
+(the MCP page's switches). The audit log is in `src/audit/`: `AuditLog`
 appends one tab-separated line per agent request acted on or refused (time, agent, source
 PC, action, target, outcome) to `agent-audit.log` in the user's data folder
 (`%LOCALAPPDATA%\JControl`, or `~/.local/share/jcontrol`), `0600` on Unix. An entry holds a

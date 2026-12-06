@@ -1,0 +1,1545 @@
+//! The agent wiring (M9-6): `jc-core`'s agent service on this PC, the local channel
+//! `jcontrol mcp` reaches it on, and the MCP page, the agent pairing prompt, the banner and the
+//! tray dot (ADR-0017, ADR-0018).
+//!
+//! - **The channel.** [`start_os`] listens on `jc-mcp`'s local channel: a Unix socket only
+//!   this user can open, or a named pipe only this user can open. Each `jcontrol mcp` that
+//!   connects is served by [`serve`], which checks its key and asks this PC's user to pair it
+//!   while **Agent pairing** is on. The OS user account is the trust boundary: any program
+//!   this user runs can open the channel, and an agent acts only once this PC's user paired
+//!   its key here, and only as far as the target PC's own switches allow.
+//! - **The service thread.** One thread owns the [`AgentService`] with this OS's injector,
+//!   screen capture and monitor list. It takes notes from the channel (tool calls and asks to
+//!   pair), from the window (the MCP page's switches, Agent pairing, Remove, the prompt's
+//!   answer, the banner's Stop), from the sessions (agent messages, peers coming and going)
+//!   and from the user's own input, and hands the service's outputs on: messages to peers, in
+//!   order, through one sending task; replies to `jcontrol mcp`; the banner and the tray dot
+//!   while an agent is in control; and the page's lists.
+//! - **The user wins.** The capture's relay passes every local event to [`user_input`],
+//!   which never waits (R-INPUT-002). A key, a button, the wheel or a swallowed motion ends an
+//!   agent's control at once; so does a pointer position, unless it comes just after the
+//!   agent's own action here, since Windows reports the pointer an injected move left, and
+//!   that is the agent's, not the user's. A paired PC's user sending input here counts too.
+//! - **Platforms.** On Windows the service acts through `jc-platform-windows`' injector and
+//!   GDI screenshots. Elsewhere this PC can still host an agent and relay its calls to paired
+//!   PCs, but refuses to act on itself until its desktop's rows (M9-7, M9-8) add them.
+
+use std::collections::{BTreeMap, HashMap};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self as std_mpsc, RecvTimeoutError};
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant, SystemTime};
+
+use eframe::egui::Color32;
+use jc_core::agents::{AgentPc, AgentResult, AgentService, AgentStore, Output, Ticket};
+use jc_core::audit::{AuditAction, AuditEntry, AuditLog, AuditOutcome};
+use jc_core::msg::{Agent as AgentMessage, Input, Message, Monitors};
+use jc_core::pairing::{PairingStore, StoreError};
+use jc_core::platform::{CapturedEvent, Displays, InputInject, ScreenCapture};
+use jc_core::session::{Event, Peers};
+use jc_core::settings::{AgentSwitches, Fingerprint};
+use jc_mcp::channel::host::{Agent, AgentHost, serve};
+use jc_mcp::relay::{AgentStatus, Call, PcInfo, Reply, Screenshot};
+use jc_net::identity::FingerprintExt as _;
+use tokio::sync::{mpsc, oneshot};
+use tokio::task::JoinHandle;
+
+use crate::ui::banner::Controlling;
+use crate::ui::pages::mcp::{
+    AGENT_PAIRING_FOR, AgentPrompt, AgentView, LOG_SHOWN, LogLine, McpAction, McpUpdate, Switches,
+};
+use crate::ui::shell::link::{ShellUpdate, Updates};
+use crate::wire::pairing::shown;
+
+/// How often the service thread ticks: control's idle end, peers' late replies, Agent
+/// pairing's end.
+const TICK: Duration = Duration::from_millis(250);
+
+/// How long after the agent's own action here a reported pointer position is taken for that
+/// action's, not the user's.
+const INJECT_ECHO: Duration = Duration::from_millis(500);
+
+/// The most often the page's activity log is re-read.
+const LOG_EVERY: Duration = Duration::from_secs(1);
+
+/// How often entries past the audit log's retention are deleted.
+const PRUNE_EVERY: Duration = Duration::from_secs(60 * 60);
+
+/// What the wiring needs of the settings beyond the service's own [`AgentStore`].
+pub(crate) trait WireStore: AgentStore {
+    /// Saves this PC's agent switches.
+    ///
+    /// # Errors
+    /// When the settings couldn't be saved.
+    fn set_switches(&self, switches: AgentSwitches) -> Result<(), StoreError>;
+    /// Every paired PC: its fingerprint and name.
+    fn paired_pcs(&self) -> Vec<(Fingerprint, String)>;
+}
+
+impl WireStore for PairingStore {
+    fn set_switches(&self, switches: AgentSwitches) -> Result<(), StoreError> {
+        self.set_agent_switches(switches)
+    }
+
+    fn paired_pcs(&self) -> Vec<(Fingerprint, String)> {
+        self.paired()
+            .into_iter()
+            .map(|pc| (pc.fingerprint, pc.name))
+            .collect()
+    }
+}
+
+/// What the service thread is told.
+enum Note {
+    /// A tool call from an agent `jcontrol mcp` proved.
+    Call {
+        agent: Agent,
+        call: Call,
+        reply: oneshot::Sender<Reply>,
+    },
+    /// An agent asks to pair while Agent pairing is on.
+    Ask {
+        agent: Agent,
+        answer: oneshot::Sender<bool>,
+    },
+    /// The user pressed something on the MCP page or the prompt.
+    Action(McpAction),
+    /// The banner's Stop.
+    Stop,
+    Connected(Fingerprint),
+    Disconnected(Fingerprint),
+    Received(Fingerprint, AgentMessage),
+    /// A PC was paired or unpaired: the agents' PC names may have changed.
+    PairingsChanged,
+    /// The user's own input, or a paired PC's user's, arrived; [`Tap`] says which kind.
+    User,
+    Quit,
+}
+
+/// The user's input, reported from the capture's relay thread without waiting: one note
+/// stands for every event since the service thread last read it.
+#[derive(Debug, Default)]
+struct Tap {
+    /// A note is on its way.
+    pending: AtomicBool,
+    /// Something other than a pointer position came: a key, a button, the wheel, a motion.
+    real: AtomicBool,
+}
+
+impl Tap {
+    fn report(&self, real: bool, notes: &std_mpsc::Sender<Note>) {
+        if real {
+            self.real.store(true, Ordering::SeqCst);
+        }
+        if !self.pending.swap(true, Ordering::SeqCst) {
+            // An unbounded std channel never waits; a closed one means agents are off.
+            let _ = notes.send(Note::User);
+        }
+    }
+
+    /// Takes the report: whether anything but pointer positions came.
+    fn take(&self) -> bool {
+        self.pending.store(false, Ordering::SeqCst);
+        self.real.swap(false, Ordering::SeqCst)
+    }
+}
+
+/// Where the capture's relay reports the user's input, once the agent wiring runs.
+static TAP: OnceLock<(Arc<Tap>, std_mpsc::Sender<Note>)> = OnceLock::new();
+
+/// The capture reported one of the user's own events (the OS marks injected input, and the
+/// capture passes on only its pointer positions). Never waits (R-INPUT-002).
+pub(crate) fn user_input(event: &CapturedEvent) {
+    if let Some((tap, notes)) = TAP.get() {
+        let real = !matches!(
+            event,
+            CapturedEvent::PointerAt(_) | CapturedEvent::CaptureLost
+        );
+        if real || matches!(event, CapturedEvent::PointerAt(_)) {
+            tap.report(real, notes);
+        }
+    }
+}
+
+/// The running agent wiring. Dropping it ends any agent's control and stops listening.
+pub(crate) struct AgentWire {
+    notes: std_mpsc::Sender<Note>,
+    tap: Arc<Tap>,
+    tasks: Vec<JoinHandle<()>>,
+}
+
+impl AgentWire {
+    /// Passes on a session event that concerns agents.
+    pub(crate) fn event(&self, event: &Event) {
+        let note = match event {
+            Event::Connected { peer, .. } => Note::Connected(*peer),
+            Event::Disconnected(peer) => Note::Disconnected(*peer),
+            Event::Received {
+                from,
+                message: Message::Agent(message),
+            } => Note::Received(*from, message.clone()),
+            // A paired PC's user is using this PC: an agent gives way.
+            Event::Received {
+                message:
+                    Message::Input(
+                        Input::Enter(_)
+                        | Input::Motion(_)
+                        | Input::Button(_)
+                        | Input::Wheel(_)
+                        | Input::Key(_),
+                    ),
+                ..
+            } => {
+                self.tap.report(true, &self.notes);
+                return;
+            }
+            Event::Paired(_) | Event::Unpaired(_) => Note::PairingsChanged,
+            _ => return,
+        };
+        // The thread outlives the core's loop, so this only fails while quitting.
+        let _ = self.notes.send(note);
+    }
+
+    /// The user pressed something on the MCP page or the agent pairing prompt.
+    pub(crate) fn action(&self, action: McpAction) {
+        let _ = self.notes.send(Note::Action(action));
+    }
+
+    /// Stop on the banner.
+    pub(crate) fn stop_agent(&self) {
+        let _ = self.notes.send(Note::Stop);
+    }
+}
+
+impl Drop for AgentWire {
+    fn drop(&mut self) {
+        let _ = self.notes.send(Note::Quit);
+        for task in &self.tasks {
+            task.abort();
+        }
+    }
+}
+
+/// The channel's host: what `serve` asks of the JControl process.
+struct Host {
+    me: Fingerprint,
+    store: Arc<dyn WireStore>,
+    notes: std_mpsc::Sender<Note>,
+    pairing: Arc<AtomicBool>,
+}
+
+impl AgentHost for Host {
+    fn status(&self, agent: &Agent) -> AgentStatus {
+        let settings = self.store.agent_settings();
+        if settings
+            .paired_agent(&agent.fingerprint)
+            .is_some_and(|a| a.pc == self.me)
+        {
+            AgentStatus::Approved
+        } else if settings.is_removed(&agent.fingerprint) {
+            AgentStatus::Removed
+        } else {
+            AgentStatus::NotPaired
+        }
+    }
+
+    fn ask_to_pair(&self, agent: &Agent) -> Option<oneshot::Receiver<bool>> {
+        if !self.pairing.load(Ordering::SeqCst) {
+            return None;
+        }
+        let (answer, asked) = oneshot::channel();
+        self.notes
+            .send(Note::Ask {
+                agent: agent.clone(),
+                answer,
+            })
+            .ok()?;
+        Some(asked)
+    }
+
+    async fn call(&self, agent: &Agent, call: Call) -> Reply {
+        let (reply, replied) = oneshot::channel();
+        let note = Note::Call {
+            agent: agent.clone(),
+            call,
+            reply,
+        };
+        if self.notes.send(note).is_err() {
+            return Reply::Failed(String::from("JControl is quitting"));
+        }
+        replied
+            .await
+            .unwrap_or_else(|_| Reply::Failed(String::from("JControl is quitting")))
+    }
+}
+
+/// Starts agent control on this OS: the service thread, the local channel and the sending
+/// task, with every update for the window going to `updates`. `None`, saying why, when the
+/// audit log or the channel can't be set up; the rest of JControl runs either way. Must be
+/// called inside a tokio runtime.
+pub(crate) fn start_os(peers: &Peers, updates: Updates) -> Option<AgentWire> {
+    let audit = match AuditLog::for_user() {
+        Ok(audit) => audit,
+        Err(e) => {
+            eprintln!("jcontrol: agent control is off: {e}");
+            return None;
+        }
+    };
+    let listener = match jc_mcp::channel::Endpoint::for_this_user()
+        .map_err(|e| e.to_string())
+        .and_then(|endpoint| jc_mcp::channel::Listener::bind(&endpoint).map_err(|e| e.to_string()))
+    {
+        Ok(listener) => listener,
+        Err(e) => {
+            eprintln!("jcontrol: agent control is off: {e}");
+            return None;
+        }
+    };
+    let (inject, screen, displays) = backend();
+    let store: Arc<dyn WireStore> = peers.store().clone();
+    let started = match start(
+        peers.fingerprint(),
+        store,
+        audit,
+        (inject, screen, displays),
+        updates,
+    ) {
+        Ok(started) => started,
+        Err(e) => {
+            eprintln!("jcontrol: agent control is off: {e}");
+            return None;
+        }
+    };
+    let Started {
+        mut wire,
+        sends,
+        host,
+    } = started;
+    // The capture's relay reports the user's input here from now on.
+    let _ = TAP.set((Arc::clone(&wire.tap), wire.notes.clone()));
+    wire.tasks
+        .push(tokio::spawn(send_loop(peers.clone(), sends)));
+    wire.tasks.push(tokio::spawn(async move {
+        loop {
+            match listener.accept().await {
+                Ok(stream) => {
+                    let host = Arc::clone(&host);
+                    tokio::spawn(async move {
+                        if let Err(e) = serve(stream, &*host).await {
+                            eprintln!("jcontrol: an agent's connection ended: {e}");
+                        }
+                    });
+                }
+                Err(e) => {
+                    eprintln!("jcontrol: couldn't take an agent's connection: {e}");
+                    tokio::time::sleep(Duration::from_secs(1)).await;
+                }
+            }
+        }
+    }));
+    Some(wire)
+}
+
+/// Sends each peer message, in the order the service gave them.
+async fn send_loop(peers: Peers, mut sends: mpsc::UnboundedReceiver<(Fingerprint, Message)>) {
+    while let Some((to, message)) = sends.recv().await {
+        if let Some(connection) = peers.connection(&to) {
+            // A failed send is a session ending; its Disconnected event follows.
+            let _ = connection.send(&message).await;
+        }
+    }
+}
+
+/// The started wiring, before it is joined to the sessions and the channel.
+struct Started {
+    wire: AgentWire,
+    sends: mpsc::UnboundedReceiver<(Fingerprint, Message)>,
+    host: Arc<Host>,
+}
+
+/// Starts the service thread for the PC `me` on `platform` (injector, screen capture,
+/// monitors), with its settings in `store` and its log in `audit`.
+fn start<I, S, D>(
+    me: Fingerprint,
+    store: Arc<dyn WireStore>,
+    audit: AuditLog,
+    platform: (I, S, D),
+    updates: Updates,
+) -> std::io::Result<Started>
+where
+    I: InputInject + 'static,
+    S: ScreenCapture + 'static,
+    D: Displays + 'static,
+{
+    let (inject, screen, displays) = platform;
+    let (notes, received) = std_mpsc::channel();
+    let (sends, sent) = mpsc::unbounded_channel();
+    let pairing = Arc::new(AtomicBool::new(false));
+    let tap = Arc::new(Tap::default());
+    let service_store: Arc<dyn AgentStore> = store.clone();
+    let mut agents = Agents {
+        me,
+        service: AgentService::new(me, service_store, audit.clone(), inject, screen),
+        store: Arc::clone(&store),
+        audit,
+        displays,
+        monitors: Monitors(Vec::new()),
+        sends,
+        updates,
+        pairing: Arc::clone(&pairing),
+        pairing_until: None,
+        prompts: BTreeMap::new(),
+        next_prompt: 0,
+        tickets: HashMap::new(),
+        next_ticket: 0,
+        tap: Arc::clone(&tap),
+        acted_at: None,
+        log_dirty: false,
+        log_sent: None,
+        pruned: None,
+    };
+    std::thread::Builder::new()
+        .name(String::from("jcontrol-agents"))
+        .spawn(move || agents.run(&received))?;
+    let host = Arc::new(Host {
+        me,
+        store,
+        notes: notes.clone(),
+        pairing,
+    });
+    Ok(Started {
+        wire: AgentWire {
+            notes,
+            tap,
+            tasks: Vec::new(),
+        },
+        sends: sent,
+        host,
+    })
+}
+
+/// The service thread's state.
+struct Agents<I: InputInject, S: ScreenCapture, D> {
+    me: Fingerprint,
+    service: AgentService<I, S>,
+    store: Arc<dyn WireStore>,
+    audit: AuditLog,
+    displays: D,
+    /// This PC's monitors, as last read.
+    monitors: Monitors,
+    sends: mpsc::UnboundedSender<(Fingerprint, Message)>,
+    updates: Updates,
+    /// Whether Agent pairing is on, for the channel's host.
+    pairing: Arc<AtomicBool>,
+    /// When Agent pairing turns off by itself.
+    pairing_until: Option<Instant>,
+    /// Agents asking to pair, by prompt number.
+    prompts: BTreeMap<u64, (Agent, oneshot::Sender<bool>)>,
+    next_prompt: u64,
+    /// Tool calls under way: where each reply goes, and the PC it named.
+    tickets: HashMap<Ticket, (oneshot::Sender<Reply>, String)>,
+    next_ticket: u64,
+    tap: Arc<Tap>,
+    /// When the agent last acted on this PC.
+    acted_at: Option<Instant>,
+    /// Entries were written since the page's log was last read.
+    log_dirty: bool,
+    log_sent: Option<Instant>,
+    pruned: Option<Instant>,
+}
+
+impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
+    fn run(&mut self, notes: &std_mpsc::Receiver<Note>) {
+        self.hello();
+        let mut next_tick = Instant::now() + TICK;
+        loop {
+            let wait = next_tick.saturating_duration_since(Instant::now());
+            match notes.recv_timeout(wait) {
+                Ok(Note::Quit) | Err(RecvTimeoutError::Disconnected) => break,
+                Ok(note) => self.note(note, Instant::now()),
+                Err(RecvTimeoutError::Timeout) => {}
+            }
+            let now = Instant::now();
+            if now >= next_tick {
+                self.tick(now);
+                next_tick = now + TICK;
+            }
+        }
+        // Quitting ends an agent's control, letting go of what it holds (R-INPUT-001).
+        let mut out = Vec::new();
+        self.service.stop(Instant::now(), &mut out);
+        self.dispatch(out);
+    }
+
+    /// Everything the page needs at start.
+    fn hello(&mut self) {
+        self.refresh_monitors();
+        self.send_switches();
+        self.send_agents();
+        self.show(McpUpdate::AgentPairing(None));
+        self.send_log();
+    }
+
+    fn show(&self, update: McpUpdate) {
+        self.send(ShellUpdate::Mcp(Box::new(update)));
+    }
+
+    fn send(&self, update: ShellUpdate) {
+        // A window that closed doesn't need telling.
+        let _ = self.updates.send(update);
+    }
+
+    fn note(&mut self, note: Note, now: Instant) {
+        let mut out = Vec::new();
+        match note {
+            Note::Call { agent, call, reply } => self.call(&agent, call, reply, now, &mut out),
+            Note::Ask { agent, answer } => self.ask(agent, answer),
+            Note::Action(action) => self.action(action, now, &mut out),
+            Note::Stop => self.service.stop(now, &mut out),
+            Note::Connected(peer) => self.service.connected(peer, &mut out),
+            Note::Disconnected(peer) => self.service.disconnected(peer, &mut out),
+            Note::Received(from, message) => {
+                let request = matches!(message, AgentMessage::Request(_));
+                if request {
+                    self.refresh_monitors();
+                }
+                self.service.received(from, message, now, &mut out);
+                if request {
+                    self.acted_at = Some(Instant::now());
+                    self.log_dirty = true;
+                }
+            }
+            Note::PairingsChanged => self.send_agents(),
+            Note::User => {
+                let real = self.tap.take();
+                let echo = self
+                    .acted_at
+                    .is_some_and(|at| now.saturating_duration_since(at) < INJECT_ECHO);
+                if real || !echo {
+                    self.service.user_input(now, &mut out);
+                }
+            }
+            // The loop ends on it before it gets here.
+            Note::Quit => {}
+        }
+        self.dispatch(out);
+    }
+
+    fn call(
+        &mut self,
+        agent: &Agent,
+        call: Call,
+        reply: oneshot::Sender<Reply>,
+        now: Instant,
+        out: &mut Vec<Output>,
+    ) {
+        self.log_dirty = true;
+        match call {
+            Call::ListPcs => {
+                let answer = match self.service.list_pcs(agent.fingerprint, out) {
+                    Ok(pcs) => Reply::Pcs(self.pc_infos(&pcs)),
+                    Err(why) => Reply::Refused {
+                        pc: self.store.name(),
+                        why,
+                    },
+                };
+                let _ = reply.send(answer);
+            }
+            Call::Act { pc, action } => {
+                let (target, name) = match self.resolve(&pc) {
+                    Ok(found) => found,
+                    Err(why) => {
+                        let _ = reply.send(Reply::Failed(why));
+                        return;
+                    }
+                };
+                let here = target == self.me;
+                if here {
+                    self.refresh_monitors();
+                }
+                let ticket = Ticket(self.next_ticket);
+                self.next_ticket = self.next_ticket.wrapping_add(1);
+                self.tickets.insert(ticket, (reply, name));
+                self.service
+                    .request(ticket, agent.fingerprint, target, action, now, out);
+                if here {
+                    self.acted_at = Some(Instant::now());
+                }
+            }
+        }
+    }
+
+    /// `list_pcs`: the service's list, which holds this PC and the connected paired PCs,
+    /// then the paired PCs that aren't connected.
+    fn pc_infos(&self, pcs: &[AgentPc]) -> Vec<PcInfo> {
+        let mut infos: Vec<PcInfo> = pcs
+            .iter()
+            .map(|pc| PcInfo {
+                id: pc.pc.short().to_string(),
+                name: pc.name.clone(),
+                this_pc: pc.this_pc,
+                online: true,
+            })
+            .collect();
+        for (pc, name) in self.store.paired_pcs() {
+            if !pcs.iter().any(|p| p.pc == pc) {
+                infos.push(PcInfo {
+                    id: pc.short().to_string(),
+                    name,
+                    this_pc: false,
+                    online: false,
+                });
+            }
+        }
+        infos
+    }
+
+    /// The PC a tool call names, among this PC and the paired PCs.
+    fn resolve(&self, wanted: &str) -> Result<(Fingerprint, String), String> {
+        let mut pcs = vec![(self.me, self.store.name())];
+        pcs.extend(self.store.paired_pcs());
+        find_pc(&pcs, wanted)
+    }
+
+    fn ask(&mut self, agent: Agent, answer: oneshot::Sender<bool>) {
+        if self.pairing_until.is_none() {
+            // Agent pairing turned off while the ask was on its way.
+            let _ = answer.send(false);
+            return;
+        }
+        let n = self.next_prompt;
+        self.next_prompt += 1;
+        let prompt = AgentPrompt {
+            prompt: n,
+            id: agent.fingerprint,
+            name: agent.name.clone(),
+            host: self.store.name(),
+            host_id: self.me,
+            host_colour: Color32::TRANSPARENT,
+            fingerprint: shown(&agent.fingerprint),
+            // M9-9 adds the program that started the agent.
+            launcher: None,
+        };
+        self.prompts.insert(n, (agent, answer));
+        self.show(McpUpdate::Prompt(prompt));
+    }
+
+    fn action(&mut self, action: McpAction, now: Instant, out: &mut Vec<Output>) {
+        match action {
+            McpAction::SetSwitches(switches) => {
+                if let Err(e) = self.store.set_switches(to_core(switches)) {
+                    eprintln!("jcontrol: the agent switches weren't saved: {e}");
+                }
+                self.send_switches();
+            }
+            McpAction::SetAgentPairing(on) => self.set_pairing(on, now),
+            McpAction::Remove(agent) => self.service.remove(agent, out),
+            McpAction::Answer { prompt, approve } => {
+                let Some((agent, answer)) = self.prompts.remove(&prompt) else {
+                    return;
+                };
+                if !approve {
+                    let _ = answer.send(false);
+                    return;
+                }
+                match self
+                    .service
+                    .approve_here(agent.fingerprint, &agent.name, out)
+                {
+                    Ok(()) => {
+                        let _ = answer.send(true);
+                        // One approval ends Agent pairing, as the page shows.
+                        self.set_pairing(false, now);
+                    }
+                    Err(e) => {
+                        eprintln!("jcontrol: \"{}\" wasn't paired: {e}", agent.name);
+                        let _ = answer.send(false);
+                    }
+                }
+            }
+            McpAction::OpenLogFolder => {
+                if let Some(folder) = self.audit.path().parent() {
+                    open_folder(folder);
+                }
+            }
+        }
+    }
+
+    /// Turns Agent pairing on for [`AGENT_PAIRING_FOR`], or off, declining every open ask.
+    fn set_pairing(&mut self, on: bool, now: Instant) {
+        self.pairing_until = on.then(|| now + AGENT_PAIRING_FOR);
+        self.pairing.store(on, Ordering::SeqCst);
+        if !on {
+            for (n, (_, answer)) in std::mem::take(&mut self.prompts) {
+                let _ = answer.send(false);
+                self.show(McpUpdate::PromptWithdrawn(n));
+            }
+        }
+        self.show(McpUpdate::AgentPairing(on.then_some(AGENT_PAIRING_FOR)));
+    }
+
+    fn tick(&mut self, now: Instant) {
+        let mut out = Vec::new();
+        self.service.tick(now, &mut out);
+        self.dispatch(out);
+        if self.pairing_until.is_some_and(|until| now >= until) {
+            self.set_pairing(false, now);
+        }
+        if self.log_dirty
+            && self
+                .log_sent
+                .is_none_or(|at| now.saturating_duration_since(at) >= LOG_EVERY)
+        {
+            self.send_log();
+            self.log_sent = Some(now);
+        }
+        if self
+            .pruned
+            .is_none_or(|at| now.saturating_duration_since(at) >= PRUNE_EVERY)
+        {
+            self.pruned = Some(now);
+            match self.service.prune_audit(SystemTime::now()) {
+                Ok(0) => {}
+                Ok(_) => self.send_log(),
+                Err(e) => eprintln!("jcontrol: the agent log wasn't pruned: {e}"),
+            }
+        }
+    }
+
+    /// Hands on what the service asked for.
+    fn dispatch(&mut self, out: Vec<Output>) {
+        for output in out {
+            match output {
+                Output::Send { to, message } => {
+                    // The sending task ends only as JControl quits.
+                    let _ = self.sends.send((to, message));
+                }
+                Output::Completed { ticket, result } => {
+                    if let Some((reply, pc)) = self.tickets.remove(&ticket) {
+                        // `jcontrol mcp` may have gone; then nobody waits.
+                        let _ = reply.send(to_reply(result, pc));
+                    }
+                }
+                Output::ControlStarted { name, .. } => {
+                    crate::tray::agent::publish(true);
+                    self.send(ShellUpdate::AgentControl(Some(Controlling {
+                        agent: name,
+                        monitors: rects(&self.monitors),
+                    })));
+                }
+                Output::ControlEnded { .. } => {
+                    crate::tray::agent::publish(false);
+                    self.send(ShellUpdate::AgentControl(None));
+                    self.send_agents();
+                }
+                Output::AgentsChanged => self.send_agents(),
+                Output::WriteFailed(why) => {
+                    eprintln!("jcontrol: the agent settings or log weren't written: {why}");
+                }
+            }
+        }
+    }
+
+    /// Reads this PC's monitors, which requests' monitor indexes count in.
+    fn refresh_monitors(&mut self) {
+        match self.displays.monitors() {
+            Ok(monitors) => {
+                self.service.set_monitors(monitors.clone());
+                self.monitors = monitors;
+            }
+            Err(e) => eprintln!("jcontrol: this PC's monitors couldn't be read: {e}"),
+        }
+    }
+
+    fn send_switches(&self) {
+        let switches = self.store.agent_settings().switches;
+        self.show(McpUpdate::Switches(from_core(switches)));
+    }
+
+    /// The paired agents, each with the PC it runs on and when it last acted here.
+    fn send_agents(&self) {
+        let settings = self.store.agent_settings();
+        let entries = self.audit.entries().unwrap_or_else(|e| {
+            eprintln!("jcontrol: the agent log couldn't be read: {e}");
+            Vec::new()
+        });
+        let used = last_used(&entries, self.me);
+        let now = SystemTime::now();
+        let agents = settings
+            .paired()
+            .iter()
+            .map(|a| AgentView {
+                id: a.fingerprint,
+                name: a.name.clone(),
+                host: self.pc_name(&a.pc, &a.pc_name),
+                host_id: a.pc,
+                host_colour: Color32::TRANSPARENT,
+                fingerprint: shown(&a.fingerprint),
+                last_used: used
+                    .get(&a.fingerprint)
+                    .map(|at| now.duration_since(*at).unwrap_or_default()),
+            })
+            .collect();
+        self.show(McpUpdate::Agents(agents));
+    }
+
+    /// The latest entries of the activity log.
+    fn send_log(&mut self) {
+        self.log_dirty = false;
+        let entries = self.audit.latest(LOG_SHOWN).unwrap_or_else(|e| {
+            eprintln!("jcontrol: the agent log couldn't be read: {e}");
+            Vec::new()
+        });
+        let lines = entries
+            .iter()
+            .map(|entry| LogLine {
+                time: clock(entry.time),
+                agent: entry.agent_name.clone(),
+                action: describe(entry, &self.pc_name(&entry.target.pc, "")),
+            })
+            .collect();
+        self.show(McpUpdate::Log(lines));
+    }
+
+    /// A PC's name now: this PC's, a paired PC's, `fallback`, or its short id.
+    fn pc_name(&self, pc: &Fingerprint, fallback: &str) -> String {
+        if *pc == self.me {
+            return self.store.name();
+        }
+        self.store
+            .paired_pc_name(pc)
+            .or_else(|| (!fallback.is_empty()).then(|| fallback.to_owned()))
+            .unwrap_or_else(|| pc.short().to_string())
+    }
+}
+
+/// The PC `wanted` names among `pcs`: by its id from `list_pcs` (the short fingerprint, in
+/// any case, with or without its space), or by its name, in any case.
+///
+/// # Errors
+/// What `jcontrol mcp` tells the agent when no PC, or more than one, has that name.
+fn find_pc(pcs: &[(Fingerprint, String)], wanted: &str) -> Result<(Fingerprint, String), String> {
+    let wanted = wanted.trim();
+    let compact = |text: &str| -> String {
+        text.chars()
+            .filter(|c| !c.is_whitespace())
+            .collect::<String>()
+            .to_ascii_uppercase()
+    };
+    let id = compact(wanted);
+    if !id.is_empty()
+        && let Some(found) = pcs
+            .iter()
+            .find(|(pc, _)| compact(&pc.short().to_string()) == id)
+    {
+        return Ok(found.clone());
+    }
+    let named: Vec<_> = pcs
+        .iter()
+        .filter(|(_, name)| name.trim().eq_ignore_ascii_case(wanted))
+        .collect();
+    match named.as_slice() {
+        [one] => Ok((*one).clone()),
+        [] => Err(format!(
+            "no PC is named \"{wanted}\"; call list_pcs for the PCs' names and ids"
+        )),
+        _ => Err(format!(
+            "more than one PC is named \"{wanted}\"; name it by its id from list_pcs"
+        )),
+    }
+}
+
+/// The service's result as `jcontrol mcp`'s reply, the target being the PC `pc`.
+fn to_reply(result: AgentResult, pc: String) -> Reply {
+    match result {
+        AgentResult::Done => Reply::Done,
+        AgentResult::Monitors(monitors) => Reply::Monitors(monitors),
+        AgentResult::Screenshot(shot) => Reply::Screenshot(Screenshot {
+            png: shot.png,
+            width: shot.width,
+            height: shot.height,
+        }),
+        AgentResult::Refused(why) => Reply::Refused { pc, why },
+        AgentResult::Failed(why) => Reply::Failed(why),
+    }
+}
+
+/// The page's switches as the settings keep them.
+fn to_core(s: Switches) -> AgentSwitches {
+    AgentSwitches {
+        allow: s.allowed,
+        screenshots: s.screenshots,
+        mouse: s.mouse,
+        keyboard: s.keyboard,
+        other_pcs: s.other_pcs,
+    }
+}
+
+/// The settings' switches as the page shows them.
+fn from_core(s: AgentSwitches) -> Switches {
+    Switches {
+        allowed: s.allow,
+        screenshots: s.screenshots,
+        mouse: s.mouse,
+        keyboard: s.keyboard,
+        other_pcs: s.other_pcs,
+    }
+}
+
+/// Each monitor's left, top, width and height, for the banner.
+fn rects(monitors: &Monitors) -> Vec<[i32; 4]> {
+    monitors
+        .0
+        .iter()
+        .map(|m| {
+            [
+                m.origin.x,
+                m.origin.y,
+                i32::try_from(m.width).unwrap_or(i32::MAX),
+                i32::try_from(m.height).unwrap_or(i32::MAX),
+            ]
+        })
+        .collect()
+}
+
+/// When each agent last acted on the PC `me`, from the log.
+fn last_used(entries: &[AuditEntry], me: Fingerprint) -> HashMap<Fingerprint, SystemTime> {
+    let mut used: HashMap<Fingerprint, SystemTime> = HashMap::new();
+    for entry in entries {
+        if entry.outcome == AuditOutcome::Done && entry.target.pc == me {
+            let at = used.entry(entry.agent).or_insert(entry.time);
+            if entry.time > *at {
+                *at = entry.time;
+            }
+        }
+    }
+    used
+}
+
+/// "17:52:08": the time in this PC's time zone.
+fn clock(at: SystemTime) -> String {
+    match jiff::Timestamp::try_from(at) {
+        Ok(ts) => ts
+            .to_zoned_datetime(jiff::tz::TimeZone::system())
+            .strftime("%H:%M:%S")
+            .to_string(),
+        Err(_) => String::from("--:--:--"),
+    }
+}
+
+/// What a log entry says the agent did on the PC `pc`: "Screenshot of Main-PC 1", "Click on
+/// Office-PC (refused: Mouse)".
+fn describe(entry: &AuditEntry, pc: &str) -> String {
+    let monitor = entry
+        .target
+        .monitor
+        .map_or_else(String::new, |m| format!(" {}", m.saturating_add(1)));
+    let what = match entry.action {
+        AuditAction::ListPcs => String::from("Listed PCs"),
+        AuditAction::ListMonitors => format!("Listed the monitors of {pc}"),
+        AuditAction::Screenshot { .. } => format!("Screenshot of {pc}{monitor}"),
+        AuditAction::MouseMove => format!("Mouse move on {pc}{monitor}"),
+        AuditAction::MouseClick => format!("Click on {pc}{monitor}"),
+        AuditAction::MouseDrag => format!("Drag on {pc}{monitor}"),
+        AuditAction::Scroll => format!("Scroll on {pc}{monitor}"),
+        AuditAction::KeyPress => format!("Keys pressed on {pc}"),
+        AuditAction::TypeText { chars } => format!("Typed {chars} characters on {pc}"),
+    };
+    match entry.outcome {
+        AuditOutcome::Done => what,
+        AuditOutcome::Refused(switch) => format!("{what} (refused: {})", switch.label()),
+        AuditOutcome::NotApproved => format!("{what} (refused: not paired)"),
+        AuditOutcome::Failed => format!("{what} (failed)"),
+    }
+}
+
+/// Opens `folder` in the file manager, creating it first if the log isn't written yet.
+fn open_folder(folder: &std::path::Path) {
+    if let Err(e) = std::fs::create_dir_all(folder) {
+        eprintln!("jcontrol: the log folder couldn't be made: {e}");
+        return;
+    }
+    let opener = if cfg!(windows) {
+        "explorer"
+    } else {
+        "xdg-open"
+    };
+    if let Err(e) = std::process::Command::new(opener).arg(folder).spawn() {
+        eprintln!("jcontrol: the log folder couldn't be opened: {e}");
+    }
+}
+
+/// This OS's injector, screen capture and monitor list for agents.
+#[cfg(windows)]
+fn backend() -> (
+    jc_platform_windows::WindowsInject,
+    jc_platform_windows::WindowsScreen,
+    jc_platform_windows::WindowsDisplays,
+) {
+    (
+        jc_platform_windows::WindowsInject::new(),
+        jc_platform_windows::WindowsScreen::new(),
+        jc_platform_windows::WindowsDisplays::new(),
+    )
+}
+
+/// This OS's injector, screen capture and monitor list for agents: none yet off Windows, so
+/// agents can't act on this PC, though it can still host one and relay its calls.
+#[cfg(not(windows))]
+fn backend() -> (Unsupported, Unsupported, Unsupported) {
+    (Unsupported, Unsupported, Unsupported)
+}
+
+/// Agents can't act on this desktop yet (M9-7 and M9-8 add Linux).
+#[cfg(not(windows))]
+#[derive(Debug, Clone, Copy)]
+struct Unsupported;
+
+#[cfg(not(windows))]
+const NOT_HERE: jc_core::platform::PlatformError = jc_core::platform::PlatformError::Unsupported(
+    "agent control of this desktop, which a later release adds",
+);
+
+#[cfg(not(windows))]
+impl InputInject for Unsupported {
+    fn move_to(
+        &mut self,
+        _: jc_core::msg::Position,
+    ) -> Result<(), jc_core::platform::PlatformError> {
+        Err(NOT_HERE)
+    }
+
+    fn motion(
+        &mut self,
+        _: jc_core::msg::PointerMotion,
+    ) -> Result<(), jc_core::platform::PlatformError> {
+        Err(NOT_HERE)
+    }
+
+    fn button(
+        &mut self,
+        _: jc_core::msg::ButtonEvent,
+    ) -> Result<(), jc_core::platform::PlatformError> {
+        Err(NOT_HERE)
+    }
+
+    fn wheel(&mut self, _: jc_core::msg::Wheel) -> Result<(), jc_core::platform::PlatformError> {
+        Err(NOT_HERE)
+    }
+
+    fn key(&mut self, _: jc_core::msg::KeyEvent) -> Result<(), jc_core::platform::PlatformError> {
+        Err(NOT_HERE)
+    }
+
+    fn set_pointer_shown(&mut self, _: bool) -> Result<(), jc_core::platform::PlatformError> {
+        Ok(())
+    }
+}
+
+#[cfg(not(windows))]
+impl ScreenCapture for Unsupported {
+    fn capture(
+        &mut self,
+        _: &jc_core::msg::Monitor,
+    ) -> Result<jc_core::platform::Screenshot, jc_core::platform::PlatformError> {
+        Err(NOT_HERE)
+    }
+}
+
+#[cfg(not(windows))]
+impl Displays for Unsupported {
+    fn monitors(&mut self) -> Result<Monitors, jc_core::platform::PlatformError> {
+        Ok(Monitors(Vec::new()))
+    }
+
+    fn watch(
+        &mut self,
+        _: jc_core::platform::Sink<jc_core::platform::DisplaysChanged>,
+    ) -> Result<(), jc_core::platform::PlatformError> {
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+
+    use jc_core::agents::MemoryAgentStore;
+    use jc_core::audit::AuditTarget;
+    use jc_core::msg::{
+        AgentAction, AgentRefusal, AgentReply, Button, Monitor, MonitorPoint, Orientation, Position,
+    };
+    use jc_core::platform::fake::{FakeDisplays, FakeInject, FakeScreen, Injected};
+    use jc_core::settings::{AgentSettings, AgentSwitch, PairedAgent};
+
+    use super::*;
+    use crate::ui::shell::link::{ShellLink, pair};
+
+    fn fp(byte: u8) -> Fingerprint {
+        Fingerprint([byte; 32])
+    }
+
+    /// The settings in memory, with the paired PCs listed.
+    struct FakeStore {
+        inner: MemoryAgentStore,
+        pcs: Vec<(Fingerprint, String)>,
+    }
+
+    impl AgentStore for FakeStore {
+        fn agent_settings(&self) -> AgentSettings {
+            self.inner.agent_settings()
+        }
+
+        fn pair_agent(&self, agent: PairedAgent) -> Result<(), StoreError> {
+            self.inner.pair_agent(agent)
+        }
+
+        fn remove_agent(&self, agent: &Fingerprint) -> Result<Option<PairedAgent>, StoreError> {
+            self.inner.remove_agent(agent)
+        }
+
+        fn name(&self) -> String {
+            self.inner.name()
+        }
+
+        fn paired_pc_name(&self, pc: &Fingerprint) -> Option<String> {
+            self.inner.paired_pc_name(pc)
+        }
+    }
+
+    impl WireStore for FakeStore {
+        fn set_switches(&self, switches: AgentSwitches) -> Result<(), StoreError> {
+            self.inner.set_switches(switches);
+            Ok(())
+        }
+
+        fn paired_pcs(&self) -> Vec<(Fingerprint, String)> {
+            self.pcs.clone()
+        }
+    }
+
+    const ME: u8 = 1;
+    const OFFICE: u8 = 2;
+
+    /// One PC, "Desk", paired with "Office-PC", with one 1920x1080 monitor.
+    struct Pc {
+        shell: ShellLink,
+        wire: AgentWire,
+        host: Arc<Host>,
+        sends: mpsc::UnboundedReceiver<(Fingerprint, Message)>,
+        inject: FakeInject,
+        _dir: tempfile::TempDir,
+    }
+
+    impl Pc {
+        /// `paired` agents start approved here.
+        fn start(paired: &[&Agent]) -> Self {
+            let mut agents = AgentSettings::default();
+            for agent in paired {
+                agents.pair(PairedAgent {
+                    fingerprint: agent.fingerprint,
+                    name: agent.name.clone(),
+                    pc: fp(ME),
+                    pc_name: String::from("Desk"),
+                });
+            }
+            let office = (fp(OFFICE), String::from("Office-PC"));
+            let store = Arc::new(FakeStore {
+                inner: MemoryAgentStore::new("Desk", &[(office.0, office.1.as_str())], agents),
+                pcs: vec![office],
+            });
+            let dir = tempfile::tempdir().expect("scratch folder");
+            let audit = AuditLog::at(dir.path().join("agent-audit.log"));
+            let inject = FakeInject::default();
+            let displays = FakeDisplays::default();
+            displays.set_monitors(Monitors(vec![Monitor {
+                name: String::from("DELL"),
+                origin: Position { x: 0, y: 0 },
+                width: 1920,
+                height: 1080,
+                orientation: Orientation::Landscape,
+                primary: true,
+            }]));
+            let (shell, core) = pair();
+            let started = start(
+                fp(ME),
+                store,
+                audit,
+                (inject.clone(), FakeScreen::default(), displays),
+                core.updates,
+            )
+            .expect("started");
+            Self {
+                shell,
+                wire: started.wire,
+                host: started.host,
+                sends: started.sends,
+                inject,
+                _dir: dir,
+            }
+        }
+
+        /// The first MCP page update `wanted` picks, skipping the others.
+        fn page<T>(&self, wanted: impl Fn(McpUpdate) -> Option<T>) -> T {
+            self.update(|u| match u {
+                ShellUpdate::Mcp(update) => wanted(*update),
+                _ => None,
+            })
+        }
+
+        fn update<T>(&self, wanted: impl Fn(ShellUpdate) -> Option<T>) -> T {
+            let deadline = Instant::now() + Duration::from_secs(10);
+            loop {
+                let left = deadline.saturating_duration_since(Instant::now());
+                let update = self
+                    .shell
+                    .updates
+                    .recv_timeout(left)
+                    .expect("the update came");
+                if let Some(found) = wanted(update) {
+                    return found;
+                }
+            }
+        }
+
+        fn switches(&self, switches: Switches) {
+            self.wire.action(McpAction::SetSwitches(switches));
+            self.page(|u| match u {
+                McpUpdate::Switches(s) if s == switches => Some(()),
+                _ => None,
+            });
+        }
+
+        fn act(&self, agent: &Agent, pc: &str, action: AgentAction) -> Reply {
+            let call = Call::Act {
+                pc: pc.to_owned(),
+                action,
+            };
+            futures_lite(self.host.call(agent, call))
+        }
+    }
+
+    /// Runs a future to its end on a small runtime of its own.
+    fn futures_lite<F: std::future::Future>(future: F) -> F::Output {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("runtime")
+            .block_on(future)
+    }
+
+    fn claude() -> Agent {
+        Agent {
+            fingerprint: fp(9),
+            name: String::from("Claude"),
+        }
+    }
+
+    fn click() -> AgentAction {
+        AgentAction::MouseClick {
+            at: MonitorPoint {
+                monitor: 0,
+                x: 10,
+                y: 20,
+            },
+            button: Button::Left,
+            count: 1,
+        }
+    }
+
+    fn everything() -> Switches {
+        Switches {
+            allowed: true,
+            screenshots: true,
+            mouse: true,
+            keyboard: true,
+            other_pcs: false,
+        }
+    }
+
+    #[test]
+    fn an_agent_pairs_only_while_agent_pairing_is_on_and_then_acts_within_the_switches() {
+        let pc = Pc::start(&[]);
+        let agent = claude();
+        pc.page(|u| matches!(u, McpUpdate::Switches(_)).then_some(()));
+        assert_eq!(pc.host.status(&agent), AgentStatus::NotPaired);
+        assert!(
+            pc.host.ask_to_pair(&agent).is_none(),
+            "Agent pairing is off"
+        );
+
+        pc.wire.action(McpAction::SetAgentPairing(true));
+        pc.page(|u| matches!(u, McpUpdate::AgentPairing(Some(_))).then_some(()));
+        let asked = pc.host.ask_to_pair(&agent).expect("Agent pairing is on");
+        let prompt = pc.page(|u| match u {
+            McpUpdate::Prompt(p) => Some(p),
+            _ => None,
+        });
+        assert_eq!(
+            (prompt.id, prompt.name.as_str(), prompt.host.as_str()),
+            (agent.fingerprint, "Claude", "Desk")
+        );
+        assert_eq!(prompt.host_id, fp(ME));
+        pc.wire.action(McpAction::Answer {
+            prompt: prompt.prompt,
+            approve: true,
+        });
+        assert_eq!(futures_lite(asked), Ok(true));
+        pc.page(|u| matches!(u, McpUpdate::AgentPairing(None)).then_some(()));
+        assert_eq!(pc.host.status(&agent), AgentStatus::Approved);
+        assert!(
+            pc.host.ask_to_pair(&agent).is_none(),
+            "one approval ends it"
+        );
+
+        let Reply::Pcs(pcs) = futures_lite(pc.host.call(&agent, Call::ListPcs)) else {
+            panic!("expected the PCs");
+        };
+        assert_eq!(
+            pcs.iter()
+                .map(|p| (p.name.as_str(), p.this_pc, p.online))
+                .collect::<Vec<_>>(),
+            [("Desk", true, true), ("Office-PC", false, false)]
+        );
+
+        // Every switch is off on install.
+        assert_eq!(
+            pc.act(&agent, "desk", click()),
+            Reply::Refused {
+                pc: String::from("Desk"),
+                why: AgentRefusal::AgentsOff
+            }
+        );
+        pc.switches(everything());
+        assert_eq!(pc.act(&agent, "desk", click()), Reply::Done);
+        assert!(
+            pc.inject
+                .take()
+                .iter()
+                .any(|i| matches!(i, Injected::Button(_))),
+            "the click was played"
+        );
+        let control = pc.update(|u| match u {
+            ShellUpdate::AgentControl(Some(c)) => Some(c),
+            _ => None,
+        });
+        assert_eq!(control.agent, "Claude");
+        assert_eq!(control.monitors, [[0, 0, 1920, 1080]]);
+
+        // Stop ends control, and agents wait until the user is idle.
+        pc.wire.stop_agent();
+        pc.update(|u| matches!(u, ShellUpdate::AgentControl(None)).then_some(()));
+        assert_eq!(
+            pc.act(&agent, "desk", click()),
+            Reply::Refused {
+                pc: String::from("Desk"),
+                why: AgentRefusal::StoppedByUser
+            }
+        );
+    }
+
+    #[test]
+    fn the_agents_own_pointer_isnt_the_users_but_a_key_is() {
+        let agent = claude();
+        let pc = Pc::start(&[&agent]);
+        pc.switches(everything());
+        assert_eq!(pc.act(&agent, "Desk", click()), Reply::Done);
+        // Windows reports where the injected click left the pointer.
+        pc.wire.tap.report(false, &pc.wire.notes);
+        assert_eq!(pc.act(&agent, "Desk", click()), Reply::Done);
+        pc.wire.tap.report(true, &pc.wire.notes);
+        pc.update(|u| matches!(u, ShellUpdate::AgentControl(None)).then_some(()));
+        assert_eq!(
+            pc.act(&agent, "Desk", click()),
+            Reply::Refused {
+                pc: String::from("Desk"),
+                why: AgentRefusal::StoppedByUser
+            }
+        );
+    }
+
+    #[test]
+    fn a_paired_pcs_user_ends_an_agents_control() {
+        let agent = claude();
+        let pc = Pc::start(&[&agent]);
+        pc.switches(everything());
+        assert_eq!(pc.act(&agent, "Desk", click()), Reply::Done);
+        pc.wire.event(&Event::Received {
+            from: fp(OFFICE),
+            message: Message::Input(Input::Key(jc_core::msg::KeyEvent {
+                key: jc_core::msg::ScanCode(0x1E),
+                press: jc_core::msg::Press::Down,
+            })),
+        });
+        pc.update(|u| matches!(u, ShellUpdate::AgentControl(None)).then_some(()));
+    }
+
+    #[test]
+    fn a_call_for_a_paired_pc_goes_over_its_session() {
+        let agent = claude();
+        let mut pc = Pc::start(&[&agent]);
+        let office = fp(OFFICE);
+        let address = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 4000);
+        pc.wire.event(&Event::Connected {
+            peer: office,
+            address,
+        });
+        // The connected peer hears this PC's agents first.
+        let (to, message) = pc.sends.blocking_recv().expect("announced");
+        assert_eq!(to, office);
+        assert!(matches!(message, Message::Agent(AgentMessage::Approved(_))));
+
+        let host = Arc::clone(&pc.host);
+        let caller = agent.clone();
+        let call = std::thread::spawn(move || {
+            futures_lite(host.call(
+                &caller,
+                Call::Act {
+                    pc: String::from("office-pc"),
+                    action: AgentAction::ListMonitors,
+                },
+            ))
+        });
+        let (to, message) = pc.sends.blocking_recv().expect("relayed");
+        assert_eq!(to, office);
+        let Message::Agent(AgentMessage::Request(request)) = message else {
+            panic!("expected a request, got {message:?}");
+        };
+        assert_eq!(request.agent, agent.fingerprint);
+        let monitors = Monitors(Vec::new());
+        pc.wire.event(&Event::Received {
+            from: office,
+            message: Message::Agent(AgentMessage::Reply(AgentReply::Monitors {
+                id: request.id,
+                monitors: monitors.clone(),
+            })),
+        });
+        assert_eq!(call.join().expect("answered"), Reply::Monitors(monitors));
+    }
+
+    #[test]
+    fn removing_an_agent_refuses_its_key_for_good() {
+        let agent = claude();
+        let pc = Pc::start(&[&agent]);
+        pc.page(|u| match u {
+            McpUpdate::Agents(list) if list.len() == 1 => Some(()),
+            _ => None,
+        });
+        pc.wire.action(McpAction::Remove(agent.fingerprint));
+        pc.page(|u| match u {
+            McpUpdate::Agents(list) if list.is_empty() => Some(()),
+            _ => None,
+        });
+        assert_eq!(pc.host.status(&agent), AgentStatus::Removed);
+    }
+
+    #[test]
+    fn agent_pairing_declines_open_asks_when_it_ends() {
+        let pc = Pc::start(&[]);
+        pc.wire.action(McpAction::SetAgentPairing(true));
+        pc.page(|u| matches!(u, McpUpdate::AgentPairing(Some(_))).then_some(()));
+        let asked = pc.host.ask_to_pair(&claude()).expect("asked");
+        let prompt = pc.page(|u| match u {
+            McpUpdate::Prompt(p) => Some(p.prompt),
+            _ => None,
+        });
+        pc.wire.action(McpAction::SetAgentPairing(false));
+        pc.page(|u| match u {
+            McpUpdate::PromptWithdrawn(n) if n == prompt => Some(()),
+            _ => None,
+        });
+        assert_eq!(futures_lite(asked), Ok(false));
+    }
+
+    #[test]
+    fn a_pc_is_named_by_its_id_or_its_name() {
+        let pcs = [
+            (fp(1), String::from("Desk")),
+            (fp(2), String::from("Office-PC")),
+            (fp(3), String::from("office-pc")),
+        ];
+        let id = fp(2).short().to_string();
+        assert_eq!(find_pc(&pcs, &id).map(|f| f.0), Ok(fp(2)));
+        assert_eq!(
+            find_pc(&pcs, &id.replace(' ', "").to_lowercase()).map(|f| f.0),
+            Ok(fp(2))
+        );
+        assert_eq!(find_pc(&pcs, " desk ").map(|f| f.0), Ok(fp(1)));
+        assert!(find_pc(&pcs, "Office-PC").is_err_and(|e| e.contains("more than one")));
+        assert!(find_pc(&pcs, "Den").is_err_and(|e| e.contains("list_pcs")));
+    }
+
+    #[test]
+    fn log_entries_read_like_the_mockup() {
+        let entry = |action, monitor, outcome| AuditEntry {
+            time: SystemTime::now(),
+            agent: fp(9),
+            agent_name: String::from("Claude"),
+            source_pc: fp(1),
+            action,
+            target: AuditTarget { pc: fp(1), monitor },
+            outcome,
+        };
+        assert_eq!(
+            describe(
+                &entry(
+                    AuditAction::Screenshot { size: None },
+                    Some(0),
+                    AuditOutcome::Done
+                ),
+                "Main-PC"
+            ),
+            "Screenshot of Main-PC 1"
+        );
+        assert_eq!(
+            describe(
+                &entry(
+                    AuditAction::MouseClick,
+                    Some(1),
+                    AuditOutcome::Refused(AgentSwitch::Mouse)
+                ),
+                "Office-PC"
+            ),
+            "Click on Office-PC 2 (refused: Mouse)"
+        );
+        assert_eq!(
+            describe(
+                &entry(
+                    AuditAction::TypeText { chars: 12 },
+                    None,
+                    AuditOutcome::Failed
+                ),
+                "Desk"
+            ),
+            "Typed 12 characters on Desk (failed)"
+        );
+        let time = clock(SystemTime::now());
+        assert_eq!(time.len(), 8, "{time}");
+        assert_eq!(time.matches(':').count(), 2, "{time}");
+    }
+
+    #[test]
+    fn the_settings_save_the_switches() {
+        let store = PairingStore::new(
+            jc_core::settings::Settings::new(String::from("Desk")),
+            Arc::new(jc_core::settings::MemorySecretStore::new()),
+            None,
+        );
+        let switches = AgentSwitches {
+            allow: true,
+            mouse: true,
+            ..AgentSwitches::default()
+        };
+        WireStore::set_switches(&store, switches).expect("saved");
+        assert_eq!(store.agent_settings().switches, switches);
+        assert_eq!(
+            from_core(switches),
+            Switches {
+                allowed: true,
+                mouse: true,
+                ..Switches::default()
+            }
+        );
+        assert_eq!(to_core(from_core(switches)), switches);
+    }
+}

@@ -73,13 +73,16 @@ depends_on = ["ADR-0014", "ADR-0017"]
     names one (M9-9), the abilities this PC allows, and its fingerprint
     with Approve or Decline, then its result. Like the Transfers page it keeps its state in
     the window's memory (`apply` and `take_actions`) and shows the shell's placeholder until
-    the core sends the switches. Until M9-6 wires them to the core, the MCP rail item shows
-    that placeholder, and the prompt, the banner and the tray dot are built and tested but
-    not yet shown.
+    the core sends the switches. The core names each agent's PC by fingerprint, and the
+    shell gives it that PC's colour (`ShellState::colour_mcp`) before handing the update
+    on; an agent asking to pair brings the window up from the tray, as a PC asking does.
   - `src/ui/banner/`: while an agent acts on this PC, an accent border round every monitor,
     drawn as four thin always-on-top strips per monitor that let clicks through, and a
     banner at the top of the first naming the agent, with `Ctrl+Alt+Esc` and Stop. The
-    banner only reports Stop; the core ends the agent's control.
+    banner only reports Stop (`ShellCommand::StopAgent`); the core ends the agent's control.
+    The core reports the monitors in physical pixels (`Controlling`) and the shell places the
+    windows in points at its own scale. While an agent is in control the shell asks eframe
+    to run its ui even while the window is hidden, so the banner shows from the tray too.
   - `src/ui/prompt/`: the approve prompt over the window, "<name> wants to connect" with
     the asking PC's fingerprint and Approve or Decline, then its result. Only a button
     answers it. A request brings the window up from the tray.
@@ -93,9 +96,9 @@ depends_on = ["ADR-0014", "ADR-0017"]
     starts, and every credential store call runs on a thread of its own with no tokio
     runtime current, since zbus would otherwise build the Secret Service connection on the
     runtime whose thread is blocked in the call; the runtime has two workers, so sessions
-    keep running while the core waits on the store. It starts `input.rs`, `clipboard.rs`
-    and `transfer.rs` beside `Peers`, passes them every session event, and stops them
-    before closing the sessions. The tray's Pause sharing (`ShellCommand::SetPaused`)
+    keep running while the core waits on the store. It starts `input.rs`, `clipboard.rs`,
+    `transfer.rs` and `agents.rs` beside `Peers`, passes them every session event, and stops
+    them before closing the sessions. The tray's Pause sharing (`ShellCommand::SetPaused`)
     pauses input and the clipboard and is answered with `ShellUpdate::Paused`: the input
     wiring takes the pointer home from a peer, or sends a peer's pointer on this PC home
     (telling it, keys and buttons released), and
@@ -166,6 +169,30 @@ depends_on = ["ADR-0014", "ADR-0017"]
     the core; the capture sees every edge itself, so a new layout needs nothing, and the
     pointer's visibility goes through one X client, which the X server undoes when
     JControl exits.
+    `agents.rs` runs agent control (ADR-0017): `jc-core`'s agent service on a thread of its
+    own, with this OS's injector, screen capture and monitor list (on Windows
+    `jc-platform-windows`' injector and GDI screenshots; elsewhere none yet, so the PC can
+    host an agent and relay its calls but refuses to act on itself). It listens on
+    `jc-mcp`'s local channel, which only the signed-in user can open: the OS user account is
+    the trust boundary, so any program the user runs can reach it, and an agent acts only
+    once this PC's user paired its key and only as far as the target PC's own switches
+    allow. Each `jcontrol mcp` is served by `jc-mcp`'s `serve`, which checks the agent's key;
+    an ask to pair raises the agent prompt while the MCP page's Agent pairing is on (two
+    minutes, ended by one approval, which declines any other open ask). A tool call names
+    its PC by name or by the id `list_pcs` gives; `list_pcs` lists this PC, the connected
+    paired PCs, and the others as offline. Calls for this PC are acted on at once; others go
+    over that PC's session, every peer message from one sending task so a screenshot's
+    chunks stay in order. The page's switches are saved through the pairing store, its list
+    shows when each agent last acted here (from the audit log), and its log shows the
+    latest entries in the PC's time zone (`jiff`), re-read at most once a second; entries
+    past the log's retention are pruned hourly. While an agent is in control the window
+    shows the banner and border and the Windows tray the dot. The capture's relay passes
+    each local event to `agents::user_input`, which never waits (R-INPUT-002): a key, a
+    button, the wheel or a swallowed motion ends the agent's control at once, as does a
+    pointer position, unless it comes within 500 ms of the agent's own action here, since
+    Windows reports where an injected move left the pointer. A paired PC's user's input
+    arriving here ends it too. Quitting ends any agent's control first, releasing what it
+    holds (R-INPUT-001).
   - `src/platform.rs`: which backend of `jc-core`'s platform traits this build hands the
     core, each boxed so the wiring takes one type: `jc-platform-windows` on Windows (input,
     monitors and the clipboard); on Linux, GNOME Wayland's through `wire/linux.rs`, picked
@@ -195,7 +222,9 @@ depends_on = ["ADR-0014", "ADR-0017"]
     runs, `progress.rs` draws the mark inside a progress ring over all running transfers'
     bytes; the Transfers page publishes it and each backend redraws the icon when the ring
     moves a step. While an agent is in control, `agent.rs` adds an accent dot at
-    the icon's top right, cut out of the mark by a clear ring.
+    the icon's top right, cut out of the mark by a clear ring: the agent wiring publishes
+    it and the Windows tray redraws with it. The Linux tray draws no dot yet; agents act on
+    Linux with M9-7.
   - `src/linux/`: Linux desktop integration. The tray is a StatusNotifierItem with a
     dbusmenu menu, served over `zbus` 6 by this crate, because `tray-icon`'s Linux backend
     pulls in `ksni` (Unlicense) and `zbus` 5, which `cargo deny` refuses. GNOME shows it
