@@ -75,7 +75,12 @@ depends_on = ["ADR-0014", "ADR-0015"]
     runtime whose thread is blocked in the call; the runtime has two workers, so sessions
     keep running while the core waits on the store. It starts `input.rs`, `clipboard.rs`
     and `transfer.rs` beside `Peers`, passes them every session event, and stops them
-    before closing the sessions.
+    before closing the sessions. The tray's Pause sharing (`ShellCommand::SetPaused`)
+    pauses input and the clipboard and is answered with `ShellUpdate::Paused`: the input
+    wiring takes the pointer home from a peer (telling it, keys and buttons released) and
+    keeps the capture's pointer positions from the crossing until resumed, so nothing
+    crosses out at an edge, while a peer may still cross in; the clipboard stops its sends
+    and drops what peers send. Pairing, discovery and transfers carry on.
     `input.rs` runs `jc-core`'s input forwarding on the OS backend, and keeps the monitor
     lists: this PC's goes to each peer when its session opens and to every connected peer
     when the display settings change; a peer's list is checked (at most 16 monitors, each

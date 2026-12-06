@@ -15,6 +15,11 @@
 //!   about 8 MiB/s: a 16 MiB copy, the largest sent, takes about two seconds. A newer copy
 //!   for the same peer replaces one still being sent; the peer drops the part it got when
 //!   the new start arrives. A failed send drops the copy: its session is ending.
+//! - **Pause** (M7-9). [`ClipboardWire::set_paused`] stops sharing: copies still being sent
+//!   stop between frames, a copy made here goes nowhere, and a peer's copy is dropped, part
+//!   by part, and never pasted. The active peer is still followed, so on resume the copy
+//!   goes where the pointer is then, as a copy made before crossing does: the clipboard as
+//!   it is at that moment, once that PC hasn't had it.
 //! - **Only paired PCs.** The sync takes a copy only from a PC in the pairing store, and
 //!   sends only to one (R-NET-003). Nothing here logs a copy's content.
 
@@ -24,7 +29,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self as std_mpsc, Receiver, Sender};
 use std::time::Duration;
 
-use jc_core::clipboard::{ClipboardSync, Outgoing};
+use jc_core::clipboard::{ClipboardSync, Outgoing, SyncError};
 use jc_core::msg::{Clipboard as ClipboardMessage, Input, Message, Monitors};
 use jc_core::pairing::PairingStore;
 use jc_core::platform::{Clipboard, ClipboardChanged, PlatformError, sink};
@@ -127,6 +132,8 @@ enum Note {
     },
     /// A peer's session ended, or its pairing was deleted.
     Ended(Fingerprint),
+    /// Sharing was paused, or resumed.
+    Paused(bool),
     /// The wiring is stopping.
     Stop,
 }
@@ -197,6 +204,12 @@ impl ClipboardWire {
         // A stopped thread has nothing left to do with it.
         let _ = self.notes.send(note);
     }
+
+    /// Pauses sharing, or resumes it ([module docs](self)).
+    pub(crate) fn set_paused(&self, paused: bool) {
+        // A stopped thread has nothing left to do with it.
+        let _ = self.notes.send(Note::Paused(paused));
+    }
 }
 
 impl Drop for ClipboardWire {
@@ -264,6 +277,7 @@ where
         link,
         runtime,
         senders: HashMap::new(),
+        paused: false,
     };
     std::thread::Builder::new()
         .name(String::from("jc-clipboard-sync"))
@@ -275,13 +289,16 @@ where
     Ok(ClipboardWire { notes })
 }
 
-/// The sync thread's state: the sync, who is active, and a paced sender per peer.
+/// The sync thread's state: the sync, who is active, a paced sender per peer, and whether
+/// sharing is paused.
 struct SyncThread<C, L> {
     sync: ClipboardSync<C>,
     active: Active,
     link: L,
     runtime: Handle,
     senders: HashMap<Fingerprint, UnboundedSender<Vec<Message>>>,
+    /// While paused the sync has no active peer, whatever [`SyncThread::active`] says.
+    paused: bool,
 }
 
 impl<C: Clipboard, L: ClipboardLink> SyncThread<C, L> {
@@ -290,24 +307,28 @@ impl<C: Clipboard, L: ClipboardLink> SyncThread<C, L> {
             let result = match note {
                 Note::Stop => break,
                 Note::Changed => self.sync.local_changed(),
-                Note::Sent { to, input } => match self.active.sent(to, &input) {
-                    Some(peer) => self.sync.set_active(peer),
-                    None => Ok(None),
-                },
-                Note::Received { from, input } => match self.active.received(from, &input) {
-                    Some(peer) => self.sync.set_active(peer),
-                    None => Ok(None),
-                },
+                Note::Sent { to, input } => {
+                    let changed = self.active.sent(to, &input);
+                    self.follow(changed)
+                }
+                Note::Received { from, input } => {
+                    let changed = self.active.received(from, &input);
+                    self.follow(changed)
+                }
+                Note::Clipboard { from, .. } if self.paused => {
+                    // Dropped, with any part of a copy it sent before the pause.
+                    self.sync.forget(&from);
+                    Ok(None)
+                }
                 Note::Clipboard { from, message } => self.sync.receive(from, message).map(|_| None),
                 Note::Ended(peer) => {
                     self.sync.forget(&peer);
                     // Its sender stops between frames; a later copy starts a new one.
                     self.senders.remove(&peer);
-                    match self.active.ended(peer) {
-                        Some(peer) => self.sync.set_active(peer),
-                        None => Ok(None),
-                    }
+                    let changed = self.active.ended(peer);
+                    self.follow(changed)
                 }
+                Note::Paused(paused) => self.pause(paused),
             };
             match result {
                 Ok(Some(outgoing)) => self.send(outgoing),
@@ -315,6 +336,34 @@ impl<C: Clipboard, L: ClipboardLink> SyncThread<C, L> {
                 // The error names sizes and PCs, never the content.
                 Err(e) => eprintln!("jcontrol: clipboard: {e}"),
             }
+        }
+    }
+
+    /// Tells the sync the active peer changed to `changed`, if it did, unless sharing is
+    /// paused.
+    fn follow(
+        &mut self,
+        changed: Option<Option<Fingerprint>>,
+    ) -> Result<Option<Outgoing>, SyncError> {
+        match changed {
+            Some(peer) if !self.paused => self.sync.set_active(peer),
+            _ => Ok(None),
+        }
+    }
+
+    /// Pauses sharing or resumes it. Pausing stops every copy being sent, between frames,
+    /// and leaves the sync with no peer, so a local copy waits; resuming gives it back the
+    /// active peer, which gets the waiting copy if it hasn't had it.
+    fn pause(&mut self, paused: bool) -> Result<Option<Outgoing>, SyncError> {
+        if self.paused == paused {
+            return Ok(None);
+        }
+        self.paused = paused;
+        if paused {
+            self.senders.clear();
+            self.sync.set_active(None)
+        } else {
+            self.sync.set_active(self.active.0)
         }
     }
 
@@ -603,6 +652,54 @@ mod tests {
             "nothing goes once the pointer is home"
         );
         pasted(&a.clipboard, &text("from B")).await;
+    }
+
+    /// M7-9: while A is paused, with B driven from A, a copy on either PC stays where it was
+    /// made; once A resumes, the copies follow the pointer again.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_paused_pc_sends_no_copy_and_pastes_none() {
+        let (sent, mut net) = mpsc::unbounded_channel();
+        let a = pc(A, &[B], &sent);
+        let b = pc(B, &[A], &sent);
+        let mut log = Vec::new();
+        a.input.send(B, ENTER).await;
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| {
+            log.iter().any(|s| s.3 == Message::Input(ENTER))
+        })
+        .await;
+
+        a.wire.set_paused(true);
+        a.clipboard.user_copies(text("stays on A"));
+        b.clipboard.user_copies(text("stays on B"));
+        // B's copy reaches A's wiring, which drops it.
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| {
+            log.iter()
+                .any(|s| s.1 == A && matches!(s.3, Message::Clipboard(_)))
+        })
+        .await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        while let Ok(more) = net.try_recv() {
+            log.push(more);
+        }
+        assert!(
+            !log.iter().any(|s| s.0 == A && is_clipboard(&s.3)),
+            "nothing goes from a paused PC"
+        );
+        assert_eq!(a.clipboard.content(), Some(text("stays on A")));
+        assert_eq!(b.clipboard.content(), Some(text("stays on B")));
+
+        // Resumed with the pointer still on B: A's clipboard goes there, and B's copies come
+        // back.
+        a.wire.set_paused(false);
+        deliver_until(&[&a, &b], &mut net, &mut log, |_| {
+            b.clipboard.content() == Some(text("stays on A"))
+        })
+        .await;
+        b.clipboard.user_copies(text("from B"));
+        deliver_until(&[&a, &b], &mut net, &mut log, |_| {
+            a.clipboard.content() == Some(text("from B"))
+        })
+        .await;
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
