@@ -123,9 +123,6 @@ stamp = { hash = "b3:c67a18b3ded890e3", by = "agent:builder-M9-2", note = "Re-re
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
-["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
-
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
 
@@ -735,9 +732,6 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
-["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
-
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
@@ -772,13 +766,16 @@ stamp = { hash = "b3:879fe6225a1407f8", by = "agent:builder-M4-3", note = "Re-re
 stamp = { hash = "b3:2ec8009c5f8815bb", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
-stamp = { hash = "b3:b61e820da7481441", by = "agent:builder-M9-3", note = "Re-read against main.rs and mcp_cmd.rs: added the src/mcp_cmd.rs line (runs before window/tray/autostart, stdio server, OS store for the agent key, stderr only with short fingerprint), citing ADR-0017; the merge of main brought #109's autostart lines (rewrite an entry running another path), which hold" }
+stamp = { hash = "b3:3c25573c535381a7", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page (with the same-user caveat) and agent prompt (optional launcher line), the banner and the tray dot, citing ADR-0017; the core wiring is M9-6. The merge added #116's mcp_cmd.rs line (jcontrol mcp on stdio, stderr only, fingerprint printed to compare with the pairing prompt), which agrees with this branch's prompt showing the agent's fingerprint" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/mcp_cmd.rs"]
 stamp = { hash = "b3:08970cbd5beddadf", by = "agent:builder-M9-3", note = "mcp_cmd.rs gained the Removed status's stderr line; the mcp_cmd.rs bullet (stderr only, pairing status and fingerprint) still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
 stamp = { hash = "b3:003956f5c0a5a4b2", by = "agent:builder-M6-3", note = "platform.rs entry now says X11 is wired through wire/x11.rs and how the session is picked (x11 type, or DISPLAY when not Wayland; Wayland decided only by wire/linux.rs); added the x11.rs paragraph (X11Input capture+inject, RandR, CLIPBOARD, no prompts, no layout hook, one client for pointer visibility); transfer.rs's 'X11 waits for its row' still holds, no drag reader wired here" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/agent.rs"]
+stamp = { hash = "b3:fa09cc09b1e98eb2", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page and agent prompt (mcp.rs), the banner (banner/), the tray dot (tray/agent.rs), now citing ADR-0017. The merge brought #109's autostart lines (entry rewritten to the running binary, Cargo target builds skipped, system-wide entry not masked) and depends_on ADR-0017; both hold beside this branch's lines" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/icon.rs"]
 stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
@@ -787,13 +784,16 @@ stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-re
 stamp = { hash = "b3:8e21d39d532e463e", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/mod.rs"]
-stamp = { hash = "b3:a7599bd0a4a64753", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
+stamp = { hash = "b3:501e6d86fca0e5c1", by = "agent:builder-M9-5", note = "Re-read the overview against M9-5: added the MCP page and prompt (ui/pages/mcp.rs), the agent banner (ui/banner/) and the tray dot (tray/agent.rs), and noted they stay unshown until M9-6 wires them; the rest of the section is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/progress.rs"]
 stamp = { hash = "b3:de2c951fa73aa4cb", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/windows.rs"]
 stamp = { hash = "b3:a246062e3437d1d0", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/banner/mod.rs"]
+stamp = { hash = "b3:7c3c797f7e5d2181", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page and agent prompt (mcp.rs), the banner (banner/), the tray dot (tray/agent.rs), now citing ADR-0017. The merge brought #109's autostart lines (entry rewritten to the running binary, Cargo target builds skipped, system-wide entry not masked) and depends_on ADR-0017; both hold beside this branch's lines" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/canvas.rs"]
 stamp = { hash = "b3:cfe5102fe273d8f5", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
@@ -807,8 +807,11 @@ stamp = { hash = "b3:f181b99768c92412", by = "agent:builder-M2-6", note = "Re-re
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/tests.rs"]
 stamp = { hash = "b3:1da0c076c5de8bbc", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
 
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mcp.rs"]
+stamp = { hash = "b3:a43e4991f0072a1e", by = "agent:builder-M9-5", note = "Re-read after adding the prompt's optional launcher line: the mcp.rs line now names it and matches prompt_body. This branch: MCP in the rail, the MCP page (with the same-user caveat) and agent prompt, now with an optional launcher line for M9-9, the banner and the tray dot, citing ADR-0017; still unshown until M9-6." }
+
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
-stamp = { hash = "b3:8e8099c1dfeb3004", by = "agent:builder-M1-9", note = "Re-read after merging main: M1-9's lines (This PC, Paired PCs, prompt, wire, outbox) still hold; the merge added M4-3's Transfers page line (kept, before the prompt line) and the tray progress ring, and the Transfers arm in pages/mod.rs; transfers.rs's test fixture gained PcSummary's id and address" }
+stamp = { hash = "b3:0960f013e118d0ed", by = "agent:builder-M9-5", note = "Re-read after adding MCP to the rail: the shell's rail list now names MCP, and the MCP page note says the rail item shows the placeholder until M9-6 wires the core; the module lines for mcp.rs, banner/ and tray/agent.rs match the diff (agent icon now in theme/icons.rs)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/onboarding.rs"]
 stamp = { hash = "b3:2ae02ea409a7b938", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }
@@ -832,13 +835,13 @@ stamp = { hash = "b3:d88bef5cc289a8cc", by = "agent:builder-M7-9", note = "Re-re
 stamp = { hash = "b3:a4fa864de1bf6095", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs, wire/input.rs, pairing.rs and the shell: LayoutBook in the monitor task, edits numbered and shared, newer arrangements adopted and passed on, saved with peers' monitors, ShellUpdate::Layout and ShellCommand::Layout; replaced the 'not wired yet' line" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/placeholder.rs"]
-stamp = { hash = "b3:d5d9d922e896cf0e", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
+stamp = { hash = "b3:d425ebe3116e1219", by = "agent:builder-M9-5", note = "Re-read after adding MCP to the rail: the shell's rail list now names MCP, and the MCP page note says the rail item shows the placeholder until M9-6 wires the core; the module lines for mcp.rs, banner/ and tray/agent.rs match the diff (agent icon now in theme/icons.rs)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/rail.rs"]
 stamp = { hash = "b3:9736f88e69d3e71b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
-stamp = { hash = "b3:6be52e19611224c7", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs, wire/input.rs, pairing.rs and the shell: LayoutBook in the monitor task, edits numbered and shared, newer arrangements adopted and passed on, saved with peers' monitors, ShellUpdate::Layout and ShellCommand::Layout; replaced the 'not wired yet' line" }
+stamp = { hash = "b3:409e3e0c3d4a1d79", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page and agent prompt (mcp.rs), the banner (banner/), the tray dot (tray/agent.rs), now citing ADR-0017. The merge brought #109's autostart lines (entry rewritten to the running binary, Cargo target builds skipped, system-wide entry not masked) and depends_on ADR-0017; both hold beside this branch's lines" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
 stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
@@ -847,7 +850,7 @@ stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-re
 stamp = { hash = "b3:d38868be480f0859", by = "agent:builder-M1-8", note = "Re-read after fonts.rs's doc comment cites ADR-0016: the overview's assets line (Figtree and Geist Mono, OFL-1.1, each with its licence) still holds; Layout list, Owns, Never, Root unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/icons.rs"]
-stamp = { hash = "b3:3bfdc0b8b86efe8a", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+stamp = { hash = "b3:c4db9f4d93382b32", by = "agent:builder-M9-5", note = "Re-read after adding MCP to the rail: the shell's rail list now names MCP, and the MCP page note says the rail item shows the placeholder until M9-6 wires the core; the module lines for mcp.rs, banner/ and tray/agent.rs match the diff (agent icon now in theme/icons.rs)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/mod.rs"]
 stamp = { hash = "b3:25cef97de359f76e", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
@@ -1599,36 +1602,18 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 ["USER-GUIDE#first-start-ubuntu"."body"]
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
-["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: jcontrol's overview only re-cites ADR-0018 in place of ADR-0017; this user-facing section holds" }
-
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
-
-["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: jcontrol's overview only re-cites ADR-0018 in place of ADR-0017; this user-facing section holds" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
-["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: jcontrol's overview only re-cites ADR-0018 in place of ADR-0017; this user-facing section holds" }
-
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
-
-["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: jcontrol's overview only re-cites ADR-0018 in place of ADR-0017; this user-facing section holds" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
-["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: jcontrol's overview only re-cites ADR-0018 in place of ADR-0017; this user-facing section holds" }
-
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:9537fd583c9d2bdf", by = "agent:builder-M7-7", note = "This branch rewrote the Files bullet: Change beside the landing folder on Transfers opens the OS's folder picker, later files land there on every start, a running one finishes where it began. Merge of main brought M7-8 (#109, autostart follows the binary), M7-9 (#112, pause), M9-1 (#108, agent settings), #106/#107 (screen capture, agent messages): the Pause sharing bullet now says what pausing does; both agree with the code." }
-
-["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b428c5b29fc248ac", by = "agent:builder-M9-3", note = "Re-read: jcontrol's overview only re-cites ADR-0018 in place of ADR-0017; this user-facing section holds" }
 

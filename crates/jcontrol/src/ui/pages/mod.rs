@@ -4,6 +4,7 @@
 //! Shared-append: rows add lines here, never change or remove another row's.
 
 pub(crate) mod layout;
+pub(crate) mod mcp;
 pub(crate) mod onboarding;
 pub(crate) mod paired;
 pub(crate) mod this_pc;
@@ -27,6 +28,9 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
     }
     if state.page == crate::ui::shell::state::Page::Transfers {
         return transfers::show(ui, pal, state);
+    }
+    if state.page == crate::ui::shell::state::Page::Mcp {
+        return mcp::show(ui, pal);
     }
     // Page rows add their pages above this line, each as
     // `if state.page == Page::ThisPc { return this_pc::show(ui, pal, state); }`.
