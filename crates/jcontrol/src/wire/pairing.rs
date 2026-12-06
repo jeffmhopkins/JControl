@@ -167,6 +167,11 @@ fn run(link: CoreLink) -> Result<(), StartError> {
             }
             agents.set_files(transfers.for_agents());
         }
+        // ADR-0020: copied files go through the transfer wiring, and the files a peer's copy
+        // lands go on the clipboard.
+        if let Some(clipboard) = &clipboard {
+            clipboard.connect_files(&transfers);
+        }
         let mut core = Core::new(peers, updates, discovery, input);
         core.clipboard = clipboard;
         core.transfers = Some(transfers);

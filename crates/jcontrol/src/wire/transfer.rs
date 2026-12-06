@@ -21,6 +21,11 @@
 //!   send a file for `send_file` once the target accepted it: as a dragged file goes, one
 //!   row on the page, or, when this PC is the target, copied into its own landing folder.
 //!   The agent hears where it landed once it has, or why it didn't.
+//! - **Copied files** (ADR-0020). [`TransferWire::for_clipboard`] hands the clipboard
+//!   wiring a way to send a copy's files, each a row as a dragged file is, and hears of
+//!   every file a peer sent once it has landed or failed, so the clipboard can put the
+//!   landed files of a copy on this PC's clipboard. A newer copy for the same peer cancels
+//!   the rows of the one before still running, and pausing the clipboard cancels them all.
 //! - **Changing the folder.** Change folder opens the OS's own folder picker (M7-7): the
 //!   common item dialog on Windows, the desktop portal's on Linux. The folder picked is
 //!   saved in the settings, and every transfer that starts after it lands there; one already
@@ -309,6 +314,57 @@ enum Note {
         path: PathBuf,
         done: tokio::sync::oneshot::Sender<AgentSent>,
     },
+    /// The clipboard wiring hears of each received file from now on.
+    ClipboardHook(Hook),
+    /// A copy's files for a peer: send them, cancelling the copy before still running.
+    ClipboardSend {
+        to: Fingerprint,
+        files: Vec<PathBuf>,
+    },
+    /// Cancel the copied files still being sent, to every peer.
+    ClipboardCancel,
+}
+
+/// What hears of each received file, for the clipboard.
+struct Hook(Box<dyn FnMut(Received) + Send>);
+
+impl std::fmt::Debug for Hook {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Hook")
+    }
+}
+
+/// A file a peer sent, once it has landed or failed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Received {
+    /// The PC that sent it.
+    pub(crate) from: Fingerprint,
+    /// The name it offered, as the sender's clipboard listed it.
+    pub(crate) name: String,
+    /// Its length in bytes.
+    pub(crate) len: u64,
+    /// Where it landed, or `None` if it didn't.
+    pub(crate) landed: Option<PathBuf>,
+}
+
+/// Sends copied files for the clipboard wiring ([module docs](self)).
+#[derive(Debug, Clone)]
+pub(crate) struct ClipboardFiles {
+    notes: UnboundedSender<Note>,
+}
+
+impl ClipboardFiles {
+    /// Sends a copy's `files` to `to`, each a row on the page, after cancelling the files of
+    /// the copy before to `to` still running.
+    pub(crate) fn send(&self, to: Fingerprint, files: Vec<PathBuf>) {
+        // A stopped wire has nothing left to send.
+        let _ = self.notes.send(Note::ClipboardSend { to, files });
+    }
+
+    /// Cancels every copied file still being sent.
+    pub(crate) fn cancel_all(&self) {
+        let _ = self.notes.send(Note::ClipboardCancel);
+    }
 }
 
 /// How an agent's file ended: where it landed (its path when this PC took it, else `None`),
@@ -337,6 +393,29 @@ impl AgentFiles {
         // A stopped wire drops `done`, which the receiver reads as an ending.
         let _ = self.notes.send(note);
         answer
+    }
+}
+
+/// What [`ClipboardFiles::recording`] records: a copy's peer and files, or `None` for a cancel.
+#[cfg(test)]
+pub(crate) type Recorded = Option<(Fingerprint, Vec<PathBuf>)>;
+
+#[cfg(test)]
+impl ClipboardFiles {
+    /// Copied files without the wire, for the clipboard wiring's tests: each copy's files
+    /// come out of the receiver, and `None` for each cancel.
+    pub(crate) fn recording() -> (Self, UnboundedReceiver<Recorded>) {
+        let (notes, mut inbox) = mpsc::unbounded_channel();
+        let (out, recorded) = mpsc::unbounded_channel();
+        std::thread::spawn(move || {
+            while let Some(note) = inbox.blocking_recv() {
+                let _ = out.send(match note {
+                    Note::ClipboardSend { to, files } => Some((to, files)),
+                    _ => None,
+                });
+            }
+        });
+        (Self { notes }, recorded)
     }
 }
 
@@ -389,6 +468,20 @@ impl TransferWire {
     /// A sender for agents' files ([module docs](self)).
     pub(crate) fn for_agents(&self) -> AgentFiles {
         AgentFiles {
+            notes: self.notes.clone(),
+        }
+    }
+
+    /// A sender for copied files, and from now on, `received` hears of each file a peer
+    /// sent once it has landed or failed ([module docs](self)).
+    pub(crate) fn for_clipboard(
+        &self,
+        received: impl FnMut(Received) + Send + 'static,
+    ) -> ClipboardFiles {
+        let _ = self
+            .notes
+            .send(Note::ClipboardHook(Hook(Box::new(received))));
+        ClipboardFiles {
             notes: self.notes.clone(),
         }
     }
@@ -465,6 +558,9 @@ fn start_with<S: Sessions>(
             running: JoinSet::new(),
             last_shown: None,
             agent_waiting: HashMap::new(),
+            clipboard_hook: None,
+            incoming: HashMap::new(),
+            clipboard_rows: HashMap::new(),
         }
         .run(notes_rx, offers_rx, stop_rx),
     );
@@ -672,6 +768,12 @@ struct Task<S: Sessions, U> {
     last_shown: Option<(String, Vec<TransferView>)>,
     /// The agents waiting on a file being sent, by its row's id.
     agent_waiting: HashMap<u64, tokio::sync::oneshot::Sender<AgentSent>>,
+    /// Hears of each received file once it ends, for the clipboard.
+    clipboard_hook: Option<Hook>,
+    /// Each running received file's sender, offered name and length, by its row's id.
+    incoming: HashMap<u64, (Fingerprint, String, u64)>,
+    /// The rows of the copied files last sent to each peer.
+    clipboard_rows: HashMap<Fingerprint, Vec<u64>>,
 }
 
 /// Waits for the folder picker to close, then forgets it: the folder picked, or `None` if
@@ -714,6 +816,12 @@ impl<S: Sessions, U: Shown> Task<S, U> {
                             };
                             // The agent may have gone; then nobody waits.
                             let _ = done.send(answer);
+                        }
+                        if let Some((from, name, len)) = self.incoming.remove(&id)
+                            && let Some(hook) = self.clipboard_hook.as_mut()
+                        {
+                            let landed = result.as_ref().ok().cloned().flatten();
+                            (hook.0)(Received { from, name, len, landed });
                         }
                         self.book.ended(id, result);
                     }
@@ -803,7 +911,16 @@ impl<S: Sessions, U: Shown> Task<S, U> {
                     accepting.abort();
                 }
             }
-            Note::Dropped(Dropped { to, files }) => self.send(to, files),
+            Note::Dropped(Dropped { to, files }) => {
+                self.send(to, files);
+            }
+            Note::ClipboardHook(hook) => self.clipboard_hook = Some(hook),
+            Note::ClipboardSend { to, files } => {
+                self.cancel_clipboard(Some(to));
+                let rows = self.send(to, files);
+                self.clipboard_rows.insert(to, rows);
+            }
+            Note::ClipboardCancel => self.cancel_clipboard(None),
             Note::Action(action) => self.action(action),
             Note::AgentSend { to, path, done } => {
                 let peer_name = self.sessions.name(&to);
@@ -873,6 +990,7 @@ impl<S: Sessions, U: Shown> Task<S, U> {
     fn offered(&mut self, offered: Offered<S::Peer>) {
         let Offered { from, transfer } = offered;
         let offer = transfer.offer();
+        let offered = (from, offer.name.clone(), offer.size);
         let name = safe_name(&offer.name).unwrap_or_else(|| offer.name.clone());
         let (id, control) = self.book.add(
             name,
@@ -881,6 +999,7 @@ impl<S: Sessions, U: Shown> Task<S, U> {
             self.sessions.name(&from),
             None,
         );
+        self.incoming.insert(id, offered);
         let landing = self.landing.clone();
         self.running.spawn(async move {
             let result = match landing {
@@ -897,15 +1016,37 @@ impl<S: Sessions, U: Shown> Task<S, U> {
         });
     }
 
-    /// Sends each of `files` to `to`, each its own row on the page.
-    fn send(&mut self, to: Fingerprint, files: Vec<PathBuf>) {
+    /// Sends each of `files` to `to`, each its own row on the page, and returns the rows.
+    fn send(&mut self, to: Fingerprint, files: Vec<PathBuf>) -> Vec<u64> {
         let peer_name = self.sessions.name(&to);
+        let mut rows = Vec::with_capacity(files.len());
         for path in files {
             let name = file_name(&path);
             let (id, _) =
                 self.book
                     .add(name, Direction::Outgoing, to, peer_name.clone(), Some(path));
             self.start_sending(id);
+            rows.push(id);
+        }
+        rows
+    }
+
+    /// Cancels the copied files still being sent to `peer`, or to every peer.
+    fn cancel_clipboard(&mut self, peer: Option<Fingerprint>) {
+        let rows: Vec<u64> = match peer {
+            Some(peer) => self.clipboard_rows.remove(&peer).unwrap_or_default(),
+            None => self
+                .clipboard_rows
+                .drain()
+                .flat_map(|(_, rows)| rows)
+                .collect(),
+        };
+        for id in rows {
+            if let Some(entry) = self.book.get_mut(id)
+                && entry.end.is_none()
+            {
+                entry.control.cancel();
+            }
         }
     }
 
@@ -1623,6 +1764,83 @@ mod tests {
             std::fs::read_dir(out.path()).expect("lists").count(),
             0,
             "the partial file is deleted"
+        );
+        a.wire.stop().await;
+        b.wire.stop().await;
+    }
+
+    #[tokio::test]
+    async fn copied_files_land_and_the_clipboard_hears_of_each() {
+        let src = tempfile::tempdir().expect("scratch folder");
+        let file = src.path().join("notes.txt");
+        std::fs::write(&file, b"hello").expect("writes");
+        let missing = src.path().join("gone.txt");
+        let out = tempfile::tempdir().expect("scratch folder");
+
+        let (on_a, on_b) = session_pair(None);
+        let a = pc(None);
+        let b = pc(Some(Landing::new(out.path())));
+        a.connect(fp(2), on_a);
+        b.connect(fp(1), on_b);
+        let (heard, mut hearing) = mpsc::unbounded_channel();
+        let _ = b.wire.for_clipboard(move |received| {
+            let _ = heard.send(received);
+        });
+        let files = a.wire.for_clipboard(|_| {});
+        files.send(fp(2), vec![file]);
+
+        let received = tokio::time::timeout(GUARD, hearing.recv())
+            .await
+            .expect("in time")
+            .expect("heard");
+        assert_eq!(received.from, fp(1));
+        assert_eq!(received.name, "notes.txt");
+        assert_eq!(received.len, 5);
+        let landed = received.landed.expect("landed");
+        assert_eq!(std::fs::read(&landed).expect("reads"), b"hello");
+        a.until(|l| all_ended(l, 1)).await;
+
+        // A file that can't be read fails on the sender and never reaches B.
+        files.send(fp(2), vec![missing]);
+        a.until(|l| all_ended(l, 2)).await;
+        assert!(hearing.try_recv().is_err());
+        a.wire.stop().await;
+        b.wire.stop().await;
+    }
+
+    #[tokio::test]
+    async fn a_newer_copy_or_a_pause_cancels_the_copied_files_still_going() {
+        let src = tempfile::tempdir().expect("scratch folder");
+        let big = src.path().join("big.iso");
+        std::fs::write(&big, vec![1_u8; 8 * 1024 * 1024]).expect("writes");
+        let out = tempfile::tempdir().expect("scratch folder");
+
+        let (on_a, on_b) = session_pair(Some(Duration::from_millis(20)));
+        let a = pc(None);
+        let b = pc(Some(Landing::new(out.path())));
+        a.connect(fp(2), on_a);
+        b.connect(fp(1), on_b);
+        let files = a.wire.for_clipboard(|_| {});
+        files.send(fp(2), vec![big.clone()]);
+        a.until(|l| {
+            l.iter()
+                .any(|t| matches!(t.state, TransferState::Running { done, .. } if done > 0))
+        })
+        .await;
+        // The next copy cancels the first's file, and sends its own.
+        files.send(fp(2), vec![big]);
+        a.until(|l| {
+            l.len() == 2
+                && matches!(l[1].state, TransferState::Cancelled { .. })
+                && matches!(l[0].state, TransferState::Running { .. })
+        })
+        .await;
+        // Pausing the clipboard cancels the rest.
+        files.cancel_all();
+        let sent = a.until(|l| all_ended(l, 2)).await;
+        assert!(
+            sent.iter()
+                .all(|t| matches!(t.state, TransferState::Cancelled { .. }))
         );
         a.wire.stop().await;
         b.wire.stop().await;

@@ -304,6 +304,14 @@ impl Clipboard for OsClipboard {
         self.0.write(content)
     }
 
+    fn read_files(&mut self) -> Result<Option<Vec<std::path::PathBuf>>, PlatformError> {
+        self.0.read_files()
+    }
+
+    fn write_files(&mut self, paths: &[std::path::PathBuf]) -> Result<(), PlatformError> {
+        self.0.write_files(paths)
+    }
+
     fn watch(&mut self, sink: Sink<ClipboardChanged>) -> Result<(), PlatformError> {
         self.0.watch(sink)
     }
