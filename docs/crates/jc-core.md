@@ -45,15 +45,17 @@ secret under `pairing-tag:<hex>`.
 The agent settings ([ADR-0018](../adr/0018-agents-bound-to-launcher.md)) are `Settings::agents`,
 in `src/settings/agents.rs`: this PC's `AgentSwitches` (allow agents, screenshots, mouse,
 keyboard and agents on other PCs, all off on install, and the whole `[agents]` table left out
-of the file while they are) and one `PairedAgent` per agent (its fingerprint, name, and the
-PC it runs on), each fingerprint at most once, and the fingerprints of removed agents (the newest
+of the file while they are) and one `PairedAgent` per agent (its fingerprint, name, the
+PC it runs on, and for an agent approved on this PC its `AgentLauncher`: the program that
+started it, by name and Authenticode publisher on Windows, or by path), each fingerprint at most once, and the fingerprints of removed agents (the newest
 `MAX_REMOVED_AGENTS`), so a removal outlives a restart. A removed key is never paired again. `AgentSwitches::refusing` names the switch
 that refuses an ability, checking allow first, then other PCs for an agent running
 elsewhere, then the ability's own switch. The pairing store reads them with
 `agent_settings` and saves them with `pair_agent`, `remove_agent` and `set_agent_switches`
 (the MCP page's switches). The audit log is in `src/audit/`: `AuditLog`
 appends one tab-separated line per agent request acted on or refused (time, agent, source
-PC, action, target, outcome) to `agent-audit.log` in the user's data folder
+PC, action, target, outcome), and one per connection refused for its launcher (`connect`,
+`wrong_launcher`) to `agent-audit.log` in the user's data folder
 (`%LOCALAPPDATA%\JControl`, or `~/.local/share/jcontrol`), `0600` on Unix. An entry holds a
 screenshot's size and the number of characters typed, never pixels or text. `latest` reads
 the newest entries for the MCP page, and `prune` deletes those older than 30 days.
@@ -73,7 +75,8 @@ append is lost to a prune. An agent acting takes control of the PC until `CONTRO
 passes with no request; the user's own input (`user_input`, which `Ctrl+Alt+Esc` reaches as
 any key) or Stop ends it at once, releasing every key and button it held through `HeldInput`,
 and agents are refused with `StoppedByUser` until the user has been idle for `USER_QUIET`.
-`approve_here` records an agent approved on this PC and announces it to every connected PC,
+`approve_here` records an agent approved on this PC, bound to its launcher, and announces it
+(without the launcher) to every connected PC,
 again on each connect; it refuses a removed key (`ApproveError::Removed`, also readable as
 `is_removed`), so `jcontrol mcp` pairs again with a fresh key and no older removal held by a
 PC that was away can undo the new approval. A peer's announcement never replaces an agent

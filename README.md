@@ -85,17 +85,32 @@ dark setting, or the one you pick, and JControl starts at sign-in unless you tur
 | <sub>GNOME: Paired PCs</sub> | <sub>KDE Plasma: Transfers</sub> |
 
 <a id="mcp"></a>
-### Agent control over MCP (in progress)
+### AI agents over MCP
 
-Being built now for the 0.1.0 alpha on Windows, with each Linux desktop following in the beta: an optional, built-in
-[MCP](https://modelcontextprotocol.io/specification) server that lets an AI agent, such as
-Claude Desktop or Claude Code, take a screenshot of any of your paired PCs, move and click
-the mouse, and type there. It is off on every PC until you turn it on, with separate
-switches for screenshots, mouse and keyboard. An agent pairs like a PC, with your approval.
-While an agent acts, the PC shows a banner naming it with a **Stop** button, and moving your
-own mouse takes control back at once. Every request is kept in a 30-day log on that PC. It
-runs locally only: the agent starts `jcontrol mcp`, and nothing opens a network port for it.
-The design is [ADR-0018](docs/adr/0018-agents-bound-to-launcher.md).
+JControl has a built-in [MCP](https://modelcontextprotocol.io/specification) server, so an AI
+agent such as Claude Desktop can take a screenshot of one of your PCs, move and click the
+mouse, scroll, press keys and type there. In this alpha an agent can act on Windows PCs;
+Ubuntu PCs follow in a later release.
+
+- **Off until you turn it on.** Each PC has its own **MCP** page, where **Allow agents to
+  control this PC** and the switches under it, **Screenshots**, **Mouse**, **Keyboard** and
+  **Agents on my other PCs**, all start off.
+- **Agents pair like PCs.** Add `jcontrol mcp --name "Claude Desktop"` to the agent's MCP
+  config, turn on **Agent pairing**, and approve the agent once its fingerprint matches.
+- **You always see it and always win.** While an agent acts, the PC shows an accent border
+  round every screen, a banner naming the agent with **Stop**, and a dot on the tray icon.
+  Moving your own mouse, pressing a key, **Stop** or `Ctrl+Alt+Esc` takes control back at
+  once.
+- **Logged and local.** Each PC keeps a 30-day log of what agents did or were refused there,
+  without screenshots or typed text. The agent talks to JControl over a channel only your
+  OS account can open, and JControl opens no network port for it.
+
+Your OS user account is the trust boundary: approving an agent keeps out other people and
+other PCs, but any program already running under your account can reach the agent channel
+as an agent you approved. A screenshot goes to the agent, and from there to its AI provider,
+so turn on **Screenshots** only where that's fine. Setup, including the Claude Desktop
+config, is in the [user guide](docs/USER-GUIDE.md#mcp); the design is
+[ADR-0018](docs/adr/0018-agents-bound-to-launcher.md).
 
 <a id="platforms"></a>
 ## Platforms
@@ -198,8 +213,7 @@ regenerates it.
 
 JControl's first alpha, [0.1.0](docs/releases/0.1.0.md), covers pairing, sharing the mouse,
 keyboard and clipboard, file drag and drop, the Layout page, start at sign-in and the two
-installers, and optional control by an AI agent over MCP on Windows, which is being built now
-([above](#mcp), [ADR-0018](docs/adr/0018-agents-bound-to-launcher.md)). Next is the beta (M8):
+installers, and optional control by an AI agent over MCP on Windows ([above](#mcp)). Next is the beta (M8):
 every feature across two Windows PCs and one Ubuntu PC, when outside contributions open
 ([CONTRIBUTING.md](CONTRIBUTING.md)).
 

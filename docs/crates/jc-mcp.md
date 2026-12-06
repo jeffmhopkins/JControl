@@ -38,7 +38,7 @@ depends_on = ["ADR-0014", "ADR-0018"]
   - `src/relay.rs`: the local channel's messages. `ToMain::Hello` names the agent and its
     public key, the process answers `FromMain::Challenge`, `ToMain::Proof` signs it, and
     `FromMain::Status` says where the agent stands (approved, not paired, prompt shown,
-    Agent pairing off, declined, or removed: a key the user removed is never approved again, so `jcontrol mcp` deletes it, makes a new key under the same name and asks once more). Then each `Call` (`ListPcs`, or `Act` with a PC and an
+    Agent pairing off, declined, or removed: a key the user removed is never approved again, so `jcontrol mcp` deletes it, makes a new key under the same name and asks once more; or refused for its launcher: started by another program than the one it was paired from, or by one that couldn't be identified). Then each `Call` (`ListPcs`, or `Act` with a PC and an
     `AgentAction`) gets one `Reply`. These never leave the PC; the process relays an action
     for a peer as `jc-proto`'s `AgentRequest`.
   - `src/agent_key.rs`: the agent's ECDSA P-384 key pair, one per agent name, kept in the
@@ -51,14 +51,23 @@ depends_on = ["ADR-0014", "ADR-0018"]
     a `postcard` body, at most 64 KiB towards the process and 64 MiB back, for a
     screenshot. `agent.rs` is `jcontrol mcp`'s side; `host.rs` is the process's: it checks
     the proof within 10 seconds, raises the pairing prompt only for an agent that asks to
-    pair while Agent pairing is on, checks each call against `jc-proto`'s limits, and hands
-    an approved agent's calls to an `AgentHost`, which `jc-core`'s agent service implements
-    once wired.
+    pair while Agent pairing is on and whose launcher is known, checks each call against
+    `jc-proto`'s limits, and hands an approved agent's calls to an `AgentHost`, which the
+    binary's agent wiring implements, checking the launcher too. `launcher/` finds the
+    program that started a connection's `jcontrol mcp` (ADR-0018): the peer's process id
+    (`SO_PEERCRED`, or `GetNamedPipeClientProcessId`), a check that the peer runs this
+    JControl's own executable, then its parent, passing over shells and `env` (at most four)
+    and refusing a parent younger than its child, whose id was reused. Linux reads `/proc`
+    and records the executable's name and path; Windows reads the process snapshot and
+    records the name and the publisher of a verified Authenticode signature (WinTrust with
+    cached revocation data only, so nothing leaves the PC), or the path when it is unsigned.
   - `src/run.rs`: `jcontrol mcp` itself. It holds no state: once the MCP client has
     started, it loads or makes the key for the agent's name (`--name`, else the name the
     client gives) and asks to pair once, reporting each step for the binary to print; each
     tool call then opens its own connection, proves the key without asking to pair, and
     sends one call.
-- **Unsafe:** only `src/channel/windows.rs`, which makes the pipe's security descriptor from
-  SDDL and passes it to the pipe; the crate root declares it for Windows builds only.
+- **Unsafe:** only on Windows: `src/channel/windows.rs`, which makes the pipe's security
+  descriptor from SDDL and passes it to the pipe, and `src/channel/launcher/windows.rs`,
+  which reads the pipe client's process, its parent and its signature; the crate root
+  declares it for Windows builds only.
 - **Not here:** the audit log, which `jc-core` writes as the process acts on each request (M9-1, M9-2).

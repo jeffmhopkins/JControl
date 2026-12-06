@@ -38,6 +38,7 @@ fn every_kind() -> Vec<AuditEntry> {
         AuditAction::Scroll,
         AuditAction::KeyPress,
         AuditAction::TypeText { chars: 42 },
+        AuditAction::Connect,
     ];
     let outcomes = [
         AuditOutcome::Done,
@@ -48,6 +49,7 @@ fn every_kind() -> Vec<AuditEntry> {
         AuditOutcome::Refused(AgentSwitch::OtherPcs),
         AuditOutcome::NotApproved,
         AuditOutcome::Failed,
+        AuditOutcome::WrongLauncher,
     ];
     let mut entries = Vec::new();
     let mut millis = 1_765_000_000_000;

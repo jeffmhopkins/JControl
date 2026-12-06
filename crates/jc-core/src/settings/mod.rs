@@ -47,7 +47,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::layout::Layout;
 
-pub use agents::{AgentAbility, AgentSettings, AgentSwitch, AgentSwitches, PairedAgent};
+pub use agents::{
+    AgentAbility, AgentLauncher, AgentSettings, AgentSwitch, AgentSwitches, PairedAgent,
+};
 pub use paths::{SETTINGS_FILE, config_dir, settings_path};
 pub use schema::SETTINGS_SCHEMA;
 pub use secrets::{

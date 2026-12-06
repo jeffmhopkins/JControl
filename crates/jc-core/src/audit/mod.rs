@@ -58,6 +58,9 @@ pub enum AuditAction {
         /// The number of characters.
         chars: u32,
     },
+    /// A `jcontrol mcp` connecting as the agent: logged only when it is refused, for its
+    /// launcher (ADR-0018).
+    Connect,
 }
 
 /// Where the request was aimed.
@@ -80,6 +83,9 @@ pub enum AuditOutcome {
     NotApproved,
     /// Allowed, but acting on it failed.
     Failed,
+    /// Refused because the program that started the agent isn't the one it was paired from,
+    /// or couldn't be identified (ADR-0018).
+    WrongLauncher,
 }
 
 /// One logged agent request.

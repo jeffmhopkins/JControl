@@ -87,6 +87,12 @@ pub enum AgentStatus {
     /// The user removed this key's agent: this PC never approves the key again. The agent
     /// makes a new key under the same name and asks to pair with that.
     Removed,
+    /// The agent is paired, but the program that started this `jcontrol mcp` isn't the one
+    /// it was paired from (ADR-0018): the connection is refused, and logged.
+    WrongLauncher,
+    /// The program that started this `jcontrol mcp` couldn't be identified, or the channel's
+    /// other end isn't this JControl's own `jcontrol`: the agent is never paired or served.
+    UnknownLauncher,
 }
 
 /// A PC, as named in a tool call: its name or its id from `list_pcs`. The process resolves

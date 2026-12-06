@@ -8,6 +8,11 @@
 //!   while **Agent pairing** is on. The OS user account is the trust boundary: any program
 //!   this user runs can open the channel, and an agent acts only once this PC's user paired
 //!   its key here, and only as far as the target PC's own switches allow.
+//! - **The launcher.** Before serving a connection, [`start_os`] finds the program that
+//!   started its `jcontrol mcp` (`jc_mcp::channel::launcher`). The pairing prompt shows it,
+//!   approving binds the agent to it, and from then on a connection from that agent whose
+//!   launcher differs, or can't be found, is refused and logged (ADR-0018). An agent paired
+//!   before launchers were recorded counts as not paired here, so it asks to pair again.
 //! - **The service thread.** One thread owns the [`AgentService`] with this OS's injector,
 //!   screen capture and monitor list. It takes notes from the channel (tool calls and asks to
 //!   pair), from the window (the MCP page's switches, Agent pairing, Remove, the prompt's
@@ -41,6 +46,7 @@ use jc_core::platform::{CapturedEvent, Displays, InputInject, ScreenCapture};
 use jc_core::session::{Event, Peers};
 use jc_core::settings::{AgentSwitches, Fingerprint};
 use jc_mcp::channel::host::{Agent, AgentHost, serve};
+use jc_mcp::channel::launcher;
 use jc_mcp::relay::{AgentStatus, Call, PcInfo, Reply, Screenshot};
 use jc_net::identity::FingerprintExt as _;
 use tokio::sync::{mpsc, oneshot};
@@ -102,6 +108,8 @@ enum Note {
         call: Call,
         reply: oneshot::Sender<Reply>,
     },
+    /// A paired agent's connection was refused for its launcher (ADR-0018): log it.
+    WrongLauncher(Agent),
     /// An agent asks to pair while Agent pairing is on.
     Ask {
         agent: Agent,
@@ -311,16 +319,25 @@ struct Host {
 impl AgentHost for Host {
     fn status(&self, agent: &Agent) -> AgentStatus {
         let settings = self.store.agent_settings();
-        if settings
+        let hosted = settings
             .paired_agent(&agent.fingerprint)
-            .is_some_and(|a| a.pc == self.me)
-        {
-            AgentStatus::Approved
-        } else if settings.is_removed(&agent.fingerprint) {
-            AgentStatus::Removed
-        } else {
-            AgentStatus::NotPaired
-        }
+            .filter(|a| a.pc == self.me);
+        // An agent paired here before launchers were recorded has none: it pairs again.
+        let Some(bound) = hosted.and_then(|a| a.launcher.as_ref()) else {
+            return if settings.is_removed(&agent.fingerprint) {
+                AgentStatus::Removed
+            } else {
+                AgentStatus::NotPaired
+            };
+        };
+        let status = match &agent.launcher {
+            Some(found) if bound.matches(found) => return AgentStatus::Approved,
+            Some(_) => AgentStatus::WrongLauncher,
+            None => AgentStatus::UnknownLauncher,
+        };
+        // The service thread logs the refusal; it outlives the channel but while quitting.
+        let _ = self.notes.send(Note::WrongLauncher(agent.clone()));
+        status
     }
 
     fn ask_to_pair(&self, agent: &Agent) -> Option<oneshot::Receiver<bool>> {
@@ -404,8 +421,10 @@ pub(crate) fn start_os(peers: &Peers, updates: Updates) -> Option<AgentWire> {
             match listener.accept().await {
                 Ok(stream) => {
                     let host = Arc::clone(&host);
+                    let peer = launcher::peer_pid(&stream);
                     tokio::spawn(async move {
-                        if let Err(e) = serve(stream, &*host).await {
+                        let launcher = find_launcher(peer).await;
+                        if let Err(e) = serve(stream, launcher, &*host).await {
                             eprintln!("jcontrol: an agent's connection ended: {e}");
                         }
                     });
@@ -418,6 +437,21 @@ pub(crate) fn start_os(peers: &Peers, updates: Updates) -> Option<AgentWire> {
         }
     }));
     Some(wire)
+}
+
+/// The program that started the `jcontrol mcp` whose process id is `peer`, or `None`, saying
+/// why, when it can't be found: then the agent is refused, never trusted.
+async fn find_launcher(peer: std::io::Result<u32>) -> Option<launcher::AgentLauncher> {
+    let found = match peer {
+        // Reading the process table, and on Windows checking a signature, blocks.
+        Ok(pid) => tokio::task::spawn_blocking(move || launcher::find(pid))
+            .await
+            .unwrap_or(Err(launcher::LauncherError::Unsupported)),
+        Err(e) => Err(launcher::LauncherError::Peer(e)),
+    };
+    found
+        .inspect_err(|e| eprintln!("jcontrol: an agent was refused: {e}"))
+        .ok()
 }
 
 /// Sends each peer message, in the order the service gave them.
@@ -579,6 +613,7 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
         match note {
             Note::Call { agent, call, reply } => self.call(&agent, call, reply, now, &mut out),
             Note::Ask { agent, answer } => self.ask(agent, answer),
+            Note::WrongLauncher(agent) => self.wrong_launcher(&agent),
             Note::Action(action) => self.action(action, now, &mut out),
             Note::Stop => self.service.stop(now, &mut out),
             Note::Connected(peer) => self.service.connected(peer, &mut out),
@@ -698,8 +733,7 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
             host_id: self.me,
             host_colour: Color32::TRANSPARENT,
             fingerprint: shown(&agent.fingerprint),
-            // M9-9 adds the program that started the agent.
-            launcher: None,
+            launcher: agent.launcher.as_ref().map(ToString::to_string),
         };
         self.prompts.insert(n, (agent, answer));
         self.show(McpUpdate::Prompt(prompt));
@@ -719,13 +753,14 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
                 let Some((agent, answer)) = self.prompts.remove(&prompt) else {
                     return;
                 };
-                if !approve {
+                // The channel never asks for an agent whose launcher is unknown.
+                let Some(launcher) = agent.launcher.clone().filter(|_| approve) else {
                     let _ = answer.send(false);
                     return;
-                }
+                };
                 match self
                     .service
-                    .approve_here(agent.fingerprint, &agent.name, out)
+                    .approve_here(agent.fingerprint, &agent.name, launcher, out)
                 {
                     Ok(()) => {
                         let _ = answer.send(true);
@@ -744,6 +779,30 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
                 }
             }
         }
+    }
+
+    /// Logs a paired agent's connection refused for its launcher, under its paired name.
+    fn wrong_launcher(&mut self, agent: &Agent) {
+        let settings = self.store.agent_settings();
+        let name = settings
+            .paired_agent(&agent.fingerprint)
+            .map_or_else(|| agent.name.clone(), |a| a.name.clone());
+        let entry = AuditEntry {
+            time: SystemTime::now(),
+            agent: agent.fingerprint,
+            agent_name: name,
+            source_pc: self.me,
+            action: AuditAction::Connect,
+            target: jc_core::audit::AuditTarget {
+                pc: self.me,
+                monitor: None,
+            },
+            outcome: AuditOutcome::WrongLauncher,
+        };
+        if let Err(e) = self.audit.append(&entry) {
+            eprintln!("jcontrol: the agent log wasn't written: {e}");
+        }
+        self.log_dirty = true;
     }
 
     /// Turns Agent pairing on for [`AGENT_PAIRING_FOR`], or off, declining every open ask.
@@ -1025,12 +1084,16 @@ fn describe(entry: &AuditEntry, pc: &str) -> String {
         AuditAction::Scroll => format!("Scroll on {pc}{monitor}"),
         AuditAction::KeyPress => format!("Keys pressed on {pc}"),
         AuditAction::TypeText { chars } => format!("Typed {chars} characters on {pc}"),
+        AuditAction::Connect => format!("Connection to {pc}"),
     };
     match entry.outcome {
         AuditOutcome::Done => what,
         AuditOutcome::Refused(switch) => format!("{what} (refused: {})", switch.label()),
         AuditOutcome::NotApproved => format!("{what} (refused: not paired)"),
         AuditOutcome::Failed => format!("{what} (failed)"),
+        AuditOutcome::WrongLauncher => {
+            format!("{what} (refused: not started by the program it was paired from)")
+        }
     }
 }
 
@@ -1222,6 +1285,7 @@ mod tests {
                     name: agent.name.clone(),
                     pc: fp(ME),
                     pc_name: String::from("Desk"),
+                    launcher: agent.launcher.clone(),
                 });
             }
             let office = (fp(OFFICE), String::from("Office-PC"));
@@ -1317,10 +1381,20 @@ mod tests {
             .block_on(future)
     }
 
+    fn claude_desktop() -> launcher::AgentLauncher {
+        launcher::AgentLauncher {
+            name: String::from("Claude.exe"),
+            publisher: Some(String::from("Anthropic, PBC")),
+            path: None,
+        }
+    }
+
+    /// An agent started by Claude Desktop.
     fn claude() -> Agent {
         Agent {
             fingerprint: fp(9),
             name: String::from("Claude"),
+            launcher: Some(claude_desktop()),
         }
     }
 
@@ -1369,6 +1443,10 @@ mod tests {
             (agent.fingerprint, "Claude", "Desk")
         );
         assert_eq!(prompt.host_id, fp(ME));
+        assert_eq!(
+            prompt.launcher.as_deref(),
+            Some("Claude.exe, signed by Anthropic, PBC")
+        );
         pc.wire.action(McpAction::Answer {
             prompt: prompt.prompt,
             approve: true,
@@ -1376,6 +1454,15 @@ mod tests {
         assert_eq!(futures_lite(asked), Ok(true));
         pc.page(|u| matches!(u, McpUpdate::AgentPairing(None)).then_some(()));
         assert_eq!(pc.host.status(&agent), AgentStatus::Approved);
+        assert_eq!(
+            pc.host
+                .store
+                .agent_settings()
+                .paired_agent(&agent.fingerprint)
+                .and_then(|a| a.launcher.clone()),
+            Some(claude_desktop()),
+            "approving binds the agent to its launcher"
+        );
         assert!(
             pc.host.ask_to_pair(&agent).is_none(),
             "one approval ends it"
@@ -1561,6 +1648,67 @@ mod tests {
     }
 
     #[test]
+    fn a_paired_agent_started_by_another_program_is_refused_and_logged() {
+        let agent = claude();
+        let pc = Pc::start(&[&agent]);
+        pc.page(|u| matches!(u, McpUpdate::Log(_)).then_some(()));
+        // An update in a new folder, signed by the same publisher, is the same launcher.
+        assert_eq!(pc.host.status(&claude()), AgentStatus::Approved);
+        let script = Agent {
+            launcher: Some(launcher::AgentLauncher {
+                name: String::from("python.exe"),
+                publisher: None,
+                path: Some(String::from(r"C:\Users\u\python.exe")),
+            }),
+            ..claude()
+        };
+        assert_eq!(pc.host.status(&script), AgentStatus::WrongLauncher);
+        let unknown = Agent {
+            launcher: None,
+            ..claude()
+        };
+        assert_eq!(pc.host.status(&unknown), AgentStatus::UnknownLauncher);
+        let lines = pc.page(|u| match u {
+            McpUpdate::Log(lines) if lines.len() == 2 => Some(lines),
+            _ => None,
+        });
+        for line in lines {
+            assert_eq!(line.agent, "Claude");
+            assert_eq!(
+                line.action,
+                "Connection to Desk (refused: not started by the program it was paired from)"
+            );
+        }
+    }
+
+    #[test]
+    fn an_agent_paired_before_launchers_were_recorded_pairs_again() {
+        let agent = claude();
+        let old = Agent {
+            launcher: None,
+            ..claude()
+        };
+        let pc = Pc::start(&[&old]);
+        pc.page(|u| matches!(u, McpUpdate::Switches(_)).then_some(()));
+        assert_eq!(pc.host.status(&agent), AgentStatus::NotPaired);
+        pc.wire.action(McpAction::SetAgentPairing(true));
+        pc.page(|u| matches!(u, McpUpdate::AgentPairing(Some(_))).then_some(()));
+        let asked = pc.host.ask_to_pair(&agent).expect("Agent pairing is on");
+        let prompt = pc.page(|u| match u {
+            McpUpdate::Prompt(p) => Some(p.prompt),
+            _ => None,
+        });
+        pc.wire.action(McpAction::Answer {
+            prompt,
+            approve: true,
+        });
+        assert_eq!(futures_lite(asked), Ok(true));
+        pc.page(|u| matches!(u, McpUpdate::AgentPairing(None)).then_some(()));
+        assert_eq!(pc.host.status(&agent), AgentStatus::Approved);
+        assert_eq!(pc.host.store.agent_settings().paired().len(), 1);
+    }
+
+    #[test]
     fn agent_pairing_declines_open_asks_when_it_ends() {
         let pc = Pc::start(&[]);
         pc.wire.action(McpAction::SetAgentPairing(true));
@@ -1639,6 +1787,13 @@ mod tests {
                 "Desk"
             ),
             "Typed 12 characters on Desk (failed)"
+        );
+        assert_eq!(
+            describe(
+                &entry(AuditAction::Connect, None, AuditOutcome::WrongLauncher),
+                "Desk"
+            ),
+            "Connection to Desk (refused: not started by the program it was paired from)"
         );
         let time = clock(SystemTime::now());
         assert_eq!(time.len(), 8, "{time}");
