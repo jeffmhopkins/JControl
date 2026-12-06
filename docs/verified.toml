@@ -99,6 +99,9 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 ["ARCH#components"."body"]
 stamp = { hash = "b3:d5a1390eff3a32c5", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
+["ARCH#components"."dep:CRATE-JC-CORE#overview"]
+stamp = { hash = "b3:cfb83706fceb7739", by = "agent:builder-M7-10", note = "Earlier: Input::Paused and the crossing's pause stay within each crate's Owns and Never. Merge of main brought #138 (files on the shared clipboard), which took the protocol lane to 8; this branch's PROTOCOL_VERSION now equals main's until its slot is granted; the table is unchanged." }
+
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
@@ -113,6 +116,9 @@ stamp = { hash = "b3:c89eee07eafc434e", by = "agent:claude-m9-7", note = "Re-rea
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:45533e5a0fe4c349", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
+
+["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
+stamp = { hash = "b3:b9faf0640b22e747", by = "agent:builder-M7-10", note = "Earlier: Input::Paused and the crossing's pause stay within each crate's Owns and Never. Merge of main brought #138 (files on the shared clipboard), which took the protocol lane to 8; this branch's PROTOCOL_VERSION now equals main's until its slot is granted; the table is unchanged." }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
@@ -158,6 +164,9 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 
 ["CLAUDE#which-repo"."dep:AGENT-INTAKE#outputs"]
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
+
+["CRATE-JC-CORE#overview"."body"]
+stamp = { hash = "b3:cfb83706fceb7739", by = "agent:builder-M7-10", note = "Earlier: the crossing paragraph's pause (set_paused, peer pauses, Enter bounce, session::input set_paused); re-read, intact. Merge of main brought #138 (files on the shared clipboard), which took the protocol lane to 8; this branch's PROTOCOL_VERSION now equals main's until its slot is granted; the clipboard sync paragraph gained files, unrelated to the crossing." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -674,6 +683,9 @@ stamp = { hash = "b3:7385c7ef044eb728", by = "agent:builder-M9-4", note = "Earli
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/mod.rs"]
 stamp = { hash = "b3:0a1520a4c6e17da4", by = "agent:builder-M9-4", note = "Earlier: added the Screenshots bullet for src/screen/. Now: rewrote it for WindowsScreen implementing jc-core's ScreenCapture (from #107, merged in), the MonitorFromRect check that the monitor still exists, error kinds matching the trait's docs, and cited ADR-0017 since ADR-0015 is superseded; lib.rs exports WindowsScreen" }
+
+["CRATE-JC-PROTO#overview"."body"]
+stamp = { hash = "b3:b9faf0640b22e747", by = "agent:builder-M7-10", note = "Earlier: msg::input gained Input::Paused, sent on change and to a session opening while paused; re-read, intact. Merge of main brought #138 (files on the shared clipboard), which took the protocol lane to 8; this branch's PROTOCOL_VERSION now equals main's until its slot is granted; msg::clipboard gained the Files format, unrelated to Paused." }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
