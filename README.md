@@ -95,7 +95,7 @@ switches for screenshots, mouse and keyboard. An agent pairs like a PC, with you
 While an agent acts, the PC shows a banner naming it with a **Stop** button, and moving your
 own mouse takes control back at once. Every request is kept in a 30-day log on that PC. It
 runs locally only: the agent starts `jcontrol mcp`, and nothing opens a network port for it.
-The design is [ADR-0017](docs/adr/0017-agent-control-in-alpha.md).
+The design is [ADR-0018](docs/adr/0018-agents-bound-to-launcher.md).
 
 <a id="platforms"></a>
 ## Platforms
@@ -199,7 +199,7 @@ regenerates it.
 JControl's first alpha, [0.1.0](docs/releases/0.1.0.md), covers pairing, sharing the mouse,
 keyboard and clipboard, file drag and drop, the Layout page, start at sign-in and the two
 installers, and optional control by an AI agent over MCP on Windows, which is being built now
-([above](#mcp), [ADR-0017](docs/adr/0017-agent-control-in-alpha.md)). Next is the beta (M8):
+([above](#mcp), [ADR-0018](docs/adr/0018-agents-bound-to-launcher.md)). Next is the beta (M8):
 every feature across two Windows PCs and one Ubuntu PC, when outside contributions open
 ([CONTRIBUTING.md](CONTRIBUTING.md)).
 

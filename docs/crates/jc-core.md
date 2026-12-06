@@ -17,7 +17,7 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jc-core/src/**"]
-depends_on = ["ADR-0014", "ADR-0017"]
+depends_on = ["ADR-0014", "ADR-0018"]
 -->
 
 - **Owns:** the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, the agent audit log, and the platform traits `InputCapture`, `InputInject`, `ScreenCapture`, `Clipboard`, `DragDrop` and `Displays`.
@@ -42,7 +42,7 @@ secrets are `jc_proto::Fingerprint` and `jc_proto::TagSecret`; the file keeps a 
 as 64 lowercase hex digits (`settings::fingerprint_hex`) and the credential store files a
 secret under `pairing-tag:<hex>`.
 
-The agent settings ([ADR-0017](../adr/0017-agent-control-in-alpha.md)) are `Settings::agents`,
+The agent settings ([ADR-0018](../adr/0018-agents-bound-to-launcher.md)) are `Settings::agents`,
 in `src/settings/agents.rs`: this PC's `AgentSwitches` (allow agents, screenshots, mouse,
 keyboard and agents on other PCs, all off on install, and the whole `[agents]` table left out
 of the file while they are) and one `PairedAgent` per agent (its fingerprint, name, and the
