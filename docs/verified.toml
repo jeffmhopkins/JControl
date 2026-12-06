@@ -99,6 +99,9 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 ["ARCH#components"."body"]
 stamp = { hash = "b3:d6d40e9059432c63", by = "agent:builder-M9-1", note = "Re-read the Components table: kept M9-1's move of the audit log from jc-mcp to jc-core (each target PC's main process writes it; jc-mcp is a stateless relay); the merge changed jc-mcp's ADR link to ADR-0017, kept; other rows unchanged" }
 
+["ARCH#components"."dep:CRATE-JC-CORE#overview"]
+stamp = { hash = "b3:a28ac6a5517266f3", by = "agent:builder-M9-2", note = "Re-read after merging main (#110, the landing folder) and the settings-schema bump to 7: the table still holds; this PR's agent service stays inside jc-core's agent checks and pairing store, and #110's landing folder is jc-core/jc-transfer as listed." }
+
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
@@ -161,6 +164,9 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 
 ["CLAUDE#which-repo"."dep:AGENT-INTAKE#outputs"]
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
+
+["CRATE-JC-CORE#overview"."body"]
+stamp = { hash = "b3:a28ac6a5517266f3", by = "agent:builder-M9-2", note = "Earlier notes on this branch: the AgentService paragraph (relay, per-request checks, audit and prune_audit, control and user stop, approval announce) and the agent settings' persisted removed list (never re-paired, newest MAX_REMOVED_AGENTS, peer removals only for agents paired here). The merge brought #110's landing_folder/set_landing_folder in pairing/mod.rs and its paragraph, which sit beside my impl block without overlap; the settings-schema lane value moved to 7, which the section doesn't name. Re-read both paragraphs against the merged code." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -225,6 +231,9 @@ stamp = { hash = "b3:be82b84aad99aebb", by = "agent:builder-M2-9", note = "Re-re
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/lib.rs"]
 stamp = { hash = "b3:443df92fd3cc449c", by = "agent:builder-M9-2", note = "Added the AgentService paragraph: host request/relay and list_pcs, per-request checks on the target (approved on the source PC, then refusing), MonitorPoint bounds, US-layout typing, chord limit, audit append and prune_audit from one owner, control with CONTROL_IDLE, user input/Stop release via HeldInput and USER_QUIET, approval announce, removal forwarded only on change, name/reason caps, AgentStore on PairingStore and MemoryAgentStore; checked each against agents/mod.rs and pairing/mod.rs." }
 
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/mod.rs"]
+stamp = { hash = "b3:591f31951523c105", by = "agent:builder-M9-2", note = "Earlier notes on this branch: the AgentService paragraph (relay, per-request checks, audit and prune_audit, control and user stop, approval announce) and the agent settings' persisted removed list (never re-paired, newest MAX_REMOVED_AGENTS, peer removals only for agents paired here). The merge brought #110's landing_folder/set_landing_folder in pairing/mod.rs and its paragraph, which sit beside my impl block without overlap; the settings-schema lane value moved to 7, which the section doesn't name. Re-read both paragraphs against the merged code." }
+
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/tests.rs"]
 stamp = { hash = "b3:7a597bff524c2885", by = "agent:builder-M1-9", note = "Re-read against set_name: added it to the PairingStore paragraph; the rest of the section (store, Peers flow, platform, layout) is unchanged by this diff" }
 
@@ -274,7 +283,7 @@ stamp = { hash = "b3:bc66554bfdb022b6", by = "agent:builder-M7-7", note = "This 
 stamp = { hash = "b3:1b79c1a54617ec2c", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/schema.rs"]
-stamp = { hash = "b3:fdf0e421c82f0de5", by = "agent:builder-M7-7", note = "This branch added Settings::transfers, checked_landing and PairingStore::set_landing_folder. Lane round: SETTINGS_SCHEMA 5 to 6 for [transfers]; the overview names SETTINGS_SCHEMA and the lane without a number, so it holds." }
+stamp = { hash = "b3:d105c6ff529b3f7d", by = "agent:builder-M9-2", note = "Earlier notes on this branch: the AgentService paragraph (relay, per-request checks, audit and prune_audit, control and user stop, approval announce) and the agent settings' persisted removed list (never re-paired, newest MAX_REMOVED_AGENTS, peer removals only for agents paired here). The merge brought #110's landing_folder/set_landing_folder in pairing/mod.rs and its paragraph, which sit beside my impl block without overlap; the settings-schema lane value moved to 7, which the section doesn't name. Re-read both paragraphs against the merged code." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/secrets.rs"]
 stamp = { hash = "b3:4e86804c439ca29e", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
