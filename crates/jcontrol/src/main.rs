@@ -13,6 +13,7 @@ mod wire;
 
 /// The settings window and its look.
 mod ui {
+    pub(crate) mod banner;
     pub(crate) mod pages;
     pub(crate) mod prompt;
     pub(crate) mod shell;
