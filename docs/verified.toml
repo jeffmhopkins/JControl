@@ -766,7 +766,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:4730f061ac5b2588", by = "agent:m9-10-builder", note = "Earlier notes hold (MCP page Paste text and Receive files, for_agents handles, send_file flow, write_unshared, pairing.rs hand-over). Merge of #140 (agent control on X11 and KDE Plasma): agents.rs bullet keeps ADR-0019 with main's X11 and Plasma backends; pairing.rs sentences still present" }
+stamp = { hash = "b3:b2f6d253cb044edd", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -808,7 +808,7 @@ stamp = { hash = "b3:3c25573c535381a7", by = "agent:builder-M9-5", note = "Re-re
 stamp = { hash = "b3:488c3412287ad8ef", by = "agent:m9-9-builder", note = "M9-9: agents.rs now finds each connection's launcher, shows it in the prompt, binds it on approval and refuses and logs other launchers; prompt line no longer 'when the core names one'; rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
-stamp = { hash = "b3:488a0ed2ec9b6d2e", by = "agent:claude-m9-8", note = "agents.rs and platform.rs paragraphs now cover KDE Plasma (KWin monitors, idle notifications, 90 ms echo) and X11 (XTest, GetImage, RandR); the gap check and watcher apply to all Wayland" }
+stamp = { hash = "b3:ce35ac1b84947fd5", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/agent.rs"]
 stamp = { hash = "b3:afcb9849cf15ac3c", by = "agent:claude-m9-7", note = "Re-read the tray/agent.rs bullet: dropping the dead-code expectations changes no behaviour; both trays draw the dot as written" }
@@ -901,7 +901,7 @@ stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs
 stamp = { hash = "b3:ae11f137960786ad", by = "agent:m9-10-builder", note = "Earlier notes hold (MCP page Paste text and Receive files, for_agents handles, send_file flow, write_unshared, pairing.rs hand-over). Merge of #140 (agent control on X11 and KDE Plasma): agents.rs bullet keeps ADR-0019 with main's X11 and Plasma backends; pairing.rs sentences still present" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
-stamp = { hash = "b3:c549cec4b74d1525", by = "agent:m9-10-builder", note = "Earlier note still holds (MCP page switches, for_agents handles, send_file flow). Round 1: clipboard.rs agent writes now go through ClipboardSync::write_unshared" }
+stamp = { hash = "b3:94cf4c1a9767c825", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
 stamp = { hash = "b3:005b0c8ad5761b2b", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
@@ -910,16 +910,16 @@ stamp = { hash = "b3:005b0c8ad5761b2b", by = "agent:builder-M9-6", note = "Re-re
 stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/linux.rs"]
-stamp = { hash = "b3:31b102bdaaf6beb3", by = "agent:claude-m9-8", note = "agents.rs and platform.rs paragraphs now cover KDE Plasma (KWin monitors, idle notifications, 90 ms echo) and X11 (XTest, GetImage, RandR); the gap check and watcher apply to all Wayland" }
+stamp = { hash = "b3:61798231be4eec56", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/mod.rs"]
 stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
-stamp = { hash = "b3:fb649af8a0f0f8cb", by = "agent:m9-10-builder", note = "MCP page lists Paste text and Receive files switches; clipboard.rs and transfer.rs for_agents handles; agents.rs set_clipboard/set_files, request_image and send_file flow; pairing.rs hands them over" }
+stamp = { hash = "b3:c4122f059a331ee2", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
-stamp = { hash = "b3:7837ca650c739291", by = "agent:m9-10-builder", note = "MCP page lists Paste text and Receive files switches; clipboard.rs and transfer.rs for_agents handles; agents.rs set_clipboard/set_files, request_image and send_file flow; pairing.rs hands them over" }
+stamp = { hash = "b3:a47294e44ccb2849", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/x11.rs"]
 stamp = { hash = "b3:3accaac8a16888e1", by = "agent:claude-m9-8", note = "agents.rs and platform.rs paragraphs now cover KDE Plasma (KWin monitors, idle notifications, 90 ms echo) and X11 (XTest, GetImage, RandR); the gap check and watcher apply to all Wayland" }
@@ -1678,8 +1678,8 @@ stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8:
 stamp = { hash = "b3:4730f061ac5b2588", by = "agent:m9-10-builder", note = "Earlier note holds (ADR-0019; merges unaffected this section). Merge of #140 (agent control on X11 and KDE Plasma): the jcontrol overview change is confined to agent backends; this section's steps are unaffected" }
 
 ["USER-GUIDE#use"."body"]
-stamp = { hash = "b3:9537fd583c9d2bdf", by = "agent:builder-M7-7", note = "This branch rewrote the Files bullet: Change beside the landing folder on Transfers opens the OS's folder picker, later files land there on every start, a running one finishes where it began. Merge of main brought M7-8 (#109, autostart follows the binary), M7-9 (#112, pause), M9-1 (#108, agent settings), #106/#107 (screen capture, agent messages): the Pause sharing bullet now says what pausing does; both agree with the code." }
+stamp = { hash = "b3:d9cb958d76b8e7f9", by = "agent:builder-M3-6", note = "Re-read against M3-6: Clipboard bullet now describes copied files (sent on moving, paste once all land, copy stays in landing folder, folders skipped, 2 GiB, paused, Windows-only in this alpha). Other bullets unchanged." }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4730f061ac5b2588", by = "agent:m9-10-builder", note = "Earlier note holds (ADR-0019; merges unaffected this section). Merge of #140 (agent control on X11 and KDE Plasma): the jcontrol overview change is confined to agent backends; this section's steps are unaffected" }
+stamp = { hash = "b3:b2f6d253cb044edd", by = "agent:builder-M3-6", note = "Re-read against M3-6: Clipboard bullet now describes copied files (sent on moving, paste once all land, copy stays in landing folder, folders skipped, 2 GiB, paused, Windows-only in this alpha). Other bullets unchanged." }
 
