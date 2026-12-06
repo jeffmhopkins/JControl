@@ -170,7 +170,13 @@ wins, so two PCs crossing into each other at once both end at home. A session th
 is replaced resets what this PC had with that peer: away, the pointer comes home; controlled,
 everything injected is released ([R-INPUT-001](../RULES.md#R-INPUT-001)). A `CaptureLost`
 while away means the local pointer is already local again, so the peer gets `Leave` and the
-pointer comes home where it left (issue #37). Pointer visibility
+pointer comes home where it left (issue #37). `set_paused` pauses this PC: the pointer comes
+home as on a quit (away: the peer gets `Leave`; controlled: the controller does, and
+everything injected is released), every connected peer gets `Paused`, and the local pointer
+is still followed but crosses nothing, so no position from before the pause, or queued
+before it, crosses afterwards. A peer that said it paused is never entered, by a push or a
+hand-back through a third PC, until it resumes or its session ends; an `Enter` that reaches a
+paused PC anyway is answered with `Leave`, which sends that pointer home. Pointer visibility
 (`Visibility`) is each PC's own, from its `Holder` alone: hidden only while away, forced shown
 while controlled, the OS's own rule while at home; no message hides or shows a pointer. Moves
 this PC injected are remembered so their echo from the capture never counts as a push at an
@@ -181,7 +187,7 @@ an `InputInject` wrapped in `HeldInput`, and keeps the visibility the platform l
 trying a refused call again (swallow before hide going away, show before giving input back
 coming home). `spawn` runs one on the tokio runtime: captured events cross from their `Sink`
 on a thread of their own, session events come through an `InputHandle` (`event` takes the
-relevant `Event`s), and messages go out through an `InputLink`, which `Peers` implements on
+relevant `Event`s, and `set_paused` the pause), and messages go out through an `InputLink`, which `Peers` implements on
 each session's control stream. `benches/latency.rs` (`cargo bench -p jc-core --bench
 latency`) measures the latency added from capture to injection over loopback QUIC against
 [PRODUCT › Performance bars](../PRODUCT.md#performance).

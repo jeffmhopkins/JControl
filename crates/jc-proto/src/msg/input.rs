@@ -105,7 +105,8 @@ pub struct KeyEvent {
 }
 
 /// The input messages, sent on the control stream from the PC that holds the mouse and
-/// keyboard to the PC they are controlling, apart from [`Input::Leave`].
+/// keyboard to the PC they are controlling, apart from [`Input::Leave`] and
+/// [`Input::Paused`].
 ///
 /// New variants go at the end, so the ones before keep their encoding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -127,6 +128,11 @@ pub enum Input {
     Wheel(Wheel),
     /// A key went down or up.
     Key(KeyEvent),
+    /// The sender paused sharing (`true`) or resumed it (`false`). While it is paused, the
+    /// receiver doesn't hand it the pointer, and a pointer of the receiver's on it comes
+    /// home. Sent to every peer when it changes, and to a peer whose session opens while
+    /// paused; a new session starts unpaused.
+    Paused(bool),
 }
 
 #[cfg(test)]
@@ -164,6 +170,8 @@ mod tests {
             dy: -WHEEL_NOTCH,
         }));
         round_trip(&Input::Wheel(Wheel { dx: 15, dy: 0 }));
+        round_trip(&Input::Paused(true));
+        round_trip(&Input::Paused(false));
         round_trip(&Input::Key(KeyEvent {
             key: ScanCode(0x001E),
             press: Press::Down,
