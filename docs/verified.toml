@@ -649,7 +649,7 @@ stamp = { hash = "b3:7d75110b1eabd013", by = "agent:builder-M3-5", note = "Re-re
 stamp = { hash = "b3:8da061c5759d8f11", by = "agent:builder-M3-5", note = "Re-read against M3-5: Clipboard bullet gains CF_HDROP files with Preferred DropEffect copy; the clipboard's Win32 calls stay in win32.rs (no new unsafe). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/clipboard/tests.rs"]
-stamp = { hash = "b3:91a75d95f87c9de3", by = "agent:builder-M3-5", note = "Re-read against M3-5: Clipboard bullet gains CF_HDROP files with Preferred DropEffect copy; the clipboard's Win32 calls stay in win32.rs (no new unsafe). Rest unchanged." }
+stamp = { hash = "b3:6a5a91f4e1840207", by = "agent:ops", note = "Re-read the overview against a test-only fix in clipboard/tests.rs (compare against a clone of the image so it can be written again); the clipboard bullet's text, image and CF_HDROP behaviour is unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/clipboard/win32.rs"]
 stamp = { hash = "b3:6b8204a92f753c19", by = "agent:builder-M3-2", note = "Rewrote the code paragraph for the clipboard module (thread, listener, formats, text-over-image order, sequence-number echo guard) and the crate-root unsafe_code expectation; checked each claim against src/clipboard/mod.rs and win32.rs" }
