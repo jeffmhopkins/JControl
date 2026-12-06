@@ -7,6 +7,11 @@
 //! already buffered, so a sender paces them (see `jc-core`'s clipboard). A chunk is at most
 //! [`CLIPBOARD_CHUNK_LEN`] bytes on both sides: a receiver refuses a longer one. A copy is at most [`MAX_CLIPBOARD_LEN`] bytes; a bigger one
 //! isn't sent. A new start from the same PC replaces a copy that hasn't finished arriving.
+//!
+//! Copied files ([`ClipboardFormat::Files`]) go the same way, as an encoded
+//! [`ClipboardFiles`] list of names and sizes, never the source PC's paths. The files
+//! themselves then travel on transfer streams, as dropped files do, and the receiver puts
+//! them on its clipboard once they land (ADR-0020).
 
 use core::fmt;
 
@@ -14,6 +19,13 @@ use serde::{Deserialize, Serialize};
 
 /// The largest copy sent, in bytes of its encoded form: UTF-8 text or a PNG file.
 pub const MAX_CLIPBOARD_LEN: u32 = 16 * 1024 * 1024;
+
+/// The largest copy of files sent, in bytes of all its files together: 2 GiB (ADR-0020). A
+/// bigger one is left for the user to drag.
+pub const MAX_CLIPBOARD_FILES_LEN: u64 = 2 * 1024 * 1024 * 1024;
+
+/// The most files one copy carries.
+pub const MAX_CLIPBOARD_FILES: usize = 1024;
 
 /// The most bytes one [`ClipboardChunk`] carries.
 pub const CLIPBOARD_CHUNK_LEN: usize = 64 * 1024;
@@ -27,6 +39,31 @@ pub enum ClipboardFormat {
     Text,
     /// An image, as a PNG file.
     Png,
+    /// Copied files, as an encoded [`ClipboardFiles`].
+    Files,
+}
+
+/// One copied file: what the receiver lands it as, and how long it is.
+#[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct ClipboardFile {
+    /// The file's name, without any folder.
+    pub name: String,
+    /// Its length in bytes.
+    pub len: u64,
+}
+
+impl fmt::Debug for ClipboardFile {
+    /// Shows the size, never the name, which may be private.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ClipboardFile {{ {} bytes }}", self.len)
+    }
+}
+
+/// The bytes of a [`ClipboardFormat::Files`] copy: the files, in the order they are sent.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct ClipboardFiles {
+    /// At most [`MAX_CLIPBOARD_FILES`], at most [`MAX_CLIPBOARD_FILES_LEN`] bytes together.
+    pub files: Vec<ClipboardFile>,
 }
 
 /// A copy begins: `len` bytes of `format` follow in [`ClipboardChunk`]s carrying `id`.
@@ -98,11 +135,43 @@ mod tests {
                 id: 8,
                 bytes: Vec::new(),
             }),
+            Clipboard::Start(ClipboardStart {
+                id: 9,
+                format: ClipboardFormat::Files,
+                len: 40,
+            }),
         ];
         for message in messages {
             let bytes = encode(&message).expect("encodes");
             assert_eq!(decode::<Clipboard>(&bytes).expect("decodes"), message);
         }
+    }
+
+    #[test]
+    fn a_file_list_round_trips() {
+        let files = ClipboardFiles {
+            files: vec![
+                ClipboardFile {
+                    name: String::from("report.pdf"),
+                    len: 12_345,
+                },
+                ClipboardFile {
+                    name: String::from("photo.jpg"),
+                    len: MAX_CLIPBOARD_FILES_LEN,
+                },
+            ],
+        };
+        let bytes = encode(&files).expect("encodes");
+        assert_eq!(decode::<ClipboardFiles>(&bytes).expect("decodes"), files);
+    }
+
+    #[test]
+    fn a_file_debugs_without_its_name() {
+        let file = ClipboardFile {
+            name: String::from("secret.txt"),
+            len: 9,
+        };
+        assert_eq!(format!("{file:?}"), "ClipboardFile { 9 bytes }");
     }
 
     #[test]

@@ -53,11 +53,15 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   number first and the editing PC's fingerprint to break a tie. It is sent when a
   connection is up, after an edit, and on to the other peers when a newer one arrives.
 - `msg::clipboard`: a copy from the sender's clipboard, as a `ClipboardStart` (an id, the
-  format, text or PNG, and the length, at most `MAX_CLIPBOARD_LEN`) followed by
+  format, text, PNG or files, and the length, at most `MAX_CLIPBOARD_LEN`) followed by
   `ClipboardChunk`s of at most `CLIPBOARD_CHUNK_LEN` bytes carrying its id (a longer chunk is
   refused). Input on the same ordered control stream can go between chunks but still waits
   behind those already buffered, so the sender paces a large copy. A new start replaces a copy not yet complete. A
-  chunk's `Debug` form shows its size, never its bytes.
+  chunk's `Debug` form shows its size, never its bytes. The `Files` format's bytes are an
+  encoded `ClipboardFiles`: each `ClipboardFile`'s name (never a path) and length, at most
+  `MAX_CLIPBOARD_FILES` files and `MAX_CLIPBOARD_FILES_LEN` bytes together
+  ([ADR-0020](../adr/0020-files-on-the-shared-clipboard.md)); the files travel on transfer
+  streams. A `ClipboardFile`'s `Debug` form shows its size, never its name.
 - `msg::transfer`: the frames on a file transfer's own stream, never on the control stream.
   The sender sends a `TransferFrame::Offer` (the file's name, untrusted, and its size), then
   `Chunk`s of at most `MAX_CHUNK_LEN` bytes, or `Cancel`. The receiver answers with a
