@@ -1,6 +1,6 @@
 //! The agent wiring (M9-6): `jc-core`'s agent service on this PC, the local channel
 //! `jcontrol mcp` reaches it on, and the MCP page, the agent pairing prompt, the banner and the
-//! tray dot (ADR-0017, ADR-0018).
+//! tray dot (ADR-0018).
 //!
 //! - **The channel.** [`start_os`] listens on `jc-mcp`'s local channel: a Unix socket only
 //!   this user can open, or a named pipe only this user can open. Each `jcontrol mcp` that

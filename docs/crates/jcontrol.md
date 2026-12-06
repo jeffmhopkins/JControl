@@ -171,7 +171,7 @@ depends_on = ["ADR-0014", "ADR-0018"]
     the core; the capture sees every edge itself, so a new layout needs nothing, and the
     pointer's visibility goes through one X client, which the X server undoes when
     JControl exits.
-    `agents.rs` runs agent control (ADR-0017): `jc-core`'s agent service on a thread of its
+    `agents.rs` runs agent control (ADR-0018): `jc-core`'s agent service on a thread of its
     own, with this OS's injector, screen capture and monitor list (on Windows
     `jc-platform-windows`' injector and GDI screenshots; elsewhere none yet, so the PC can
     host an agent and relay its calls but refuses to act on itself). It listens on

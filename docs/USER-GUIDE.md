@@ -190,7 +190,7 @@ depends_on = ["CRATE-JCONTROL#overview"]
 <a id="mcp"></a>
 ## Let an AI agent use your PCs (MCP)
 <!-- @section
-depends_on = ["CRATE-JCONTROL#overview", "ADR-0017"]
+depends_on = ["CRATE-JCONTROL#overview", "ADR-0018"]
 -->
 
 JControl has a built-in [MCP](https://modelcontextprotocol.io/specification) server, so an AI
