@@ -97,7 +97,7 @@ stamp = { hash = "b3:219c1665e82c6d61", by = "agent:reviewer-fix", note = "Revie
 stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewrote: ops/maintainer.md and heads/<role>.txt added, hw/ files dropped for the hardware issue, every file's format and day-0 content; roster tables match plan.rs (role table skipped, row table read, merged/ended finished) per TOOL#plans" }
 
 ["ARCH#components"."body"]
-stamp = { hash = "b3:60896d27f85362c3", by = "agent:builder-M2-1", note = "Re-read the table against the jc-proto and jc-core overview changes; both rows still hold; added the monitor list to the platform crates' row since the Displays trait is theirs to implement" }
+stamp = { hash = "b3:3dc0b8db611db54c", by = "agent:planner", note = "re-read after ADR-0017 superseded ADR-0015 (#104): only the ADR link and depends_on moved to ADR-0017; ADR-0017's decision is ADR-0015's word for word except Delivery, so the owns, channel, pairing and audit claims still hold" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
 stamp = { hash = "b3:18fe887e1bf3ca36", by = "agent:builder-M2-9", note = "Re-read the components table: jc-proto still holds the messages, jc-core the screen layout, jcontrol the wiring; the arrangement adds no crate or boundary; still holds" }
@@ -106,7 +106,7 @@ stamp = { hash = "b3:18fe887e1bf3ca36", by = "agent:builder-M2-9", note = "Re-re
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
 ["ARCH#components"."dep:CRATE-JC-MCP#overview"]
-stamp = { hash = "b3:cbbe8fea42e71b68", by = "agent:builder-M1-1", note = "re-read after merging main (#10): the table now lists nine crates including jc-mcp, and M1-1 creates all nine under crates/; depends_on adds CRATE-JC-MCP#overview, so each row summarizes its package section; earlier: new depends_on on the package docs" }
+stamp = { hash = "b3:562ed4bc28a386b1", by = "agent:planner", note = "re-read after ADR-0017 superseded ADR-0015 (#104): only the ADR link and depends_on moved to ADR-0017; ADR-0017's decision is ADR-0015's word for word except Delivery, so the owns, channel, pairing and audit claims still hold" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:ef6ed29addbbe2c1", by = "agent:builder-pqc", note = "Re-read the components table after the jc-net overview changed (aws-lc-rs provider, X25519MLKEM768-only key exchange, P-384 identity): jc-net still owns QUIC, the identity certificate and pinning, and its boundary is unchanged; no edit needed." }
@@ -171,8 +171,8 @@ stamp = { hash = "b3:18fe887e1bf3ca36", by = "agent:builder-M2-9", note = "Re-re
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
-["CRATE-JC-CORE#overview"."dep:ADR-0015"]
-stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns now adds agents in the pairing store, the agent switches' checks and the ScreenCapture trait per ARCH#components/#boundaries; depends_on adds ADR-0015; earlier: deps match Cargo.toml, Docs: line" }
+["CRATE-JC-CORE#overview"."dep:ADR-0017"]
+stamp = { hash = "b3:2f2944055aa8d0d3", by = "agent:planner", note = "re-read after ADR-0017 superseded ADR-0015 (#104): only the ADR link and depends_on moved to ADR-0017; ADR-0017's decision is ADR-0015's word for word except Delivery, so the owns, channel, pairing and audit claims still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/mod.rs"]
 stamp = { hash = "b3:39a6714a02b8e93a", by = "agent:builder-M3-1", note = "Re-read for review round 1's N1 and N2: the clipboard paragraph now says input waits behind chunks already buffered on the ordered stream so the wiring paces a large copy, and that a chunk over CLIPBOARD_CHUNK_LEN drops the copy, matching receive's new check; the rest holds." }
@@ -292,13 +292,13 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
 ["CRATE-JC-MCP#overview"."body"]
-stamp = { hash = "b3:cbbe8fea42e71b68", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
+stamp = { hash = "b3:562ed4bc28a386b1", by = "agent:planner", note = "re-read after ADR-0017 superseded ADR-0015 (#104): only the ADR link and depends_on moved to ADR-0017; ADR-0017's decision is ADR-0015's word for word except Delivery, so the owns, channel, pairing and audit claims still hold" }
 
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
-["CRATE-JC-MCP#overview"."dep:ADR-0015"]
-stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
+["CRATE-JC-MCP#overview"."dep:ADR-0017"]
+stamp = { hash = "b3:2f2944055aa8d0d3", by = "agent:planner", note = "re-read after ADR-0017 superseded ADR-0015 (#104): only the ADR link and depends_on moved to ADR-0017; ADR-0017's decision is ADR-0015's word for word except Delivery, so the owns, channel, pairing and audit claims still hold" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/lib.rs"]
 stamp = { hash = "b3:79e229f465fb68ec", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -672,8 +672,8 @@ stamp = { hash = "b3:133418b3a1bed250", by = "agent:builder-M6-4", note = "Re-re
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
-["CRATE-JCONTROL#overview"."dep:ADR-0015"]
-stamp = { hash = "b3:a4bcb0e12086c9ac", by = "agent:builder-M1-1", note = "re-read after merging main (#10): Owns adds the agent banner and the jcontrol mcp subcommand; 'every other crate' now includes jc-mcp, matching crates/jcontrol/Cargo.toml; depends_on adds ADR-0015" }
+["CRATE-JCONTROL#overview"."dep:ADR-0017"]
+stamp = { hash = "b3:2f2944055aa8d0d3", by = "agent:planner", note = "re-read after ADR-0017 superseded ADR-0015 (#104): only the ADR link and depends_on moved to ADR-0017; ADR-0017's decision is ADR-0015's word for word except Delivery, so the owns, channel, pairing and audit claims still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/linux.rs"]
 stamp = { hash = "b3:63fe076bf0210bd9", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }

@@ -177,7 +177,7 @@ The Ubuntu package is built with `cargo deb -p jcontrol`
 JControl's first alpha, [0.1.0](docs/releases/0.1.0.md), covers pairing, sharing the mouse,
 keyboard and clipboard, file drag and drop, the Layout page, start at sign-in and the two
 installers, and optional control by an AI agent over MCP on Windows (M9,
-[ADR-0015](docs/adr/0015-agent-control-over-mcp.md)). Next is the beta (M8): every feature
+[ADR-0017](docs/adr/0017-agent-control-in-alpha.md)). Next is the beta (M8): every feature
 across two Windows PCs and one Ubuntu PC, when outside contributions open
 ([CONTRIBUTING.md](CONTRIBUTING.md)).
 

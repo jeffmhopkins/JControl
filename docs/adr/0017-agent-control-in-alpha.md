@@ -2,14 +2,14 @@
 id = "ADR-0017"
 title = "Agent control over MCP, in the alpha"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0017: Agent control over MCP, in the alpha
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > ADR-0015's decision, restated with one change: agent control over MCP ships in the 0.1.0
