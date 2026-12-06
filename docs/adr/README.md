@@ -35,7 +35,7 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0007](0007-swarm-operating-model.md) | Swarm operating model at scale | agent | accepted |
 | [ADR-0008](0008-docs-graph-v2.md) | Documentation as a checked graph, v2 | agent | accepted |
 | [ADR-0009](0009-review-gate-v2.md) | Review gate and governance, v2 | maintainer | proposed |
-| [ADR-0010](0010-product-scope-and-platforms.md) | Product scope and platforms | maintainer | accepted |
+| [ADR-0010](0010-product-scope-and-platforms.md) | Product scope and platforms | maintainer | superseded by ADR-0020 |
 | [ADR-0011](0011-licence-and-dependency-licences.md) | Licence and dependency licences | maintainer | accepted |
 | [ADR-0012](0012-security-and-privacy.md) | Security and privacy | maintainer | accepted |
 | [ADR-0013](0013-distribution-and-compatibility.md) | Distribution and compatibility | maintainer | accepted |
@@ -44,5 +44,5 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0016](0016-bundled-font-licences.md) | Bundled font licences | maintainer | accepted |
 | [ADR-0017](0017-agent-control-in-alpha.md) | Agent control over MCP, in the alpha | maintainer | superseded by ADR-0018 |
 | [ADR-0018](0018-agents-bound-to-launcher.md) | Agent control over MCP: agents bound to their launcher | maintainer | accepted |
-| [ADR-0020](0020-files-on-the-shared-clipboard.md) | Product scope: files on the shared clipboard | maintainer | proposed |
+| [ADR-0020](0020-files-on-the-shared-clipboard.md) | Product scope: files on the shared clipboard | maintainer | accepted |
 <!-- @generated end adr-index -->

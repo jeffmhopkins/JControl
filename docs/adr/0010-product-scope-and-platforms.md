@@ -2,14 +2,15 @@
 id = "ADR-0010"
 title = "Product scope and platforms"
 kind = "adr"
-status = "accepted"
+status = "superseded"
+superseded_by = "ADR-0020"
 tier = "maintainer"
 -->
 
 # ADR-0010: Product scope and platforms
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0020](0020-files-on-the-shared-clipboard.md)
 <!-- @generated end adr-status -->
 
 > JControl shares input, clipboard and dragged files between paired PCs on one LAN, on Windows
