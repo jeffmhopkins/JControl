@@ -116,6 +116,8 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   itoa v1.0.19
   jiff v1.1.0
   jiff-core v1.1.0
+  jiff-tzdb v1.0.0
+  jiff-tzdb-platform v1.0.0
   keyboard-types v0.8.3
   keyring-core v1.1.0
   kurbo v0.13.1
@@ -5587,6 +5589,8 @@ Used by:
   byteorder-lite 0.1.0 (https://github.com/image-rs/byteorder-lite)
   byteorder 1.5.1 (https://github.com/BurntSushi/byteorder)
   jiff-core 1.1.0 (https://github.com/BurntSushi/jiff)
+  jiff-tzdb-platform 1.0.0 (https://github.com/BurntSushi/jiff)
+  jiff-tzdb 1.0.0 (https://github.com/BurntSushi/jiff)
   jiff 1.1.0 (https://github.com/BurntSushi/jiff)
   memchr 2.8.3 (https://github.com/BurntSushi/memchr)
 

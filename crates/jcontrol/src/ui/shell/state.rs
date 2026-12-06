@@ -6,6 +6,8 @@ use std::time::{Duration, Instant};
 use jc_core::settings::Fingerprint;
 
 use crate::tray::menu::{TrayAction, TrayMenu, TrayPc};
+use crate::ui::banner::Controlling;
+use crate::ui::pages::mcp::McpUpdate;
 use crate::ui::pages::onboarding::{Answer, Onboarding, OnboardingAction, Prompt};
 use crate::ui::theme::{Appearance, Icon, colour::pc_colours};
 
@@ -156,6 +158,8 @@ pub(crate) struct ShellState {
     pub outbox: Vec<ShellCommand>,
     /// Whether the core has sent the pairings yet.
     pub pairings_known: bool,
+    /// The agent in control of this PC, while one is: the banner and border show (M9-6).
+    pub agent: Option<Controlling>,
 }
 
 impl Default for ShellState {
@@ -179,6 +183,7 @@ impl Default for ShellState {
             removing: None,
             outbox: Vec::new(),
             pairings_known: false,
+            agent: None,
         };
         s.page = s.home();
         s
@@ -250,8 +255,9 @@ impl ShellState {
                     self.onboarding_open = true;
                 }
             }
+            ShellUpdate::AgentControl(control) => self.agent = control,
             // The page keeps its list in the window's memory: the shell hands it over.
-            ShellUpdate::Transfers { .. } | ShellUpdate::Layout { .. } => {}
+            ShellUpdate::Transfers { .. } | ShellUpdate::Layout { .. } | ShellUpdate::Mcp(_) => {}
         }
         WindowEffect::None
     }
@@ -386,6 +392,36 @@ impl ShellState {
             .get(at)
             .copied()
             .unwrap_or(crate::ui::theme::colour::PC_COLOURS[0])
+    }
+
+    /// The colour of `id`, this PC's own included, as it shows among this PC's pairings.
+    pub(crate) fn pc_colour(&self, id: &Fingerprint) -> eframe::egui::Color32 {
+        let own = self
+            .own_fingerprint
+            .filter(|own| own.hex == [id.0[0], id.0[1], id.0[2], id.0[3]]);
+        if own.is_none() {
+            return self.colour_of(id);
+        }
+        let mut fps: Vec<[u8; 4]> = self.paired.iter().map(|p| p.fingerprint.hex).collect();
+        fps.extend(own.map(|o| o.hex));
+        pc_colours(&fps)
+            .last()
+            .copied()
+            .unwrap_or(crate::ui::theme::colour::PC_COLOURS[0])
+    }
+
+    /// Fills in the colour of each agent's PC in an MCP page update, which the core names by
+    /// fingerprint only (M9-6).
+    pub(crate) fn colour_mcp(&self, update: &mut McpUpdate) {
+        match update {
+            McpUpdate::Agents(agents) => {
+                for agent in agents {
+                    agent.host_colour = self.pc_colour(&agent.host_id);
+                }
+            }
+            McpUpdate::Prompt(prompt) => prompt.host_colour = self.pc_colour(&prompt.host_id),
+            _ => {}
+        }
     }
 
     /// Records whether there is a tray area, which the first-start page mentions.
@@ -932,5 +968,51 @@ mod tests {
         s.apply(ShellUpdate::Pairings(vec![ubuntu.clone()]));
         assert_eq!(s.colour_of(&ubuntu.id), before);
         assert_eq!(s.paired_colours()[0], before);
+    }
+
+    #[test]
+    fn agents_and_their_prompts_take_their_pcs_colours() {
+        use crate::ui::pages::mcp::AgentPrompt;
+        let mut s = ShellState::default();
+        let own = [0x5b, 0x20, 0xe7, 0xd1];
+        s.apply(ShellUpdate::Identity {
+            fingerprint: shown(own),
+        });
+        let office = pc("Office-PC", [0xa4, 0x1e, 0x0c, 0x97], true);
+        s.apply(ShellUpdate::Pairings(vec![office.clone()]));
+        let mut prompt = McpUpdate::Prompt(AgentPrompt {
+            prompt: 0,
+            id: id([9, 9, 9, 9]),
+            name: "Claude".to_owned(),
+            host: "Main-PC".to_owned(),
+            host_id: id(own),
+            host_colour: eframe::egui::Color32::TRANSPARENT,
+            fingerprint: shown([1, 2, 3, 4]),
+            launcher: None,
+        });
+        s.colour_mcp(&mut prompt);
+        let McpUpdate::Prompt(prompt) = prompt else {
+            unreachable!()
+        };
+        let all = pc_colours(&[office.fingerprint.hex, own]);
+        assert_eq!(prompt.host_colour, all[1], "this PC's own colour");
+        assert_eq!(s.pc_colour(&office.id), all[0]);
+        assert_eq!(s.pc_colour(&office.id), s.paired_colours()[0]);
+    }
+
+    #[test]
+    fn the_agent_in_control_is_kept_until_its_control_ends() {
+        let mut s = ShellState::default();
+        let control = Controlling {
+            agent: "Claude".to_owned(),
+            monitors: vec![[0, 0, 1920, 1080]],
+        };
+        assert_eq!(
+            s.apply(ShellUpdate::AgentControl(Some(control.clone()))),
+            WindowEffect::None
+        );
+        assert_eq!(s.agent, Some(control));
+        s.apply(ShellUpdate::AgentControl(None));
+        assert_eq!(s.agent, None);
     }
 }

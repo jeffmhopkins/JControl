@@ -399,6 +399,26 @@ impl PairingStore {
         }
         Ok(removed)
     }
+
+    /// Sets this PC's agent switches (M9-6: the MCP page), and saves.
+    ///
+    /// # Errors
+    ///
+    /// [`StoreError::Save`] if the file can't be written, in which case the switches are
+    /// restored.
+    pub fn set_agent_switches(
+        &self,
+        switches: crate::settings::AgentSwitches,
+    ) -> Result<(), StoreError> {
+        let mut settings = self.write();
+        let old = settings.agents.switches;
+        settings.agents.switches = switches;
+        if let Err(e) = self.save(&settings) {
+            settings.agents.switches = old;
+            return Err(e);
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

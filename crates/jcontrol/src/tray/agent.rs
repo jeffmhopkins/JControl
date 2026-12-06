@@ -2,18 +2,10 @@
 //! mockup's "Agent in control" screen: a dot in the accent at the icon's top right, with a
 //! clear ring round it so it reads on any taskbar.
 //!
-//! The agent wiring [`publish`]es whether an agent is in control, and each tray backend
-//! reads it back with [`current`] when it redraws the icon, and adds the dot with
-//! [`with_dot`]. Like the transfer ring, it is one flag per process, since there is one tray
-//! icon.
-
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "M9-6 publishes the flag and the tray backends draw the dot"
-    )
-)]
+//! The agent wiring ([`crate::wire::agents`]) [`publish`]es whether an agent is in control,
+//! and the Windows tray reads it back with [`current`] when it redraws the icon, and adds the
+//! dot with [`with_dot`]. Like the transfer ring, it is one flag per process, since there is
+//! one tray icon. The Linux tray draws no dot yet: agents act on Linux with M9-7.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -36,11 +28,19 @@ pub(crate) fn publish(active: bool) -> bool {
 }
 
 /// Whether an agent is in control now.
+#[cfg_attr(
+    not(any(windows, test)),
+    expect(dead_code, reason = "only the Windows tray draws the dot")
+)]
 pub(crate) fn current() -> bool {
     ACTIVE.load(Ordering::Relaxed)
 }
 
 /// `icon` with the dot in `accent` at its top right, the icon cleared in a ring round it.
+#[cfg_attr(
+    not(any(windows, test)),
+    expect(dead_code, reason = "only the Windows tray draws the dot")
+)]
 pub(crate) fn with_dot(mut icon: Rgba, accent: [u8; 3]) -> Rgba {
     let s = icon.size as f32;
     let r = (DOT * s / 2.0).max(2.0);

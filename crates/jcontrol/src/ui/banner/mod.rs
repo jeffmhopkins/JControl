@@ -9,14 +9,6 @@
 //! of the user's own mouse or keyboard all end the agent's control: the core does that, and
 //! the banner only asks it to.
 
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "M9-6 shows the banner while an agent is in control"
-    )
-)]
-
 use eframe::egui::{
     self, Align2, Color32, Context, CornerRadius, CursorIcon, Frame, Rect, Sense, Stroke,
     StrokeKind, Ui, ViewportBuilder, ViewportId, WindowLevel, pos2, vec2,
@@ -46,6 +38,41 @@ pub(crate) struct InControl {
     pub agent: String,
     /// This PC's monitors, in points on the desktop; the banner sits on the first.
     pub monitors: Vec<Rect>,
+}
+
+/// An agent in control of this PC, as the agent wiring reports it (M9-6): its name, and this
+/// PC's monitors in physical pixels on the desktop, as the display settings list them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Controlling {
+    /// The agent's name, as paired.
+    pub agent: String,
+    /// Each monitor's left, top, width and height, in physical pixels.
+    pub monitors: Vec<[i32; 4]>,
+}
+
+impl Controlling {
+    /// The banner's view of it, at `pixels_per_point` physical pixels to the point: the
+    /// window's own scale, which the overlay windows are placed with.
+    pub(crate) fn in_points(&self, pixels_per_point: f32) -> InControl {
+        let k = if pixels_per_point > 0.0 {
+            1.0 / pixels_per_point
+        } else {
+            1.0
+        };
+        InControl {
+            agent: self.agent.clone(),
+            monitors: self
+                .monitors
+                .iter()
+                .map(|&[x, y, w, h]| {
+                    Rect::from_min_size(
+                        pos2(x as f32 * k, y as f32 * k),
+                        vec2(w as f32 * k, h as f32 * k),
+                    )
+                })
+                .collect(),
+        }
+    }
 }
 
 /// The banner's text: "<agent> is using this PC".
@@ -246,6 +273,24 @@ mod tests {
 
     fn monitor() -> Rect {
         Rect::from_min_size(pos2(1920.0, 0.0), vec2(2560.0, 1440.0))
+    }
+
+    #[test]
+    fn the_core_s_pixels_become_points() {
+        let control = Controlling {
+            agent: "Claude".to_owned(),
+            monitors: vec![[-1920, 0, 1920, 1080], [0, 0, 3840, 2160]],
+        };
+        let shown = control.in_points(2.0);
+        assert_eq!(shown.agent, "Claude");
+        assert_eq!(
+            shown.monitors,
+            [
+                Rect::from_min_size(pos2(-960.0, 0.0), vec2(960.0, 540.0)),
+                Rect::from_min_size(pos2(0.0, 0.0), vec2(1920.0, 1080.0)),
+            ]
+        );
+        assert_eq!(control.in_points(0.0).monitors[1].width(), 3840.0);
     }
 
     #[test]

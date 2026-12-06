@@ -35,9 +35,10 @@ use jc_core::drag::Dropped;
 use jc_core::layout::Layout;
 use jc_core::msg::{Arrangement, Message, Monitors};
 use jc_core::platform::{
-    Displays, DisplaysChanged, DragDrop, InputCapture, InputInject, PlatformError, sink,
+    CapturedEvent, Displays, DisplaysChanged, DragDrop, InputCapture, InputInject, PlatformError,
+    Sink, sink,
 };
-use jc_core::session::input::{self, InputForwarding, InputHandle, InputLink};
+use jc_core::session::input::{self, CAPTURE_CAPACITY, InputForwarding, InputHandle, InputLink};
 use jc_core::session::{Event, Peers};
 use jc_core::settings::Fingerprint;
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
@@ -228,6 +229,7 @@ where
         Monitors(Vec::new())
     });
     let book = LayoutBook::new(me, local, &layout.store.layout());
+    let capture = UserWatched { inner: capture };
     let mut forwarding = InputForwarding::new(me, book.layout().clone(), capture, inject);
     if let Some((platform, drops)) = drag {
         forwarding = forwarding.with_drag(platform, drops);
@@ -278,6 +280,48 @@ where
         forwarding,
         monitors,
     })
+}
+
+/// A capture whose every event is first shown to the agent wiring, so the user's own input
+/// ends an agent's control (M9-6), then passed on to the crossing unchanged.
+struct UserWatched<C> {
+    inner: C,
+}
+
+impl<C: InputCapture> InputCapture for UserWatched<C> {
+    fn start(&mut self, to: Sink<CapturedEvent>) -> Result<(), PlatformError> {
+        // The capture thread hands its events to a sink of its own, which never waits
+        // (R-INPUT-002); this relay thread passes them on. It ends once the capture drops its
+        // sink.
+        let (relay, events) = sink(CAPTURE_CAPACITY);
+        std::thread::Builder::new()
+            .name(String::from("jc-capture-relay"))
+            .spawn(move || {
+                while let Ok(event) = events.recv() {
+                    // M9-6: the user's own input ends an agent's control; this never waits.
+                    crate::wire::agents::user_input(&event);
+                    // A full forwarding queue drops it, as the capture's own sink would.
+                    to.push(event);
+                }
+            })
+            .map_err(|e| PlatformError::Os {
+                op: "spawn the capture relay thread",
+                message: e.to_string(),
+            })?;
+        self.inner.start(relay)
+    }
+
+    fn set_swallow(&mut self, swallow: bool) -> Result<(), PlatformError> {
+        self.inner.set_swallow(swallow)
+    }
+
+    fn set_pointer_hidden(&mut self, hidden: bool) -> Result<(), PlatformError> {
+        self.inner.set_pointer_hidden(hidden)
+    }
+
+    fn stop(&mut self) -> Result<(), PlatformError> {
+        self.inner.stop()
+    }
 }
 
 /// Keeps the monitor lists and the arrangement: sends this PC's, takes the peers', and hands

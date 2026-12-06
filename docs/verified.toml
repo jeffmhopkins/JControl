@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:d5a1390eff3a32c5", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:618659c73a377b9a", by = "agent:builder-M7-10", note = "Earlier: a new Input variant in jc-proto and pause in jc-core's crossing stay within each crate's Owns and Never. Merge of main brought the agent work (#111, #116, #117) and ADR-0018 (#124): jc-mcp's row and the Agents bullet now cite ADR-0018; the crate table still holds for this change." }
+stamp = { hash = "b3:b596b139fe075730", by = "agent:builder-M7-10", note = "Earlier: Input::Paused and the crossing's pause stay within each crate's Owns and Never. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter; the table is unchanged by it." }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -124,7 +124,7 @@ stamp = { hash = "b3:e850e88b603efeeb", by = "agent:builder-M7-10", note = "M7-1
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4132f59dc5d75057", by = "agent:builder-M7-10", note = "Earlier: a new Input variant in jc-proto and pause in jc-core's crossing stay within each crate's Owns and Never. Merge of main brought the agent work (#111, #116, #117) and ADR-0018 (#124): jc-mcp's row and the Agents bullet now cite ADR-0018; the crate table still holds for this change." }
+stamp = { hash = "b3:eaaf1da465fa3b26", by = "agent:builder-M7-10", note = "Earlier: Input::Paused and the crossing's pause stay within each crate's Owns and Never. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter; the table is unchanged by it." }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:618659c73a377b9a", by = "agent:builder-M7-10", note = "Earlier: the crossing paragraph gained set_paused, peer pauses, the Enter bounce and session::input's set_paused; re-read, intact. Merge of main brought the agent work (#111, #116, #117) and ADR-0018 (#124): new AgentService paragraph and removed-agent settings; it doesn't use the crossing or Input::Paused, so both stand." }
+stamp = { hash = "b3:b596b139fe075730", by = "agent:builder-M7-10", note = "Earlier: the crossing paragraph gained set_paused, peer pauses, the Enter bounce and session::input's set_paused; re-read, intact. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter; the core doc only gained the pairing store's agent save calls." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -232,7 +232,7 @@ stamp = { hash = "b3:be82b84aad99aebb", by = "agent:builder-M2-9", note = "Re-re
 stamp = { hash = "b3:443df92fd3cc449c", by = "agent:builder-M9-2", note = "Added the AgentService paragraph: host request/relay and list_pcs, per-request checks on the target (approved on the source PC, then refusing), MonitorPoint bounds, US-layout typing, chord limit, audit append and prune_audit from one owner, control with CONTROL_IDLE, user input/Stop release via HeldInput and USER_QUIET, approval announce, removal forwarded only on change, name/reason caps, AgentStore on PairingStore and MemoryAgentStore; checked each against agents/mod.rs and pairing/mod.rs." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/mod.rs"]
-stamp = { hash = "b3:591f31951523c105", by = "agent:builder-M9-2", note = "Earlier notes on this branch: the AgentService paragraph (relay, per-request checks, audit and prune_audit, control and user stop, approval announce) and the agent settings' persisted removed list (never re-paired, newest MAX_REMOVED_AGENTS, peer removals only for agents paired here). The merge brought #110's landing_folder/set_landing_folder in pairing/mod.rs and its paragraph, which sit beside my impl block without overlap; the settings-schema lane value moved to 7, which the section doesn't name. Re-read both paragraphs against the merged code." }
+stamp = { hash = "b3:828003b6d25ba5df", by = "agent:builder-M9-6", note = "Re-read against M9-6: added set_agent_switches beside agent_settings, pair_agent and remove_agent in the agent settings paragraph; nothing else in jc-core changed" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/tests.rs"]
 stamp = { hash = "b3:7a597bff524c2885", by = "agent:builder-M1-9", note = "Re-read against set_name: added it to the PairingStore paragraph; the rest of the section (store, Peers flow, platform, layout) is unchanged by this diff" }
@@ -736,7 +736,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:4132f59dc5d75057", by = "agent:builder-M7-10", note = "Earlier: the pause sentences say the wiring pauses jc-core's crossing and peers can't cross in; re-read, intact. Merge of main brought the agent work (#111, #116, #117) and ADR-0018 (#124): the MCP page, banner, tray dot and mcp subcommand were added to the layout; none touch pause." }
+stamp = { hash = "b3:eaaf1da465fa3b26", by = "agent:builder-M7-10", note = "Earlier: the pause sentences say the wiring pauses jc-core's crossing and peers can't cross in; re-read, intact. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter, which matches the overview's 'the capture's relay passes each local event to agents::user_input'; agents.rs paragraph read, no pause claim in it." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -781,7 +781,7 @@ stamp = { hash = "b3:08970cbd5beddadf", by = "agent:builder-M9-3", note = "mcp_c
 stamp = { hash = "b3:003956f5c0a5a4b2", by = "agent:builder-M6-3", note = "platform.rs entry now says X11 is wired through wire/x11.rs and how the session is picked (x11 type, or DISPLAY when not Wayland; Wayland decided only by wire/linux.rs); added the x11.rs paragraph (X11Input capture+inject, RandR, CLIPBOARD, no prompts, no layout hook, one client for pointer visibility); transfer.rs's 'X11 waits for its row' still holds, no drag reader wired here" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/agent.rs"]
-stamp = { hash = "b3:fa09cc09b1e98eb2", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page and agent prompt (mcp.rs), the banner (banner/), the tray dot (tray/agent.rs), now citing ADR-0017. The merge brought #109's autostart lines (entry rewritten to the running binary, Cargo target builds skipped, system-wide entry not masked) and depends_on ADR-0017; both hold beside this branch's lines" }
+stamp = { hash = "b3:0c026341742ed4c5", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/icon.rs"]
 stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
@@ -796,10 +796,10 @@ stamp = { hash = "b3:501e6d86fca0e5c1", by = "agent:builder-M9-5", note = "Re-re
 stamp = { hash = "b3:de2c951fa73aa4cb", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/windows.rs"]
-stamp = { hash = "b3:a246062e3437d1d0", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
+stamp = { hash = "b3:08f5709296fe42a6", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/banner/mod.rs"]
-stamp = { hash = "b3:7c3c797f7e5d2181", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page and agent prompt (mcp.rs), the banner (banner/), the tray dot (tray/agent.rs), now citing ADR-0017. The merge brought #109's autostart lines (entry rewritten to the running binary, Cargo target builds skipped, system-wide entry not masked) and depends_on ADR-0017; both hold beside this branch's lines" }
+stamp = { hash = "b3:7418a10a9ce53230", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/canvas.rs"]
 stamp = { hash = "b3:cfe5102fe273d8f5", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
@@ -814,7 +814,7 @@ stamp = { hash = "b3:f181b99768c92412", by = "agent:builder-M2-6", note = "Re-re
 stamp = { hash = "b3:1da0c076c5de8bbc", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mcp.rs"]
-stamp = { hash = "b3:a43e4991f0072a1e", by = "agent:builder-M9-5", note = "Re-read after adding the prompt's optional launcher line: the mcp.rs line now names it and matches prompt_body. This branch: MCP in the rail, the MCP page (with the same-user caveat) and agent prompt, now with an optional launcher line for M9-9, the banner and the tray dot, citing ADR-0017; still unshown until M9-6." }
+stamp = { hash = "b3:0b9d2b67985c3210", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
 stamp = { hash = "b3:0960f013e118d0ed", by = "agent:builder-M9-5", note = "Re-read after adding MCP to the rail: the shell's rail list now names MCP, and the MCP page note says the rail item shows the placeholder until M9-6 wires the core; the module lines for mcp.rs, banner/ and tray/agent.rs match the diff (agent icon now in theme/icons.rs)" }
@@ -835,10 +835,10 @@ stamp = { hash = "b3:72ebbf7ad42403f1", by = "agent:builder-M7-11", note = "M7-1
 stamp = { hash = "b3:b7d87bbf7f6a9236", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/link.rs"]
-stamp = { hash = "b3:d88bef5cc289a8cc", by = "agent:builder-M7-9", note = "Re-read the whole overview against the pause change: added how SetPaused reaches input.rs (pointer home, positions held back, peers may still cross in) and clipboard.rs (sends stopped, peer copies dropped), answered with ShellUpdate::Paused; link.rs only lost a stale dead_code expectation, so its description holds." }
+stamp = { hash = "b3:68f411f164076a38", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
-stamp = { hash = "b3:4d991dda7dc59f73", by = "agent:builder-M7-11", note = "M7-11: the Transfers page bullet now says the shell turns Change folder into the OS picker parented to the window (FolderPick::over); transfer.rs's sentence says it awaits that picker, or its own without one, on a thread of its own. The shell bullet and the rest hold." }
+stamp = { hash = "b3:81b3089d9e6085d6", by = "agent:builder-M9-6", note = "This branch: MCP page colours and prompt, banner (StopAgent, Controlling, paint while hidden), wire/agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing, list_pcs, ordered sends, switches, log with jiff, 500 ms pointer echo, release on quit), Windows-only tray dot. The merge brought #121 (M7-11): the shell parents the Change folder picker to the window (FolderPick::over) and the transfer wiring uses it; its Transfers lines sit beside this branch's and don't touch agents" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/placeholder.rs"]
 stamp = { hash = "b3:d425ebe3116e1219", by = "agent:builder-M9-5", note = "Re-read after adding MCP to the rail: the shell's rail list now names MCP, and the MCP page note says the rail item shows the placeholder until M9-6 wires the core; the module lines for mcp.rs, banner/ and tray/agent.rs match the diff (agent icon now in theme/icons.rs)" }
@@ -847,7 +847,7 @@ stamp = { hash = "b3:d425ebe3116e1219", by = "agent:builder-M9-5", note = "Re-re
 stamp = { hash = "b3:9736f88e69d3e71b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
-stamp = { hash = "b3:409e3e0c3d4a1d79", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page and agent prompt (mcp.rs), the banner (banner/), the tray dot (tray/agent.rs), now citing ADR-0017. The merge brought #109's autostart lines (entry rewritten to the running binary, Cargo target builds skipped, system-wide entry not masked) and depends_on ADR-0017; both hold beside this branch's lines" }
+stamp = { hash = "b3:0031a2034c928089", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
 stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
@@ -867,11 +867,14 @@ stamp = { hash = "b3:3693d3f7870553ff", by = "agent:builder-M1-8", note = "Re-re
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/widgets.rs"]
 stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs: colour_squares now lays the squares out last first in a right-to-left layout so they read left to right everywhere, and returns their rects; the theme bullet's list of widgets still holds" }
 
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
+stamp = { hash = "b3:a649b02f9e26f3bd", by = "agent:builder-M9-6", note = "Re-read after the round-1 B1 fix: the echo of the agent's own pointer is now matched by position (2 px, up to 1 s, taken once) against what its injector moved to, not a 500 ms window; paragraph edited to say so, rest unchanged" }
+
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
 stamp = { hash = "b3:e4f547f5fb2f7bc1", by = "agent:builder-M7-9", note = "Re-read the whole overview against the pause change: added how SetPaused reaches input.rs (pointer home, positions held back, peers may still cross in) and clipboard.rs (sends stopped, peer copies dropped), answered with ShellUpdate::Paused; link.rs only lost a stale dead_code expectation, so its description holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
-stamp = { hash = "b3:8dcb2af128e66fa6", by = "agent:builder-M7-10", note = "M7-10: re-read the pause sentences: the wiring now pauses jc-core's crossing instead of filtering positions, and peers can no longer cross in; rewrote them to say so; clipboard part unchanged." }
+stamp = { hash = "b3:40de835affa609a8", by = "agent:builder-M7-10", note = "Earlier: the pause sentences say the wiring pauses jc-core's crossing and peers can't cross in; re-read, intact. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter, which matches the overview's 'the capture's relay passes each local event to agents::user_input'; agents.rs paragraph read, no pause claim in it." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/layout.rs"]
 stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
@@ -880,10 +883,10 @@ stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-re
 stamp = { hash = "b3:d4995d0e58785524", by = "agent:builder-M6-4", note = "Re-read the Linux wiring paragraph against wire/linux.rs: added that on KDE Plasma the monitors and stage factor come from PlasmaDisplays and barriers follow KWin's whole-edge rule, with GNOME's path unchanged elsewhere; the rest holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/mod.rs"]
-stamp = { hash = "b3:b03e88b8356db02e", by = "agent:builder-M6-3", note = "platform.rs entry now says X11 is wired through wire/x11.rs and how the session is picked (x11 type, or DISPLAY when not Wayland; Wayland decided only by wire/linux.rs); added the x11.rs paragraph (X11Input capture+inject, RandR, CLIPBOARD, no prompts, no layout hook, one client for pointer visibility); transfer.rs's 'X11 waits for its row' still holds, no drag reader wired here" }
+stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
-stamp = { hash = "b3:1d120bf224e66cd4", by = "agent:builder-M7-9", note = "Re-read the whole overview against the pause change: added how SetPaused reaches input.rs (pointer home, positions held back, peers may still cross in) and clipboard.rs (sends stopped, peer copies dropped), answered with ShellUpdate::Paused; link.rs only lost a stale dead_code expectation, so its description holds." }
+stamp = { hash = "b3:35a3dc9bd03a89bf", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
 stamp = { hash = "b3:6f4c842221bf95bc", by = "agent:builder-M7-11", note = "M7-11: the Transfers page bullet now says the shell turns Change folder into the OS picker parented to the window (FolderPick::over); transfer.rs's sentence says it awaits that picker, or its own without one, on a thread of its own. The shell bullet and the rest hold." }
@@ -1609,35 +1612,44 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4132f59dc5d75057", by = "agent:builder-M7-10", note = "Earlier: the overview's pause rewording doesn't touch this section. Merge of main brought the agent work (#111, #116, #117) and ADR-0018 (#124) in the jcontrol overview; this section mentions neither, unchanged." }
+stamp = { hash = "b3:eaaf1da465fa3b26", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter in the jcontrol overview; this section mentions neither, unchanged." }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4132f59dc5d75057", by = "agent:builder-M7-10", note = "Earlier: the overview's pause rewording doesn't touch this section. Merge of main brought the agent work (#111, #116, #117) and ADR-0018 (#124) in the jcontrol overview; this section mentions neither, unchanged." }
+stamp = { hash = "b3:eaaf1da465fa3b26", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter in the jcontrol overview; this section mentions neither, unchanged." }
+
+["USER-GUIDE#mcp"."body"]
+stamp = { hash = "b3:5e65a68e8be9d52e", by = "agent:builder-M9-6", note = "New section, checked against the code: the MCP page's switch names, Agent pairing's two minutes ended by an approval, the prompt's title '<agent> wants to control your PCs', jcontrol mcp --name, the install path from jcontrol.nsi, the banner's Stop and Ctrl+Alt+Esc, Open log folder, the 30-day log with sizes only, Remove for good, screenshots leaving through the AI provider, and the OS user account as the trust boundary (ADR-0017/0018)" }
+
+["USER-GUIDE#mcp"."dep:ADR-0018"]
+stamp = { hash = "b3:a9c14ce0ecbb1deb", by = "agent:builder-M9-6", note = "This branch: the MCP section checked against the page, prompt, banner, jcontrol mcp --name, install path, log; it states the OS user account as the trust boundary, which ADR-0018 says. The merge brought #124 (ADR-0018 accepted, superseding ADR-0017; docs now cite it); this branch's new agent references now cite ADR-0018 too, now its depends_on" }
+
+["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:eaaf1da465fa3b26", by = "agent:builder-M7-10", note = "New section from main (M9-6), read in full: agents, pairing, Stop and the log. This branch only changes Pause; nothing here claims anything about pause, so it holds." }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4132f59dc5d75057", by = "agent:builder-M7-10", note = "Earlier: the overview's pause rewording doesn't touch this section. Merge of main brought the agent work (#111, #116, #117) and ADR-0018 (#124) in the jcontrol overview; this section mentions neither, unchanged." }
+stamp = { hash = "b3:eaaf1da465fa3b26", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter in the jcontrol overview; this section mentions neither, unchanged." }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4132f59dc5d75057", by = "agent:builder-M7-10", note = "Earlier: the overview's pause rewording doesn't touch this section. Merge of main brought the agent work (#111, #116, #117) and ADR-0018 (#124) in the jcontrol overview; this section mentions neither, unchanged." }
+stamp = { hash = "b3:eaaf1da465fa3b26", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter in the jcontrol overview; this section mentions neither, unchanged." }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4132f59dc5d75057", by = "agent:builder-M7-10", note = "Earlier: the overview's pause rewording doesn't touch this section. Merge of main brought the agent work (#111, #116, #117) and ADR-0018 (#124) in the jcontrol overview; this section mentions neither, unchanged." }
+stamp = { hash = "b3:eaaf1da465fa3b26", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter in the jcontrol overview; this section mentions neither, unchanged." }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:237bd9b5338298a5", by = "agent:builder-M7-10", note = "Earlier: Pause text says other PCs' pointer stops at its edge, copies stay until you resume. Merge of main brought #110 (Change folder): the landing folder in settings, the transfers wiring and the Files bullet; the Files bullet now explains Change folder; 'pairing and files carry on' while paused still holds." }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4132f59dc5d75057", by = "agent:builder-M7-10", note = "Earlier: Pause text says other PCs' pointer stops at its edge, copies stay until you resume. Merge of main brought the agent work (#111, #116, #117) and ADR-0018 (#124) in the jcontrol overview; Use it doesn't describe agents, and its pause text still matches the wiring." }
+stamp = { hash = "b3:eaaf1da465fa3b26", by = "agent:builder-M7-10", note = "Earlier: Pause text says other PCs' pointer stops at its edge, copies stay until you resume. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter; Use it is unchanged by the merge and its pause text matches." }
 
