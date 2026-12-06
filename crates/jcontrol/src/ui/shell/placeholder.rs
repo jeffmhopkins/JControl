@@ -31,5 +31,14 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &ShellState) {
                  while a transfer runs.",
             );
         }
+        Page::Mcp => {
+            page_header(
+                ui,
+                pal,
+                "MCP",
+                "Let AI agents on your PCs take screenshots and use the mouse and keyboard, \
+                 through the Model Context Protocol. Off unless you turn it on.",
+            );
+        }
     }
 }

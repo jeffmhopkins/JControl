@@ -6,6 +6,7 @@
 //! ([`crate::linux::tray`]). Where there is no tray area, [`start`] returns `None` and
 //! closing the window quits.
 
+pub(crate) mod agent;
 pub(crate) mod icon;
 pub(crate) mod menu;
 pub(crate) mod progress;
