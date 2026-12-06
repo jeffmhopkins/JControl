@@ -25,6 +25,7 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   async-trait v0.1.92
   aws-lc-rs v1.19.0
   aws-lc-sys v0.47.0
+  base64 v0.23.1
   bitflags v2.13.2
   block-buffer v0.12.1
   block-padding v0.4.2
@@ -51,12 +52,16 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   crypto-common v0.2.2
   ctutils v0.4.8
   cursor-icon v1.2.0
+  darling v0.24.1
+  darling_core v0.24.1
+  darling_macro v0.24.1
   deranged v0.5.9
   digest v0.11.3
   dlib v0.5.3
   document-features v0.2.12
   downcast-rs v1.2.1
   dpi v0.1.2
+  dyn-clone v1.0.20
   ecolor v0.38.0
   eframe v0.38.0
   egui v0.38.0
@@ -68,6 +73,7 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   enumflags2 v0.7.12
   enumflags2_derive v0.7.12
   epaint v0.38.0
+  equivalent v1.0.3
   euclid v0.22.14
   fastrand v2.5.0
   fdeflate v0.3.7
@@ -77,7 +83,10 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   flume v0.12.0
   foldhash v0.2.0
   font-types v0.12.7
+  futures v0.3.34
+  futures-channel v0.3.34
   futures-core v0.3.34
+  futures-executor v0.3.34
   futures-io v0.3.34
   futures-macro v0.3.34
   futures-sink v0.3.34
@@ -98,10 +107,15 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   hkdf v0.13.0
   hmac v0.13.0
   hybrid-array v0.4.15
+  ident_case v1.0.1
   if-addrs v0.15.0
   image v0.25.10
+  indexmap v2.14.2
   inout v0.2.6
   itertools v0.15.0
+  itoa v1.0.19
+  jiff v1.1.0
+  jiff-core v1.1.0
   keyboard-types v0.8.3
   keyring-core v1.1.0
   kurbo v0.13.1
@@ -135,9 +149,10 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   ordered-stream v0.2.0
   parking_lot v0.12.5
   parking_lot_core v0.9.12
+  pastey v0.2.3
   peniko v0.6.1
   percent-encoding v2.3.2
-  pin-project-lite v0.2.18
+  pin-project-lite v0.2.19
   png v0.18.1
   polling v3.11.0
   pollster v1.0.3
@@ -158,17 +173,23 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   raw-window-handle v0.6.2
   rcgen v0.14.10
   read-fonts v0.46.0
+  ref-cast v1.0.27
+  ref-cast-impl v1.0.27
   regex v1.13.2
   regex-automata v0.4.19
   regex-syntax v0.8.12
   reis v0.7.1
   rfd v0.18.0
+  rmcp v3.12.1
+  rmcp-macros v3.12.1
   rustc-hash v2.1.3
   rustix v0.38.44
   rustix v1.1.6
   rustls v0.23.46
   rustls-pki-types v1.16.0
   rustls-webpki v0.103.17
+  schemars v1.2.3
+  schemars_derive v1.2.3
   scoped-tls v1.0.1
   scopeguard v1.2.0
   secret-service v6.0.0
@@ -176,6 +197,8 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   serde v1.0.229
   serde_core v1.0.229
   serde_derive v1.0.229
+  serde_derive_internals v0.30.0
+  serde_json v1.0.154
   serde_repr v0.1.21
   serde_spanned v1.1.3
   sha2 v0.11.3
@@ -190,6 +213,7 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   spin v0.9.9
   stable_deref_trait v1.2.1
   static_assertions v1.1.0
+  strsim v0.11.1
   subtle v2.6.1
   syn v2.0.119
   syn v3.0.10
@@ -203,16 +227,19 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   tinyvec v1.13.3
   tokio v1.54.1
   tokio-macros v2.7.2
+  tokio-util v0.7.20
   toml v1.2.3+spec-1.1.0
   toml_datetime v1.1.3+spec-1.1.0
   toml_parser v1.1.7+spec-1.1.0
   toml_writer v1.2.0+spec-1.1.0
   tracing v0.1.44
+  tracing-attributes v0.1.31
   tracing-core v0.1.36
   tray-icon v0.27.0
   typenum v1.20.1
   unicode-general-category v1.1.0
   unicode-ident v1.0.27
+  unicode-normalization v0.1.26
   unicode-properties v0.1.5
   unicode-segmentation v1.13.3
   untrusted v0.9.0
@@ -259,6 +286,7 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   zerofrom v0.1.8
   zerofrom-derive v0.1.8
   zeroize v1.9.2
+  zmij v1.0.23
   zruntime v0.2.4
 End of crate list.
 
@@ -1519,6 +1547,8 @@ Apache License 2.0
 
 Used by:
   aws-lc-sys 0.47.0 (https://github.com/aws/aws-lc-rs)
+  rmcp-macros 3.12.1 (https://github.com/modelcontextprotocol/rust-sdk/)
+  rmcp 3.12.1 (https://github.com/modelcontextprotocol/rust-sdk/)
 
 Apache License
 Version 2.0, January 2004
@@ -1755,6 +1785,67 @@ Used by:
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE
+
+================================================================================
+MIT License
+
+Used by:
+  schemars 1.2.3 (https://github.com/GREsau/schemars)
+
+#![allow(clippy::all)]
+use crate::_alloc_prelude::*;
+// Copied from regex_syntax crate to avoid pulling in the whole crate just for a utility function
+// https://github.com/rust-lang/regex/blob/431c4e4867e1eb33eb39b23ed47c9934b2672f8f/regex-syntax/src/lib.rs
+//
+// Copyright (c) 2014 The Rust Project Developers
+//
+// Permission is hereby granted, free of charge, to any
+// person obtaining a copy of this software and associated
+// documentation files (the "Software"), to deal in the
+// Software without restriction, including without
+// limitation the rights to use, copy, modify, merge,
+// publish, distribute, sublicense, and/or sell copies of
+// the Software, and to permit persons to whom the Software
+// is furnished to do so, subject to the following
+// conditions:
+//
+// The above copyright notice and this permission notice
+// shall be included in all copies or substantial portions
+// of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+// ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+// TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+// PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+// SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+// CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+// OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+// IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+// DEALINGS IN THE SOFTWARE.
+
+pub fn escape(text: &str) -> String {
+    let mut quoted = String::new();
+    escape_into(text, &mut quoted);
+    quoted
+}
+
+fn escape_into(text: &str, buf: &mut String) {
+    buf.reserve(text.len());
+    for c in text.chars() {
+        if is_meta_character(c) {
+            buf.push('\\');
+        }
+        buf.push(c);
+    }
+}
+
+fn is_meta_character(c: char) -> bool {
+    match c {
+        '\\' | '.' | '+' | '*' | '?' | '(' | ')' | '|' | '[' | ']' | '{' | '}' | '^' | '$'
+        | '#' | '&' | '-' | '~' => true,
+        _ => false,
+    }
+}
 
 ================================================================================
 MIT License
@@ -2182,6 +2273,7 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
+  unicode-normalization 0.1.26 (https://github.com/unicode-rs/unicode-normalization)
   unicode-properties 0.1.5 (https://github.com/unicode-rs/unicode-properties)
   unicode-segmentation 1.13.3 (https://github.com/unicode-rs/unicode-segmentation)
 
@@ -2331,12 +2423,15 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
+  futures-channel 0.3.34 (https://github.com/rust-lang/futures-rs)
   futures-core 0.3.34 (https://github.com/rust-lang/futures-rs)
+  futures-executor 0.3.34 (https://github.com/rust-lang/futures-rs)
   futures-io 0.3.34 (https://github.com/rust-lang/futures-rs)
   futures-macro 0.3.34 (https://github.com/rust-lang/futures-rs)
   futures-sink 0.3.34 (https://github.com/rust-lang/futures-rs)
   futures-task 0.3.34 (https://github.com/rust-lang/futures-rs)
   futures-util 0.3.34 (https://github.com/rust-lang/futures-rs)
+  futures 0.3.34 (https://github.com/rust-lang/futures-rs)
 
 Copyright (c) 2016 Alex Crichton
 Copyright (c) 2017 The Tokio Authors
@@ -2516,6 +2611,70 @@ Used by:
   windows-native-keyring-store 1.1.0 (https://github.com/open-source-cooperative/windows-native-keyring-store.git)
 
 Copyright (c) 2016 keyring Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+================================================================================
+MIT License
+
+Used by:
+  indexmap 2.14.2 (https://github.com/indexmap-rs/indexmap)
+
+Copyright (c) 2016--2017
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+================================================================================
+MIT License
+
+Used by:
+  equivalent 1.0.3 (https://github.com/indexmap-rs/equivalent)
+
+Copyright (c) 2016--2023
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -3346,6 +3505,7 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
+  tracing-attributes 0.1.31 (https://github.com/tokio-rs/tracing)
   tracing-core 0.1.36 (https://github.com/tokio-rs/tracing)
   tracing 0.1.44 (https://github.com/tokio-rs/tracing)
 
@@ -4566,6 +4726,36 @@ SOFTWARE.
 MIT License
 
 Used by:
+  darling 0.24.1 (https://github.com/TedDriggs/darling)
+  darling_core 0.24.1 (https://github.com/TedDriggs/darling)
+  darling_macro 0.24.1 (https://github.com/TedDriggs/darling)
+
+MIT License
+
+Copyright (c) 2017 Ted Driggs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+MIT License
+
+Used by:
   crc32fast 1.5.6 (https://github.com/srijs/rust-crc32fast)
 
 MIT License
@@ -4606,6 +4796,35 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice (including the next paragraph) shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+================================================================================
+MIT License
+
+Used by:
+  schemars 1.2.3 (https://github.com/GREsau/schemars)
+  schemars_derive 1.2.3 (https://github.com/GREsau/schemars)
+
+MIT License
+
+Copyright (c) 2019 Graham Esau
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ================================================================================
 MIT License
@@ -4910,6 +5129,7 @@ USE OR OTHER DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
+  tokio-util 0.7.20 (https://github.com/tokio-rs/tokio)
   tokio 1.54.1 (https://github.com/tokio-rs/tokio)
 
 MIT License
@@ -5065,6 +5285,7 @@ MIT License
 
 Used by:
   color 0.3.3 (https://github.com/linebender/color)
+  ident_case 1.0.1 (https://github.com/TedDriggs/ident_case)
   linebender_resource_handle 0.1.1 (https://github.com/linebender/raw_resource_handle)
 
 MIT License
@@ -5150,22 +5371,29 @@ Used by:
   adler2 2.0.1 (https://github.com/oyvindln/adler2)
   async-trait 0.1.92 (https://github.com/dtolnay/async-trait)
   concurrent-queue 2.5.0 (https://github.com/smol-rs/concurrent-queue)
+  dyn-clone 1.0.20 (https://github.com/dtolnay/dyn-clone)
   endi 1.1.1 (https://github.com/zeenix/endi)
   fastrand 2.5.0 (https://github.com/smol-rs/fastrand)
+  itoa 1.0.19 (https://github.com/dtolnay/itoa)
   linux-raw-sys 0.12.1 (https://github.com/sunfishcode/linux-raw-sys)
   linux-raw-sys 0.4.15 (https://github.com/sunfishcode/linux-raw-sys)
   once_cell 1.21.4 (https://github.com/matklad/once_cell)
   ordered-stream 0.2.0 (https://github.com/danieldg/ordered-stream)
-  pin-project-lite 0.2.18 (https://github.com/taiki-e/pin-project-lite)
+  pastey 0.2.3 (https://github.com/as1100k/pastey)
+  pin-project-lite 0.2.19 (https://github.com/taiki-e/pin-project-lite)
   polling 3.11.0 (https://github.com/smol-rs/polling)
   proc-macro2 1.0.107 (https://github.com/dtolnay/proc-macro2)
   quote 1.0.47 (https://github.com/dtolnay/quote)
+  ref-cast-impl 1.0.27 (https://github.com/dtolnay/ref-cast)
+  ref-cast 1.0.27 (https://github.com/dtolnay/ref-cast)
   reis 0.7.1 (https://github.com/ids1024/reis)
   rustix 0.38.44 (https://github.com/bytecodealliance/rustix)
   rustix 1.1.6 (https://github.com/bytecodealliance/rustix)
   serde 1.0.229 (https://github.com/serde-rs/serde)
   serde_core 1.0.229 (https://github.com/serde-rs/serde)
   serde_derive 1.0.229 (https://github.com/serde-rs/serde)
+  serde_derive_internals 0.30.0 (https://github.com/serde-rs/serde)
+  serde_json 1.0.154 (https://github.com/serde-rs/json)
   serde_repr 0.1.21 (https://github.com/dtolnay/serde-repr)
   smol_str 0.2.2 (https://github.com/rust-analyzer/smol_str)
   syn 2.0.119 (https://github.com/dtolnay/syn)
@@ -5176,6 +5404,7 @@ Used by:
   thiserror 2.0.21 (https://github.com/dtolnay/thiserror)
   unicode-ident 1.0.27 (https://github.com/dtolnay/unicode-ident)
   x11-dl 2.21.0 (https://github.com/AltF02/x11-rs.git)
+  zmij 1.0.23 (https://github.com/dtolnay/zmij)
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -5357,6 +5586,8 @@ Used by:
   aho-corasick 1.1.5 (https://github.com/BurntSushi/aho-corasick)
   byteorder-lite 0.1.0 (https://github.com/image-rs/byteorder-lite)
   byteorder 1.5.1 (https://github.com/BurntSushi/byteorder)
+  jiff-core 1.1.0 (https://github.com/BurntSushi/jiff)
+  jiff 1.1.0 (https://github.com/BurntSushi/jiff)
   memchr 2.8.3 (https://github.com/BurntSushi/memchr)
 
 The MIT License (MIT)
@@ -5380,6 +5611,36 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+================================================================================
+MIT License
+
+Used by:
+  strsim 0.11.1 (https://github.com/rapidfuzz/strsim-rs)
+
+The MIT License (MIT)
+
+Copyright (c) 2015 Danny Guo
+Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com>
+Copyright (c) 2018 Akash Kurdekar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ================================================================================
 MIT License
@@ -5504,6 +5765,34 @@ SOFTWARE.
 MIT License
 
 Used by:
+  base64 0.23.1 (https://github.com/marshallpierce/rust-base64)
+
+The MIT License (MIT)
+
+Copyright (c) 2025 Alice Maz, Marshall Pierce
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+================================================================================
+MIT License
+
+Used by:
   harfrust 0.15.0 (https://github.com/harfbuzz/harfrust)
 
 The MIT License (MIT)
@@ -5564,6 +5853,7 @@ Unicode License v3
 
 Used by:
   unicode-ident 1.0.27 (https://github.com/dtolnay/unicode-ident)
+  unicode-normalization 0.1.26 (https://github.com/unicode-rs/unicode-normalization)
 
 UNICODE LICENSE V3
 

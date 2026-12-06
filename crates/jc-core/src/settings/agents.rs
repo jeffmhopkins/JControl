@@ -18,7 +18,14 @@
 //! name = "Claude Desktop"
 //! pc = "<64 hex digits>"
 //! pc_name = "Desk"
+//!
+//! [[agents.removed]]
+//! fingerprint = "<64 hex digits>"
 //! ```
+//!
+//! A removed agent's fingerprint stays in `removed` ([`AgentSettings::is_removed`]), at most
+//! [`MAX_REMOVED_AGENTS`] of them, so a PC that was away can't approve it here again by
+//! announcing it. A removed key is never approved again: the agent pairs with a fresh one.
 
 use std::fmt;
 
@@ -166,6 +173,19 @@ pub struct AgentSettings {
     /// One entry per paired agent, each fingerprint at most once.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     paired: Vec<PairedAgent>,
+    /// Agents removed on this PC or on a paired PC, each fingerprint at most once.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    removed: Vec<RemovedAgent>,
+}
+
+/// The most removed agents kept; past it, the oldest record goes.
+pub const MAX_REMOVED_AGENTS: usize = 256;
+
+/// An agent removed on one of the user's PCs, kept so it stays removed on all of them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+struct RemovedAgent {
+    #[serde(with = "fingerprint_hex")]
+    fingerprint: Fingerprint,
 }
 
 impl AgentSettings {
@@ -182,7 +202,8 @@ impl AgentSettings {
     }
 
     /// Adds `agent`. Pairing again with an agent already paired replaces its entry, keeping
-    /// its place.
+    /// its place. A caller checks [`AgentSettings::is_removed`] first: a removed key is
+    /// never paired again.
     pub fn pair(&mut self, agent: PairedAgent) {
         match self
             .paired
@@ -194,9 +215,29 @@ impl AgentSettings {
         }
     }
 
+    /// Whether the agent with this fingerprint was removed, here or on a paired PC, and not
+    /// approved here since.
+    #[must_use]
+    pub fn is_removed(&self, fingerprint: &Fingerprint) -> bool {
+        self.removed.iter().any(|r| &r.fingerprint == fingerprint)
+    }
+
+    /// The removed agents' fingerprints, oldest first.
+    pub fn removed(&self) -> impl Iterator<Item = &Fingerprint> {
+        self.removed.iter().map(|r| &r.fingerprint)
+    }
+
     /// Removes the agent with this fingerprint and returns its entry, or `None` when it
-    /// wasn't paired.
+    /// wasn't paired. Either way it is recorded as removed, so it stays removed.
     pub fn remove(&mut self, fingerprint: &Fingerprint) -> Option<PairedAgent> {
+        if !self.is_removed(fingerprint) {
+            self.removed.push(RemovedAgent {
+                fingerprint: *fingerprint,
+            });
+            if self.removed.len() > MAX_REMOVED_AGENTS {
+                self.removed.remove(0);
+            }
+        }
         let index = self
             .paired
             .iter()
@@ -208,7 +249,7 @@ impl AgentSettings {
     /// settings are left out of the file.
     #[must_use]
     pub fn is_default(&self) -> bool {
-        self.switches.is_default() && self.paired.is_empty()
+        self.switches.is_default() && self.paired.is_empty() && self.removed.is_empty()
     }
 
     pub(super) fn check_unique(&self) -> Result<(), InvalidSettings> {
@@ -218,6 +259,14 @@ impl AgentSettings {
                 .any(|a| a.fingerprint == agent.fingerprint)
             {
                 return Err(InvalidSettings::DuplicateAgent(agent.fingerprint));
+            }
+        }
+        for (i, removed) in self.removed.iter().enumerate() {
+            if self.removed[..i]
+                .iter()
+                .any(|r| r.fingerprint == removed.fingerprint)
+            {
+                return Err(InvalidSettings::DuplicateAgent(removed.fingerprint));
             }
         }
         Ok(())
