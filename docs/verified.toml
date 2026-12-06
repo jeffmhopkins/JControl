@@ -123,6 +123,9 @@ stamp = { hash = "b3:b9faf0640b22e747", by = "agent:builder-M7-10", note = "Earl
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
 
+["ARCH#components"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e681b2caa4088314", by = "agent:builder-M7-10", note = "Earlier: Input::Paused and the crossing's pause stay within each crate's Owns and Never. Merge of main brought #140 (agents on X11 and KDE Plasma) and #139 (files on the Windows clipboard); the table is unchanged." }
+
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
 
@@ -761,6 +764,9 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
+
+["CRATE-JCONTROL#overview"."body"]
+stamp = { hash = "b3:e681b2caa4088314", by = "agent:builder-M7-10", note = "Earlier: the pause sentences (crossing pause, peers can't cross in) and the capture relay kept only for agents::user_input; re-read, intact. Merge of main brought #140 (agents on X11 and KDE Plasma) and #139 (files on the Windows clipboard): agents paragraph now covers KDE and X11 injectors and idle time; nothing about pause." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -1635,8 +1641,14 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 ["USER-GUIDE#first-start-ubuntu"."body"]
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
+["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e681b2caa4088314", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought #140 (agents on X11 and KDE Plasma) and #139 (files on the Windows clipboard) in the jcontrol overview's agents part; this section mentions neither, unchanged." }
+
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
+
+["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e681b2caa4088314", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought #140 (agents on X11 and KDE Plasma) and #139 (files on the Windows clipboard) in the jcontrol overview's agents part; this section mentions neither, unchanged." }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:20d5ef36f9afae67", by = "agent:claude-m9-8", note = "Ubuntu default desktop, Xorg and KDE Plasma now listed as controllable; Wayland banner note covers Plasma; Xorg shows the Windows border and banner" }
@@ -1644,15 +1656,30 @@ stamp = { hash = "b3:20d5ef36f9afae67", by = "agent:claude-m9-8", note = "Ubuntu
 ["USER-GUIDE#mcp"."dep:ADR-0018"]
 stamp = { hash = "b3:a9c14ce0ecbb1deb", by = "agent:builder-M9-6", note = "This branch: the MCP section checked against the page, prompt, banner, jcontrol mcp --name, install path, log; it states the OS user account as the trust boundary, which ADR-0018 says. The merge brought #124 (ADR-0018 accepted, superseding ADR-0017; docs now cite it); this branch's new agent references now cite ADR-0018 too, now its depends_on" }
 
+["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e681b2caa4088314", by = "agent:builder-M7-10", note = "Earlier: no pause claims. Merge of main brought #140 (agents on X11 and KDE Plasma) and #139 (files on the Windows clipboard): re-read the desktops list and the border/banner paragraph; nothing about pause, holds." }
+
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
+
+["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e681b2caa4088314", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought #140 (agents on X11 and KDE Plasma) and #139 (files on the Windows clipboard) in the jcontrol overview's agents part; this section mentions neither, unchanged." }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
+["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e681b2caa4088314", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought #140 (agents on X11 and KDE Plasma) and #139 (files on the Windows clipboard) in the jcontrol overview's agents part; this section mentions neither, unchanged." }
+
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
+["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e681b2caa4088314", by = "agent:builder-M7-10", note = "Earlier: pause rewording doesn't touch this section. Merge of main brought #140 (agents on X11 and KDE Plasma) and #139 (files on the Windows clipboard) in the jcontrol overview's agents part; this section mentions neither, unchanged." }
+
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:237bd9b5338298a5", by = "agent:builder-M7-10", note = "Earlier: Pause text says other PCs' pointer stops at its edge, copies stay until you resume. Merge of main brought #110 (Change folder): the landing folder in settings, the transfers wiring and the Files bullet; the Files bullet now explains Change folder; 'pairing and files carry on' while paused still holds." }
+
+["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e681b2caa4088314", by = "agent:builder-M7-10", note = "Earlier: pause text (other PCs stop at its edge, copies stay until resume). Merge of main brought #140 (agents on X11 and KDE Plasma) and #139 (files on the Windows clipboard); Use it is unchanged and still matches." }
 
