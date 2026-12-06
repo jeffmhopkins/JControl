@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:d5a1390eff3a32c5", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:da906acb77c8857a", by = "agent:m9-9-builder", note = "M9-9 re-read: crate ownership rows unchanged; launcher lookup sits in jc-mcp's local channel, opens no listener" }
+stamp = { hash = "b3:b4c22a1ae9fb59ab", by = "agent:builder-M3-4", note = "Re-read the components table against M3-4's jc-core and jc-proto overview edits: jc-proto still owns the wire messages (now with the clipboard Files format) and never does I/O; jc-core still owns the platform traits (Clipboard gains read_files/write_files) and reads file sizes through std::fs as drag/send.rs already does, calling no OS API directly; no row changes. Merge of main brought ADR-0020 only." }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -118,7 +118,7 @@ stamp = { hash = "b3:9cadbdd6de211b5c", by = "agent:builder-M6-4", note = "Re-re
 stamp = { hash = "b3:45533e5a0fe4c349", by = "agent:builder-M9-3", note = "Re-read: the only change is that the ADR link now cites ADR-0018, which supersedes ADR-0017 and restates it with the launcher binding and the trust-boundary wording; nothing this section says changes" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:c67a18b3ded890e3", by = "agent:builder-M9-2", note = "Re-read the table: jc-proto still owns the wire messages (now with msg::agent) and jc-core the platform traits (now with ScreenCapture); no row changes." }
+stamp = { hash = "b3:42c4dd3627626484", by = "agent:builder-M3-4", note = "Re-read the components table against M3-4's jc-core and jc-proto overview edits: jc-proto still owns the wire messages (now with the clipboard Files format) and never does I/O; jc-core still owns the platform traits (Clipboard gains read_files/write_files) and reads file sizes through std::fs as drag/send.rs already does, calling no OS API directly; no row changes. Merge of main brought ADR-0020 only." }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:1c31c755b3754f91", by = "agent:builder-M4-1", note = "re-read after the jc-transfer doc's review-round-1 edits (name rules, end-of-stream check, cancel while stalled): the jc-transfer row still says chunked streams, progress, cancel and the landing folder, and never input or clipboard; jc-proto row unchanged" }
