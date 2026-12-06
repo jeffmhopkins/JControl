@@ -108,11 +108,16 @@ depends_on = ["ADR-0014", "ADR-0017"]
     clipboard backend, clipboard sharing is off and the rest runs.
     `transfer.rs` sends and receives files. The forwarding hands it the files a drag
     dropped on a peer, and it sends each on its own stream of that peer's session; while a
-    session is open it accepts the peer's transfer streams and lands each file in
-    `Downloads/JControl` with no prompt. Every transfer is one row on the Transfers page,
+    session is open it accepts the peer's transfer streams and lands each file, with no
+    prompt, in the landing folder: the one saved in the settings, or else
+    `Downloads/JControl`. Every transfer is one row on the Transfers page,
     sent as a whole list when one starts or ends and every 250 ms while any runs; Cancel
     stops it on both PCs, Retry sends a cancelled or failed file again, Show in folder opens
-    its folder (on Windows with the file selected), and Change folder isn't wired yet. On
+    its folder (on Windows with the file selected), and Change folder opens the OS's own
+    folder picker (`rfd`: the common item dialog on Windows, the desktop portal's
+    FileChooser on Linux) on a thread of its own, so quitting never waits for the dialog,
+    saves the folder picked and lands every
+    transfer that starts after it there. On
     Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
     the sessions move to the runtime's other worker while the forwarding waits, and so
     does X11's, which can take as long; on GNOME Wayland a drag can't be read (M5-4), so

@@ -169,9 +169,12 @@ depends_on = ["CRATE-JCONTROL#overview"]
   pointer. Push it back across the same edge to return.
 - **Clipboard.** Copy text or an image on one PC and paste it on the PC you move to.
 - **Files.** Drag files from one PC's screen across the crossing edge and let go on the other
-  PC. They land in a `JControl` folder in that PC's Downloads folder. Progress shows as a ring
-  on the tray icon and on the **Transfers** page, where you can cancel a transfer, retry one
-  that failed, or open the folder. In this alpha you can drag files off a Windows PC, or off
+  PC. They land in a `JControl` folder in that PC's Downloads folder, until you choose another
+  with **Change** beside the landing folder on the **Transfers** page, which opens your OS's
+  own folder picker. Files sent after that land in the folder you chose, on every later start
+  too; a file already on its way finishes where it began. Progress shows as a ring on the
+  tray icon and on the **Transfers** page, where you can cancel a transfer, retry one that
+  failed, or open the folder. In this alpha you can drag files off a Windows PC, or off
   an Ubuntu PC signed in to **Ubuntu on Xorg**. On Wayland (Ubuntu's default session, or KDE
   Plasma) a PC receives files but can't send them by dragging.
 - **Tray icon.** Left click opens the window. Right click shows each paired PC and whether
