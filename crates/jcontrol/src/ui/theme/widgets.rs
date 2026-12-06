@@ -197,11 +197,22 @@ pub(crate) fn fingerprint(ui: &mut Ui, pal: &Palette, fp: ShownFingerprint, size
 }
 
 /// The four colour squares of a fingerprint, 12 by 12 with 3 between, each outlined so a
-/// black square still shows on the dark theme.
-pub(crate) fn colour_squares(ui: &mut Ui, pal: &Palette, squares: [[u8; 3]; 4]) {
+/// black square still shows on the dark theme. Returns each square's rect, in `squares`
+/// order.
+///
+/// The squares always read left to right, as on every other PC, so a right-to-left layout,
+/// which places each new item left of the last, gets them last first.
+pub(crate) fn colour_squares(ui: &mut Ui, pal: &Palette, squares: [[u8; 3]; 4]) -> [Rect; 4] {
     ui.spacing_mut().item_spacing.x = 3.0;
-    for [r, g, b] in squares {
+    let mut rects = [Rect::NOTHING; 4];
+    let mut order = [0, 1, 2, 3];
+    if ui.layout().prefer_right_to_left() {
+        order.reverse();
+    }
+    for i in order {
+        let [r, g, b] = squares[i];
         let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
+        rects[i] = rect;
         ui.painter()
             .rect_filled(rect, CornerRadius::same(3), Color32::from_rgb(r, g, b));
         ui.painter().rect_stroke(
@@ -211,6 +222,7 @@ pub(crate) fn colour_squares(ui: &mut Ui, pal: &Palette, squares: [[u8; 3]; 4]) 
             StrokeKind::Inside,
         );
     }
+    rects
 }
 
 /// An outlined focus ring for keyboard focus, in the accent.
@@ -245,5 +257,40 @@ mod tests {
         assert!(l.r() > c.r() && l.g() > c.g());
         assert_eq!(l.b(), 255);
         assert_eq!(lighten(c, 0.0), c);
+    }
+
+    /// Lays out the squares in `layout`, nested in `horizontal` as `fingerprint` does, and
+    /// returns their rects in `squares` order.
+    fn squares_in(layout: Layout) -> [Rect; 4] {
+        let ctx = egui::Context::default();
+        let mut rects = [Rect::NOTHING; 4];
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            let pal = Palette::of(ui.ctx().theme());
+            ui.with_layout(layout, |ui| {
+                ui.horizontal(|ui| {
+                    rects = colour_squares(ui, pal, [[0, 0, 0], [1, 1, 1], [2, 2, 2], [3, 3, 3]]);
+                });
+            });
+        });
+        out.textures_delta.clear();
+        rects
+    }
+
+    /// #97: This PC's fingerprint sits in a row's right-to-left side, and drew its squares
+    /// last first, the reverse of the other PC's prompt.
+    #[test]
+    fn colour_squares_read_left_to_right_in_both_layouts() {
+        for layout in [
+            Layout::left_to_right(Align::Center),
+            Layout::right_to_left(Align::Center),
+        ] {
+            let rects = squares_in(layout);
+            for pair in rects.windows(2) {
+                assert!(
+                    pair[0].max.x <= pair[1].min.x,
+                    "squares out of order in {layout:?}: {rects:?}"
+                );
+            }
+        }
     }
 }
