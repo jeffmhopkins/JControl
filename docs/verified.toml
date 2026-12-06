@@ -96,6 +96,12 @@ stamp = { hash = "b3:219c1665e82c6d61", by = "agent:reviewer-fix", note = "Revie
 ["AGENTS#state"."dep:TOOL#plans"]
 stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewrote: ops/maintainer.md and heads/<role>.txt added, hw/ files dropped for the hardware issue, every file's format and day-0 content; roster tables match plan.rs (role table skipped, row table read, merged/ended finished) per TOOL#plans" }
 
+["ARCH#components"."body"]
+stamp = { hash = "b3:d6d40e9059432c63", by = "agent:builder-M9-1", note = "Re-read the Components table: kept M9-1's move of the audit log from jc-mcp to jc-core (each target PC's main process writes it; jc-mcp is a stateless relay); the merge changed jc-mcp's ADR link to ADR-0017, kept; other rows unchanged" }
+
+["ARCH#components"."dep:CRATE-JC-CORE#overview"]
+stamp = { hash = "b3:4cc18dda19fdead0", by = "agent:builder-M9-1", note = "Re-read the Components table: kept M9-1's move of the audit log from jc-mcp to jc-core (each target PC's main process writes it; jc-mcp is a stateless relay); the merge changed jc-mcp's ADR link to ADR-0017, kept; other rows unchanged" }
+
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
@@ -159,6 +165,9 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 ["CLAUDE#which-repo"."dep:AGENT-INTAKE#outputs"]
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
+["CRATE-JC-CORE#overview"."body"]
+stamp = { hash = "b3:4cc18dda19fdead0", by = "agent:builder-M9-1", note = "Re-read the whole Overview: M9-1's agent settings and audit log paragraphs and Owns line still match the code; the merge brought ADR-0017 (supersedes ADR-0015), so the paragraph and code comments now cite ADR-0017, and #107's ScreenCapture sentence sits beside them unchanged" }
+
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
@@ -169,7 +178,7 @@ stamp = { hash = "b3:2f2944055aa8d0d3", by = "agent:planner", note = "re-read af
 stamp = { hash = "b3:ef2eae50b6ea495e", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/mod.rs"]
-stamp = { hash = "b3:49699104aa03929e", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
+stamp = { hash = "b3:b4d7082c4131ff0c", by = "agent:builder-M9-1", note = "Re-read the whole Overview: M9-1's agent settings and audit log paragraphs and Owns line still match the code; the merge brought ADR-0017 (supersedes ADR-0015), so the paragraph and code comments now cite ADR-0017, and #107's ScreenCapture sentence sits beside them unchanged" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/paths.rs"]
 stamp = { hash = "b3:2b9fd9f24c5968e1", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
@@ -253,13 +262,13 @@ stamp = { hash = "b3:f23dca9f8a623cbb", by = "agent:builder-M4-4", note = "Re-re
 stamp = { hash = "b3:314feb9b7e3d2fc3", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/agents.rs"]
-stamp = { hash = "b3:bb00b0e7dd57efec", by = "agent:builder-M9-1", note = "Re-read the Overview after adding AgentSwitch::ALL (a list constant, no behaviour change); the agent settings and audit log paragraphs still match the code" }
+stamp = { hash = "b3:baf29cd67ae1f624", by = "agent:builder-M9-1", note = "Re-read the whole Overview: M9-1's agent settings and audit log paragraphs and Owns line still match the code; the merge brought ADR-0017 (supersedes ADR-0015), so the paragraph and code comments now cite ADR-0017, and #107's ScreenCapture sentence sits beside them unchanged" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/migrate.rs"]
 stamp = { hash = "b3:298524d300b36b57", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/mod.rs"]
-stamp = { hash = "b3:e86a513cbbd9caae", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
+stamp = { hash = "b3:d0302ff3c7c2b9a6", by = "agent:builder-M9-1", note = "Re-read the whole Overview: M9-1's agent settings and audit log paragraphs and Owns line still match the code; the merge brought ADR-0017 (supersedes ADR-0015), so the paragraph and code comments now cite ADR-0017, and #107's ScreenCapture sentence sits beside them unchanged" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/paths.rs"]
 stamp = { hash = "b3:1b79c1a54617ec2c", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
