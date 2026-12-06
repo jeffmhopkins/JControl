@@ -28,9 +28,11 @@
 //! - **Approval and removal.** An agent approved here is announced to every paired PC
 //!   ([`Agent::Approved`]), and again each time one connects, so a PC that was away learns
 //!   it. Removing an agent on any PC removes it here and tells every connected peer
-//!   ([`Agent::Removed`]); a PC forwards a removal only when it changed its own list, so it
-//!   can't loop. A removal is repeated to each PC that connects later while this process
-//!   runs.
+//!   ([`Agent::Removed`]); a PC forwards a removal only when it changed its own settings, so
+//!   it can't loop. A removal is kept in the settings (`AgentSettings::is_removed`), so it
+//!   outlives a restart: it is repeated to each PC that connects, and a peer announcing the
+//!   agent again is ignored. Only this PC's own user approving the agent here clears it. An
+//!   agent approved here keeps this PC as its host whatever a peer announces.
 //! - **Audit log.** The service is the log's one writer: it appends each entry and prunes
 //!   old ones ([`AgentService::prune_audit`]) from the same owner, since a prune rewrites
 //!   the file and would lose an append made meanwhile.
@@ -71,6 +73,9 @@ pub const USER_QUIET: Duration = Duration::from_secs(3);
 
 /// The most clicks one [`AgentAction::MouseClick`] makes: a triple click.
 pub const MAX_CLICKS: u8 = 3;
+
+/// How long the host waits for a peer's answer to a request before failing it.
+pub const REPLY_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// How many steps a drag moves the pointer in, so apps that track motion see it move.
 const DRAG_STEPS: i32 = 8;
@@ -267,6 +272,7 @@ struct Control {
 #[derive(Debug)]
 struct Pending {
     ticket: Ticket,
+    deadline: Instant,
     image: Option<Incoming>,
 }
 
@@ -292,7 +298,6 @@ pub struct AgentService<I: InputInject, S: ScreenCapture> {
     pending: HashMap<(Fingerprint, u32), Pending>,
     control: Option<Control>,
     quiet_until: Option<Instant>,
-    removed: HashSet<Fingerprint>,
 }
 
 impl<I: InputInject, S: ScreenCapture> std::fmt::Debug for AgentService<I, S> {
@@ -327,7 +332,6 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             pending: HashMap::new(),
             control: None,
             quiet_until: None,
-            removed: HashSet::new(),
         }
     }
 
@@ -434,6 +438,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             (target, id),
             Pending {
                 ticket,
+                deadline: now + REPLY_TIMEOUT,
                 image: None,
             },
         );
@@ -459,7 +464,6 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             out.push(Output::WriteFailed(e.to_string()));
             return;
         }
-        self.removed.remove(&agent);
         out.push(Output::AgentsChanged);
         let approved = ApprovedAgent { agent, name };
         for peer in self.peers() {
@@ -478,11 +482,12 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
 
     // ---- sessions ----
 
-    /// A session with a paired PC opened: announce the agents approved here, and repeat the
-    /// removals made while this runs.
+    /// A session with a paired PC opened: announce the agents approved here, and repeat
+    /// every removal this PC knows of.
     pub fn connected(&mut self, peer: Fingerprint, out: &mut Vec<Output>) {
         self.connected.insert(peer);
-        for agent in self.store.agent_settings().paired() {
+        let settings = self.store.agent_settings();
+        for agent in settings.paired() {
             if agent.pc == self.me {
                 out.push(Output::Send {
                     to: peer,
@@ -493,12 +498,10 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
                 });
             }
         }
-        let mut removed: Vec<_> = self.removed.iter().copied().collect();
-        removed.sort_by_key(|a| a.0);
-        for agent in removed {
+        for agent in settings.removed() {
             out.push(Output::Send {
                 to: peer,
-                message: Message::Agent(Agent::Removed(agent)),
+                message: Message::Agent(Agent::Removed(*agent)),
             });
         }
     }
@@ -555,6 +558,10 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
     /// The user's own mouse or keyboard was used on this PC (any captured event but a lost
     /// capture), or a paired PC's user sent input to it: an agent in control loses it at
     /// once, and agents stay refused until the user has been idle for [`USER_QUIET`].
+    ///
+    /// Only the user's own input counts: the app never passes on input the OS marks as
+    /// injected (`LLMHF_INJECTED` and `LLKHF_INJECTED` on Windows), which includes the
+    /// agent's own, or every action would end its own control.
     pub fn user_input(&mut self, now: Instant, out: &mut Vec<Output>) {
         self.quiet_until = Some(now + USER_QUIET);
         if self.control.is_some() {
@@ -567,8 +574,19 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         self.user_input(now, out);
     }
 
-    /// Ends an agent's control once [`CONTROL_IDLE`] has passed since its last request.
+    /// Ends an agent's control once [`CONTROL_IDLE`] has passed since its last request, and
+    /// fails each request a peer hasn't answered within [`REPLY_TIMEOUT`].
     pub fn tick(&mut self, now: Instant, out: &mut Vec<Output>) {
+        let mut late: Vec<_> = self
+            .pending
+            .iter()
+            .filter(|(_, p)| now >= p.deadline)
+            .map(|(key, _)| *key)
+            .collect();
+        late.sort_by_key(|(_, id)| *id);
+        for (peer, id) in late {
+            self.fail_pending(peer, id, "that PC didn't answer in time", out);
+        }
         if self.control.is_some_and(|c| now >= c.until) {
             self.end_control(out);
         }
@@ -603,7 +621,14 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
     }
 
     fn approved_on(&mut self, from: Fingerprint, approved: ApprovedAgent, out: &mut Vec<Output>) {
-        if self.removed.contains(&approved.agent) {
+        let settings = self.store.agent_settings();
+        // A removed agent stays removed until this PC's own user approves it again, and an
+        // agent approved here keeps this PC as its host whatever a peer says.
+        if settings.is_removed(&approved.agent)
+            || settings
+                .paired_agent(&approved.agent)
+                .is_some_and(|a| a.pc == self.me)
+        {
             return;
         }
         let entry = PairedAgent {
@@ -612,7 +637,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             pc: from,
             pc_name: self.store.paired_pc_name(&from).unwrap_or_default(),
         };
-        if self.store.agent_settings().paired_agent(&approved.agent) == Some(&entry) {
+        if settings.paired_agent(&approved.agent) == Some(&entry) {
             return;
         }
         match self.store.pair_agent(entry) {
@@ -621,21 +646,22 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         }
     }
 
-    /// Removes `agent`. With `from`, the removal came from that peer: it is passed on only
-    /// when it changed this PC's list, and not back to `from`.
+    /// Removes `agent`, recording the removal in the settings so it outlives a restart.
+    /// With `from`, the removal came from that peer: it is passed on only when it changed
+    /// this PC's settings, and not back to `from`.
     fn forget(&mut self, agent: Fingerprint, from: Option<Fingerprint>, out: &mut Vec<Output>) {
-        let changed = match self.store.remove_agent(&agent) {
-            Ok(entry) => entry.is_some(),
+        let known = self.store.agent_settings().is_removed(&agent);
+        let (was_paired, saved) = match self.store.remove_agent(&agent) {
+            Ok(entry) => (entry.is_some(), true),
             Err(e) => {
                 out.push(Output::WriteFailed(e.to_string()));
-                false
+                (false, false)
             }
         };
-        if from.is_some() && !changed {
+        if from.is_some() && (known || !saved) && !was_paired {
             return;
         }
-        self.removed.insert(agent);
-        if changed {
+        if was_paired {
             out.push(Output::AgentsChanged);
         }
         if self.control.is_some_and(|c| c.agent == agent) {
@@ -725,6 +751,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         if let Some(Pending {
             ticket,
             image: Some(image),
+            ..
         }) = self.pending.remove(&(from, id))
         {
             out.push(Output::Completed {
@@ -779,6 +806,17 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         if let Some(refusal) = refused {
             self.log(agent, name, from, audit_action(&action, None), outcome, out);
             return AgentResult::Refused(refusal);
+        }
+        if let Err(result) = self.check(&action) {
+            self.log(
+                agent,
+                name,
+                from,
+                audit_action(&action, None),
+                AuditOutcome::Failed,
+                out,
+            );
+            return result;
         }
         if !matches!(action, AgentAction::ListMonitors) {
             self.take_control(agent, name.clone().unwrap_or_default(), from, now, out);
@@ -835,7 +873,51 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         }
     }
 
-    /// Does the allowed `action` on this PC.
+    /// Refuses or fails `action` before it takes control or injects anything: a monitor or
+    /// point off this PC, a limit passed, or text with a character that can't be typed.
+    fn check(&self, action: &AgentAction) -> Result<(), AgentResult> {
+        let on_screen = |point: &MonitorPoint| {
+            self.position(*point)
+                .map(|_| ())
+                .ok_or(AgentResult::Refused(AgentRefusal::NoSuchMonitor))
+        };
+        let too_large = Err(AgentResult::Refused(AgentRefusal::TooLarge));
+        match action {
+            AgentAction::ListMonitors => Ok(()),
+            AgentAction::Screenshot { monitor } => self
+                .monitor(*monitor)
+                .map(|_| ())
+                .ok_or(AgentResult::Refused(AgentRefusal::NoSuchMonitor)),
+            AgentAction::MouseMove { to } => on_screen(to),
+            AgentAction::MouseClick { at, count, .. } => {
+                if *count == 0 || *count > MAX_CLICKS {
+                    return too_large;
+                }
+                on_screen(at)
+            }
+            AgentAction::MouseDrag { from, to, .. } => on_screen(from).and_then(|()| on_screen(to)),
+            AgentAction::Scroll { at, .. } => on_screen(at),
+            AgentAction::KeyPress { keys } => {
+                if keys.is_empty() || keys.len() > MAX_CHORD_KEYS {
+                    return too_large;
+                }
+                Ok(())
+            }
+            AgentAction::TypeText { text } => {
+                if text.0.len() > MAX_TYPED_TEXT_LEN {
+                    return too_large;
+                }
+                typing::strokes(&text.0).map(|_| ()).ok_or_else(|| {
+                    AgentResult::Failed(String::from(
+                        "the text has a character JControl can't type yet: only printable \
+                         ASCII, tabs and line breaks, typed as on a US keyboard layout",
+                    ))
+                })
+            }
+        }
+    }
+
+    /// Does the allowed `action` on this PC; [`AgentService::check`] has passed it.
     fn perform(&mut self, action: &AgentAction) -> AgentResult {
         let outcome = match action {
             AgentAction::ListMonitors => return AgentResult::Monitors(self.monitors.clone()),

@@ -44,7 +44,9 @@ The agent settings ([ADR-0017](../adr/0017-agent-control-in-alpha.md)) are `Sett
 in `src/settings/agents.rs`: this PC's `AgentSwitches` (allow agents, screenshots, mouse,
 keyboard and agents on other PCs, all off on install, and the whole `[agents]` table left out
 of the file while they are) and one `PairedAgent` per agent (its fingerprint, name, and the
-PC it runs on), each fingerprint at most once. `AgentSwitches::refusing` names the switch
+PC it runs on), each fingerprint at most once, and the fingerprints of removed agents, so a
+removal outlives a restart. `pair` takes an agent off that list, so a peer's announcement is
+recorded only after `is_removed` says it wasn't removed. `AgentSwitches::refusing` names the switch
 that refuses an ability, checking allow first, then other PCs for an agent running
 elsewhere, then the ability's own switch. The audit log is in `src/audit/`: `AuditLog`
 appends one tab-separated line per agent request acted on or refused (time, agent, source
@@ -61,7 +63,7 @@ as an `AgentRequest` and finishes when its reply arrives (a screenshot gathered 
 chunks), and `list_pcs` answers there. Every request is checked on the PC it acts on, each
 time: the agent must be listed as approved on the PC the request came from, then
 `AgentSwitches::refusing` decides, and a refusal names the switch. A `MonitorPoint` must lie
-on the monitor it names; text types through a US-layout table of printable ASCII, tabs and
+on the monitor it names, and these checks run before the agent takes control; text types through a US-layout table of printable ASCII, tabs and
 line breaks, and a chord holds at most `MAX_CHORD_KEYS` keys. Each request acted on or
 refused is appended to the audit log, and `prune_audit` prunes it from the same owner so no
 append is lost to a prune. An agent acting takes control of the PC until `CONTROL_IDLE`
@@ -69,9 +71,11 @@ passes with no request; the user's own input (`user_input`, which `Ctrl+Alt+Esc`
 any key) or Stop ends it at once, releasing every key and button it held through `HeldInput`,
 and agents are refused with `StoppedByUser` until the user has been idle for `USER_QUIET`.
 `approve_here` records an agent approved on this PC and announces it to every connected PC,
-again on each connect; a removal is passed on to the other peers only when it changed the
-receiver's list, so it can't loop, and is repeated to PCs that connect later while the
-process runs. Agent names and failure reasons from a peer are cut to `MAX_AGENT_NAME_LEN` and
+again on each connect; a peer's announcement never replaces an agent hosted here, and is
+ignored for a removed agent. A removal is saved in the settings, repeated to every PC that
+connects, and passed on to the other peers only when it changed the receiver's settings, so
+it can't loop. A request a peer hasn't answered within `REPLY_TIMEOUT` fails at the next
+`tick`. Agent names and failure reasons from a peer are cut to `MAX_AGENT_NAME_LEN` and
 `MAX_REASON_LEN` bytes. The settings reach the service through the `AgentStore` trait, which
 `PairingStore` implements (`agent_settings`, `pair_agent` and `remove_agent` save like the
 rest); tests use `MemoryAgentStore`.

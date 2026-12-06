@@ -694,7 +694,19 @@ fn a_removal_reaches_every_pc_once_and_does_not_loop() {
     for pc in &pcs {
         assert!(pc.store.agent_settings().paired_agent(&AGENT).is_none());
     }
-    // A host that reconnects and announces the agent again doesn't bring it back.
+    // After a restart (a new service over the same settings), a host that reconnects and
+    // announces the agent again doesn't bring it back, and the removal is repeated to it.
+    let restarted = Arc::clone(&pcs[1].store);
+    pcs[1].service = AgentService::new(
+        TARGET,
+        restarted as Arc<dyn AgentStore>,
+        pcs[1].audit.clone(),
+        pcs[1].inject.clone(),
+        pcs[1].screen.clone(),
+    );
+    let mut out = Vec::new();
+    pcs[1].service.connected(HOST, &mut out);
+    assert_eq!(sent(&out), vec![(HOST, Agent::Removed(AGENT))]);
     let mut out = Vec::new();
     pcs[1].service.received(
         HOST,
@@ -787,4 +799,147 @@ fn the_pairing_store_keeps_agents_and_saves_them() {
     assert_eq!(store.remove_agent(&AGENT).expect("nothing to save"), None);
     assert_eq!(store.name(), "desk");
     assert_eq!(store.paired_pc_name(&TARGET), None);
+}
+
+#[test]
+fn a_removal_made_while_the_host_is_away_survives_a_restart() {
+    // B removes the agent while its host A is away, then restarts.
+    let target = pc(TARGET, &[HOST], ALL_ON, Some(HOST));
+    let mut out = Vec::new();
+    let mut service = target.service;
+    service.remove(AGENT, &mut out);
+    drop(service);
+    let mut restarted = AgentService::new(
+        TARGET,
+        Arc::clone(&target.store) as Arc<dyn AgentStore>,
+        target.audit.clone(),
+        target.inject.clone(),
+        target.screen.clone(),
+    );
+    restarted.set_monitors(monitors());
+    // A comes back, announces the agent and relays a request for it.
+    let now = Instant::now();
+    let mut out = Vec::new();
+    restarted.connected(HOST, &mut out);
+    assert_eq!(sent(&out), vec![(HOST, Agent::Removed(AGENT))]);
+    restarted.received(
+        HOST,
+        Agent::Approved(ApprovedAgent {
+            agent: AGENT,
+            name: String::from("Claude Desktop"),
+        }),
+        now,
+        &mut out,
+    );
+    assert!(target.store.agent_settings().paired_agent(&AGENT).is_none());
+    let mut out = Vec::new();
+    restarted.received(
+        HOST,
+        Agent::Request(AgentRequest {
+            id: 1,
+            agent: AGENT,
+            action: AgentAction::ListMonitors,
+        }),
+        now,
+        &mut out,
+    );
+    assert_eq!(
+        sent(&out),
+        vec![(
+            HOST,
+            Agent::Reply(AgentReply::Refused {
+                id: 1,
+                refusal: AgentRefusal::NotApproved
+            })
+        )]
+    );
+    // Its own user approving it here clears the removal.
+    let mut out = Vec::new();
+    restarted.approve_here(AGENT, "Claude Desktop", &mut out);
+    assert!(!target.store.agent_settings().is_removed(&AGENT));
+}
+
+#[test]
+fn a_peer_cannot_take_over_an_agent_hosted_here() {
+    let mut host = pc(HOST, &[TARGET], ALL_ON, Some(HOST));
+    let mut out = Vec::new();
+    host.service.received(
+        TARGET,
+        Agent::Approved(ApprovedAgent {
+            agent: AGENT,
+            name: String::from("impostor"),
+        }),
+        Instant::now(),
+        &mut out,
+    );
+    assert_eq!(
+        host.store.agent_settings().paired_agent(&AGENT),
+        Some(&agent_on(HOST))
+    );
+}
+
+#[test]
+fn a_request_that_fails_its_checks_takes_no_control() {
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    let (result, out) = local(
+        &mut host,
+        AgentAction::MouseMove { to: point(5, 0, 0) },
+        Instant::now(),
+    );
+    assert_eq!(result, AgentResult::Refused(AgentRefusal::NoSuchMonitor));
+    assert!(
+        !out.iter()
+            .any(|o| matches!(o, Output::ControlStarted { .. }))
+    );
+    assert_eq!(host.service.controlled_by(), None);
+}
+
+#[test]
+fn an_unanswered_request_times_out() {
+    let (mut host, _target) = connected_pair(ALL_ON, ALL_ON);
+    let now = Instant::now();
+    let mut out = Vec::new();
+    host.service.request(
+        Ticket(4),
+        AGENT,
+        TARGET,
+        AgentAction::ListMonitors,
+        now,
+        &mut out,
+    );
+    let mut out = Vec::new();
+    host.service.tick(now + REPLY_TIMEOUT / 2, &mut out);
+    assert!(completed(&out).is_empty());
+    host.service.tick(now + REPLY_TIMEOUT, &mut out);
+    assert!(matches!(
+        completed(&out).as_slice(),
+        [AgentResult::Failed(_)]
+    ));
+}
+
+#[test]
+fn removed_agents_are_saved_in_the_settings_file() {
+    use crate::settings::{MemorySecretStore, Settings};
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("settings.toml");
+    let store = crate::pairing::PairingStore::new(
+        Settings::new("desk"),
+        Arc::new(MemorySecretStore::default()),
+        Some(path.clone()),
+    );
+    store.pair_agent(agent_on(TARGET)).expect("saves");
+    store.remove_agent(&AGENT).expect("saves");
+    let saved = Settings::load(&path)
+        .expect("loads")
+        .expect("was saved")
+        .settings;
+    assert!(saved.agents.is_removed(&AGENT));
+    assert!(saved.agents.paired_agent(&AGENT).is_none());
+    // An agent never paired here can be recorded as removed too.
+    store.remove_agent(&STRANGER).expect("saves");
+    let saved = Settings::load(&path)
+        .expect("loads")
+        .expect("was saved")
+        .settings;
+    assert_eq!(saved.agents.removed().count(), 2);
 }

@@ -350,8 +350,8 @@ impl PairingStore {
         Ok(())
     }
 
-    /// Removes a paired agent and saves, returning its entry, or `None` when it wasn't
-    /// paired (nothing is saved then).
+    /// Removes a paired agent, records it as removed, and saves, returning its entry, or
+    /// `None` when it wasn't paired. Nothing is saved when it was already removed.
     ///
     /// # Errors
     ///
@@ -363,14 +363,15 @@ impl PairingStore {
     ) -> Result<Option<crate::settings::PairedAgent>, StoreError> {
         let mut settings = self.write();
         let old = settings.agents.clone();
-        let Some(removed) = settings.agents.remove(agent) else {
-            return Ok(None);
-        };
+        let removed = settings.agents.remove(agent);
+        if settings.agents == old {
+            return Ok(removed);
+        }
         if let Err(e) = self.save(&settings) {
             settings.agents = old;
             return Err(e);
         }
-        Ok(Some(removed))
+        Ok(removed)
     }
 }
 
