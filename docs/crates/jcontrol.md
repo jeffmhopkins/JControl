@@ -181,6 +181,13 @@ depends_on = ["ADR-0014", "ADR-0017"]
     through the AppIndicator extension, which Ubuntu ships on. `secrets.rs` is the Secret
     Service store behind `jc-core`'s `SecretStore`, on `secret-service` 6 as in `jc-net`
     (issue #24); the pairing wiring hands it to the pairing store.
+  - `src/mcp_cmd.rs`: `jcontrol mcp [--name <agent name>]`, the MCP server an agent's MCP
+    client starts ([ADR-0017](../adr/0017-agent-control-in-alpha.md)). `main.rs` runs it
+    before anything else, with no window, tray or autostart. It runs `jc-mcp`'s server on
+    stdio with the OS credential store for the agent's key (the Secret Service store behind
+    `OffRuntime` on Linux, Credential Manager on Windows), and writes to stderr only, since
+    stdout carries MCP: whether the agent is paired, and on the first start its short
+    fingerprint and colour squares' names, to compare with the pairing prompt.
   - `assets/fonts/`: Figtree and Geist Mono, OFL-1.1, each with its licence.
 
 <a id="package"></a>
