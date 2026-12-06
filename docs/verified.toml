@@ -283,13 +283,13 @@ stamp = { hash = "b3:9f51c30dce03a819", by = "agent:m9-9-builder", note = "M9-9:
 stamp = { hash = "b3:1b79c1a54617ec2c", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/schema.rs"]
-stamp = { hash = "b3:d105c6ff529b3f7d", by = "agent:builder-M9-2", note = "Earlier notes on this branch: the AgentService paragraph (relay, per-request checks, audit and prune_audit, control and user stop, approval announce) and the agent settings' persisted removed list (never re-paired, newest MAX_REMOVED_AGENTS, peer removals only for agents paired here). The merge brought #110's landing_folder/set_landing_folder in pairing/mod.rs and its paragraph, which sit beside my impl block without overlap; the settings-schema lane value moved to 7, which the section doesn't name. Re-read both paragraphs against the merged code." }
+stamp = { hash = "b3:091cb32ae1107ae4", by = "agent:m9-9-builder", note = "Lane round: SETTINGS_SCHEMA 7 to 8 for PairedAgent.launcher, no migrate step (old entries load with none); overview names no schema number and its M9-9 launcher lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/secrets.rs"]
 stamp = { hash = "b3:4e86804c439ca29e", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/tests.rs"]
-stamp = { hash = "b3:f951bb555110e7a0", by = "agent:m9-9-builder", note = "M9-9: added PairedAgent's launcher (AgentLauncher), approve_here binding it (peers not told), and the audit log's connect/wrong_launcher entry; rest re-read against the diff and holds" }
+stamp = { hash = "b3:b50c958198de411f", by = "agent:m9-9-builder", note = "Lane round: SETTINGS_SCHEMA 7 to 8 for PairedAgent.launcher, no migrate step (old entries load with none); overview names no schema number and its M9-9 launcher lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/transfers.rs"]
 stamp = { hash = "b3:bedd73c74ae288a0", by = "agent:builder-M7-7", note = "This branch added Settings::transfers and checked_landing (settings/transfers.rs) and PairingStore::set_landing_folder. Merge of main brought M7-8 (#109, autostart follows the binary), M7-9 (#112, pause), M9-1 (#108, agent settings), #106/#107 (screen capture, agent messages): the agent settings and audit log paragraphs came in from M9-1 and still hold." }

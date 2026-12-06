@@ -551,3 +551,20 @@ fn the_store_saves_the_landing_folder() {
     let loaded = Settings::load(&path).expect("reads").expect("exists");
     assert_eq!(loaded.settings.transfers.landing, Some(inbox));
 }
+
+#[test]
+fn a_schema_7_agent_loads_without_a_launcher() {
+    // Schema 8 added the launcher an agent paired here is bound to (M9-9); an older entry
+    // has none, so the agent pairs again once.
+    let text = format!(
+        "schema = 7\nname = \"Desk\"\n[[agents.paired]]\nfingerprint = \"{}\"\nname = \"Claude\"\npc = \"{}\"\npc_name = \"Desk\"\n",
+        "a".repeat(64),
+        "e".repeat(64)
+    );
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert_eq!(loaded.migrated_from, Some(7));
+    assert_eq!(
+        loaded.settings.agents.paired(),
+        &[paired_agent('a', "Claude")]
+    );
+}
