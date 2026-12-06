@@ -34,7 +34,7 @@ One Rust workspace. Each crate owns one thing:
 | `jc-discovery` | mDNS-SD advertising and browsing (`_jcontrol._udp`): name and fingerprint only while discoverable, hourly pairing tags otherwise | connects to anything |
 | `jc-transfer` | chunked file streams, progress, cancel, the landing folder | touches input or the clipboard |
 | `jc-core` | the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, the agent audit log, and the platform traits | calls an OS API |
-| `jc-mcp` | the MCP server ([ADR-0018](adr/0018-agents-bound-to-launcher.md)): its tools, the user-only local channel `jcontrol mcp` connects to, and agent pairing requests | opens a network listener |
+| `jc-mcp` | the MCP server ([ADR-0019](adr/0019-agent-clipboard-and-files.md)): its tools, the user-only local channel `jcontrol mcp` connects to, and agent pairing requests | opens a network listener |
 | `jc-platform-windows` | input hooks and injection, screen capture, clipboard, drag and the monitor list on Windows | holds session state |
 | `jc-platform-linux` | the same on Linux: portals and libei on Wayland, XInput2, XTest and XGetImage on X11 | holds session state |
 | `jcontrol` | the binary: tray icon, settings window, the agent banner, wiring the crates together, and the `jcontrol mcp` subcommand | holds logic a test needs |
@@ -71,13 +71,15 @@ One Rust workspace. Each crate owns one thing:
   landing folder once the user picks one (until then, `Downloads/JControl`). Each
   pairing's tag secret is in the OS credential store with the identity key. A newer `schema` is migrated
   forward on load, never back. Changing it goes through the `settings-schema` serial lane.
-- **Agents** ([ADR-0018](adr/0018-agents-bound-to-launcher.md)): the settings file holds the
-  agent switches (allow agents, screenshots, mouse, keyboard, agents on other PCs) and one
+- **Agents** ([ADR-0019](adr/0019-agent-clipboard-and-files.md)): the settings file holds the
+  agent switches (allow agents, screenshots, mouse, keyboard, clipboard, files, agents on
+  other PCs) and one
   entry per paired agent (fingerprint, name, the PC it runs on). Each agent's private key is
   in the credential store of the PC it runs on. Adding these goes through the
   `settings-schema` lane, and the relayed agent messages through the `protocol` lane.
 - **Audit log:** an append-only file in the user's data folder, one line per agent request
-  acted on or refused, without screenshot pixels or typed text; entries older than 30 days
+  acted on or refused, without screenshot or image pixels, typed or pasted text, or a sent
+  file's name or content; entries older than 30 days
   are deleted.
 - **On the wire:** messages from `jc-proto`, encoded with `postcard`. Both sides send their
   `PROTOCOL_VERSION` when they connect and refuse a version they don't speak, with a message

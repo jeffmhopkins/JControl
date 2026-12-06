@@ -36,6 +36,13 @@
 //!   on a PC that was away can undo the new approval. A peer's removal is recorded only for
 //!   an agent paired here. An agent approved here keeps this PC as its host whatever a peer
 //!   announces.
+//! - **Clipboard and files** (ADR-0019). `set_clipboard` writes the target's clipboard
+//!   through the [`AgentClipboard`] the app hands the service
+//!   ([`AgentService::set_clipboard`]); without one it fails. `send_file` is checked on the
+//!   target like any request, and answered [`AgentResult::FileAccepted`] with the target's
+//!   landing folder ([`AgentStore::landing_folder`]); the service moves no file bytes. The
+//!   app, holding the file's path on the host, then sends it as a dragged file goes, or
+//!   copies it into this PC's own landing folder when this PC is the target.
 //! - **Audit log.** The service is the log's one writer: it appends each entry and prunes
 //!   old ones ([`AgentService::prune_audit`]) from the same owner, since a prune rewrites
 //!   the file and would lose an append made meanwhile.
@@ -46,14 +53,15 @@ mod typing;
 mod tests;
 
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
 use jc_proto::msg::{
     Agent, AgentAction, AgentRefusal, AgentReply, AgentRequest, ApprovedAgent, Button, ButtonEvent,
-    KeyEvent, MAX_CHORD_KEYS, MAX_SCREENSHOT_LEN, MAX_TYPED_TEXT_LEN, Message, Monitor,
-    MonitorPoint, Monitors, Position, Press, SCREENSHOT_CHUNK_LEN, ScreenshotChunk,
-    ScreenshotStart,
+    KeyEvent, MAX_AGENT_CLIPBOARD_LEN, MAX_AGENT_FILE_NAME_LEN, MAX_CHORD_KEYS, MAX_CLIPBOARD_LEN,
+    MAX_SCREENSHOT_LEN, MAX_TYPED_TEXT_LEN, Message, Monitor, MonitorPoint, Monitors, Position,
+    Press, SCREENSHOT_CHUNK_LEN, ScreenshotChunk, ScreenshotStart,
 };
 
 use crate::audit::{AuditAction, AuditEntry, AuditLog, AuditOutcome, AuditTarget, ImageSize};
@@ -82,6 +90,9 @@ pub const MAX_CLICKS: u8 = 3;
 /// How long the host waits for a peer's answer to a request before failing it.
 pub const REPLY_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// The longest landing folder passed on to an agent, in bytes; a longer one is cut.
+pub const MAX_FOLDER_LEN: usize = 1024;
+
 /// How many steps a drag moves the pointer in, so apps that track motion see it move.
 const DRAG_STEPS: i32 = 8;
 
@@ -104,6 +115,28 @@ pub trait AgentStore: Send + Sync {
     fn name(&self) -> String;
     /// A paired PC's name, or `None` when the PC isn't paired.
     fn paired_pc_name(&self, pc: &Fingerprint) -> Option<String>;
+    /// Where files sent to this PC land: the folder the user chose, or else the default.
+    /// `None` when there is none, and then this PC refuses `send_file` (ADR-0019).
+    fn landing_folder(&self) -> Option<PathBuf> {
+        None
+    }
+}
+
+/// Writes text to this PC's clipboard for `set_clipboard` (ADR-0019). The app hands the
+/// service one through [`AgentService::set_clipboard`]; it writes as a copy from a paired
+/// PC is written, so the shared clipboard doesn't send it on.
+pub trait AgentClipboard: Send {
+    /// Puts `text` on the clipboard.
+    ///
+    /// # Errors
+    /// [`PlatformError`] when the clipboard couldn't be written.
+    fn write_text(&mut self, text: &str) -> Result<(), PlatformError>;
+
+    /// Puts the image `png`, a PNG file, on the clipboard.
+    ///
+    /// # Errors
+    /// [`PlatformError`] when the clipboard couldn't be written.
+    fn write_png(&mut self, png: &[u8]) -> Result<(), PlatformError>;
 }
 
 impl AgentStore for crate::pairing::PairingStore {
@@ -126,6 +159,11 @@ impl AgentStore for crate::pairing::PairingStore {
     fn paired_pc_name(&self, pc: &Fingerprint) -> Option<String> {
         self.paired_pc(pc).map(|p| p.name)
     }
+
+    fn landing_folder(&self) -> Option<PathBuf> {
+        Self::landing_folder(self)
+            .or_else(|| jc_transfer::Landing::in_downloads().map(|l| l.dir().to_path_buf()))
+    }
 }
 
 /// An [`AgentStore`] in memory, for tests here and in the crates above.
@@ -141,6 +179,7 @@ struct MemoryState {
     name: String,
     agents: AgentSettings,
     pcs: HashMap<Fingerprint, String>,
+    landing: Option<PathBuf>,
 }
 
 #[cfg(any(test, feature = "fakes"))]
@@ -157,8 +196,14 @@ impl MemoryAgentStore {
                     .iter()
                     .map(|(pc, name)| (*pc, (*name).to_owned()))
                     .collect(),
+                landing: None,
             }),
         }
+    }
+
+    /// Sets the landing folder `send_file` names.
+    pub fn set_landing_folder(&self, folder: Option<PathBuf>) {
+        self.lock().landing = folder;
     }
 
     /// Changes the switches, as this PC's settings window would.
@@ -195,6 +240,10 @@ impl AgentStore for MemoryAgentStore {
     fn paired_pc_name(&self, pc: &Fingerprint) -> Option<String> {
         self.lock().pcs.get(pc).cloned()
     }
+
+    fn landing_folder(&self) -> Option<PathBuf> {
+        self.lock().landing.clone()
+    }
 }
 
 /// Why [`AgentService::approve_here`] didn't approve an agent.
@@ -226,6 +275,12 @@ pub enum AgentResult {
     Refused(AgentRefusal),
     /// Allowed, but it failed, or the target couldn't be reached.
     Failed(String),
+    /// The target takes the file `send_file` offered: send it now. Holds the target's
+    /// landing folder as it spells it, or an empty string when it named none.
+    FileAccepted {
+        /// The landing folder.
+        folder: String,
+    },
 }
 
 /// A PC an agent can name, as [`AgentService::list_pcs`] lists it.
@@ -302,6 +357,17 @@ struct Incoming {
     bytes: Vec<u8>,
 }
 
+/// An image a peer's agent is sending for this PC's clipboard, arriving in chunks.
+#[derive(Debug)]
+struct Upload {
+    id: u32,
+    agent: Fingerprint,
+    name: Option<String>,
+    len: usize,
+    bytes: Vec<u8>,
+    deadline: Instant,
+}
+
 /// The agent service on one PC. See the [module docs](self).
 pub struct AgentService<I: InputInject, S: ScreenCapture> {
     me: Fingerprint,
@@ -315,6 +381,9 @@ pub struct AgentService<I: InputInject, S: ScreenCapture> {
     pending: HashMap<(Fingerprint, u32), Pending>,
     control: Option<Control>,
     quiet_until: Option<Instant>,
+    clipboard: Option<Box<dyn AgentClipboard>>,
+    /// The image each peer's agent is sending here, at most one per peer.
+    uploads: HashMap<Fingerprint, Upload>,
 }
 
 impl<I: InputInject, S: ScreenCapture> std::fmt::Debug for AgentService<I, S> {
@@ -349,7 +418,15 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             pending: HashMap::new(),
             control: None,
             quiet_until: None,
+            clipboard: None,
+            uploads: HashMap::new(),
         }
+    }
+
+    /// The clipboard `set_clipboard` writes on this PC. Until it is set, or when this PC's
+    /// clipboard can't be used, `set_clipboard` fails here.
+    pub fn set_clipboard(&mut self, clipboard: Box<dyn AgentClipboard>) {
+        self.clipboard = Some(clipboard);
     }
 
     /// This PC's monitors, as [`Displays`](crate::platform::Displays) last listed them. A
@@ -465,6 +542,52 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         });
     }
 
+    /// `set_clipboard` with an image from `agent`, for the PC `target` (ADR-0019): `png` is
+    /// written here at once, or sent to the peer as a [`AgentAction::SetClipboardImage`]
+    /// request and its chunks. Its result comes as an [`Output::Completed`] carrying
+    /// `ticket`.
+    pub fn request_image(
+        &mut self,
+        ticket: Ticket,
+        agent: Fingerprint,
+        target: Fingerprint,
+        png: Vec<u8>,
+        now: Instant,
+        out: &mut Vec<Output>,
+    ) {
+        let len = u32::try_from(png.len()).unwrap_or(u32::MAX);
+        let action = AgentAction::SetClipboardImage { len };
+        if target == self.me {
+            let result = match self.admit(self.me, agent, &action, now, out) {
+                Ok(name) => self.paste_image(self.me, agent, name, &png, now, out),
+                Err(result) => result,
+            };
+            out.push(Output::Completed { ticket, result });
+            return;
+        }
+        if len == 0 || len > MAX_CLIPBOARD_LEN {
+            out.push(Output::Completed {
+                ticket,
+                result: AgentResult::Refused(AgentRefusal::TooLarge),
+            });
+            return;
+        }
+        let id = self.next_id;
+        self.request(ticket, agent, target, action, now, out);
+        // Sent only when the request was: its id is the one the request took.
+        if self.pending.contains_key(&(target, id)) {
+            for bytes in png.chunks(SCREENSHOT_CHUNK_LEN) {
+                out.push(Output::Send {
+                    to: target,
+                    message: Message::Agent(Agent::ClipboardChunk(ScreenshotChunk {
+                        id,
+                        bytes: bytes.to_vec(),
+                    })),
+                });
+            }
+        }
+    }
+
     // ---- approval and removal ----
 
     /// This PC's user approved `agent`, which runs on this PC and was started by `launcher`:
@@ -563,6 +686,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
                 });
             }
         }
+        self.uploads.remove(&peer);
         if self.control.is_some_and(|c| c.from == peer) {
             self.end_control(out);
         }
@@ -580,10 +704,32 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             return;
         }
         match message {
+            Agent::Request(AgentRequest {
+                id,
+                agent,
+                action: action @ AgentAction::SetClipboardImage { len },
+            }) => match self.admit(from, agent, &action, now, out) {
+                Ok(name) => {
+                    // A newer image from the same PC replaces one still arriving.
+                    self.uploads.insert(
+                        from,
+                        Upload {
+                            id,
+                            agent,
+                            name,
+                            len: usize::try_from(len).unwrap_or(usize::MAX),
+                            bytes: Vec::new(),
+                            deadline: now + REPLY_TIMEOUT,
+                        },
+                    );
+                }
+                Err(result) => reply(from, id, result, out),
+            },
             Agent::Request(request) => {
                 let result = self.act(from, request.agent, request.action, now, out);
                 reply(from, request.id, result, out);
             }
+            Agent::ClipboardChunk(chunk) => self.upload_chunk(from, chunk, now, out),
             Agent::Reply(reply) => self.replied(from, reply, out),
             Agent::ScreenshotChunk(chunk) => self.chunk(from, chunk, out),
             Agent::Approved(approved) => self.approved_on(from, approved, out),
@@ -628,6 +774,8 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         if self.control.is_some_and(|c| now >= c.until) {
             self.end_control(out);
         }
+        // The host has failed it by now; its bytes aren't kept.
+        self.uploads.retain(|_, u| now < u.deadline);
     }
 
     /// Deletes audit entries older than [`RETENTION`](crate::audit::RETENTION) as of `now`.
@@ -721,6 +869,12 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             AgentReply::Failed { id, reason } => {
                 (id, AgentResult::Failed(cap(&reason, MAX_REASON_LEN)))
             }
+            AgentReply::FileAccepted { id, folder } => (
+                id,
+                AgentResult::FileAccepted {
+                    folder: cap(&folder, MAX_FOLDER_LEN),
+                },
+            ),
             AgentReply::Screenshot(start) => {
                 self.screenshot_started(from, start, out);
                 return;
@@ -801,6 +955,41 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         }
     }
 
+    /// The next bytes of an image a peer's agent sends for this PC's clipboard: once all are
+    /// in, it is written and answered. Bytes for no image under way, or past its length, end
+    /// it with a failure.
+    fn upload_chunk(
+        &mut self,
+        from: Fingerprint,
+        chunk: ScreenshotChunk,
+        now: Instant,
+        out: &mut Vec<Output>,
+    ) {
+        let Some(upload) = self.uploads.get_mut(&from).filter(|u| u.id == chunk.id) else {
+            return;
+        };
+        if chunk.bytes.len() > SCREENSHOT_CHUNK_LEN
+            || upload.bytes.len() + chunk.bytes.len() > upload.len
+        {
+            self.uploads.remove(&from);
+            reply(
+                from,
+                chunk.id,
+                AgentResult::Failed(String::from("the image arrived broken")),
+                out,
+            );
+            return;
+        }
+        upload.bytes.extend_from_slice(&chunk.bytes);
+        if upload.bytes.len() < upload.len {
+            return;
+        }
+        if let Some(upload) = self.uploads.remove(&from) {
+            let result = self.paste_image(from, upload.agent, upload.name, &upload.bytes, now, out);
+            reply(from, upload.id, result, out);
+        }
+    }
+
     fn fail_pending(&mut self, from: Fingerprint, id: u32, why: &str, out: &mut Vec<Output>) {
         if let Some(pending) = self.pending.remove(&(from, id)) {
             out.push(Output::Completed {
@@ -820,6 +1009,44 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         now: Instant,
         out: &mut Vec<Output>,
     ) -> AgentResult {
+        let name = match self.admit(from, agent, &action, now, out) {
+            Ok(name) => name,
+            Err(result) => return result,
+        };
+        if !matches!(action, AgentAction::ListMonitors) {
+            self.take_control(agent, name.clone().unwrap_or_default(), from, now, out);
+        }
+        let result = self.perform(&action);
+        let size = match &result {
+            AgentResult::Screenshot(shot) => Some(ImageSize {
+                width: shot.width,
+                height: shot.height,
+            }),
+            _ => None,
+        };
+        let outcome = match &result {
+            AgentResult::Done
+            | AgentResult::Monitors(_)
+            | AgentResult::Screenshot(_)
+            | AgentResult::FileAccepted { .. } => AuditOutcome::Done,
+            AgentResult::Refused(_) | AgentResult::Failed(_) => AuditOutcome::Failed,
+        };
+        self.log(agent, name, from, audit_action(&action, size), outcome, out);
+        result
+    }
+
+    /// Checks a request on this PC before anything is done: the agent approved on `from`,
+    /// this PC's switches, the user's quiet time and the action's limits. A refusal or a
+    /// failed check is logged here. Returns the agent's name as paired.
+    fn admit(
+        &mut self,
+        from: Fingerprint,
+        agent: Fingerprint,
+        action: &AgentAction,
+        now: Instant,
+        out: &mut Vec<Output>,
+    ) -> Result<Option<String>, AgentResult> {
+        let action = action.clone();
         let settings = self.store.agent_settings();
         let entry = settings
             .paired_agent(&agent)
@@ -841,7 +1068,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         let name = entry.map(|a| a.name);
         if let Some(refusal) = refused {
             self.log(agent, name, from, audit_action(&action, None), outcome, out);
-            return AgentResult::Refused(refusal);
+            return Err(AgentResult::Refused(refusal));
         }
         if let Err(result) = self.check(&action) {
             self.log(
@@ -852,26 +1079,57 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
                 AuditOutcome::Failed,
                 out,
             );
-            return result;
+            return Err(result);
         }
-        if !matches!(action, AgentAction::ListMonitors) {
-            self.take_control(agent, name.clone().unwrap_or_default(), from, now, out);
-        }
-        let result = self.perform(&action);
-        let size = match &result {
-            AgentResult::Screenshot(shot) => Some(ImageSize {
-                width: shot.width,
-                height: shot.height,
-            }),
-            _ => None,
+        Ok(name)
+    }
+
+    /// Puts the PNG `png` on this PC's clipboard for `agent`, whose request from `from` was
+    /// admitted, and logs it with the image's size.
+    fn paste_image(
+        &mut self,
+        from: Fingerprint,
+        agent: Fingerprint,
+        name: Option<String>,
+        png: &[u8],
+        now: Instant,
+        out: &mut Vec<Output>,
+    ) -> AgentResult {
+        let action = AgentAction::SetClipboardImage {
+            len: u32::try_from(png.len()).unwrap_or(u32::MAX),
         };
-        let outcome = match &result {
-            AgentResult::Done | AgentResult::Monitors(_) | AgentResult::Screenshot(_) => {
-                AuditOutcome::Done
-            }
-            AgentResult::Refused(_) | AgentResult::Failed(_) => AuditOutcome::Failed,
+        let Some(size) = png_size(png) else {
+            self.log(
+                agent,
+                name,
+                from,
+                audit_action(&action, None),
+                AuditOutcome::Failed,
+                out,
+            );
+            return AgentResult::Failed(String::from("the image isn't a PNG file"));
         };
-        self.log(agent, name, from, audit_action(&action, size), outcome, out);
+        self.take_control(agent, name.clone().unwrap_or_default(), from, now, out);
+        let result = match self.clipboard.as_mut() {
+            Some(clipboard) => match clipboard.write_png(png) {
+                Ok(()) => AgentResult::Done,
+                Err(e) => failed(&e),
+            },
+            None => AgentResult::Failed(String::from("JControl can't use this PC's clipboard")),
+        };
+        let outcome = if result == AgentResult::Done {
+            AuditOutcome::Done
+        } else {
+            AuditOutcome::Failed
+        };
+        self.log(
+            agent,
+            name,
+            from,
+            (AuditAction::SetClipboardImage { size: Some(size) }, None),
+            outcome,
+            out,
+        );
         result
     }
 
@@ -950,6 +1208,44 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
                     ))
                 })
             }
+            AgentAction::SetClipboard { text } => {
+                if text.0.len() > MAX_AGENT_CLIPBOARD_LEN {
+                    return too_large;
+                }
+                if self.clipboard.is_none() {
+                    return Err(AgentResult::Failed(String::from(
+                        "JControl can't use this PC's clipboard",
+                    )));
+                }
+                Ok(())
+            }
+            AgentAction::SetClipboardImage { len } => {
+                if *len == 0 || *len > MAX_CLIPBOARD_LEN {
+                    return too_large;
+                }
+                if self.clipboard.is_none() {
+                    return Err(AgentResult::Failed(String::from(
+                        "JControl can't use this PC's clipboard",
+                    )));
+                }
+                Ok(())
+            }
+            AgentAction::SendFile { name, .. } => {
+                if name.is_empty() || name.len() > MAX_AGENT_FILE_NAME_LEN {
+                    return too_large;
+                }
+                if jc_transfer::safe_name(name).is_none() {
+                    return Err(AgentResult::Failed(String::from(
+                        "the file's name can't be used on that PC",
+                    )));
+                }
+                if self.store.landing_folder().is_none() {
+                    return Err(AgentResult::Failed(String::from(
+                        "that PC has no folder to land files in",
+                    )));
+                }
+                Ok(())
+            }
         }
     }
 
@@ -1012,6 +1308,34 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
                     ));
                 };
                 self.type_strokes(&strokes)
+            }
+            AgentAction::SetClipboard { text } => {
+                if text.0.len() > MAX_AGENT_CLIPBOARD_LEN {
+                    return AgentResult::Refused(AgentRefusal::TooLarge);
+                }
+                return match self.clipboard.as_mut() {
+                    Some(clipboard) => match clipboard.write_text(&text.0) {
+                        Ok(()) => AgentResult::Done,
+                        Err(e) => failed(&e),
+                    },
+                    None => {
+                        AgentResult::Failed(String::from("JControl can't use this PC's clipboard"))
+                    }
+                };
+            }
+            // Its bytes come in chunks, and `paste_image` writes them; never reached.
+            AgentAction::SetClipboardImage { .. } => {
+                return AgentResult::Failed(String::from("the image didn't arrive"));
+            }
+            AgentAction::SendFile { .. } => {
+                return match self.store.landing_folder() {
+                    Some(folder) => AgentResult::FileAccepted {
+                        folder: cap(&folder.display().to_string(), MAX_FOLDER_LEN),
+                    },
+                    None => {
+                        AgentResult::Failed(String::from("that PC has no folder to land files in"))
+                    }
+                };
             }
         };
         match outcome {
@@ -1143,6 +1467,10 @@ fn reply(to: Fingerprint, id: u32, result: AgentResult, out: &mut Vec<Output>) {
             id,
             reason: cap(&reason, MAX_REASON_LEN),
         },
+        AgentResult::FileAccepted { folder } => AgentReply::FileAccepted {
+            id,
+            folder: cap(&folder, MAX_FOLDER_LEN),
+        },
         AgentResult::Screenshot(shot) => {
             // `perform` refuses an image over MAX_SCREENSHOT_LEN, so the length fits.
             let len = u32::try_from(shot.png.len()).unwrap_or(MAX_SCREENSHOT_LEN);
@@ -1180,6 +1508,10 @@ const fn ability(action: &AgentAction) -> AgentAbility {
         | AgentAction::MouseDrag { .. }
         | AgentAction::Scroll { .. } => AgentAbility::Mouse,
         AgentAction::KeyPress { .. } | AgentAction::TypeText { .. } => AgentAbility::Keyboard,
+        AgentAction::SetClipboard { .. } | AgentAction::SetClipboardImage { .. } => {
+            AgentAbility::Clipboard
+        }
+        AgentAction::SendFile { .. } => AgentAbility::Files,
     }
 }
 
@@ -1191,6 +1523,8 @@ const fn refusal(switch: AgentSwitch) -> AgentRefusal {
         AgentSwitch::Mouse => AgentRefusal::MouseOff,
         AgentSwitch::Keyboard => AgentRefusal::KeyboardOff,
         AgentSwitch::OtherPcs => AgentRefusal::OtherPcsOff,
+        AgentSwitch::Clipboard => AgentRefusal::ClipboardOff,
+        AgentSwitch::Files => AgentRefusal::FilesOff,
     }
 }
 
@@ -1210,6 +1544,14 @@ fn audit_action(action: &AgentAction, size: Option<ImageSize>) -> (AuditAction, 
             },
             None,
         ),
+        AgentAction::SetClipboard { text } => (
+            AuditAction::SetClipboard {
+                chars: u32::try_from(text.0.chars().count()).unwrap_or(u32::MAX),
+            },
+            None,
+        ),
+        AgentAction::SendFile { len, .. } => (AuditAction::SendFile { bytes: *len }, None),
+        AgentAction::SetClipboardImage { .. } => (AuditAction::SetClipboardImage { size }, None),
     }
 }
 
@@ -1228,4 +1570,19 @@ fn cap(text: &str, max: usize) -> String {
         capped.push(c);
     }
     capped
+}
+
+/// The width and height a PNG file's header gives, or `None` when `png` isn't a PNG file.
+fn png_size(png: &[u8]) -> Option<ImageSize> {
+    const SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n'];
+    if png.get(..8)? != SIGNATURE || png.get(12..16)? != b"IHDR" {
+        return None;
+    }
+    let word = |at: usize| -> Option<u32> {
+        Some(u32::from_be_bytes(png.get(at..at + 4)?.try_into().ok()?))
+    };
+    Some(ImageSize {
+        width: word(16)?,
+        height: word(20)?,
+    })
 }

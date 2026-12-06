@@ -1,4 +1,4 @@
-//! The agent settings (ADR-0017): this PC's agent switches and its paired agents.
+//! The agent settings (ADR-0019): this PC's agent switches and its paired agents.
 //!
 //! Every switch is off on install, and only this PC's own settings window changes them. An
 //! agent is paired like a PC: one entry per agent, naming the PC it runs on, each fingerprint
@@ -12,6 +12,8 @@
 //! mouse = false
 //! keyboard = false
 //! other_pcs = false
+//! clipboard = false
+//! files = false
 //!
 //! [[agents.paired]]
 //! fingerprint = "<64 hex digits>"
@@ -53,6 +55,10 @@ pub enum AgentAbility {
     Mouse,
     /// Pressing keys or typing text.
     Keyboard,
+    /// Putting text on the clipboard (ADR-0019).
+    Clipboard,
+    /// Sending a file into the landing folder (ADR-0019).
+    Files,
 }
 
 /// A switch that can refuse an agent's request, named in the refusal.
@@ -68,15 +74,21 @@ pub enum AgentSwitch {
     Keyboard,
     /// "Agents on my other PCs".
     OtherPcs,
+    /// The clipboard switch (ADR-0019).
+    Clipboard,
+    /// The files switch (ADR-0019).
+    Files,
 }
 
 impl AgentSwitch {
     /// Every switch, in the order the settings window lists them.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 7] = [
         Self::Allow,
         Self::Screenshots,
         Self::Mouse,
         Self::Keyboard,
+        Self::Clipboard,
+        Self::Files,
         Self::OtherPcs,
     ];
 
@@ -89,6 +101,8 @@ impl AgentSwitch {
             Self::Mouse => "Mouse",
             Self::Keyboard => "Keyboard",
             Self::OtherPcs => "Agents on my other PCs",
+            Self::Clipboard => "Clipboard",
+            Self::Files => "Files",
         }
     }
 
@@ -101,6 +115,8 @@ impl AgentSwitch {
             Self::Mouse => "mouse",
             Self::Keyboard => "keyboard",
             Self::OtherPcs => "other_pcs",
+            Self::Clipboard => "clipboard",
+            Self::Files => "files",
         }
     }
 
@@ -131,6 +147,10 @@ pub struct AgentSwitches {
     pub keyboard: bool,
     /// "Agents on my other PCs": agents running on another paired PC may act on this one.
     pub other_pcs: bool,
+    /// Agents may put text on this PC's clipboard (ADR-0019).
+    pub clipboard: bool,
+    /// Agents may send files into this PC's landing folder (ADR-0019).
+    pub files: bool,
 }
 
 impl AgentSwitches {
@@ -150,6 +170,8 @@ impl AgentSwitches {
             AgentAbility::Screenshot => (!self.screenshots).then_some(AgentSwitch::Screenshots),
             AgentAbility::Mouse => (!self.mouse).then_some(AgentSwitch::Mouse),
             AgentAbility::Keyboard => (!self.keyboard).then_some(AgentSwitch::Keyboard),
+            AgentAbility::Clipboard => (!self.clipboard).then_some(AgentSwitch::Clipboard),
+            AgentAbility::Files => (!self.files).then_some(AgentSwitch::Files),
         }
     }
 
@@ -330,11 +352,13 @@ impl AgentSettings {
 mod tests {
     use super::*;
 
-    const ALL: [AgentAbility; 4] = [
+    const ALL: [AgentAbility; 6] = [
         AgentAbility::List,
         AgentAbility::Screenshot,
         AgentAbility::Mouse,
         AgentAbility::Keyboard,
+        AgentAbility::Clipboard,
+        AgentAbility::Files,
     ];
 
     fn agent(byte: u8, name: &str) -> PairedAgent {
@@ -425,6 +449,8 @@ mod tests {
             mouse: true,
             keyboard: true,
             other_pcs: true,
+            clipboard: true,
+            files: true,
         };
         for ability in ALL {
             assert_eq!(on.refusing(ability, true), None, "{ability:?}");
@@ -433,12 +459,16 @@ mod tests {
             (AgentAbility::Screenshot, AgentSwitch::Screenshots),
             (AgentAbility::Mouse, AgentSwitch::Mouse),
             (AgentAbility::Keyboard, AgentSwitch::Keyboard),
+            (AgentAbility::Clipboard, AgentSwitch::Clipboard),
+            (AgentAbility::Files, AgentSwitch::Files),
         ];
         for (ability, switch) in cases {
             let mut off = on;
             match switch {
                 AgentSwitch::Screenshots => off.screenshots = false,
                 AgentSwitch::Mouse => off.mouse = false,
+                AgentSwitch::Clipboard => off.clipboard = false,
+                AgentSwitch::Files => off.files = false,
                 _ => off.keyboard = false,
             }
             assert_eq!(off.refusing(ability, false), Some(switch));
@@ -456,6 +486,8 @@ mod tests {
             mouse: false,
             keyboard: false,
             other_pcs: false,
+            clipboard: false,
+            files: false,
         };
         assert_eq!(local_only.refusing(AgentAbility::Screenshot, false), None);
         assert_eq!(

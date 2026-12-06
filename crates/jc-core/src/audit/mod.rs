@@ -61,6 +61,22 @@ pub enum AuditAction {
     /// A `jcontrol mcp` connecting as the agent: logged only when it is refused, for its
     /// launcher (ADR-0018).
     Connect,
+    /// `set_clipboard`, with how many characters were asked for; never the text (ADR-0019).
+    SetClipboard {
+        /// The number of characters.
+        chars: u32,
+    },
+    /// `set_clipboard` with an image, with its size once it arrived; never its pixels
+    /// (ADR-0019).
+    SetClipboardImage {
+        /// The image's size, or `None` when none arrived or it was refused.
+        size: Option<ImageSize>,
+    },
+    /// `send_file`, with the file's length; never its name or content (ADR-0019).
+    SendFile {
+        /// The file's length in bytes.
+        bytes: u64,
+    },
 }
 
 /// Where the request was aimed.

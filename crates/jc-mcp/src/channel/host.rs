@@ -11,7 +11,10 @@
 use std::future::Future;
 use std::time::Duration;
 
-use jc_proto::msg::{AgentAction, Fingerprint, MAX_CHORD_KEYS, MAX_TYPED_TEXT_LEN, WHEEL_NOTCH};
+use jc_proto::msg::{
+    AgentAction, Fingerprint, MAX_AGENT_CLIPBOARD_LEN, MAX_CHORD_KEYS, MAX_CLIPBOARD_LEN,
+    MAX_TYPED_TEXT_LEN, WHEEL_NOTCH,
+};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::oneshot;
 
@@ -179,10 +182,28 @@ where
 /// Whether a call is well formed, by `jc-proto`'s limits; `Err` says what isn't. The host
 /// still checks it against the target PC's monitors and switches, as a peer does.
 fn check(call: &Call) -> Result<(), String> {
-    let Call::Act { action, .. } = call else {
-        return Ok(());
+    let action = match call {
+        Call::Act { action, .. } => action,
+        Call::SetClipboardImage { png, .. } if png.is_empty() => {
+            return Err("there is no image to put on the clipboard".into());
+        }
+        Call::SetClipboardImage { png, .. } if png.len() > MAX_CLIPBOARD_LEN as usize => {
+            return Err(format!(
+                "an image for the clipboard is at most {MAX_CLIPBOARD_LEN} bytes"
+            ));
+        }
+        _ => return Ok(()),
     };
     match action {
+        // Each has its own call, which carries what the action only names.
+        AgentAction::SendFile { .. } | AgentAction::SetClipboardImage { .. } => {
+            Err("use send_file or set_clipboard for that".into())
+        }
+        AgentAction::SetClipboard { text } if text.0.len() > MAX_AGENT_CLIPBOARD_LEN => {
+            Err(format!(
+                "put at most {MAX_AGENT_CLIPBOARD_LEN} bytes of text on the clipboard at a time"
+            ))
+        }
         AgentAction::MouseClick { count, .. } if !(1..=MAX_CLICKS).contains(count) => {
             Err(format!("clicks must be 1 to {MAX_CLICKS}"))
         }
@@ -526,6 +547,14 @@ mod tests {
             AgentAction::TypeText {
                 text: AgentText("x".repeat(MAX_TYPED_TEXT_LEN + 1)),
             },
+            AgentAction::SetClipboard {
+                text: AgentText("x".repeat(MAX_AGENT_CLIPBOARD_LEN + 1)),
+            },
+            AgentAction::SendFile {
+                name: "a.txt".into(),
+                len: 1,
+            },
+            AgentAction::SetClipboardImage { len: 1 },
         ] {
             let call = act(action);
             assert!(check(&call).is_err(), "{call:?}");
@@ -537,5 +566,18 @@ mod tests {
             .is_ok()
         );
         assert!(check(&Call::ListPcs).is_ok());
+        let image = |len: usize| Call::SetClipboardImage {
+            pc: "Desk".into(),
+            png: vec![0; len],
+        };
+        assert!(check(&image(0)).is_err());
+        assert!(check(&image(MAX_CLIPBOARD_LEN as usize + 1)).is_err());
+        assert!(check(&image(1)).is_ok());
+        assert!(
+            check(&act(AgentAction::SetClipboard {
+                text: AgentText("x".repeat(MAX_AGENT_CLIPBOARD_LEN))
+            }))
+            .is_ok()
+        );
     }
 }

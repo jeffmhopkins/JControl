@@ -17,7 +17,7 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jcontrol/src/**"]
-depends_on = ["ADR-0014", "ADR-0018"]
+depends_on = ["ADR-0014", "ADR-0019"]
 -->
 
 - **Owns:** the binary: the tray icon, the settings window, the agent banner, wiring the crates together, and the `jcontrol mcp` subcommand.
@@ -62,9 +62,9 @@ depends_on = ["ADR-0014", "ADR-0018"]
     known it shows the shell's placeholder. The shell turns a Change folder press into the
     OS's folder picker parented to the window (`FolderPick::over`), so on Windows it can't
     open behind it, and sends that to the core.
-  - `src/ui/pages/mcp.rs`: the MCP page (ADR-0018): "Allow agents to control this PC",
-    then, dimmed until it is on, the screenshot, mouse, keyboard and "Agents on my other
-    PCs" switches, the paired agents with Remove behind a confirm, the Agent pairing switch
+  - `src/ui/pages/mcp.rs`: the MCP page (ADR-0019): "Allow agents to control this PC",
+    then, dimmed until it is on, the screenshot, mouse, keyboard, "Paste text", "Receive
+    files" (ADR-0019) and "Agents on my other PCs" switches, the paired agents with Remove behind a confirm, the Agent pairing switch
     with its two-minute countdown (off once an agent pairs), and the latest log entries.
     The paired agents' line says approval keeps out other people and other PCs, not
     programs already running as the user, who can start `jcontrol mcp` as an approved
@@ -129,7 +129,9 @@ depends_on = ["ADR-0014", "ADR-0018"]
     made before crossing goes once the pointer crosses. Each copy is sent from a task per
     peer one frame every 8 ms (about 8 MiB/s), so input on the same control stream waits
     behind at most one 64 KiB chunk; a newer copy replaces one still being sent. Without a
-    clipboard backend, clipboard sharing is off and the rest runs.
+    clipboard backend, clipboard sharing is off and the rest runs. `for_agents` hands the
+    agent wiring a writer for `set_clipboard`, which writes on the sync thread, as a peer's
+    copy is written, so it is never shared on.
     `transfer.rs` sends and receives files. The forwarding hands it the files a drag
     dropped on a peer, and it sends each on its own stream of that peer's session; while a
     session is open it accepts the peer's transfer streams and lands each file, with no
@@ -141,7 +143,10 @@ depends_on = ["ADR-0014", "ADR-0018"]
     folder picker (`rfd`: the common item dialog on Windows, the desktop portal's
     FileChooser on Linux) that the shell made in front of the window (or, without one, its
     own), on a thread of its own, so quitting never waits for the dialog; it saves the
-    folder picked and lands every transfer that starts after it there. On
+    folder picked and lands every transfer that starts after it there. `for_agents` hands
+    the agent wiring a sender for `send_file`: a file for a peer goes as a dropped file does,
+    one row on the page, and one for this PC is copied into the landing folder; the agent
+    hears once it has arrived, or why not. On
     Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
     the sessions move to the runtime's other worker while the forwarding waits, and so
     does X11's, which can take as long; on GNOME Wayland a drag can't be read (M5-4), so
@@ -170,7 +175,7 @@ depends_on = ["ADR-0014", "ADR-0018"]
     the core; the capture sees every edge itself, so a new layout needs nothing, and the
     pointer's visibility goes through one X client, which the X server undoes when
     JControl exits.
-    `agents.rs` runs agent control (ADR-0018): `jc-core`'s agent service on a thread of its
+    `agents.rs` runs agent control (ADR-0019): `jc-core`'s agent service on a thread of its
     own, with this OS's injector, screen capture and monitor list (on Windows
     `jc-platform-windows`' injector and GDI screenshots; elsewhere none yet, so the PC can
     host an agent and relay its calls but refuses to act on itself). It listens on
@@ -200,7 +205,11 @@ depends_on = ["ADR-0014", "ADR-0018"]
     the agent's own injector just moved the pointer to, since Windows reports where an
     injected move left the pointer. A paired PC's user's input
     arriving here ends it too. Quitting ends any agent's control first, releasing what it
-    holds (R-INPUT-001).
+    holds (R-INPUT-001). `pairing.rs` hands it the clipboard wiring's writer and the
+    transfer wiring's sender (ADR-0019): `set_clipboard`'s image goes through
+    `request_image`, and `send_file` reads the file's length here, asks the target, and once
+    it accepts hands the path to the transfer wiring, answering the agent on a thread of its
+    own when the file has arrived: its full path for this PC, else the target's folder.
   - `src/platform.rs`: which backend of `jc-core`'s platform traits this build hands the
     core, each boxed so the wiring takes one type: `jc-platform-windows` on Windows (input,
     monitors and the clipboard); on Linux, GNOME Wayland's through `wire/linux.rs`, picked
@@ -240,7 +249,7 @@ depends_on = ["ADR-0014", "ADR-0018"]
     Service store behind `jc-core`'s `SecretStore`, on `secret-service` 6 as in `jc-net`
     (issue #24); the pairing wiring hands it to the pairing store.
   - `src/mcp_cmd.rs`: `jcontrol mcp [--name <agent name>]`, the MCP server an agent's MCP
-    client starts ([ADR-0018](../adr/0018-agents-bound-to-launcher.md)). `main.rs` runs it
+    client starts ([ADR-0019](../adr/0019-agent-clipboard-and-files.md)). `main.rs` runs it
     before anything else, with no window, tray or autostart. It runs `jc-mcp`'s server on
     stdio with the OS credential store for the agent's key (the Secret Service store behind
     `OffRuntime` on Linux, Credential Manager on Windows), and writes to stderr only, since

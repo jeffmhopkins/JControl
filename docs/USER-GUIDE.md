@@ -190,17 +190,18 @@ depends_on = ["CRATE-JCONTROL#overview"]
 <a id="mcp"></a>
 ## Let an AI agent use your PCs (MCP)
 <!-- @section
-depends_on = ["CRATE-JCONTROL#overview", "ADR-0018"]
+depends_on = ["CRATE-JCONTROL#overview", "ADR-0019"]
 -->
 
 JControl has a built-in [MCP](https://modelcontextprotocol.io/specification) server, so an AI
 agent such as Claude Desktop can take a screenshot of one of your PCs, move and click the
-mouse, scroll, press keys and type there. It is off on every PC until you turn it on. In this
+mouse, scroll, press keys and type there, put text or an image on its clipboard to paste, and
+send it a file. It is off on every PC until you turn it on. In this
 alpha an agent can act on Windows PCs; your Ubuntu PCs can't be controlled by an agent yet.
 
 **Turn it on.** On each PC an agent may use, open **MCP** in the rail and turn on **Allow
 agents to control this PC**, then the switches for what agents may do there: **Screenshots**,
-**Mouse** and **Keyboard**. **Agents on my other PCs** lets an agent that runs on another of
+**Mouse**, **Keyboard**, **Paste text** and **Receive files**. **Agents on my other PCs** lets an agent that runs on another of
 your PCs reach this one too; leave it off and only an agent running on this PC can.
 
 **Add JControl to the agent.** The agent starts JControl's MCP server itself, with the
@@ -242,10 +243,17 @@ naming the agent with **Stop**, and a dot on the tray icon. Moving your own mous
 key, **Stop** or `Ctrl+Alt+Esc` takes control back at once, and the agent waits until you've
 left the PC alone for a few seconds.
 
+**Pasting and files.** With **Paste text** on, an agent can put text or an image on this
+PC's clipboard, replacing what you copied, and paste it with `Ctrl+V`; it stays on this PC
+and isn't shared on to your others. With **Receive files** on, an agent can send this PC a
+file from the PC it runs on. It lands in your transfers folder (**Downloads/JControl** unless
+you changed it), never replacing a file there, and shows on **Transfers**, where you can
+cancel it.
+
 **The log.** The **MCP** page lists the latest things agents did or were refused on this PC,
 and **Open log folder** shows the whole log, which keeps 30 days. It records what was asked
-and the size of a screenshot or how many characters were typed, never the picture or the
-text.
+and the size of a screenshot or image, how many characters were typed or pasted, or how
+large a sent file was, never the picture, the text, or the file's name or content.
 
 **Remove an agent.** Press **Remove** beside it on the **MCP** page. It's removed on all your
 PCs, and its key is never accepted again; to use the agent again, pair it again.

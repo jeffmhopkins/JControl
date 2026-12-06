@@ -15,6 +15,8 @@ const ALL_ON: AgentSwitches = AgentSwitches {
     mouse: true,
     keyboard: true,
     other_pcs: true,
+    clipboard: true,
+    files: true,
 };
 
 fn agent_on(pc: Fingerprint) -> PairedAgent {
@@ -1067,4 +1069,297 @@ fn the_removed_list_keeps_the_newest_records() {
     }
     assert_eq!(settings.removed().count(), MAX_REMOVED_AGENTS);
     assert!(!settings.is_removed(&Fingerprint([0; 32])));
+}
+
+/// A clipboard that records what `set_clipboard` wrote, for the tests below.
+#[derive(Debug, Clone, Default)]
+struct FakeAgentClipboard(Arc<std::sync::Mutex<Vec<String>>>);
+
+impl AgentClipboard for FakeAgentClipboard {
+    fn write_text(&mut self, text: &str) -> Result<(), PlatformError> {
+        self.0.lock().expect("lock").push(text.to_owned());
+        Ok(())
+    }
+
+    fn write_png(&mut self, png: &[u8]) -> Result<(), PlatformError> {
+        self.0
+            .lock()
+            .expect("lock")
+            .push(format!("png:{}", png.len()));
+        Ok(())
+    }
+}
+
+/// A PNG file's first bytes, `width` by `height`, padded to `len` bytes.
+fn png(width: u32, height: u32, len: usize) -> Vec<u8> {
+    let mut bytes = vec![
+        0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n', 0, 0, 0, 13,
+    ];
+    bytes.extend_from_slice(b"IHDR");
+    bytes.extend_from_slice(&width.to_be_bytes());
+    bytes.extend_from_slice(&height.to_be_bytes());
+    bytes.resize(len.max(bytes.len()), 0);
+    bytes
+}
+
+impl FakeAgentClipboard {
+    fn written(&self) -> Vec<String> {
+        self.0.lock().expect("lock").clone()
+    }
+}
+
+fn clip(text: &str) -> AgentAction {
+    AgentAction::SetClipboard {
+        text: AgentText(text.to_owned()),
+    }
+}
+
+fn file(name: &str, len: u64) -> AgentAction {
+    AgentAction::SendFile {
+        name: name.to_owned(),
+        len,
+    }
+}
+
+#[test]
+fn set_clipboard_writes_this_pcs_clipboard_and_logs_its_size_only() {
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    let clipboard = FakeAgentClipboard::default();
+    host.service.set_clipboard(Box::new(clipboard.clone()));
+    let (result, out) = local(&mut host, clip("Grüße"), Instant::now());
+    assert_eq!(result, AgentResult::Done);
+    assert_eq!(clipboard.written(), vec![String::from("Grüße")]);
+    assert!(
+        out.iter()
+            .any(|o| matches!(o, Output::ControlStarted { .. }))
+    );
+    let logged = host.audit.entries().expect("log reads");
+    assert_eq!(logged[0].action, AuditAction::SetClipboard { chars: 5 });
+    assert_eq!(logged[0].outcome, AuditOutcome::Done);
+}
+
+#[test]
+fn set_clipboard_needs_its_switch_a_clipboard_and_a_size_within_the_limit() {
+    let now = Instant::now();
+    let mut host = pc(
+        HOST,
+        &[],
+        AgentSwitches {
+            clipboard: false,
+            ..ALL_ON
+        },
+        Some(HOST),
+    );
+    let clipboard = FakeAgentClipboard::default();
+    host.service.set_clipboard(Box::new(clipboard.clone()));
+    let (result, _) = local(&mut host, clip("hi"), now);
+    assert_eq!(result, AgentResult::Refused(AgentRefusal::ClipboardOff));
+    let logged = host.audit.entries().expect("log reads");
+    assert_eq!(
+        logged[0].outcome,
+        AuditOutcome::Refused(AgentSwitch::Clipboard)
+    );
+
+    host.store.set_switches(ALL_ON);
+    let big = "x".repeat(MAX_AGENT_CLIPBOARD_LEN + 1);
+    let (result, _) = local(&mut host, clip(&big), now);
+    assert_eq!(result, AgentResult::Refused(AgentRefusal::TooLarge));
+    assert!(clipboard.written().is_empty());
+
+    let mut bare = pc(HOST, &[], ALL_ON, Some(HOST));
+    let (result, out) = local(&mut bare, clip("hi"), now);
+    assert!(matches!(result, AgentResult::Failed(_)), "{result:?}");
+    assert!(
+        !out.iter()
+            .any(|o| matches!(o, Output::ControlStarted { .. })),
+        "a failed check takes no control"
+    );
+}
+
+#[test]
+fn set_clipboard_on_a_paired_pc_writes_that_pcs_clipboard() {
+    let (mut host, mut target) = connected_pair(ALL_ON, ALL_ON);
+    let host_clip = FakeAgentClipboard::default();
+    let target_clip = FakeAgentClipboard::default();
+    host.service.set_clipboard(Box::new(host_clip.clone()));
+    target.service.set_clipboard(Box::new(target_clip.clone()));
+    let result = relayed(&mut host, &mut target, clip("hello"), Instant::now());
+    assert_eq!(result, AgentResult::Done);
+    assert!(host_clip.written().is_empty());
+    assert_eq!(target_clip.written(), vec![String::from("hello")]);
+}
+
+#[test]
+fn send_file_is_accepted_with_the_landing_folder_and_logs_its_length_only() {
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    host.store.set_landing_folder(Some(std::path::PathBuf::from(
+        "/home/me/Downloads/JControl",
+    )));
+    let (result, _) = local(&mut host, file("secret plan.pdf", 1234), Instant::now());
+    assert_eq!(
+        result,
+        AgentResult::FileAccepted {
+            folder: String::from("/home/me/Downloads/JControl"),
+        }
+    );
+    let logged = host.audit.entries().expect("log reads");
+    assert_eq!(logged[0].action, AuditAction::SendFile { bytes: 1234 });
+    let text = std::fs::read_to_string(host._dir.path().join("audit.log")).expect("reads");
+    assert!(!text.contains("secret"), "{text}");
+}
+
+#[test]
+fn send_file_needs_the_files_switch_a_usable_name_and_a_landing_folder() {
+    let now = Instant::now();
+    let (mut host, mut target) = connected_pair(
+        ALL_ON,
+        AgentSwitches {
+            files: false,
+            ..ALL_ON
+        },
+    );
+    target
+        .store
+        .set_landing_folder(Some(std::path::PathBuf::from("D:\\Inbox")));
+    assert_eq!(
+        relayed(&mut host, &mut target, file("a.txt", 1), now),
+        AgentResult::Refused(AgentRefusal::FilesOff)
+    );
+    target.store.set_switches(ALL_ON);
+    assert_eq!(
+        relayed(&mut host, &mut target, file("a.txt", 1), now),
+        AgentResult::FileAccepted {
+            folder: String::from("D:\\Inbox"),
+        }
+    );
+    assert_eq!(
+        relayed(&mut host, &mut target, file("", 1), now),
+        AgentResult::Refused(AgentRefusal::TooLarge)
+    );
+    assert!(matches!(
+        relayed(&mut host, &mut target, file("..", 1), now),
+        AgentResult::Failed(_)
+    ));
+    target.store.set_landing_folder(None);
+    assert!(matches!(
+        relayed(&mut host, &mut target, file("a.txt", 1), now),
+        AgentResult::Failed(_)
+    ));
+}
+
+#[test]
+fn an_image_goes_on_this_pcs_clipboard_and_logs_its_size_only() {
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    let clipboard = FakeAgentClipboard::default();
+    host.service.set_clipboard(Box::new(clipboard.clone()));
+    let mut out = Vec::new();
+    host.service.request_image(
+        Ticket(3),
+        AGENT,
+        HOST,
+        png(640, 480, 1000),
+        Instant::now(),
+        &mut out,
+    );
+    assert_eq!(completed(&out), vec![AgentResult::Done]);
+    assert_eq!(clipboard.written(), vec![String::from("png:1000")]);
+    let logged = host.audit.entries().expect("log reads");
+    assert_eq!(
+        logged[0].action,
+        AuditAction::SetClipboardImage {
+            size: Some(ImageSize {
+                width: 640,
+                height: 480
+            })
+        }
+    );
+
+    let mut out = Vec::new();
+    host.service.request_image(
+        Ticket(4),
+        AGENT,
+        HOST,
+        b"not a png".to_vec(),
+        Instant::now(),
+        &mut out,
+    );
+    assert!(matches!(completed(&out)[0], AgentResult::Failed(_)));
+    assert_eq!(clipboard.written().len(), 1);
+}
+
+#[test]
+fn an_image_for_a_paired_pc_goes_in_chunks_and_pastes_there() {
+    let now = Instant::now();
+    let (mut host, mut target) = connected_pair(ALL_ON, ALL_ON);
+    let target_clip = FakeAgentClipboard::default();
+    target.service.set_clipboard(Box::new(target_clip.clone()));
+    let image = png(3840, 2160, SCREENSHOT_CHUNK_LEN * 2 + 5);
+    let mut out = Vec::new();
+    host.service
+        .request_image(Ticket(9), AGENT, TARGET, image, now, &mut out);
+    let messages = sent(&out);
+    assert_eq!(messages.len(), 4, "the request, then three chunks");
+    let mut back = Vec::new();
+    for (to, message) in messages {
+        assert_eq!(to, TARGET);
+        target.service.received(HOST, message, now, &mut back);
+    }
+    assert_eq!(
+        target_clip.written(),
+        vec![format!("png:{}", SCREENSHOT_CHUNK_LEN * 2 + 5)]
+    );
+    let mut answer = Vec::new();
+    for (_, message) in sent(&back) {
+        host.service.received(TARGET, message, now, &mut answer);
+    }
+    assert_eq!(completed(&answer), vec![AgentResult::Done]);
+}
+
+#[test]
+fn an_image_the_target_refuses_is_answered_at_once_and_its_chunks_dropped() {
+    let now = Instant::now();
+    let (mut host, mut target) = connected_pair(
+        ALL_ON,
+        AgentSwitches {
+            clipboard: false,
+            ..ALL_ON
+        },
+    );
+    let target_clip = FakeAgentClipboard::default();
+    target.service.set_clipboard(Box::new(target_clip.clone()));
+    let mut out = Vec::new();
+    host.service
+        .request_image(Ticket(9), AGENT, TARGET, png(1, 1, 100), now, &mut out);
+    let mut back = Vec::new();
+    for (_, message) in sent(&out) {
+        target.service.received(HOST, message, now, &mut back);
+    }
+    assert!(target_clip.written().is_empty());
+    let mut answer = Vec::new();
+    for (_, message) in sent(&back) {
+        host.service.received(TARGET, message, now, &mut answer);
+    }
+    assert_eq!(
+        completed(&answer),
+        vec![AgentResult::Refused(AgentRefusal::ClipboardOff)]
+    );
+}
+
+#[test]
+fn an_image_over_the_limit_is_refused_before_it_is_sent() {
+    let (mut host, _target) = connected_pair(ALL_ON, ALL_ON);
+    let mut out = Vec::new();
+    host.service.request_image(
+        Ticket(9),
+        AGENT,
+        TARGET,
+        vec![0; MAX_CLIPBOARD_LEN as usize + 1],
+        Instant::now(),
+        &mut out,
+    );
+    assert!(sent(&out).is_empty());
+    assert_eq!(
+        completed(&out),
+        vec![AgentResult::Refused(AgentRefusal::TooLarge)]
+    );
 }

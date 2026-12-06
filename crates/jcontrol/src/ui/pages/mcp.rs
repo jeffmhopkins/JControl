@@ -2,7 +2,8 @@
 //! tab" and "Agent asks to pair" screens (design/gui-decisions.md, decision 9).
 //!
 //! The page has the "Allow agents to control this PC" switch; under it, dimmed until it is
-//! on, what agents may do here (screenshots, mouse, keyboard, and "Agents on my other PCs"),
+//! on, what agents may do here (screenshots, mouse, keyboard, pasting text and receiving
+//! files (ADR-0019), and "Agents on my other PCs"),
 //! the paired agents with Remove and its confirm, the Agent pairing switch, which turns
 //! itself off after two minutes or once an agent pairs, and the latest activity log entries.
 //! The screenshot switch says that a screenshot may leave the LAN through the agent's own
@@ -54,6 +55,10 @@ pub(crate) struct Switches {
     pub keyboard: bool,
     /// Agents paired on another of the user's PCs may reach this one.
     pub other_pcs: bool,
+    /// Agents may put text on the clipboard (ADR-0019).
+    pub clipboard: bool,
+    /// Agents may send files into the landing folder (ADR-0019).
+    pub files: bool,
 }
 
 /// A paired agent, as the page lists it.
@@ -382,8 +387,8 @@ fn draw(ui: &mut Ui, pal: &Palette, page: &McpPage, now: Instant) -> Option<Pres
         ui,
         pal,
         "MCP",
-        "Let AI agents on your PCs take screenshots and use the mouse and keyboard, through the \
-         Model Context Protocol. Off unless you turn it on.",
+        "Let AI agents on your PCs take screenshots, use the mouse and keyboard, paste and send \
+         files, through the Model Context Protocol. Off unless you turn it on.",
     );
     card(ui, pal, |ui| {
         let note = if s.allowed {
@@ -414,7 +419,7 @@ fn draw(ui: &mut Ui, pal: &Palette, page: &McpPage, now: Instant) -> Option<Pres
             "Applies to every paired agent. Each one is off until you turn it on.",
         );
         card(ui, pal, |ui| {
-            let rows: [(&str, &str, &mut bool); 4] = [
+            let rows: [(&str, &str, &mut bool); 6] = [
                 (
                     "Take screenshots",
                     "A still image of one monitor, only when the agent asks. Never a live \
@@ -430,6 +435,18 @@ fn draw(ui: &mut Ui, pal: &Palette, page: &McpPage, now: Instant) -> Option<Pres
                     "Type and press keys",
                     "Can't reach the Windows sign-in or admin prompts.",
                     &mut s.keyboard,
+                ),
+                (
+                    "Paste text",
+                    "Puts text on this PC's clipboard, replacing what you copied, for the agent \
+                     to paste.",
+                    &mut s.clipboard,
+                ),
+                (
+                    "Receive files",
+                    "Files the agent sends land in your transfers folder, never replacing one \
+                     there, and show on Transfers.",
+                    &mut s.files,
                 ),
                 (
                     "Agents on my other PCs",
@@ -1054,7 +1071,15 @@ mod tests {
         assert!(!page.known);
         assert_eq!(page.switches, Switches::default());
         let s = Switches::default();
-        assert!(!(s.allowed || s.screenshots || s.mouse || s.keyboard || s.other_pcs));
+        assert!(
+            !(s.allowed
+                || s.screenshots
+                || s.mouse
+                || s.keyboard
+                || s.other_pcs
+                || s.clipboard
+                || s.files)
+        );
     }
 
     #[test]

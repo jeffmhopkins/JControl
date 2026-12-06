@@ -2,19 +2,19 @@
 id = "ADR-0019"
 title = "Agent control over MCP: clipboard and files"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0019: Agent control over MCP: clipboard and files
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
-> ADR-0018's decision, restated with one change: an agent can also put text on a PC's
-> clipboard and send a file into a PC's landing folder, each behind a switch of its own
-> on that PC, off on install. It supersedes ADR-0018.
+> ADR-0018's decision, restated with one change: an agent can also put text or an image
+> on a PC's clipboard and send a file into a PC's landing folder, each behind a switch of
+> its own on that PC, off on install. It supersedes ADR-0018.
 
 <a id="context"></a>
 ## Context
@@ -71,11 +71,13 @@ abilities.
   request; never a stream), `mouse_move`, `mouse_click`, `mouse_drag`, `scroll`,
   `key_press`, `type_text`, `set_clipboard` and `send_file`, each naming its target PC and
   monitor where it needs one. A refused call says which switch refused it.
-- **Clipboard.** `set_clipboard` puts text, at most 512 KiB of UTF-8, on the target PC's
-  clipboard, for the agent to paste there with `key_press`. It needs the target's
-  **Clipboard** switch. The text replaces what that PC's clipboard held, and goes nowhere
-  else: the shared clipboard doesn't send it on to the user's other PCs. Images and files
-  on the clipboard, and reading a PC's clipboard, are not part of this decision.
+- **Clipboard.** `set_clipboard` puts text (at most 512 KiB of UTF-8) or an image (a PNG,
+  at most 16 MiB, the shared clipboard's own limit) on the target PC's clipboard, for the
+  agent to paste there with `key_press`. It needs the target's **Clipboard** switch. An
+  image travels to the target in chunks, as a screenshot comes back. What the agent puts
+  there replaces what that PC's clipboard held, and goes nowhere else: the shared
+  clipboard doesn't send it on to the user's other PCs. Files on the clipboard, and
+  reading a PC's clipboard, are not part of this decision.
 - **Files.** `send_file` sends one file from the PC the agent runs on, named by its path
   there, to the target PC's landing folder. It needs the target's **Files** switch. The
   target checks its switches first; only then does the file travel, over the same
@@ -90,8 +92,8 @@ abilities.
   ([R-INPUT-001](../RULES.md#R-INPUT-001)).
 - **Audit log.** Each PC appends every agent request it acted on or refused to a log in the
   user's data folder: time, agent, the PC it came from, the action and its target. It never
-  stores screenshot pixels, typed or pasted text, or a sent file's name or content, only
-  their size. Entries older than 30 days are deleted. The MCP page shows the latest
+  stores screenshot or pasted image pixels, typed or pasted text, or a sent file's name or
+  content, only their size. Entries older than 30 days are deleted. The MCP page shows the latest
   entries.
 - **Unchanged:** no elevation, so no agent reaches Windows' secure desktop; nothing goes off
   the LAN from JControl itself.
@@ -106,8 +108,8 @@ abilities.
 ### Positive
 - An agent can operate any of the user's PCs with no extra software, and no network port is
   opened for it.
-- An agent can paste any text it can write, in any keyboard layout, and hand a file to
-  any PC that allows it, without typing it key by key or a shared folder.
+- An agent can paste any text it can write, in any keyboard layout, or an image, and hand
+  a file to any PC that allows it, without typing it key by key or a shared folder.
 - Off by default and paired like a PC, so a PC whose user never turns it on is unchanged.
 
 ### Negative
@@ -126,5 +128,5 @@ abilities.
 - A file an agent sends can carry anything the agent's own PC holds to another PC. The
   Files switch is off until the user turns it on, per PC, and every file shows on the
   Transfers page and in the audit log.
-- Text on the clipboard can be read by any program on the target PC, as the user's own
-  copies can.
+- What an agent puts on the clipboard can be read by any program on the target PC, as the
+  user's own copies can.

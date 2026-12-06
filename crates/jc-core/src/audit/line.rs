@@ -86,6 +86,12 @@ fn action(action: AuditAction) -> String {
         AuditAction::KeyPress => "key_press".to_owned(),
         AuditAction::TypeText { chars } => format!("type_text:{chars}"),
         AuditAction::Connect => "connect".to_owned(),
+        AuditAction::SetClipboard { chars } => format!("set_clipboard:{chars}"),
+        AuditAction::SendFile { bytes } => format!("send_file:{bytes}"),
+        AuditAction::SetClipboardImage { size: None } => "set_clipboard_image".to_owned(),
+        AuditAction::SetClipboardImage {
+            size: Some(ImageSize { width, height }),
+        } => format!("set_clipboard_image:{width}x{height}"),
     }
 }
 
@@ -104,24 +110,35 @@ fn parse_action(text: &str) -> Option<AuditAction> {
         "scroll" => plain(AuditAction::Scroll),
         "key_press" => plain(AuditAction::KeyPress),
         "connect" => plain(AuditAction::Connect),
-        "screenshot" => {
-            let size = match size {
-                None => None,
-                Some(size) => {
-                    let (w, h) = size.split_once('x')?;
-                    Some(ImageSize {
-                        width: w.parse().ok()?,
-                        height: h.parse().ok()?,
-                    })
-                }
-            };
-            Some(AuditAction::Screenshot { size })
-        }
+        "screenshot" => Some(AuditAction::Screenshot {
+            size: image_size(size)?,
+        }),
+        "set_clipboard_image" => Some(AuditAction::SetClipboardImage {
+            size: image_size(size)?,
+        }),
         "type_text" => Some(AuditAction::TypeText {
             chars: size?.parse().ok()?,
         }),
+        "set_clipboard" => Some(AuditAction::SetClipboard {
+            chars: size?.parse().ok()?,
+        }),
+        "send_file" => Some(AuditAction::SendFile {
+            bytes: size?.parse().ok()?,
+        }),
         _ => None,
     }
+}
+
+/// An image's `WxH`, or `Some(None)` when there is none; `None` when it doesn't parse.
+fn image_size(size: Option<&str>) -> Option<Option<ImageSize>> {
+    let Some(size) = size else {
+        return Some(None);
+    };
+    let (w, h) = size.split_once('x')?;
+    Some(Some(ImageSize {
+        width: w.parse().ok()?,
+        height: h.parse().ok()?,
+    }))
 }
 
 fn outcome(outcome: AuditOutcome) -> String {

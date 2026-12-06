@@ -46,6 +46,8 @@ dev-dependency only.
   on Linux (`XDG_DOWNLOAD_DIR` when `user-dirs.dirs` sets it). A file is written as
   `<name>.jcpart` and renamed once whole; neither name ever replaces a file, each taking the
   first free `name (n).ext`. A transfer that doesn't finish deletes its `.jcpart` file.
+  `Landing::copy_in` lands a local file the same way, with no stream, for an agent's
+  `send_file` to its own PC (ADR-0019).
 - `safe_name`: the offered name made safe on both OSes: its last path component only, with
   control characters, direction controls (which could fake an extension) and the characters
   Windows forbids replaced by `_`, no trailing dots or spaces, a `_` before a Windows device

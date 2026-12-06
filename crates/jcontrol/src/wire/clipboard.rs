@@ -20,6 +20,9 @@
 //!   by part, and never pasted. The active peer is still followed, so on resume the copy
 //!   goes where the pointer is then, as a copy made before crossing does: the clipboard as
 //!   it is at that moment, once that PC hasn't had it.
+//! - **Agents** (ADR-0019). [`ClipboardWire::for_agents`] hands the agent wiring a writer
+//!   for `set_clipboard`: its text or image goes on this PC's clipboard from the sync
+//!   thread, as a peer's copy does, so it is never reported as a copy and never sent on.
 //! - **Only paired PCs.** The sync takes a copy only from a PC in the pairing store, and
 //!   sends only to one (R-NET-003). Nothing here logs a copy's content.
 
@@ -32,7 +35,7 @@ use std::time::Duration;
 use jc_core::clipboard::{ClipboardSync, Outgoing, SyncError};
 use jc_core::msg::{Clipboard as ClipboardMessage, Input, Message, Monitors};
 use jc_core::pairing::PairingStore;
-use jc_core::platform::{Clipboard, ClipboardChanged, PlatformError, sink};
+use jc_core::platform::{Clipboard, ClipboardChanged, ClipboardContent, PlatformError, sink};
 use jc_core::session::input::InputLink;
 use jc_core::session::{Event, Peers};
 use jc_core::settings::Fingerprint;
@@ -134,6 +137,11 @@ enum Note {
     Ended(Fingerprint),
     /// Sharing was paused, or resumed.
     Paused(bool),
+    /// An agent's `set_clipboard`: write it here, and say how that went.
+    AgentWrite {
+        content: ClipboardContent,
+        done: Sender<Result<(), PlatformError>>,
+    },
     /// The wiring is stopping.
     Stop,
 }
@@ -205,6 +213,13 @@ impl ClipboardWire {
         let _ = self.notes.send(note);
     }
 
+    /// A writer for agents' `set_clipboard` on this PC's clipboard ([module docs](self)).
+    pub(crate) fn for_agents(&self) -> AgentClipboardWriter {
+        AgentClipboardWriter {
+            notes: self.notes.clone(),
+        }
+    }
+
     /// Pauses sharing, or resumes it ([module docs](self)).
     pub(crate) fn set_paused(&self, paused: bool) {
         // A stopped thread has nothing left to do with it.
@@ -215,6 +230,40 @@ impl ClipboardWire {
 impl Drop for ClipboardWire {
     fn drop(&mut self) {
         let _ = self.notes.send(Note::Stop);
+    }
+}
+
+/// How long an agent's clipboard write may take before it counts as failed: an image is
+/// converted from PNG on the sync thread.
+const AGENT_WRITE_WAIT: Duration = Duration::from_secs(5);
+
+/// Writes agents' `set_clipboard` on this PC's clipboard, through the sync thread.
+#[derive(Debug)]
+pub(crate) struct AgentClipboardWriter {
+    notes: Sender<Note>,
+}
+
+impl AgentClipboardWriter {
+    fn write(&self, content: ClipboardContent) -> Result<(), PlatformError> {
+        let (done, result) = std_mpsc::channel();
+        let gone = || PlatformError::Os {
+            op: "write the clipboard",
+            message: String::from("clipboard sharing has stopped"),
+        };
+        self.notes
+            .send(Note::AgentWrite { content, done })
+            .map_err(|_| gone())?;
+        result.recv_timeout(AGENT_WRITE_WAIT).map_err(|_| gone())?
+    }
+}
+
+impl jc_core::agents::AgentClipboard for AgentClipboardWriter {
+    fn write_text(&mut self, text: &str) -> Result<(), PlatformError> {
+        self.write(ClipboardContent::Text(text.to_owned()))
+    }
+
+    fn write_png(&mut self, png: &[u8]) -> Result<(), PlatformError> {
+        self.write(ClipboardContent::Png(png.to_vec()))
     }
 }
 
@@ -329,6 +378,11 @@ impl<C: Clipboard, L: ClipboardLink> SyncThread<C, L> {
                     self.follow(changed)
                 }
                 Note::Paused(paused) => self.pause(paused),
+                Note::AgentWrite { content, done } => {
+                    // The agent wiring may have stopped waiting; then nobody needs it.
+                    let _ = done.send(self.sync.clipboard().write(&content));
+                    Ok(None)
+                }
             };
             match result {
                 Ok(Some(outgoing)) => self.send(outgoing),
