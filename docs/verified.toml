@@ -124,7 +124,7 @@ stamp = { hash = "b3:9c091e22d088f749", by = "agent:m9-10-builder", note = "Earl
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4730f061ac5b2588", by = "agent:m9-10-builder", note = "Earlier notes hold (ADR-0019 switches and sizes-only audit; earlier merges). Merge of #140 (agent control on X11 and KDE Plasma) changed only the jcontrol and jc-platform-linux overviews within agent backends; components table unchanged" }
+stamp = { hash = "b3:b2f6d253cb044edd", by = "agent:builder-M3-6", note = "Re-read after M3-6's jcontrol overview change: the jcontrol row still wires the crates together and holds no logic a test needs (the new wiring is tested in its modules); no change." }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -1642,13 +1642,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4730f061ac5b2588", by = "agent:m9-10-builder", note = "Earlier note holds (ADR-0019; merges unaffected this section). Merge of #140 (agent control on X11 and KDE Plasma): the jcontrol overview change is confined to agent backends; this section's steps are unaffected" }
+stamp = { hash = "b3:b2f6d253cb044edd", by = "agent:builder-M3-6", note = "Re-read after M3-6 changed CRATE-JCONTROL#overview (copied files wired through clipboard.rs and transfer.rs): this section says nothing about copying files and still holds; no edit." }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4730f061ac5b2588", by = "agent:m9-10-builder", note = "Earlier note holds (ADR-0019; merges unaffected this section). Merge of #140 (agent control on X11 and KDE Plasma): the jcontrol overview change is confined to agent backends; this section's steps are unaffected" }
+stamp = { hash = "b3:b2f6d253cb044edd", by = "agent:builder-M3-6", note = "Re-read after M3-6 changed CRATE-JCONTROL#overview (copied files wired through clipboard.rs and transfer.rs): this section says nothing about copying files and still holds; no edit." }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:96854ad794e35225", by = "agent:m9-10-builder", note = "Earlier notes hold (Paste text and Receive files switches, Pasting and files paragraph, sizes-only log). Merge of #140 (agent control on X11 and KDE Plasma): intro now combines paste and send-file with main's list of Windows, Ubuntu default, Ubuntu on Xorg and KDE Plasma" }
@@ -1657,25 +1657,25 @@ stamp = { hash = "b3:96854ad794e35225", by = "agent:m9-10-builder", note = "Earl
 stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4730f061ac5b2588", by = "agent:m9-10-builder", note = "Earlier notes hold (Paste text and Receive files switches, Pasting and files paragraph, sizes-only log). Merge of #140 (agent control on X11 and KDE Plasma): intro now combines paste and send-file with main's list of Windows, Ubuntu default, Ubuntu on Xorg and KDE Plasma" }
+stamp = { hash = "b3:b2f6d253cb044edd", by = "agent:builder-M3-6", note = "Re-read after M3-6's jcontrol overview change: agents still set text or images on the clipboard and send files with send_file; agent file copy-paste is not added, so the section holds." }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4730f061ac5b2588", by = "agent:m9-10-builder", note = "Earlier note holds (ADR-0019; merges unaffected this section). Merge of #140 (agent control on X11 and KDE Plasma): the jcontrol overview change is confined to agent backends; this section's steps are unaffected" }
+stamp = { hash = "b3:b2f6d253cb044edd", by = "agent:builder-M3-6", note = "Re-read after M3-6 changed CRATE-JCONTROL#overview (copied files wired through clipboard.rs and transfer.rs): this section says nothing about copying files and still holds; no edit." }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4730f061ac5b2588", by = "agent:m9-10-builder", note = "Earlier note holds (ADR-0019; merges unaffected this section). Merge of #140 (agent control on X11 and KDE Plasma): the jcontrol overview change is confined to agent backends; this section's steps are unaffected" }
+stamp = { hash = "b3:b2f6d253cb044edd", by = "agent:builder-M3-6", note = "Re-read after M3-6 changed CRATE-JCONTROL#overview (copied files wired through clipboard.rs and transfer.rs): this section says nothing about copying files and still holds; no edit." }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:4730f061ac5b2588", by = "agent:m9-10-builder", note = "Earlier note holds (ADR-0019; merges unaffected this section). Merge of #140 (agent control on X11 and KDE Plasma): the jcontrol overview change is confined to agent backends; this section's steps are unaffected" }
+stamp = { hash = "b3:b2f6d253cb044edd", by = "agent:builder-M3-6", note = "Re-read after M3-6 changed CRATE-JCONTROL#overview (copied files wired through clipboard.rs and transfer.rs): this section says nothing about copying files and still holds; no edit." }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:d9cb958d76b8e7f9", by = "agent:builder-M3-6", note = "Re-read against M3-6: Clipboard bullet now describes copied files (sent on moving, paste once all land, copy stays in landing folder, folders skipped, 2 GiB, paused, Windows-only in this alpha). Other bullets unchanged." }
