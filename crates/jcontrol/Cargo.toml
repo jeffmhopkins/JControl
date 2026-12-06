@@ -24,6 +24,11 @@ eframe = { version = "0.38.0", default-features = false, features = ["glow", "wa
 # credential store; its errors are typed like the rest of the workspace.
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 thiserror.workspace = true
+# M7-7: the OS's own folder picker for the Transfers page's Change folder (MIT): the common
+# item dialog on Windows, the desktop portal's FileChooser on Linux, over rfd's own D-Bus
+# client, so no GTK. The `wayland` feature only parents the dialog to a window, which the
+# wiring has none of.
+rfd = { version = "0.18.0", default-features = false, features = ["xdg-portal"] }
 
 # M2-7: the input wiring's tests run on jc-core's in-memory platform fakes.
 [dev-dependencies]

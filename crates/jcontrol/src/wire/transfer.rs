@@ -9,24 +9,30 @@
 //! - **Sending.** Files the forwarding drops on a peer go to it with
 //!   [`send_dropped`], one stream each, on its session's connection.
 //! - **Receiving.** While a session is open, its connection's transfer streams are accepted,
-//!   and each file lands in `Downloads/JControl` ([`Landing::in_downloads`]) with no prompt
-//!   (design/gui-decisions.md, decision 5). Only a paired PC has a session, and `jc-net`
+//!   and each file lands in the landing folder with no prompt (design/gui-decisions.md,
+//!   decision 5): the one the user chose, or else `Downloads/JControl`
+//!   ([`Landing::in_downloads`]). Only a paired PC has a session, and `jc-net`
 //!   refuses a stream from any other (R-NET-003).
 //! - **Showing.** Every transfer, sent or received, is one row on the Transfers page, which
 //!   is handed the whole list ([`Shown`]) when one starts or ends, and every
 //!   [`PROGRESS_EVERY`] while any runs. Cancel stops it on both PCs; Retry sends a cancelled
 //!   or failed file again; Show in folder opens its folder.
+//! - **Changing the folder.** Change folder opens the OS's own folder picker (M7-7): the
+//!   common item dialog on Windows, the desktop portal's on Linux. The folder picked is
+//!   saved in the settings, and every transfer that starts after it lands there; one already
+//!   running finishes where it began.
 
 use std::collections::HashMap;
 use std::future::Future;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use jc_core::drag::{Dropped, OpenTransfer, send_dropped};
 use jc_core::platform::{DragDrop, PlatformError};
 use jc_core::session::{Event, Peers};
-use jc_core::settings::Fingerprint;
+use jc_core::settings::{Fingerprint, checked_landing};
 use jc_net::transport::Connection;
 use jc_transfer::{
     Failure, IncomingTransfer, Landing, Progress, Refusal, TransferControl, TransferError,
@@ -157,6 +163,15 @@ pub(crate) trait Sessions: Clone + Send + Sync + 'static {
 
     /// The name `peer` gave itself, for the page.
     fn name(&self, peer: &Fingerprint) -> String;
+
+    /// The landing folder the user chose, if they chose one.
+    fn landing_folder(&self) -> Option<PathBuf>;
+
+    /// Keeps `folder` as the landing folder, for this run and the next.
+    ///
+    /// # Errors
+    /// Why it couldn't be saved, for the log.
+    fn save_landing_folder(&self, folder: PathBuf) -> Result<(), String>;
 }
 
 impl Sessions for Peers {
@@ -171,6 +186,35 @@ impl Sessions for Peers {
             .paired_pc(peer)
             .map_or_else(|| String::from("A paired PC"), |pc| pc.name)
     }
+
+    fn landing_folder(&self) -> Option<PathBuf> {
+        self.store().landing_folder()
+    }
+
+    fn save_landing_folder(&self, folder: PathBuf) -> Result<(), String> {
+        self.store()
+            .set_landing_folder(folder)
+            .map_err(|e| e.to_string())
+    }
+}
+
+/// Asks the user for a folder, starting in the one given, and waits for the answer: `None`
+/// when they cancel. It blocks, so the wire runs it with [`tokio::task::spawn_blocking`].
+pub(crate) type Picker = Arc<dyn Fn(Option<PathBuf>) -> Option<PathBuf> + Send + Sync>;
+
+/// The OS's own folder picker: the common item dialog on Windows, the desktop portal's
+/// FileChooser on Linux (or `zenity` where there is no portal). It opens in `from`, or the
+/// nearest folder above it that exists, since the landing folder is only made when the first
+/// file arrives.
+fn pick_folder_os(from: Option<PathBuf>) -> Option<PathBuf> {
+    let mut dialog = rfd::FileDialog::new().set_title("Choose where received files land");
+    if let Some(from) = from
+        .as_deref()
+        .and_then(|from| from.ancestors().find(|a| a.is_dir()))
+    {
+        dialog = dialog.set_directory(from);
+    }
+    dialog.pick_folder()
 }
 
 /// Where the page's list goes: the landing folder, as the page spells it, and every
@@ -237,14 +281,26 @@ impl TransferWire {
     }
 }
 
-/// Starts the transfer wiring on `sessions`, landing files in `landing` (none: every file
-/// offered is refused) and showing them on `shown`, with the files dropped from `drops`. Must
-/// be called inside a tokio runtime.
+/// Starts the transfer wiring on `sessions`, landing files in the folder the user chose, or
+/// else in `landing` (none: every file offered is refused until the user chooses one), and
+/// showing them on `shown`, with the files dropped from `drops`. Change folder opens the OS's
+/// folder picker. Must be called inside a tokio runtime.
 pub(crate) fn start<S: Sessions>(
     sessions: S,
     landing: Option<Landing>,
     shown: impl Shown,
     drops: Option<UnboundedReceiver<Dropped>>,
+) -> TransferWire {
+    start_with(sessions, landing, shown, drops, Arc::new(pick_folder_os))
+}
+
+/// [`start`], asking for folders with `picker`.
+fn start_with<S: Sessions>(
+    sessions: S,
+    landing: Option<Landing>,
+    shown: impl Shown,
+    drops: Option<UnboundedReceiver<Dropped>>,
+    picker: Picker,
 ) -> TransferWire {
     let (notes, notes_rx) = mpsc::unbounded_channel();
     // The forwarding's drops come in as notes, in the order they were made.
@@ -260,15 +316,16 @@ pub(crate) fn start<S: Sessions>(
     }
     let (stop, stop_rx) = tokio::sync::oneshot::channel();
     let (offers, offers_rx) = mpsc::unbounded_channel();
-    let folder = landing.as_ref().map_or_else(
-        || String::from("No Downloads folder"),
-        |l| l.dir().display().to_string(),
-    );
+    // The folder the user chose wins over the default.
+    let landing = sessions.landing_folder().map(Landing::new).or(landing);
+    let folder = shown_folder(landing.as_ref());
     let task = tokio::spawn(
         Task {
             sessions,
             landing,
             folder,
+            picker,
+            picking: None,
             shown,
             book: Book::default(),
             accepting: HashMap::new(),
@@ -291,6 +348,14 @@ enum End {
     Done,
     Cancelled,
     Failed(String),
+}
+
+/// The landing folder as the page spells it.
+fn shown_folder(landing: Option<&Landing>) -> String {
+    landing.map_or_else(
+        || String::from("No Downloads folder"),
+        |l| l.dir().display().to_string(),
+    )
 }
 
 /// One transfer the page shows.
@@ -462,13 +527,27 @@ struct Task<S: Sessions, U> {
     sessions: S,
     landing: Option<Landing>,
     folder: String,
+    picker: Picker,
+    /// The folder picker, while it is open.
+    picking: Option<JoinHandle<Option<PathBuf>>>,
     shown: U,
     book: Book,
     /// The accept loop of each open session.
     accepting: HashMap<Fingerprint, JoinHandle<()>>,
     offers: UnboundedSender<Offered<S::Peer>>,
     running: JoinSet<Finished>,
-    last_shown: Option<Vec<TransferView>>,
+    last_shown: Option<(String, Vec<TransferView>)>,
+}
+
+/// Waits for the folder picker to close, then forgets it: the folder picked, or `None` if
+/// the user cancelled. Never ends while no picker is open.
+async fn picked(picking: &mut Option<JoinHandle<Option<PathBuf>>>) -> Option<PathBuf> {
+    let Some(task) = picking.as_mut() else {
+        return std::future::pending().await;
+    };
+    let result = task.await;
+    *picking = None;
+    result.ok().flatten()
 }
 
 impl<S: Sessions, U: Shown> Task<S, U> {
@@ -494,6 +573,11 @@ impl<S: Sessions, U: Shown> Task<S, U> {
                         self.book.ended(id, result);
                     }
                 }
+                folder = picked(&mut self.picking), if self.picking.is_some() => {
+                    if let Some(folder) = folder {
+                        self.change_folder(folder);
+                    }
+                }
                 _ = tick.tick(), if self.book.running() => {}
             }
             self.show();
@@ -501,13 +585,45 @@ impl<S: Sessions, U: Shown> Task<S, U> {
         self.wind_down().await;
     }
 
-    /// Hands the page the list, if it changed since it was last shown.
+    /// Hands the page the folder and the list, if either changed since they were last
+    /// shown.
     fn show(&mut self) {
-        let views = self.book.views();
-        if self.last_shown.as_ref() != Some(&views) {
-            self.shown.show(self.folder.clone(), views.clone());
-            self.last_shown = Some(views);
+        let now = (self.folder.clone(), self.book.views());
+        if self.last_shown.as_ref() != Some(&now) {
+            self.shown.show(now.0.clone(), now.1.clone());
+            self.last_shown = Some(now);
         }
+    }
+
+    /// Opens the folder picker, in the landing folder, unless it is open already.
+    fn pick_folder(&mut self) {
+        if self.picking.is_some() {
+            return;
+        }
+        let picker = self.picker.clone();
+        let from = self.landing.as_ref().map(|l| l.dir().to_path_buf());
+        self.picking = Some(tokio::task::spawn_blocking(move || picker(from)));
+    }
+
+    /// The user picked `folder`: files that start landing from now on land there, and it is
+    /// saved for the next start. A folder that can't be saved still holds until JControl
+    /// stops.
+    fn change_folder(&mut self, folder: PathBuf) {
+        let folder = match checked_landing(&folder) {
+            Ok(folder) => folder,
+            Err(e) => {
+                eprintln!("jcontrol: {}: {e}", folder.display());
+                return;
+            }
+        };
+        if let Err(e) = self.sessions.save_landing_folder(folder.clone()) {
+            eprintln!(
+                "jcontrol: the landing folder wasn't saved, so it lasts until JControl stops: {e}"
+            );
+        }
+        let landing = Landing::new(folder);
+        self.folder = shown_folder(Some(&landing));
+        self.landing = Some(landing);
     }
 
     fn note(&mut self, note: Note) {
@@ -646,11 +762,7 @@ impl<S: Sessions, U: Shown> Task<S, U> {
                     tokio::task::spawn_blocking(move || show_in_folder(&path));
                 }
             }
-            TransferAction::ChangeFolder => {
-                // Picking another folder needs a folder picker and a setting to keep it in:
-                // a later row. Files land in Downloads/JControl until then.
-                eprintln!("jcontrol: the landing folder can't be changed yet");
-            }
+            TransferAction::ChangeFolder => self.pick_folder(),
         }
     }
 
@@ -836,9 +948,12 @@ mod tests {
         )
     }
 
-    /// The sessions one PC has open: at most one peer here.
+    /// The sessions one PC has open (at most one peer here), and its saved landing folder.
     #[derive(Clone, Default)]
-    struct Open(Arc<Mutex<HashMap<Fingerprint, Pipe>>>);
+    struct Open(
+        Arc<Mutex<HashMap<Fingerprint, Pipe>>>,
+        Arc<Mutex<Option<PathBuf>>>,
+    );
 
     impl Sessions for Open {
         type Peer = Pipe;
@@ -850,36 +965,61 @@ mod tests {
         fn name(&self, peer: &Fingerprint) -> String {
             format!("PC {}", peer.0[0])
         }
+
+        fn landing_folder(&self) -> Option<PathBuf> {
+            self.1.lock().expect("not poisoned").clone()
+        }
+
+        fn save_landing_folder(&self, folder: PathBuf) -> Result<(), String> {
+            *self.1.lock().expect("not poisoned") = Some(folder);
+            Ok(())
+        }
     }
 
     /// The lists one PC's page was handed, latest last.
     type Lists = Arc<Mutex<Vec<Vec<TransferView>>>>;
+
+    /// The folders one PC's page was handed, latest last.
+    type Folders = Arc<Mutex<Vec<String>>>;
 
     struct Pc {
         wire: TransferWire,
         drops: UnboundedSender<Dropped>,
         open: Open,
         lists: Lists,
+        folders: Folders,
+    }
+
+    /// A folder picker that never opens.
+    fn no_picker() -> Picker {
+        Arc::new(|_| panic!("no folder picker in this test"))
     }
 
     fn pc(landing: Option<Landing>) -> Pc {
-        let open = Open::default();
+        pc_with(landing, Open::default(), no_picker())
+    }
+
+    fn pc_with(landing: Option<Landing>, open: Open, picker: Picker) -> Pc {
         let lists: Lists = Arc::default();
-        let into = lists.clone();
+        let folders: Folders = Arc::default();
+        let (into, folders_into) = (lists.clone(), folders.clone());
         let (drops, dropped) = mpsc::unbounded_channel();
-        let wire = start(
+        let wire = start_with(
             open.clone(),
             landing,
-            move |_folder: String, list: Vec<TransferView>| {
+            move |folder: String, list: Vec<TransferView>| {
                 into.lock().expect("not poisoned").push(list);
+                folders_into.lock().expect("not poisoned").push(folder);
             },
             Some(dropped),
+            picker,
         );
         Pc {
             wire,
             drops,
             open,
             lists,
+            folders,
         }
     }
 
@@ -895,6 +1035,22 @@ mod tests {
         /// The forwarding dropped files on a peer.
         fn drop_on(&self, dropped: Dropped) {
             self.drops.send(dropped).expect("the wire listens");
+        }
+
+        fn folder(&self) -> Option<String> {
+            self.folders.lock().expect("not poisoned").last().cloned()
+        }
+
+        /// Waits until the page shows `folder` as the landing folder.
+        async fn until_folder(&self, folder: &Path) {
+            let want = folder.display().to_string();
+            tokio::time::timeout(GUARD, async {
+                while self.folder().as_deref() != Some(want.as_str()) {
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+            })
+            .await
+            .unwrap_or_else(|_| panic!("the page still shows {:?}", self.folder()));
         }
 
         fn latest(&self) -> Vec<TransferView> {
@@ -970,6 +1126,132 @@ mod tests {
         assert_eq!(std::fs::read(&landed).expect("landed").len(), 200_000);
 
         a.wire.stop().await;
+        b.wire.stop().await;
+    }
+
+    /// A folder picker that answers `answer`, recording the folder each time it opened in.
+    fn picker(answer: Option<PathBuf>, opened_in: Arc<Mutex<Vec<Option<PathBuf>>>>) -> Picker {
+        Arc::new(move |from| {
+            opened_in.lock().expect("not poisoned").push(from);
+            answer.clone()
+        })
+    }
+
+    #[tokio::test]
+    async fn change_folder_saves_the_folder_picked_and_new_files_land_there() {
+        let src = tempfile::tempdir().expect("scratch folder");
+        let file = src.path().join("report.pdf");
+        std::fs::write(&file, vec![5_u8; 50_000]).expect("writes");
+        let out = tempfile::tempdir().expect("scratch folder");
+        let default = out.path().join("JControl");
+        let chosen = out.path().join("Inbox");
+
+        let (on_a, on_b) = session_pair(None);
+        let a = pc(None);
+        let opened_in = Arc::default();
+        let open = Open::default();
+        let b = pc_with(
+            Some(Landing::new(&default)),
+            open.clone(),
+            picker(Some(chosen.clone()), Arc::clone(&opened_in)),
+        );
+        b.until_folder(&default).await;
+        a.connect(fp(2), on_a);
+        b.connect(fp(1), on_b);
+
+        b.wire.action(TransferAction::ChangeFolder);
+        b.until_folder(&chosen).await;
+        // The picker opened in the landing folder, and the folder picked was saved.
+        assert_eq!(
+            *opened_in.lock().expect("not poisoned"),
+            vec![Some(default.clone())]
+        );
+        assert_eq!(open.landing_folder(), Some(chosen.clone()));
+
+        a.drop_on(Dropped {
+            to: fp(2),
+            files: vec![file],
+        });
+        b.until(|l| all_ended(l, 1)).await;
+        let landed = chosen.join("report.pdf");
+        assert_eq!(std::fs::read(&landed).expect("landed").len(), 50_000);
+        assert!(!default.exists(), "nothing landed in the old folder");
+
+        a.wire.stop().await;
+        b.wire.stop().await;
+    }
+
+    #[tokio::test]
+    async fn the_saved_folder_wins_over_the_default_at_start() {
+        let out = tempfile::tempdir().expect("scratch folder");
+        let open = Open::default();
+        let chosen = out.path().join("Inbox");
+        *open.1.lock().expect("not poisoned") = Some(chosen.clone());
+        let b = pc_with(
+            Some(Landing::new(out.path().join("JControl"))),
+            open,
+            no_picker(),
+        );
+        b.until_folder(&chosen).await;
+        b.wire.stop().await;
+    }
+
+    #[tokio::test]
+    async fn a_cancelled_or_unusable_pick_keeps_the_folder() {
+        let out = tempfile::tempdir().expect("scratch folder");
+        let default = out.path().join("JControl");
+        let not_a_folder = out.path().join("notes.txt");
+        std::fs::write(&not_a_folder, b"x").expect("writes");
+        for answer in [None, Some(not_a_folder), Some(PathBuf::from("relative"))] {
+            let opened_in = Arc::new(Mutex::new(Vec::new()));
+            let open = Open::default();
+            let b = pc_with(
+                Some(Landing::new(&default)),
+                open.clone(),
+                picker(answer.clone(), Arc::clone(&opened_in)),
+            );
+            b.wire.action(TransferAction::ChangeFolder);
+            tokio::time::timeout(GUARD, async {
+                while opened_in.lock().expect("not poisoned").is_empty() {
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+            })
+            .await
+            .expect("the picker opened");
+            // Let the wire take the answer.
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            assert_eq!(
+                b.folder(),
+                Some(default.display().to_string()),
+                "{answer:?}"
+            );
+            assert_eq!(open.landing_folder(), None, "{answer:?}");
+            b.wire.stop().await;
+        }
+    }
+
+    #[tokio::test]
+    async fn a_second_press_while_the_picker_is_open_opens_no_other() {
+        let out = tempfile::tempdir().expect("scratch folder");
+        let chosen = out.path().join("Inbox");
+        let (release, held) = std::sync::mpsc::channel::<()>();
+        let held = Mutex::new(held);
+        let opened = Arc::new(Mutex::new(0_u32));
+        let count = Arc::clone(&opened);
+        let answer = chosen.clone();
+        let picker: Picker = Arc::new(move |_| {
+            *count.lock().expect("not poisoned") += 1;
+            // Stays open until the test closes it.
+            let _ = held.lock().expect("not poisoned").recv();
+            Some(answer.clone())
+        });
+        let b = pc_with(None, Open::default(), picker);
+        b.wire.action(TransferAction::ChangeFolder);
+        b.wire.action(TransferAction::ChangeFolder);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        release.send(()).expect("the picker waits");
+        b.until_folder(&chosen).await;
+        assert_eq!(*opened.lock().expect("not poisoned"), 1);
         b.wire.stop().await;
     }
 
