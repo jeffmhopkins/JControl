@@ -189,7 +189,8 @@ depends_on = ["CRATE-JCONTROL#overview"]
 
 JControl starts by itself when you sign in, so your PCs reconnect without you opening it. To
 change that, use the **Start at sign-in** switch on **This PC**. Once you turn it off,
-JControl leaves it off.
+JControl leaves it off. If you move JControl or install it after running a downloaded copy,
+the next time it starts, sign-in starts that copy instead of the old one.
 
 <a id="uninstall"></a>
 ## Uninstall
