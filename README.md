@@ -28,10 +28,11 @@ each one once, and everything between them is encrypted.
 > but expect rough edges, and install the same release on every PC. The
 > [release notes](docs/releases/README.md) list what doesn't work yet.
 
-![The Layout page: Ubuntu-Box's monitor in green and Desk-PC's in red, side by side, with the shared edge drawn bold and listed below as 1080 pixels where the pointer crosses](docs/media/readme-layout.png)
+![A tour of JControl's window on GNOME, in the dark theme: Paired PCs, This PC, the Layout page and Transfers](docs/media/tour.gif)
 
-<sub>Every screenshot here is the real app, running on Ubuntu on Xorg. The window looks the
-same on Windows and Ubuntu; only the title bar and the tray follow the OS.</sub>
+<sub>Every screenshot here is the real app in the dark theme, in its real window frame: Windows
+11, GNOME (mutter) or KDE Plasma (KWin), as each caption says. The window looks the same
+everywhere; only the frame and the tray follow the OS. The Linux shots ran on Xorg.</sub>
 
 <a id="features"></a>
 ## What it does
@@ -45,6 +46,8 @@ Arrange your PCs on the **Layout** page the way they sit on your desk. Every mon
 PC is drawn to scale, and the edges where two PCs touch are where the pointer crosses. The
 arrangement is shared with your other PCs, so they all agree, and it stays after a restart.
 The keyboard follows the pointer, and pushing back across the same edge brings it home.
+
+![The Layout page on GNOME: Ubuntu-Box's monitor in green and Desk-PC's in red, side by side, with the shared edge drawn bold and listed below as 1080 pixels where the pointer crosses](docs/media/gnome-layout.png)
 
 <a id="clipboard"></a>
 ### Shared clipboard and file drag and drop
@@ -64,7 +67,8 @@ every restart, until you remove the pairing on either PC.
 
 | | |
 |---|---|
-| ![This PC lists Ubuntu-Box under Nearby PCs, discoverable, with a Connect button](docs/media/readme-nearby.png) | ![Ubuntu-Box's approve prompt: "Desk-PC wants to connect", with Desk-PC's fingerprint AF5B 1305 and its colour squares, and Decline or Approve](docs/media/readme-prompt.png) |
+| ![KDE Plasma: Desk-PC's This PC lists Ubuntu-Box under Nearby PCs, discoverable, with a Connect button](docs/media/kde-nearby.png) | ![GNOME: Ubuntu-Box's approve prompt, "Desk-PC wants to connect", with Desk-PC's fingerprint AF5B 1305 and its colour squares, and Decline or Approve](docs/media/gnome-approve.png) |
+| <sub>KDE Plasma: Desk-PC finds Ubuntu-Box</sub> | <sub>GNOME: Ubuntu-Box approves Desk-PC, whose fingerprint matches</sub> |
 
 <a id="app"></a>
 ### Tray icon and settings window
@@ -75,7 +79,23 @@ dark setting, or the one you pick, and JControl starts at sign-in unless you tur
 
 | | |
 |---|---|
-| ![Paired PCs: Desk-PC connected, with its address, its fingerprint, Arrange in layout and Remove](docs/media/readme-paired.png) | ![This PC in the dark theme: the PC's name, its fingerprint, Appearance, Start at sign-in and Discoverable](docs/media/readme-this-pc-dark.png) |
+| ![Windows 11: This PC, with Office PC's name, its fingerprint, Appearance, Start at sign-in and Discoverable](docs/media/windows-this-pc.png) | ![GNOME: This PC, with Ubuntu-Box's name, its fingerprint, Appearance, Start at sign-in and Discoverable](docs/media/gnome-this-pc.png) |
+| <sub>Windows 11: This PC</sub> | <sub>GNOME: This PC</sub> |
+| ![GNOME: Paired PCs, with Desk-PC connected, its address, its fingerprint, Arrange in layout and Remove](docs/media/gnome-paired.png) | ![KDE Plasma: Transfers, with the landing folder and no transfers yet](docs/media/kde-transfers.png) |
+| <sub>GNOME: Paired PCs</sub> | <sub>KDE Plasma: Transfers</sub> |
+
+<a id="mcp"></a>
+### Agent control over MCP (in progress)
+
+Being built now for the 0.1.0 alpha on Windows, with each Linux desktop following in the beta: an optional, built-in
+[MCP](https://modelcontextprotocol.io/specification) server that lets an AI agent, such as
+Claude Desktop or Claude Code, take a screenshot of any of your paired PCs, move and click
+the mouse, and type there. It is off on every PC until you turn it on, with separate
+switches for screenshots, mouse and keyboard. An agent pairs like a PC, with your approval.
+While an agent acts, the PC shows a banner naming it with a **Stop** button, and moving your
+own mouse takes control back at once. Every request is kept in a 30-day log on that PC. It
+runs locally only: the agent starts `jcontrol mcp`, and nothing opens a network port for it.
+The design is [ADR-0017](docs/adr/0017-agent-control-in-alpha.md).
 
 <a id="platforms"></a>
 ## Platforms
@@ -176,9 +196,9 @@ The Ubuntu package is built with `cargo deb -p jcontrol`
 
 JControl's first alpha, [0.1.0](docs/releases/0.1.0.md), covers pairing, sharing the mouse,
 keyboard and clipboard, file drag and drop, the Layout page, start at sign-in and the two
-installers, and optional control by an AI agent over MCP on Windows (M9,
-[ADR-0017](docs/adr/0017-agent-control-in-alpha.md)). Next is the beta (M8): every feature
-across two Windows PCs and one Ubuntu PC, when outside contributions open
+installers, and optional control by an AI agent over MCP on Windows, which is being built now
+([above](#mcp), [ADR-0017](docs/adr/0017-agent-control-in-alpha.md)). Next is the beta (M8):
+every feature across two Windows PCs and one Ubuntu PC, when outside contributions open
 ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 <a id="progress"></a>
