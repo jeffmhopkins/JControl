@@ -70,7 +70,7 @@ every restart, until you remove the pairing on either PC.
 ### Tray icon and settings window
 
 JControl lives in the tray. Left click opens the window; right click shows each paired PC,
-**Make discoverable**, **Settings…** and **Quit**. The window follows your OS's light or
+**Make discoverable**, **Settings…** and **Quit JControl**. The window follows your OS's light or
 dark setting, or the one you pick, and JControl starts at sign-in unless you turn that off.
 
 | | |
@@ -92,7 +92,8 @@ dark setting, or the one you pick, and JControl starts at sign-in unless you tur
 On Wayland, an app can't see a drag leaving the screen, so the pointer crosses but the files
 stay behind; dragging files onto a Wayland PC works. On Wayland, the first start explains
 the two questions the desktop asks before JControl may use the mouse and keyboard; Xorg
-asks nothing. Xorg and KDE Plasma are the newest and least tested. Only Ubuntu is packaged,
+asks nothing. Some hardware runs on real PCs are still to come, Xorg's and KDE Plasma's
+most of all ([release notes](docs/releases/0.1.0.md#limits)). Only Ubuntu is packaged,
 and macOS isn't supported.
 
 <a id="install"></a>
