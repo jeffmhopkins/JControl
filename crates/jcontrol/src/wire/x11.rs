@@ -6,6 +6,10 @@
 //! - **Connections.** Input opens two connections, one for capture's events and grabs and
 //!   one for injection and the pointer's visibility; the monitor list and the clipboard each
 //!   open their own, so a slow clipboard transfer never holds up input (R-INPUT-002).
+//! - **Drags.** Files dragged off this PC are read by [`X11DragDrop`], an XDND drop window
+//!   put under the pointer as it leaves with a button held ([`drag`]); the transfer wiring
+//!   runs its look off the runtime, since it can take
+//!   [`LOOK_WAIT`](jc_platform_linux::x11::drag::LOOK_WAIT).
 //! - **Edges.** The capture sees every edge itself, so a layout change needs nothing here.
 //! - **The pointer.** The capture hides the local pointer while it swallows input and the
 //!   injector shows it while a peer drives this PC; both go through one X client, so the PC
@@ -14,6 +18,7 @@
 use jc_core::platform::PlatformError;
 use jc_platform_linux::x11::clipboard::X11Clipboard;
 use jc_platform_linux::x11::displays::X11Displays;
+use jc_platform_linux::x11::drag::X11DragDrop;
 use jc_platform_linux::x11::input::X11Input;
 
 use crate::platform::{Input, OsClipboard};
@@ -39,4 +44,14 @@ pub(crate) fn input() -> Result<Input, PlatformError> {
 /// can't be reached.
 pub(crate) fn clipboard() -> Result<OsClipboard, PlatformError> {
     Ok(OsClipboard::new(X11Clipboard::connect(None)?))
+}
+
+/// The X11 drag reader: the files of an XDND drag leaving this PC.
+///
+/// # Errors
+///
+/// [`PlatformError::Unsupported`] without XTest, or [`PlatformError::Os`] when the X server
+/// can't be reached or the reader's window or thread could not be made.
+pub(crate) fn drag() -> Result<X11DragDrop, PlatformError> {
+    X11DragDrop::connect(None)
 }

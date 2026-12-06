@@ -108,9 +108,9 @@ depends_on = ["ADR-0014", "ADR-0015"]
     stops it on both PCs, Retry sends a cancelled or failed file again, Show in folder opens
     its folder (on Windows with the file selected), and Change folder isn't wired yet. On
     Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
-    the sessions move to the runtime's other worker while the forwarding waits; Linux has
-    no drag reader: on GNOME Wayland a drag can't be read (M5-4), so it crosses as a plain
-    pointer, and X11 waits for its row.
+    the sessions move to the runtime's other worker while the forwarding waits, and so
+    does X11's, which can take as long; on GNOME Wayland a drag can't be read (M5-4), so
+    it crosses as a plain pointer.
     `linux.rs` wires GNOME Wayland. Input capture is the InputCapture portal; injection
     and the clipboard share one RemoteDesktop session. On a first run neither starts until
     the user presses the first-start page's button for it (`ShellCommand::AskPortal`); once
@@ -127,7 +127,8 @@ depends_on = ["ADR-0014", "ADR-0015"]
     GNOME's stage factor, read when injection starts and at each monitor read.
     `x11.rs` wires an X11 session: XInput2 capture and XTest injection over two
     connections from `jc-platform-linux`'s `X11Input`, RandR monitors and the `CLIPBOARD`
-    selection, each on its own connection to `$DISPLAY`. Nothing prompts, so all start with
+    selection, each on its own connection to `$DISPLAY`, and the drag reader
+    (`X11DragDrop`, an XDND drop window) for `transfer.rs`. Nothing prompts, so all start with
     the core; the capture sees every edge itself, so a new layout needs nothing, and the
     pointer's visibility goes through one X client, which the X server undoes when
     JControl exits.
