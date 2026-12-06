@@ -22,6 +22,10 @@
 //!   the thread writes the bytes into the pipe from `SelectionWrite`, then reports it with
 //!   `SelectionWriteDone`.
 //!
+//! - **Files** (ADR-0020): copied files go on the clipboard as `x-special/gnome-copied-files`
+//!   and `text/uri-list`, the types Files reads, and are read from another app the same way,
+//!   GNOME's list first. A clipboard that holds files reads as no text.
+//!
 //! The portal sends these signals only to the connection that owns the session, and JControl
 //! opens one RemoteDesktop session, so every signal the thread receives is for its session.
 //!
@@ -32,6 +36,7 @@ mod pipe;
 mod selection;
 
 use std::os::fd::OwnedFd;
+use std::path::PathBuf;
 use std::pin::pin;
 use std::sync::{Arc, mpsc};
 use std::thread::{self, JoinHandle};
@@ -47,7 +52,8 @@ use jc_core::platform::{Clipboard, ClipboardChanged, ClipboardContent, PlatformE
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use super::inject::RemoteDesktopPortal;
-use selection::{Read, Selection};
+use crate::x11::clipboard::files;
+use selection::{Held, Read, ReadFiles, Selection};
 
 /// The most clipboard content read from another app, in bytes.
 pub const MAX_CONTENT_LEN: usize = 32 * 1024 * 1024;
@@ -65,6 +71,8 @@ type Reply<T> = mpsc::Sender<Result<T, PlatformError>>;
 enum Command {
     Read(Reply<Option<ClipboardContent>>),
     Write(ClipboardContent, Reply<()>),
+    ReadFiles(Reply<Option<Vec<PathBuf>>>),
+    WriteFiles(Vec<PathBuf>, Reply<()>),
     Watch(Sink<ClipboardChanged>),
 }
 
@@ -163,6 +171,15 @@ impl Clipboard for WaylandClipboard {
     fn watch(&mut self, sink: Sink<ClipboardChanged>) -> Result<(), PlatformError> {
         self.send(Command::Watch(sink))
     }
+
+    fn read_files(&mut self) -> Result<Option<Vec<PathBuf>>, PlatformError> {
+        self.ask(Command::ReadFiles)
+    }
+
+    fn write_files(&mut self, paths: &[PathBuf]) -> Result<(), PlatformError> {
+        let paths = paths.to_vec();
+        self.ask(|reply| Command::WriteFiles(paths, reply))
+    }
 }
 
 /// Asks the portal for the clipboard of `session`, which must not have started yet. Returns
@@ -237,18 +254,31 @@ async fn run(
                 Some(Command::Watch(new)) => sink = Some(new),
                 Some(Command::Write(content, reply)) => {
                     let mimes = mime::offered(&content);
-                    // Kept first: an app may paste as soon as the selection is set.
-                    selection.wrote(content);
-                    let result = portal
-                        .set_selection(&**session, SetSelectionOptions::default().set_mime_types(mimes))
-                        .await
-                        .map_err(portal_error("setting the clipboard"));
-                    if result.is_err() {
-                        selection.write_failed();
-                    }
+                    let result = set_selection(&portal, session, &mut selection, Held::Content(content), mimes).await;
                     // The caller may have timed out; then nobody needs the answer.
                     let _ = reply.send(result);
                 }
+                Some(Command::WriteFiles(paths, reply)) => {
+                    let result = set_selection(&portal, session, &mut selection, Held::Files(paths), files::OFFERED).await;
+                    // The caller may have timed out; then nobody needs the answer.
+                    let _ = reply.send(result);
+                }
+                Some(Command::ReadFiles(reply)) => match selection.read_files() {
+                    ReadFiles::Ours(paths) => {
+                        let _ = reply.send(Ok(paths));
+                    }
+                    ReadFiles::None => {
+                        let _ = reply.send(Ok(None));
+                    }
+                    ReadFiles::Ask(mime) => {
+                        tokio::spawn(read_files_from_owner(
+                            Arc::clone(&portal),
+                            Arc::clone(session),
+                            mime,
+                            reply,
+                        ));
+                    }
+                },
                 Some(Command::Read(reply)) => match selection.read() {
                     Read::Ours(content) => {
                         let _ = reply.send(Ok(Some(content)));
@@ -280,6 +310,58 @@ async fn run(
             },
         }
     }
+}
+
+/// Puts `held` on the clipboard under `mimes`.
+async fn set_selection(
+    portal: &ClipboardPortal,
+    session: &Session<RemoteDesktop>,
+    selection: &mut Selection,
+    held: Held,
+    mimes: &[&str],
+) -> Result<(), PlatformError> {
+    // Kept first: an app may paste as soon as the selection is set.
+    selection.wrote(held);
+    let result = portal
+        .set_selection(
+            session,
+            SetSelectionOptions::default().set_mime_types(mimes),
+        )
+        .await
+        .map_err(portal_error("setting the clipboard"));
+    if result.is_err() {
+        selection.write_failed();
+    }
+    result
+}
+
+/// Reads the copied files from the clipboard's owner, as the file list `mime`.
+async fn read_files_from_owner(
+    portal: Arc<ClipboardPortal>,
+    session: Arc<Session<RemoteDesktop>>,
+    mime: String,
+    reply: Reply<Option<Vec<PathBuf>>>,
+) {
+    let answer = async {
+        let fd: OwnedFd = portal
+            .selection_read(&*session, &mime)
+            .await
+            .map_err(portal_error("reading the clipboard"))?
+            .into();
+        let bytes = tokio::task::spawn_blocking(move || {
+            pipe::read_all(fd, MAX_CONTENT_LEN, TRANSFER_TIMEOUT)
+        })
+        .await
+        .map_err(|error| PlatformError::Os {
+            op: "reading the clipboard",
+            message: error.to_string(),
+        })?
+        .map_err(|error| io_error("reading the clipboard", &error))?;
+        Ok(files::parse(&mime, &bytes))
+    }
+    .await;
+    // The caller may have timed out; then nobody needs the answer.
+    let _ = reply.send(answer);
 }
 
 /// Tells the caller of [`WaylandClipboard::start`] that the portal can't be reached.

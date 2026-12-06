@@ -22,10 +22,12 @@
 //!
 //! Docs: CRATE-JC-PLATFORM-LINUX#x11-clipboard
 
+pub(crate) mod files;
 mod targets;
 pub(crate) mod transfer;
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -77,6 +79,8 @@ x11rb::atom_manager! {
         TEXT_PLAIN_UTF8: b"text/plain;charset=utf-8",
         TEXT_PLAIN: b"text/plain",
         IMAGE_PNG: b"image/png",
+        URI_LIST: b"text/uri-list",
+        GNOME_COPIED_FILES: b"x-special/gnome-copied-files",
         JC_SELECTION: b"_JCONTROL_SELECTION",
         JC_TIME: b"_JCONTROL_TIME",
     }
@@ -126,9 +130,16 @@ struct Shared {
 }
 
 /// JControl's write, while its window owns the selection.
+/// What JControl put on the clipboard: text or an image, or copied files (ADR-0020).
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Held {
+    Content(ClipboardContent),
+    Files(Vec<PathBuf>),
+}
+
 #[derive(Debug, Clone)]
 struct Owned {
-    content: ClipboardContent,
+    held: Held,
     time: Timestamp,
 }
 
@@ -236,7 +247,15 @@ impl Clipboard for X11Clipboard {
     }
 
     fn write(&mut self, content: &ClipboardContent) -> Result<(), PlatformError> {
-        self.shared.write(content)
+        self.shared.write(Held::Content(content.clone()))
+    }
+
+    fn read_files(&mut self) -> Result<Option<Vec<PathBuf>>, PlatformError> {
+        self.shared.read_files()
+    }
+
+    fn write_files(&mut self, paths: &[PathBuf]) -> Result<(), PlatformError> {
+        self.shared.write(Held::Files(paths.to_vec()))
     }
 
     fn watch(&mut self, sink: Sink<ClipboardChanged>) -> Result<(), PlatformError> {
@@ -252,7 +271,10 @@ impl Shared {
 
     fn read(&self) -> Result<Option<ClipboardContent>, PlatformError> {
         if let Some(owned) = &self.state().owned {
-            return Ok(Some(owned.content.clone()));
+            return Ok(match &owned.held {
+                Held::Content(content) => Some(content.clone()),
+                Held::Files(_) => None,
+            });
         }
         let owner = self
             .conn
@@ -285,6 +307,46 @@ impl Shared {
 
     /// Asks the selection's owner for `target` and waits for its bytes, or `None` when it
     /// refused.
+    /// The files the clipboard holds: GNOME's copied-files list when the owner offers it,
+    /// else its `text/uri-list`; `None` when it offers neither.
+    fn read_files(&self) -> Result<Option<Vec<PathBuf>>, PlatformError> {
+        if let Some(owned) = &self.state().owned {
+            return Ok(match &owned.held {
+                Held::Files(paths) => Some(paths.clone()),
+                Held::Content(_) => None,
+            });
+        }
+        let owner = self
+            .conn
+            .get_selection_owner(self.atoms.CLIPBOARD)
+            .map_err(os_error("XGetSelectionOwner"))?
+            .reply()
+            .map_err(os_error("XGetSelectionOwner"))?
+            .owner;
+        if owner == NONE {
+            return Ok(None);
+        }
+        let Some(offers) = self.convert(self.atoms.TARGETS)? else {
+            return Ok(None);
+        };
+        let offers: Vec<Atom> = offers
+            .chunks_exact(4)
+            .filter_map(|atom| Some(Atom::from_ne_bytes(atom.try_into().ok()?)))
+            .collect();
+        for (atom, mime) in [
+            (self.atoms.GNOME_COPIED_FILES, files::GNOME_COPIED_FILES),
+            (self.atoms.URI_LIST, files::URI_LIST),
+        ] {
+            if offers.contains(&atom)
+                && let Some(bytes) = self.convert(atom)?
+                && let Some(paths) = files::parse(mime, &bytes)
+            {
+                return Ok(Some(paths));
+            }
+        }
+        Ok(None)
+    }
+
     fn convert(&self, target: Atom) -> Result<Option<Vec<u8>>, PlatformError> {
         let deadline = Instant::now() + TRANSFER_TIMEOUT;
         self.state().reading = Some((target, Reading::Waiting));
@@ -330,12 +392,9 @@ impl Shared {
         }
     }
 
-    fn write(&self, content: &ClipboardContent) -> Result<(), PlatformError> {
+    fn write(&self, held: Held) -> Result<(), PlatformError> {
         let time = self.timestamp()?;
-        self.state().owned = Some(Owned {
-            content: content.clone(),
-            time,
-        });
+        self.state().owned = Some(Owned { held, time });
         let owner = self
             .conn
             .set_selection_owner(self.window, self.atoms.CLIPBOARD, time)
@@ -559,11 +618,14 @@ impl Shared {
         let atoms = &self.atoms;
         if request.target == atoms.TARGETS {
             let mut list = vec![atoms.TARGETS, atoms.TIMESTAMP];
-            list.extend(
-                targets::offered(&owned.content)
-                    .iter()
-                    .map(|&target| atoms.of(target)),
-            );
+            match &owned.held {
+                Held::Content(content) => list.extend(
+                    targets::offered(content)
+                        .iter()
+                        .map(|&target| atoms.of(target)),
+                ),
+                Held::Files(_) => list.extend([atoms.GNOME_COPIED_FILES, atoms.URI_LIST]),
+            }
             return self
                 .conn
                 .change_property32(
@@ -587,17 +649,35 @@ impl Shared {
                 )
                 .is_ok();
         }
-        let Some(target) = atoms.target(request.target) else {
-            return false;
-        };
-        let Some(bytes) = targets::encode(&owned.content, target) else {
-            return false;
-        };
-        // `TEXT` lets the owner pick the encoding.
-        let type_ = if target == Target::Text {
-            atoms.UTF8_STRING
-        } else {
-            request.target
+        let (bytes, type_) = match &owned.held {
+            Held::Content(content) => {
+                let Some(target) = atoms.target(request.target) else {
+                    return false;
+                };
+                let Some(bytes) = targets::encode(content, target) else {
+                    return false;
+                };
+                // `TEXT` lets the owner pick the encoding.
+                let type_ = if target == Target::Text {
+                    atoms.UTF8_STRING
+                } else {
+                    request.target
+                };
+                (bytes, type_)
+            }
+            Held::Files(paths) => {
+                let mime = if request.target == atoms.GNOME_COPIED_FILES {
+                    files::GNOME_COPIED_FILES
+                } else if request.target == atoms.URI_LIST {
+                    files::URI_LIST
+                } else {
+                    return false;
+                };
+                let Some(bytes) = files::bytes_for(paths, mime) else {
+                    return false;
+                };
+                (bytes, request.target)
+            }
         };
         if bytes.len() <= self.chunk {
             return self

@@ -1,17 +1,38 @@
 //! [`Selection`]: what the clipboard thread knows of the clipboard, kept apart from the
 //! portal so its rules can be tested without one.
 
+use std::path::PathBuf;
+
 use jc_core::platform::ClipboardContent;
 
 use super::mime;
+use crate::x11::clipboard::files;
+
+/// What JControl put on the clipboard: text or an image, or copied files (ADR-0020).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Held {
+    Content(ClipboardContent),
+    Files(Vec<PathBuf>),
+}
 
 /// What the clipboard holds, as far as this session knows.
 #[derive(Debug, Default)]
 pub struct Selection {
     /// What JControl put on the clipboard, while it still owns it.
-    ours: Option<ClipboardContent>,
+    ours: Option<Held>,
     /// The types the clipboard's owner offers, once the portal has said.
     offers: Option<Vec<String>>,
+}
+
+/// How to answer a read of copied files.
+#[derive(Debug, PartialEq, Eq)]
+pub enum ReadFiles {
+    /// JControl owns the clipboard: its own files, or `None` when it holds text or an image.
+    Ours(Option<Vec<PathBuf>>),
+    /// Read this type from the owner, a file list.
+    Ask(String),
+    /// The owner offers no file list, or hasn't said what it offers.
+    None,
 }
 
 /// How to answer a read.
@@ -38,8 +59,8 @@ impl Selection {
 
     /// JControl puts `content` on the clipboard. It is answered from here until another app
     /// takes the clipboard.
-    pub fn wrote(&mut self, content: ClipboardContent) {
-        self.ours = Some(content);
+    pub fn wrote(&mut self, held: Held) {
+        self.ours = Some(held);
     }
 
     /// The write failed: whatever JControl held before is no longer known to be there.
@@ -50,17 +71,41 @@ impl Selection {
     /// How to answer a read.
     pub fn read(&self) -> Read {
         match &self.ours {
-            Some(content) => Read::Ours(content.clone()),
+            Some(Held::Content(content)) => Read::Ours(content.clone()),
+            // Files are no text or image.
+            Some(Held::Files(_)) => Read::Ask(Vec::new()),
             None => Read::Ask(mime::to_read(self.offers.as_deref())),
         }
+    }
+
+    /// How to answer a read of copied files: GNOME's list when the owner offers it, else
+    /// its `text/uri-list`.
+    pub fn read_files(&self) -> ReadFiles {
+        match &self.ours {
+            Some(Held::Files(paths)) => return ReadFiles::Ours(Some(paths.clone())),
+            Some(Held::Content(_)) => return ReadFiles::Ours(None),
+            None => {}
+        }
+        let Some(offers) = &self.offers else {
+            return ReadFiles::None;
+        };
+        [files::GNOME_COPIED_FILES, files::URI_LIST]
+            .iter()
+            .find_map(|wanted| {
+                offers
+                    .iter()
+                    .find(|offer| offer.eq_ignore_ascii_case(wanted))
+            })
+            .map_or(ReadFiles::None, |offer| ReadFiles::Ask(offer.clone()))
     }
 
     /// The bytes to hand an app that pastes as `mime`, or `None` when JControl doesn't own the
     /// clipboard or doesn't offer that type.
     pub fn transfer(&self, mime: &str) -> Option<Vec<u8>> {
-        self.ours
-            .as_ref()
-            .and_then(|content| mime::bytes_for(content, mime))
+        match self.ours.as_ref()? {
+            Held::Content(content) => mime::bytes_for(content, mime),
+            Held::Files(paths) => files::bytes_for(paths, mime),
+        }
     }
 }
 
@@ -75,7 +120,7 @@ mod tests {
     #[test]
     fn our_own_write_is_not_reported_back() {
         let mut selection = Selection::default();
-        selection.wrote(text("from a peer"));
+        selection.wrote(Held::Content(text("from a peer")));
         assert!(!selection.owner_changed(Some(true), &[mime::TEXT[0].to_owned()]));
         assert_eq!(selection.read(), Read::Ours(text("from a peer")));
         assert_eq!(
@@ -87,7 +132,7 @@ mod tests {
     #[test]
     fn another_app_s_copy_is_reported_and_drops_ours() {
         let mut selection = Selection::default();
-        selection.wrote(text("from a peer"));
+        selection.wrote(Held::Content(text("from a peer")));
         let offers = vec!["image/png".to_owned()];
         assert!(selection.owner_changed(Some(false), &offers));
         assert_eq!(selection.read(), Read::Ask(offers));
@@ -114,16 +159,59 @@ mod tests {
     #[test]
     fn a_failed_write_forgets_what_we_held() {
         let mut selection = Selection::default();
-        selection.wrote(text("a"));
+        selection.wrote(Held::Content(text("a")));
         selection.write_failed();
         assert_eq!(selection.transfer("text/plain"), None);
         assert!(matches!(selection.read(), Read::Ask(_)));
     }
 
     #[test]
+    fn our_files_are_answered_as_file_lists_and_are_no_text() {
+        let mut selection = Selection::default();
+        let paths = vec![PathBuf::from("/tmp/a b")];
+        selection.wrote(Held::Files(paths.clone()));
+        assert_eq!(selection.read_files(), ReadFiles::Ours(Some(paths.clone())));
+        assert_eq!(selection.read(), Read::Ask(Vec::new()));
+        assert_eq!(
+            selection.transfer(files::URI_LIST),
+            Some(files::uri_list(&paths))
+        );
+        assert_eq!(
+            selection.transfer(files::GNOME_COPIED_FILES),
+            Some(files::gnome_copied_files(&paths))
+        );
+        assert_eq!(selection.transfer("text/plain"), None);
+    }
+
+    #[test]
+    fn another_app_s_files_are_read_as_gnome_s_list_first() {
+        let mut selection = Selection::default();
+        assert_eq!(selection.read_files(), ReadFiles::None, "offers unknown");
+        let offers = vec![
+            "text/plain".to_owned(),
+            "text/uri-list".to_owned(),
+            "x-special/gnome-copied-files".to_owned(),
+        ];
+        selection.owner_changed(Some(false), &offers);
+        assert_eq!(
+            selection.read_files(),
+            ReadFiles::Ask("x-special/gnome-copied-files".to_owned())
+        );
+        selection.owner_changed(Some(false), &offers[..2]);
+        assert_eq!(
+            selection.read_files(),
+            ReadFiles::Ask("text/uri-list".to_owned())
+        );
+        selection.owner_changed(Some(false), &offers[..1]);
+        assert_eq!(selection.read_files(), ReadFiles::None);
+        selection.wrote(Held::Content(text("ours")));
+        assert_eq!(selection.read_files(), ReadFiles::Ours(None));
+    }
+
+    #[test]
     fn a_type_we_did_not_offer_is_refused() {
         let mut selection = Selection::default();
-        selection.wrote(text("a"));
+        selection.wrote(Held::Content(text("a")));
         assert_eq!(selection.transfer("image/png"), None);
     }
 }
