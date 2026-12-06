@@ -283,7 +283,7 @@ stamp = { hash = "b3:9f51c30dce03a819", by = "agent:m9-9-builder", note = "M9-9:
 stamp = { hash = "b3:1b79c1a54617ec2c", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/schema.rs"]
-stamp = { hash = "b3:091cb32ae1107ae4", by = "agent:m9-9-builder", note = "Lane round: SETTINGS_SCHEMA 7 to 8 for PairedAgent.launcher, no migrate step (old entries load with none); overview names no schema number and its M9-9 launcher lines still hold" }
+stamp = { hash = "b3:657aef08c981dfde", by = "agent:m9-10-builder", note = "Earlier notes hold (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted, write_unshared drops landing files). Lane push: SETTINGS_SCHEMA 8 to 9 for the clipboard and files switches; both are serde(default), so no migration step; the overview names no number" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/secrets.rs"]
 stamp = { hash = "b3:4e86804c439ca29e", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
@@ -724,7 +724,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:1ba7b5072d8b4f68", by = "agent:builder-M3-4", note = "Re-read after taking protocol slot 8 (LANE-HOLD): PROTOCOL_VERSION 7 to 8 for the clipboard Files format; the overview names no number and its msg::clipboard text holds." }
+stamp = { hash = "b3:ebd13050317ed9b5", by = "agent:m9-10-builder", note = "Earlier note holds (SetClipboard, SetClipboardImage, ClipboardChunk, SendFile, FileAccepted, limits). Lane push: PROTOCOL_VERSION 8 to 9 through the protocol lane, as the overview says; it names no number" }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Landing::copy_in added for an agent's send_file to its own PC; checked against landing.rs" }
