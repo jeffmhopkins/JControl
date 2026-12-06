@@ -259,7 +259,7 @@ stamp = { hash = "b3:f23dca9f8a623cbb", by = "agent:builder-M4-4", note = "Re-re
 stamp = { hash = "b3:314feb9b7e3d2fc3", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/agents.rs"]
-stamp = { hash = "b3:8b9d30bde4e3e42b", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
+stamp = { hash = "b3:bb00b0e7dd57efec", by = "agent:builder-M9-1", note = "Re-read the Overview after adding AgentSwitch::ALL (a list constant, no behaviour change); the agent settings and audit log paragraphs still match the code" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/migrate.rs"]
 stamp = { hash = "b3:298524d300b36b57", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }

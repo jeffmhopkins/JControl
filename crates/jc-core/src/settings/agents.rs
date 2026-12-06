@@ -55,6 +55,15 @@ pub enum AgentSwitch {
 }
 
 impl AgentSwitch {
+    /// Every switch, in the order the settings window lists them.
+    pub const ALL: [Self; 5] = [
+        Self::Allow,
+        Self::Screenshots,
+        Self::Mouse,
+        Self::Keyboard,
+        Self::OtherPcs,
+    ];
+
     /// The switch's label in the settings window, for a refusal's message.
     #[must_use]
     pub fn label(self) -> &'static str {
@@ -82,15 +91,7 @@ impl AgentSwitch {
     /// The switch with this short name.
     #[must_use]
     pub fn from_key(key: &str) -> Option<Self> {
-        [
-            Self::Allow,
-            Self::Screenshots,
-            Self::Mouse,
-            Self::Keyboard,
-            Self::OtherPcs,
-        ]
-        .into_iter()
-        .find(|switch| switch.key() == key)
+        Self::ALL.into_iter().find(|switch| switch.key() == key)
     }
 }
 
@@ -316,13 +317,7 @@ mod tests {
 
     #[test]
     fn switch_keys_round_trip() {
-        for switch in [
-            AgentSwitch::Allow,
-            AgentSwitch::Screenshots,
-            AgentSwitch::Mouse,
-            AgentSwitch::Keyboard,
-            AgentSwitch::OtherPcs,
-        ] {
+        for switch in AgentSwitch::ALL {
             assert_eq!(AgentSwitch::from_key(switch.key()), Some(switch));
             assert!(!switch.label().is_empty());
         }
