@@ -1,4 +1,4 @@
-//! The dot on the tray icon while an agent acts on this PC (ADR-0015), as in the approved
+//! The dot on the tray icon while an agent acts on this PC (ADR-0017), as in the approved
 //! mockup's "Agent in control" screen: a dot in the accent at the icon's top right, with a
 //! clear ring round it so it reads on any taskbar.
 //!

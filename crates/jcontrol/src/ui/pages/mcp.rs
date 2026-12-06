@@ -1,4 +1,4 @@
-//! The MCP page and the agent pairing prompt (ADR-0015), as in the approved mockup's "MCP
+//! The MCP page and the agent pairing prompt (ADR-0017), as in the approved mockup's "MCP
 //! tab" and "Agent asks to pair" screens (design/gui-decisions.md, decision 9).
 //!
 //! The page has the "Allow agents to control this PC" switch; under it, dimmed until it is
@@ -37,7 +37,7 @@ use crate::ui::theme::widgets::{
 };
 use crate::ui::theme::{Icon, Palette, icons};
 
-/// How long Agent pairing stays on, unless an agent pairs first (ADR-0015).
+/// How long Agent pairing stays on, unless an agent pairs first (ADR-0017).
 pub(crate) const AGENT_PAIRING_FOR: Duration = Duration::from_secs(2 * 60);
 
 /// How many log entries the page lists; older ones are in the log file.
@@ -49,7 +49,7 @@ const PROMPT_WIDTH: f32 = 380.0;
 /// The dimming of the sections under the main switch while it is off, as in the mockup.
 const OFF_OPACITY: f32 = 0.45;
 
-/// This PC's agent switches (ADR-0015): every one is off on install.
+/// This PC's agent switches (ADR-0017): every one is off on install.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct Switches {
     /// "Allow agents to control this PC".

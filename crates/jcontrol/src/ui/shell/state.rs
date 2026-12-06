@@ -67,7 +67,7 @@ pub(crate) enum Page {
     Layout,
     /// File transfers.
     Transfers,
-    /// MCP: what AI agents may do on this PC (ADR-0015).
+    /// MCP: what AI agents may do on this PC (ADR-0017).
     Mcp,
 }
 

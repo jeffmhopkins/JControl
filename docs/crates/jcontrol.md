@@ -60,7 +60,7 @@ depends_on = ["ADR-0014", "ADR-0017"]
     Layout page it keeps its state in the window's memory: the core hands it the folder and
     the transfers with `set` and takes the presses with `take_actions`. Until the folder is
     known it shows the shell's placeholder.
-  - `src/ui/pages/mcp.rs`: the MCP page (ADR-0015): "Allow agents to control this PC",
+  - `src/ui/pages/mcp.rs`: the MCP page (ADR-0017): "Allow agents to control this PC",
     then, dimmed until it is on, the screenshot, mouse, keyboard and "Agents on my other
     PCs" switches, the paired agents with Remove behind a confirm, the Agent pairing switch
     with its two-minute countdown (off once an agent pairs), and the latest log entries.
