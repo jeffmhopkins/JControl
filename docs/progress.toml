@@ -195,6 +195,36 @@ title = "Wire the Windows clipboard into the app"
 deps = ["M2-7", "M3-1", "M3-2"]
 hardware = true
 
+# Files on the shared clipboard (ADR-0020), pulled into 0.1.0 by the maintainer.
+
+[[item]]
+id = "M3-4"
+milestone = "M3"
+title = "Files on the clipboard: protocol manifest and core sync over transfer streams"
+deps = ["M3-3", "M4-4"]
+hardware = false
+
+[[item]]
+id = "M3-5"
+milestone = "M3"
+title = "Windows: files on the clipboard (CF_HDROP)"
+deps = ["M3-4"]
+hardware = false
+
+[[item]]
+id = "M3-6"
+milestone = "M3"
+title = "Wire files on the clipboard into the app; copy and paste files between two Windows PCs"
+deps = ["M3-4", "M3-5", "M9-10"]
+hardware = true
+
+[[item]]
+id = "M3-7"
+milestone = "M3"
+title = "Linux: files on the clipboard on GNOME Wayland and X11"
+deps = ["M3-4", "M3-6"]
+hardware = true
+
 [[milestone]]
 id = "M4"
 title = "Drag and drop files"
