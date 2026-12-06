@@ -108,7 +108,6 @@ pub(crate) enum ShellUpdate {
     /// The asking PC went away, or the prompt was answered elsewhere: take it down.
     PromptWithdrawn(u64),
     /// Whether sharing is paused.
-    #[cfg_attr(not(test), expect(dead_code, reason = "the input wiring row sends it"))]
     Paused(bool),
     /// The saved Appearance setting.
     #[cfg_attr(
