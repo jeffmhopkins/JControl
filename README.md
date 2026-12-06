@@ -153,9 +153,11 @@ cargo build --release -p jcontrol
 cargo test --workspace
 ```
 
-The Ubuntu package is built with `cargo deb -p jcontrol`
+The Ubuntu package is built with `packaging/linux/build.sh`, which runs `cargo deb`
 ([Ubuntu package](docs/crates/jcontrol.md#package)), and the Windows installer with
-`packaging/windows/build.sh`, which needs NSIS 3.
+`packaging/windows/build.sh`, which needs NSIS 3. Both stop when
+`packaging/notices/THIRD-PARTY-NOTICES.txt` is stale; `packaging/notices/generate.sh`
+regenerates it.
 
 <a id="documentation"></a>
 ## Documentation
