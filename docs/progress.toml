@@ -436,6 +436,13 @@ title = "Transfers: the folder picker opens in front of the JControl window"
 deps = ["M7-7"]
 hardware = false
 
+[[item]]
+id = "M7-12"
+milestone = "M7"
+title = "Window shows a Sharing is paused card with Resume"
+deps = ["M7-9"]
+hardware = false
+
 # M9 (ADR-0017): agent control is optional for the user, and on
 # Windows (M9-1 to M9-6) it is part of the 0.1.0 alpha bar; the Linux rows follow with the beta.
 # Starts once M2 works, Windows first; each Linux desktop follows M5 or M6.
