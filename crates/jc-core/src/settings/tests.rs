@@ -506,3 +506,46 @@ fn a_duplicate_agent_is_refused() {
         Err(InvalidSettings::DuplicateAgent(fingerprint)) if fingerprint == fp('a')
     ));
 }
+
+#[test]
+fn the_landing_folder_round_trips_through_the_file() {
+    let dir = tempfile::tempdir().expect("scratch folder");
+    let mut settings = Settings::new("Desk");
+    settings.transfers.landing = Some(dir.path().join("Inbox"));
+
+    let text = settings.to_toml().expect("encodes");
+    assert!(text.contains("[transfers]"), "{text}");
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert_eq!(loaded.settings, settings);
+}
+
+#[test]
+fn a_file_without_a_landing_folder_keeps_the_default_and_writes_none() {
+    let text = format!("schema = {SETTINGS_SCHEMA}\nname = \"Desk\"\n");
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert_eq!(loaded.settings.transfers.landing, None);
+    assert!(
+        !loaded
+            .settings
+            .to_toml()
+            .expect("encodes")
+            .contains("transfers")
+    );
+}
+
+#[test]
+fn the_store_saves_the_landing_folder() {
+    let dir = tempfile::tempdir().expect("scratch folder");
+    let path = dir.path().join(SETTINGS_FILE);
+    let store = crate::pairing::PairingStore::new(
+        Settings::new("Desk"),
+        std::sync::Arc::new(MemorySecretStore::new()),
+        Some(path.clone()),
+    );
+    assert_eq!(store.landing_folder(), None);
+    let inbox = dir.path().join("Inbox");
+    store.set_landing_folder(inbox.clone()).expect("saves");
+    assert_eq!(store.landing_folder(), Some(inbox.clone()));
+    let loaded = Settings::load(&path).expect("reads").expect("exists");
+    assert_eq!(loaded.settings.transfers.landing, Some(inbox));
+}

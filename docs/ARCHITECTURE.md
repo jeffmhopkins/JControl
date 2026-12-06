@@ -66,8 +66,9 @@ One Rust workspace. Each crate owns one thing:
   lives in the OS credential store ([R-SEC-001](RULES.md#R-SEC-001)): Windows Credential
   Manager, or the Secret Service on Linux. A PC's id is its certificate's fingerprint.
 - **Settings file:** TOML in the user's config folder (`%APPDATA%\JControl` or
-  `~/.config/jcontrol`), with a `schema` number: this PC's name, the screen layout, and one
-  entry per paired PC (fingerprint, name, last address, place in the layout). Each
+  `~/.config/jcontrol`), with a `schema` number: this PC's name, the screen layout, one
+  entry per paired PC (fingerprint, name, last address, place in the layout), and the
+  landing folder once the user picks one (until then, `Downloads/JControl`). Each
   pairing's tag secret is in the OS credential store with the identity key. A newer `schema` is migrated
   forward on load, never back. Changing it goes through the `settings-schema` serial lane.
 - **Agents** ([ADR-0017](adr/0017-agent-control-in-alpha.md)): the settings file holds the
