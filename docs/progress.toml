@@ -362,7 +362,38 @@ title = "User guide and alpha release notes"
 deps = ["M7-1"]
 hardware = false
 
-# M9 (ADR-0015) from the planner's re-plan. Optional: not part of the alpha or beta bar.
+# Gaps the maintainer pulled into 0.1.0 (#54/#93, #75, #77, #105).
+
+[[item]]
+id = "M7-6"
+milestone = "M7"
+title = "Third-party licence notices in the installer and the .deb"
+deps = ["M7-2", "M7-3"]
+hardware = false
+
+[[item]]
+id = "M7-7"
+milestone = "M7"
+title = "Transfers: Change folder picks and keeps the landing folder"
+deps = ["M4-4"]
+hardware = false
+
+[[item]]
+id = "M7-8"
+milestone = "M7"
+title = "Start at sign-in follows the running binary's path"
+deps = ["M7-1"]
+hardware = false
+
+[[item]]
+id = "M7-9"
+milestone = "M7"
+title = "Pause sharing pauses crossing, input and clipboard"
+deps = ["M3-3"]
+hardware = true
+
+# M9 (ADR-0017): agent control is optional for the user, and on
+# Windows (M9-1 to M9-6) it is part of the 0.1.0 alpha bar; the Linux rows follow with the beta.
 # Starts once M2 works, Windows first; each Linux desktop follows M5 or M6.
 
 [[milestone]]
