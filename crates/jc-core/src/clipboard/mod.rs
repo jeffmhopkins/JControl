@@ -19,18 +19,40 @@
 //!   that does report its writes can't bounce a copy back.
 //! - **Size.** A copy over [`MAX_CLIPBOARD_LEN`] isn't sent ([`SyncError::TooLarge`]), and an
 //!   incoming start that announces more is refused.
+//!
+//! **Files** (ADR-0020). A copy of files ([`Clipboard::read_files`], read before text, since
+//! a Linux file manager offers the paths as text too) goes as the same start and chunks,
+//! holding a [`ClipboardFiles`] list of names and sizes, never the paths. Folders are left
+//! out, as a drag leaves them out, and a copy of only folders isn't shared. Over
+//! [`MAX_CLIPBOARD_FILES`] files or [`MAX_CLIPBOARD_FILES_LEN`] bytes together isn't sent
+//! ([`SyncError::FilesTooLarge`]); the user drags it instead.
+//!
+//! - **Sending.** After sending the [`Outgoing`] messages, the app takes the files with
+//!   [`ClipboardSync::take_files`] and sends each on a transfer stream of its own, in order,
+//!   as a dropped file goes. A newer [`Outgoing`] for the same peer means the files still
+//!   on their way to it are cancelled.
+//! - **Landing.** The receiver keeps the list ([`ClipboardSync::expects_file`]); the app
+//!   lands each matching transfer in the landing folder and reports it with
+//!   [`ClipboardSync::file_landed`] or [`ClipboardSync::file_failed`]. Once every file has
+//!   landed or failed, the landed ones go on the clipboard
+//!   ([`Clipboard::write_files`]); until then the clipboard keeps what it held.
+//! - **Cancelling.** A newer copy on either PC, from this PC or any peer, drops the list:
+//!   files of it that land later stay in the landing folder but don't reach the clipboard.
 
 #[cfg(test)]
 mod tests;
 
 use std::collections::HashMap;
 use std::hash::{BuildHasher, RandomState};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use jc_net::transport::TransportError;
+use jc_proto::codec;
 use jc_proto::msg::{
-    CLIPBOARD_CHUNK_LEN, Clipboard as ClipboardMessage, ClipboardChunk, ClipboardFormat,
-    ClipboardStart, MAX_CLIPBOARD_LEN, Message,
+    CLIPBOARD_CHUNK_LEN, Clipboard as ClipboardMessage, ClipboardChunk, ClipboardFile,
+    ClipboardFiles, ClipboardFormat, ClipboardStart, MAX_CLIPBOARD_FILES, MAX_CLIPBOARD_FILES_LEN,
+    MAX_CLIPBOARD_LEN, Message,
 };
 
 use crate::pairing::PairingStore;
@@ -53,6 +75,15 @@ pub enum SyncError {
     TooLarge {
         /// Its size in bytes, as text or PNG.
         len: usize,
+    },
+    /// The copy holds over [`MAX_CLIPBOARD_FILES`] files or over [`MAX_CLIPBOARD_FILES_LEN`]
+    /// bytes of them, so it isn't shared; the user drags the files instead.
+    #[error("the copy holds {count} files of {len} bytes, over the clipboard's file limits")]
+    FilesTooLarge {
+        /// How many files it holds, folders left out.
+        count: usize,
+        /// Their length together, in bytes.
+        len: u64,
     },
     /// The PC isn't paired, so nothing is sent to it or taken from it.
     #[error("not a paired PC")]
@@ -98,6 +129,36 @@ impl Outgoing {
     }
 }
 
+/// Copied files to send to a peer, each on a transfer stream of its own, after the
+/// [`Outgoing`] that listed them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FilesToSend {
+    /// The peer they go to.
+    pub to: Fingerprint,
+    /// The [`ClipboardStart::id`] of the copy that listed them. A later copy to the same
+    /// peer has another id, and these files' transfers are then cancelled.
+    pub id: u32,
+    /// The files, in the order of the list, as local paths.
+    pub paths: Vec<PathBuf>,
+}
+
+/// What a local copy holds.
+#[derive(Debug, Hash)]
+enum Copied {
+    /// Text or an image.
+    Content(ClipboardContent),
+    /// Files, as local paths.
+    Files(Vec<PathBuf>),
+}
+
+/// One file of a peer's copy, and what became of it.
+#[derive(Debug)]
+struct Expected {
+    file: ClipboardFile,
+    /// `None` while it is on its way; then where it landed, or `None` inside if it failed.
+    landed: Option<Option<PathBuf>>,
+}
+
 /// A copy arriving from a peer.
 #[derive(Debug)]
 struct Incoming {
@@ -125,6 +186,10 @@ pub struct ClipboardSync<C> {
     hasher: RandomState,
     next_id: u32,
     incoming: HashMap<Fingerprint, Incoming>,
+    /// Files the latest copy to each peer listed, until the app takes them.
+    files_out: HashMap<Fingerprint, FilesToSend>,
+    /// The files of the latest copy from a peer, while they land.
+    files_in: Option<(Fingerprint, Vec<Expected>)>,
 }
 
 impl<C: Clipboard> ClipboardSync<C> {
@@ -143,6 +208,8 @@ impl<C: Clipboard> ClipboardSync<C> {
             hasher: RandomState::new(),
             next_id: 0,
             incoming: HashMap::new(),
+            files_out: HashMap::new(),
+            files_in: None,
         }
     }
 
@@ -177,11 +244,12 @@ impl<C: Clipboard> ClipboardSync<C> {
     /// copy over the limit, and [`SyncError::NotPaired`] if the active peer was unpaired.
     pub fn local_changed(&mut self) -> Result<Option<Outgoing>, SyncError> {
         if let Some(applied) = self.applied.take()
-            && let Some(content) = self.clipboard.read()?
-            && self.hasher.hash_one(&content) == applied
+            && let Some(copied) = self.read_local()?
+            && self.hasher.hash_one(&copied) == applied
         {
             return Ok(None);
         }
+        self.files_in = None;
         self.copies += 1;
         self.waiting = Some(self.copies);
         self.send_waiting()
@@ -198,21 +266,42 @@ impl<C: Clipboard> ClipboardSync<C> {
         if self.store.paired_pc(&peer).is_none() {
             return Err(SyncError::NotPaired(peer));
         }
-        let Some(content) = self.clipboard.read()? else {
+        let Some(copied) = self.read_local()? else {
             return Ok(None);
-        };
-        let (format, bytes) = match content {
-            ClipboardContent::Text(text) => (ClipboardFormat::Text, text.into_bytes()),
-            ClipboardContent::Png(png) => (ClipboardFormat::Png, png),
         };
         // The copy counts as handled for this peer whether or not it fits.
         self.sent.insert(peer, copy);
+        self.files_out.remove(&peer);
+        let (format, bytes, paths) = match copied {
+            Copied::Content(ClipboardContent::Text(text)) => {
+                (ClipboardFormat::Text, text.into_bytes(), None)
+            }
+            Copied::Content(ClipboardContent::Png(png)) => (ClipboardFormat::Png, png, None),
+            Copied::Files(paths) => {
+                let Some((list, paths)) = file_list(paths)? else {
+                    return Ok(None);
+                };
+                let bytes = codec::encode(&list)
+                    .map_err(|_| SyncError::Protocol("a file list that can't be encoded"))?;
+                (ClipboardFormat::Files, bytes, Some(paths))
+            }
+        };
         let len = u32::try_from(bytes.len())
             .ok()
             .filter(|&len| len <= MAX_CLIPBOARD_LEN)
             .ok_or(SyncError::TooLarge { len: bytes.len() })?;
         let id = self.next_id;
         self.next_id = self.next_id.wrapping_add(1);
+        if let Some(paths) = paths {
+            self.files_out.insert(
+                peer,
+                FilesToSend {
+                    to: peer,
+                    id,
+                    paths,
+                },
+            );
+        }
         let mut messages = Vec::with_capacity(1 + bytes.len().div_ceil(CLIPBOARD_CHUNK_LEN));
         messages.push(Message::Clipboard(ClipboardMessage::Start(
             ClipboardStart { id, format, len },
@@ -224,6 +313,103 @@ impl<C: Clipboard> ClipboardSync<C> {
             }))
         }));
         Ok(Some(Outgoing { to: peer, messages }))
+    }
+
+    /// What the clipboard holds: files first, then text or an image.
+    fn read_local(&mut self) -> Result<Option<Copied>, SyncError> {
+        if let Some(paths) = self.clipboard.read_files()?
+            && !paths.is_empty()
+        {
+            return Ok(Some(Copied::Files(paths)));
+        }
+        Ok(self.clipboard.read()?.map(Copied::Content))
+    }
+
+    /// The files the latest [`Outgoing`] to `peer` listed, for the app to send after its
+    /// messages. Each copy's files are handed out once.
+    pub fn take_files(&mut self, peer: &Fingerprint) -> Option<FilesToSend> {
+        self.files_out.remove(peer)
+    }
+
+    /// Whether a file named `name`, `len` bytes long, that `from` offers on a transfer
+    /// stream belongs to the copy of files on its way from it, and hasn't landed yet.
+    #[must_use]
+    pub fn expects_file(&self, from: &Fingerprint, name: &str, len: u64) -> bool {
+        self.files_in.as_ref().is_some_and(|(peer, files)| {
+            peer == from && files.iter().any(|expected| expected.waits_for(name, len))
+        })
+    }
+
+    /// A file of the copy on its way from `from` landed at `path`. Once every file of the
+    /// copy has landed or failed, puts the landed ones on the clipboard and returns `true`.
+    /// A file the copy doesn't list, or no longer waits for, changes nothing.
+    ///
+    /// # Errors
+    /// [`SyncError::NotPaired`] if `from` isn't paired, and [`SyncError::Platform`] if the
+    /// clipboard can't be written.
+    pub fn file_landed(
+        &mut self,
+        from: Fingerprint,
+        name: &str,
+        len: u64,
+        path: PathBuf,
+    ) -> Result<bool, SyncError> {
+        self.settle(from, name, len, Some(path))
+    }
+
+    /// A file of the copy on its way from `from` didn't land: refused, cancelled or failed.
+    /// Returns as [`ClipboardSync::file_landed`].
+    ///
+    /// # Errors
+    /// As [`ClipboardSync::file_landed`].
+    pub fn file_failed(
+        &mut self,
+        from: Fingerprint,
+        name: &str,
+        len: u64,
+    ) -> Result<bool, SyncError> {
+        self.settle(from, name, len, None)
+    }
+
+    fn settle(
+        &mut self,
+        from: Fingerprint,
+        name: &str,
+        len: u64,
+        landed: Option<PathBuf>,
+    ) -> Result<bool, SyncError> {
+        if self.store.paired_pc(&from).is_none() {
+            return Err(SyncError::NotPaired(from));
+        }
+        let Some((peer, files)) = self.files_in.as_mut() else {
+            return Ok(false);
+        };
+        if *peer != from {
+            return Ok(false);
+        }
+        let Some(expected) = files
+            .iter_mut()
+            .find(|expected| expected.waits_for(name, len))
+        else {
+            return Ok(false);
+        };
+        expected.landed = Some(landed);
+        if files.iter().any(|expected| expected.landed.is_none()) {
+            return Ok(false);
+        }
+        let Some((_, files)) = self.files_in.take() else {
+            return Ok(false);
+        };
+        let paths: Vec<PathBuf> = files
+            .into_iter()
+            .filter_map(|expected| expected.landed.flatten())
+            .collect();
+        if paths.is_empty() {
+            return Ok(false);
+        }
+        self.clipboard.write_files(&paths)?;
+        self.applied = Some(self.hasher.hash_one(Copied::Files(paths)));
+        Ok(true)
     }
 
     /// Takes a clipboard message from `from`. Once a copy is complete, writes it to the
@@ -246,6 +432,14 @@ impl<C: Clipboard> ClipboardSync<C> {
         match message {
             ClipboardMessage::Start(start) => {
                 self.incoming.remove(&from);
+                // A newer copy from the PC that was sending files replaces them.
+                if self
+                    .files_in
+                    .as_ref()
+                    .is_some_and(|(peer, _)| *peer == from)
+                {
+                    self.files_in = None;
+                }
                 if start.len > MAX_CLIPBOARD_LEN {
                     return Err(SyncError::Protocol("a copy over the size limit"));
                 }
@@ -301,10 +495,26 @@ impl<C: Clipboard> ClipboardSync<C> {
                 }
                 ClipboardContent::Png(incoming.bytes)
             }
+            ClipboardFormat::Files => {
+                let list: ClipboardFiles = codec::decode(&incoming.bytes)
+                    .map_err(|_| SyncError::Protocol("a file list that doesn't decode"))?;
+                check_file_list(&list)?;
+                // A peer's copy replaces the local one waiting, and any other files landing.
+                self.waiting = None;
+                self.files_in = Some((
+                    from,
+                    list.files
+                        .into_iter()
+                        .map(|file| Expected { file, landed: None })
+                        .collect(),
+                ));
+                return Ok(false);
+            }
         };
         self.clipboard.write(&content)?;
-        self.applied = Some(self.hasher.hash_one(&content));
+        self.applied = Some(self.hasher.hash_one(Copied::Content(content)));
         self.waiting = None;
+        self.files_in = None;
         Ok(true)
     }
 
@@ -313,5 +523,73 @@ impl<C: Clipboard> ClipboardSync<C> {
     pub fn forget(&mut self, peer: &Fingerprint) {
         self.incoming.remove(peer);
         self.sent.remove(peer);
+        self.files_out.remove(peer);
+        if self.files_in.as_ref().is_some_and(|(from, _)| from == peer) {
+            self.files_in = None;
+        }
     }
+}
+
+impl Expected {
+    fn waits_for(&self, name: &str, len: u64) -> bool {
+        self.landed.is_none() && self.file.name == name && self.file.len == len
+    }
+}
+
+/// The list to send for copied `paths`, and the paths it lists, with folders and files that
+/// can't be read left out. `None` when no file is left.
+///
+/// # Errors
+/// [`SyncError::FilesTooLarge`] over the count or size limit.
+fn file_list(paths: Vec<PathBuf>) -> Result<Option<(ClipboardFiles, Vec<PathBuf>)>, SyncError> {
+    let mut files = Vec::new();
+    let mut kept = Vec::new();
+    for path in paths {
+        let Ok(metadata) = std::fs::metadata(&path) else {
+            continue;
+        };
+        if !metadata.is_file() {
+            continue;
+        }
+        let Some(name) = path.file_name() else {
+            continue;
+        };
+        // The name a transfer offers for this path (jc-transfer's `send_file`).
+        let name = name.to_string_lossy().into_owned();
+        files.push(ClipboardFile {
+            name,
+            len: metadata.len(),
+        });
+        kept.push(path);
+    }
+    if files.is_empty() {
+        return Ok(None);
+    }
+    let list = ClipboardFiles { files };
+    check_file_list(&list).map_err(|_| SyncError::FilesTooLarge {
+        count: list.files.len(),
+        len: total_len(&list),
+    })?;
+    Ok(Some((list, kept)))
+}
+
+/// The files' length together, saturating.
+fn total_len(list: &ClipboardFiles) -> u64 {
+    list.files
+        .iter()
+        .fold(0_u64, |total, file| total.saturating_add(file.len))
+}
+
+/// Refuses a list that is empty, over the limits, or names a file with no name.
+fn check_file_list(list: &ClipboardFiles) -> Result<(), SyncError> {
+    if list.files.is_empty() {
+        return Err(SyncError::Protocol("an empty file list"));
+    }
+    if list.files.len() > MAX_CLIPBOARD_FILES || total_len(list) > MAX_CLIPBOARD_FILES_LEN {
+        return Err(SyncError::Protocol("a file list over the limits"));
+    }
+    if list.files.iter().any(|file| file.name.is_empty()) {
+        return Err(SyncError::Protocol("a file with no name"));
+    }
+    Ok(())
 }

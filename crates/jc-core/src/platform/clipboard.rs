@@ -1,4 +1,6 @@
-//! [`Clipboard`]: the local clipboard, text and images.
+//! [`Clipboard`]: the local clipboard: text, images and copied files.
+
+use std::path::PathBuf;
 
 use super::{PlatformError, Sink};
 
@@ -30,7 +32,7 @@ pub struct ClipboardChanged;
 /// Reads and writes the local clipboard, and reports the user's copies.
 pub trait Clipboard: Send {
     /// What the clipboard holds now, or `None` when it is empty or holds nothing JControl
-    /// shares, such as files.
+    /// shares this way. Copied files are read with [`Clipboard::read_files`].
     ///
     /// # Errors
     /// [`PlatformError::Os`] when the clipboard could not be read.
@@ -42,6 +44,28 @@ pub trait Clipboard: Send {
     /// # Errors
     /// [`PlatformError::Os`] when the clipboard could not be written.
     fn write(&mut self, content: &ClipboardContent) -> Result<(), PlatformError>;
+
+    /// The files the clipboard holds, as full local paths, or `None` when it holds no
+    /// files: `CF_HDROP` on Windows, `text/uri-list` on Linux. Folders are listed too; the
+    /// caller leaves them out. A platform that can't read files yet answers `None`.
+    ///
+    /// # Errors
+    /// [`PlatformError::Os`] when the clipboard could not be read.
+    fn read_files(&mut self) -> Result<Option<Vec<PathBuf>>, PlatformError> {
+        Ok(None)
+    }
+
+    /// Puts `paths`, local files, on the clipboard as copied (not cut) files, for a file
+    /// manager to paste. Like [`Clipboard::write`], this is not reported as a
+    /// [`ClipboardChanged`].
+    ///
+    /// # Errors
+    /// [`PlatformError::Unsupported`] on a platform that can't write files yet, and
+    /// [`PlatformError::Os`] when the clipboard could not be written.
+    fn write_files(&mut self, paths: &[PathBuf]) -> Result<(), PlatformError> {
+        let _ = paths;
+        Err(PlatformError::Unsupported("files on the clipboard"))
+    }
 
     /// From now on, hands a [`ClipboardChanged`] to `sink` each time the clipboard changes
     /// other than by [`Clipboard::write`]. Watching again replaces the sink.
