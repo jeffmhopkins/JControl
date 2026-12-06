@@ -59,7 +59,9 @@ depends_on = ["ADR-0014", "ADR-0018"]
     are seamless, so this page and the tray ring are the only places one shows. Like the
     Layout page it keeps its state in the window's memory: the core hands it the folder and
     the transfers with `set` and takes the presses with `take_actions`. Until the folder is
-    known it shows the shell's placeholder.
+    known it shows the shell's placeholder. The shell turns a Change folder press into the
+    OS's folder picker parented to the window (`FolderPick::over`), so on Windows it can't
+    open behind it, and sends that to the core.
   - `src/ui/pages/mcp.rs`: the MCP page (ADR-0018): "Allow agents to control this PC",
     then, dimmed until it is on, the screenshot, mouse, keyboard and "Agents on my other
     PCs" switches, the paired agents with Remove behind a confirm, the Agent pairing switch
@@ -135,9 +137,9 @@ depends_on = ["ADR-0014", "ADR-0018"]
     stops it on both PCs, Retry sends a cancelled or failed file again, Show in folder opens
     its folder (on Windows with the file selected), and Change folder opens the OS's own
     folder picker (`rfd`: the common item dialog on Windows, the desktop portal's
-    FileChooser on Linux) on a thread of its own, so quitting never waits for the dialog,
-    saves the folder picked and lands every
-    transfer that starts after it there. On
+    FileChooser on Linux) that the shell made in front of the window (or, without one, its
+    own), on a thread of its own, so quitting never waits for the dialog; it saves the
+    folder picked and lands every transfer that starts after it there. On
     Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
     the sessions move to the runtime's other worker while the forwarding waits, and so
     does X11's, which can take as long; on GNOME Wayland a drag can't be read (M5-4), so
