@@ -2,14 +2,15 @@
 id = "ADR-0018"
 title = "Agent control over MCP: agents bound to their launcher"
 kind = "adr"
-status = "accepted"
+status = "superseded"
 tier = "maintainer"
+superseded_by = "ADR-0019"
 -->
 
 # ADR-0018: Agent control over MCP: agents bound to their launcher
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0019](0019-agent-clipboard-and-files.md)
 <!-- @generated end adr-status -->
 
 > ADR-0017's decision, restated with two changes: each paired agent is bound to the MCP

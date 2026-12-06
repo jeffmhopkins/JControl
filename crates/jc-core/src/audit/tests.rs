@@ -39,6 +39,17 @@ fn every_kind() -> Vec<AuditEntry> {
         AuditAction::KeyPress,
         AuditAction::TypeText { chars: 42 },
         AuditAction::Connect,
+        AuditAction::SetClipboard { chars: 9 },
+        AuditAction::SetClipboardImage { size: None },
+        AuditAction::SetClipboardImage {
+            size: Some(ImageSize {
+                width: 640,
+                height: 480,
+            }),
+        },
+        AuditAction::SendFile {
+            bytes: 10 * 1024 * 1024 * 1024,
+        },
     ];
     let outcomes = [
         AuditOutcome::Done,
@@ -47,6 +58,8 @@ fn every_kind() -> Vec<AuditEntry> {
         AuditOutcome::Refused(AgentSwitch::Mouse),
         AuditOutcome::Refused(AgentSwitch::Keyboard),
         AuditOutcome::Refused(AgentSwitch::OtherPcs),
+        AuditOutcome::Refused(AgentSwitch::Clipboard),
+        AuditOutcome::Refused(AgentSwitch::Files),
         AuditOutcome::NotApproved,
         AuditOutcome::Failed,
         AuditOutcome::WrongLauncher,
@@ -107,6 +120,8 @@ fn bad_lines_are_not_entries() {
         with(4, "scroll:3"),
         with(4, "screenshot:12"),
         with(4, "type_text"),
+        with(4, "send_file"),
+        with(4, "set_clipboard:x"),
         with(6, "first"),
         with(7, "refused:wifi"),
     ] {

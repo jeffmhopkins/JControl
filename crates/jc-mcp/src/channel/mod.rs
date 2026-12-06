@@ -31,8 +31,10 @@ pub use unix::{Endpoint, Listener, Stream, connect};
 #[cfg(windows)]
 pub use windows::{Endpoint, Listener, Stream, connect};
 
-/// The largest frame `jcontrol mcp` sends: a call, whose longest is `type_text`'s text.
-pub const MAX_TO_MAIN: usize = 64 * 1024;
+/// The largest frame `jcontrol mcp` sends: a call, whose longest is `set_clipboard`'s image,
+/// at most [`MAX_CLIPBOARD_LEN`](jc_proto::msg::MAX_CLIPBOARD_LEN), with room for the rest
+/// of the call (ADR-0019).
+pub const MAX_TO_MAIN: usize = jc_proto::msg::MAX_CLIPBOARD_LEN as usize + 64 * 1024;
 
 /// The largest frame the JControl process sends: a reply, whose longest is a screenshot's
 /// PNG, which on a large monitor runs to several megabytes.
