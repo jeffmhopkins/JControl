@@ -4,8 +4,8 @@
 # publishing it, which creates the tag on the commit built here, is an outside action that waits
 # for the maintainer's own words (docs/agents/project-instructions.md).
 #
-# - `windows` builds jcontrol.exe on the MSVC target and wraps it with
-#   packaging/windows/build.sh (NSIS 3), giving JControl-<version>-setup.exe.
+# - `windows` builds jcontrol.exe on the MSVC target; `installer` wraps it with
+#   packaging/windows/build.sh and Ubuntu's NSIS 3, giving JControl-<version>-setup.exe.
 # - `ubuntu` builds the .deb with cargo-deb from [package.metadata.deb] in
 #   crates/jcontrol/Cargo.toml, giving jcontrol_<version>-1_amd64.deb.
 # - `draft` checks the tag against the workspace version, takes the notes from
@@ -99,16 +99,41 @@ jobs:
       - name: Build jcontrol.exe
         shell: bash
         run: cargo build --release --locked -p jcontrol
-      # NSIS 3 is on the runner image; install it if a later image drops it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-exe
+          path: target/release/jcontrol.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  # The installer is built on Ubuntu with Ubuntu's NSIS 3, where M7-2 built and checked it:
+  # the NSIS on the Windows runner image has no amd64-unicode stub, which jcontrol.nsi targets.
+  installer:
+    needs: [check, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          persist-credentials: false
+      # build.sh runs the notices check, which reads the crate graph with cargo.
+      - uses: ./.github/actions/rust-setup
+        with:
+          cache-name: release-installer
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-exe
+          path: exe
       - name: NSIS
-        shell: bash
         run: |
-          if ! command -v makensis >/dev/null 2>&1 && [ ! -x "/c/Program Files (x86)/NSIS/makensis.exe" ]; then
-            choco install nsis --no-progress -y
-          fi
+          sudo apt-get update -q
+          sudo apt-get install -y -q nsis
+          makensis -VERSION
       - name: Build the installer
-        shell: bash
-        run: packaging/windows/build.sh target/release/jcontrol.exe target/installer
+        run: packaging/windows/build.sh exe/jcontrol.exe target/installer
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
@@ -151,7 +176,7 @@ jobs:
           retention-days: 7
 
   draft:
-    needs: [check, windows, ubuntu]
+    needs: [check, installer, ubuntu]
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create the draft release and upload its files
