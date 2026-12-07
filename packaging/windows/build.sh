@@ -5,8 +5,9 @@
 #
 # The binary defaults to target/x86_64-pc-windows-msvc/release/jcontrol.exe, then
 # target/release/jcontrol.exe; the out dir defaults to target/installer. Writes
-# JControl-<version>-setup.exe there and prints its path. Needs NSIS 3 (`makensis`): on a
-# GitHub-hosted Windows runner it is preinstalled; on Ubuntu, `apt install nsis`. Set
+# JControl-<version>-setup.exe there and prints its path. Needs NSIS 3 (`makensis`) with the
+# amd64-unicode stubs: Ubuntu's `apt install nsis` has them, and the release workflow builds
+# the installer that way. The NSIS preinstalled on GitHub's Windows runners lacks them. Set
 # MAKENSIS to use another makensis. Runs under bash on Linux and under Git Bash on Windows.
 set -euo pipefail
 
