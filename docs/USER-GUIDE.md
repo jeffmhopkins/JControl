@@ -174,7 +174,8 @@ depends_on = ["CRATE-JCONTROL#overview"]
   paste gives what that PC's clipboard held before. A copy stays in the landing folder too.
   Copy something else on either PC before they have all arrived, and the files still on
   their way are cancelled.
-  Folders are skipped, and a copy over 2 GiB in all isn't sent: drag it instead. While
+  Folders are skipped, and a copy over 2 GiB in all isn't sent: the tray menu and its
+  tooltip say so until your next copy, so drag it instead. While
   sharing is paused, copied files are neither sent nor pasted. On Ubuntu, files copied in
   Files paste on Windows, and files from Windows paste in Files.
 - **Files.** Drag files from one PC's screen across the crossing edge and let go on the other

@@ -161,8 +161,20 @@ enum Note {
     Files(ClipboardFiles),
     /// A file a peer sent landed or failed.
     Landed(Received),
+    /// What hears whether the last copy of files was too large to share.
+    Notice(Notice),
     /// The wiring is stopping.
     Stop,
+}
+
+/// Hears whether the last copy of files was too large to share (#148): `true` when one is
+/// refused, `false` at the next copy.
+struct Notice(Box<dyn FnMut(bool) + Send>);
+
+impl std::fmt::Debug for Notice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Notice")
+    }
 }
 
 /// The link the input wiring sends on, watched: each crossing message it sends is noted for
@@ -237,6 +249,13 @@ impl ClipboardWire {
         AgentClipboardWriter {
             notes: self.notes.clone(),
         }
+    }
+
+    /// From now on, `notice` hears `true` when a copy of files is too large to share, and
+    /// `false` at the next copy, so the tray can say so until then (#148). It hears only
+    /// changes.
+    pub(crate) fn on_files_too_large(&self, notice: impl FnMut(bool) + Send + 'static) {
+        let _ = self.notes.send(Note::Notice(Notice(Box::new(notice))));
     }
 
     /// Sends copied files through `transfers`, and puts the files peers' copies land there
@@ -358,6 +377,8 @@ where
         senders: HashMap::new(),
         paused: false,
         files: None,
+        notice: None,
+        too_large: false,
     };
     std::thread::Builder::new()
         .name(String::from("jc-clipboard-sync"))
@@ -381,6 +402,10 @@ struct SyncThread<C, L> {
     paused: bool,
     /// The transfer wiring, once connected.
     files: Option<ClipboardFiles>,
+    /// What hears whether the last copy of files was too large to share.
+    notice: Option<Notice>,
+    /// What it last heard.
+    too_large: bool,
 }
 
 /// A copy for a paced sender: its messages, then the files they list, if any.
@@ -389,6 +414,7 @@ type Paced = (Vec<Message>, Option<(ClipboardFiles, Vec<PathBuf>)>);
 impl<C: Clipboard, L: ClipboardLink> SyncThread<C, L> {
     fn run(mut self, inbox: &Receiver<Note>) {
         while let Ok(note) = inbox.recv() {
+            let copied = matches!(note, Note::Changed);
             let result = match note {
                 Note::Stop => break,
                 Note::Changed => {
@@ -427,6 +453,10 @@ impl<C: Clipboard, L: ClipboardLink> SyncThread<C, L> {
                     self.files = Some(files);
                     Ok(None)
                 }
+                Note::Notice(notice) => {
+                    self.notice = Some(notice);
+                    Ok(None)
+                }
                 // A file that lands while paused stays in the landing folder only.
                 Note::Landed(_) if self.paused => Ok(None),
                 Note::Landed(Received {
@@ -462,12 +492,30 @@ impl<C: Clipboard, L: ClipboardLink> SyncThread<C, L> {
                         .collect(),
                 );
             }
+            // A copy of files over the limits, refused at the copy or once a peer became
+            // active, stays on the tray until the next copy (#148).
+            if matches!(result, Err(SyncError::FilesTooLarge { .. })) {
+                self.tell_too_large(true);
+            } else if copied {
+                self.tell_too_large(false);
+            }
             match result {
                 Ok(Some(outgoing)) => self.send(outgoing),
                 Ok(None) => {}
                 // The error names sizes and PCs, never the content.
                 Err(e) => eprintln!("jcontrol: clipboard: {e}"),
             }
+        }
+    }
+
+    /// Tells the notice whether the last copy of files was too large, if that changed.
+    fn tell_too_large(&mut self, too_large: bool) {
+        if self.too_large == too_large {
+            return;
+        }
+        self.too_large = too_large;
+        if let Some(notice) = self.notice.as_mut() {
+            (notice.0)(too_large);
         }
     }
 
@@ -1261,6 +1309,51 @@ mod tests {
         .expect("cancelled in time");
         assert_eq!(cancelled, [(A, String::from("b.txt"), 5)]);
         assert_eq!(b_clip.files(), None);
+    }
+
+    /// What the notice hears next.
+    async fn heard_next(hearing: &mut UnboundedReceiver<bool>) -> bool {
+        tokio::time::timeout(GUARD, hearing.recv())
+            .await
+            .expect("in time")
+            .expect("heard")
+    }
+
+    #[tokio::test]
+    async fn a_copy_of_files_too_large_shows_until_the_next_copy() {
+        // #148: the tray hears of a refused copy of files, and of the next copy.
+        let (net, mut wire) = mpsc::unbounded_channel();
+        tokio::spawn(async move { while wire.recv().await.is_some() {} });
+        let src = tempfile::tempdir().expect("scratch folder");
+        let big = src.path().join("disk.img");
+        // Sparse: over the limit without writing it.
+        std::fs::File::create(&big)
+            .expect("creates")
+            .set_len(jc_core::msg::MAX_CLIPBOARD_FILES_LEN + 1)
+            .expect("sized");
+        let clip = FilesClipboard::default();
+        let a = start(clip.clone(), store(&[B]), Net { from: A, sent: net }).expect("starts");
+        let (heard, mut hearing) = mpsc::unbounded_channel();
+        a.on_files_too_large(move |too_large| {
+            let _ = heard.send(too_large);
+        });
+        a.notes
+            .send(Note::Sent {
+                to: B,
+                input: ENTER,
+            })
+            .expect("sends");
+        *clip.files.lock().expect("lock") = Some(vec![big]);
+        clip.inner.user_copies(text("disk.img"));
+        assert!(heard_next(&mut hearing).await);
+
+        // The next copy, shared or not, takes it away; only changes are heard.
+        *clip.files.lock().expect("lock") = None;
+        clip.inner.user_copies(text("small"));
+        assert!(!heard_next(&mut hearing).await);
+        clip.inner.user_copies(text("smaller"));
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(hearing.try_recv().is_err(), "no change, nothing heard");
     }
 
     #[tokio::test]

@@ -130,6 +130,8 @@ pub(crate) struct ShellState {
     pub paired: Vec<PcSummary>,
     /// Whether sharing is paused.
     pub paused: bool,
+    /// Whether the last copy of files was too large to share (#148).
+    pub files_too_large: bool,
     /// The Appearance setting.
     pub appearance: Appearance,
     /// Set once the user chose Quit, so the close isn't turned into a hide.
@@ -169,6 +171,7 @@ impl Default for ShellState {
             own_fingerprint: None,
             paired: Vec::new(),
             paused: false,
+            files_too_large: false,
             appearance: Appearance::System,
             quitting: false,
             portals: None,
@@ -245,6 +248,7 @@ impl ShellState {
             }
             ShellUpdate::PromptWithdrawn(id) => self.prompts.retain(|p| p.prompt != id),
             ShellUpdate::Paused(p) => self.paused = p,
+            ShellUpdate::FilesTooLarge(t) => self.files_too_large = t,
             ShellUpdate::Appearance(a) => self.appearance = a,
             ShellUpdate::Portals { capture, remote } => {
                 let first = self.portals.is_none();
@@ -543,6 +547,7 @@ impl ShellState {
         TrayMenu {
             pcs,
             paused: self.paused,
+            files_too_large: self.files_too_large,
             #[cfg(any(target_os = "linux", test))]
             agent: self.agent.is_some(),
         }
@@ -689,6 +694,16 @@ mod tests {
         assert!(!s.paused);
         assert_eq!(s.outbox, vec![ShellCommand::SetPaused(false)]);
         assert!(!s.tray_menu().paused);
+    }
+
+    #[test]
+    fn files_too_large_reach_the_tray_menu_until_cleared() {
+        let mut s = ShellState::default();
+        assert!(!s.tray_menu().files_too_large);
+        s.apply(ShellUpdate::FilesTooLarge(true));
+        assert!(s.tray_menu().files_too_large);
+        s.apply(ShellUpdate::FilesTooLarge(false));
+        assert!(!s.tray_menu().files_too_large);
     }
 
     #[test]

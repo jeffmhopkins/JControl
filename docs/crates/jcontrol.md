@@ -275,7 +275,12 @@ depends_on = ["ADR-0014", "ADR-0019"]
     it and both trays redraw with it; the Linux tray draws it in the dark theme's accent,
     as on its ring. While an agent is in control the Linux menu starts with "Stop agent"
     (`TrayAction::StopAgent`, which the shell sends as `ShellCommand::StopAgent`), since a
-    Wayland desktop can't keep the banner on top.
+    Wayland desktop can't keep the banner on top. When a copy of files is too large to share
+    (`SyncError::FilesTooLarge`), the clipboard wiring tells the shell
+    (`ShellUpdate::FilesTooLarge`, through `on_files_too_large`), and both menus show a
+    greyed line under the status, "Copied files over 2 GiB weren't sent. Drag them
+    instead.", which the tooltip repeats, until the next copy (#148, the maintainer's pick
+    in design/tray-2gib).
   - `src/linux/`: Linux desktop integration. The tray is a StatusNotifierItem with a
     dbusmenu menu, served over `zbus` 6 by this crate, because `tray-icon`'s Linux backend
     pulls in `ksni` (Unlicense) and `zbus` 5, which `cargo deny` refuses. GNOME shows it

@@ -111,6 +111,9 @@ pub(crate) enum ShellUpdate {
     PromptWithdrawn(u64),
     /// Whether sharing is paused.
     Paused(bool),
+    /// Whether the last copy of files was too large to share (#148): true until the next
+    /// copy.
+    FilesTooLarge(bool),
     /// The saved Appearance setting.
     #[cfg_attr(
         not(test),
