@@ -7,8 +7,8 @@ Notable changes to JControl, by release. Each release's full notes are in
 
 Bug fixes for 0.1.0: Windows pointer capture no longer runs away when another program moves
 the pointer, copied files a newer copy replaces stop arriving, the tray says when copied
-files are too large to share, AI agents on Windows check the channel belongs to the same
-account, and stale pairings are cleared after a PC's key changes.
+files are too large to share, and AI agents on Windows check the channel belongs to the
+same account.
 [Release notes](docs/releases/0.1.1.md).
 
 ## 0.1.0 (alpha)
