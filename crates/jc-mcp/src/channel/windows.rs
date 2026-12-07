@@ -5,18 +5,35 @@
 //! JControl runs as, and to no one else; the default DACL would let every user read it. The
 //! pipe also refuses remote clients, and the first instance is created as the first, so a
 //! pipe another user made first under the same name is never served.
+//!
+//! The client checks the other end too: before anything is sent, [`connect`] asks Windows
+//! which process serves the pipe and refuses it unless that process runs as this user. On a
+//! PC shared by several signed-in users, another user could create the pipe's name before
+//! this user's JControl starts; the agent's calls, text it types included, then never reach
+//! that process ([`ChannelError::NotThisUser`], #119).
 
 use std::ffi::c_void;
 use std::io;
 
+use std::os::windows::io::AsRawHandle;
 use tokio::net::windows::named_pipe::{
     ClientOptions, NamedPipeClient, NamedPipeServer, ServerOptions,
 };
-use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_PIPE_BUSY, LocalFree};
+
+use windows_sys::Win32::Foundation::{
+    CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_PIPE_BUSY, HANDLE, LocalFree,
+};
 use windows_sys::Win32::Security::Authorization::{
     ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
 };
-use windows_sys::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
+use windows_sys::Win32::Security::{
+    EqualSid, GetTokenInformation, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY,
+    TOKEN_USER, TokenUser,
+};
+use windows_sys::Win32::System::Pipes::GetNamedPipeServerProcessId;
+use windows_sys::Win32::System::Threading::{
+    GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
+};
 
 use super::ChannelError;
 
@@ -66,15 +83,23 @@ impl Endpoint {
     }
 }
 
-/// Connects to the JControl process, waiting briefly while every instance is busy.
+/// Connects to the JControl process, waiting briefly while every instance is busy, and
+/// checks that the process serving the pipe runs as this user.
 ///
 /// # Errors
 ///
-/// [`ChannelError::NotRunning`] when there is no pipe, otherwise [`ChannelError::Io`].
+/// [`ChannelError::NotRunning`] when there is no pipe, [`ChannelError::NotThisUser`] when
+/// the pipe's server isn't this user's, or its user can't be read, otherwise
+/// [`ChannelError::Io`].
 pub async fn connect(endpoint: &Endpoint) -> Result<Stream, ChannelError> {
     for _ in 0..50 {
         match ClientOptions::new().open(&endpoint.0) {
-            Ok(client) => return Ok(client),
+            Ok(client) => {
+                if !served_by_this_user(&client) {
+                    return Err(ChannelError::NotThisUser);
+                }
+                return Ok(client);
+            }
             Err(e) if e.raw_os_error() == Some(ERROR_PIPE_BUSY as i32) => {
                 tokio::time::sleep(std::time::Duration::from_millis(20)).await;
             }
@@ -85,6 +110,80 @@ pub async fn connect(endpoint: &Endpoint) -> Result<Stream, ChannelError> {
         }
     }
     Err(ChannelError::TimedOut)
+}
+
+/// A handle this module opened, closed on drop.
+struct Owned(HANDLE);
+
+impl Drop for Owned {
+    fn drop(&mut self) {
+        // SAFETY: the handle was opened by this module, is valid, and is closed once, here.
+        unsafe { CloseHandle(self.0) };
+    }
+}
+
+/// The user SID in a process's access token, as the bytes of its `TOKEN_USER` buffer, or
+/// `None` if it can't be read. `u64`s keep the buffer aligned for `TOKEN_USER`.
+fn token_user(process: HANDLE) -> Option<Vec<u64>> {
+    let mut token: HANDLE = std::ptr::null_mut();
+    // SAFETY: `process` is a valid process handle with query access; `token` is a valid
+    // place for the out handle, which `Owned` closes.
+    if unsafe { OpenProcessToken(process, TOKEN_QUERY, &raw mut token) } == 0 {
+        return None;
+    }
+    let token = Owned(token);
+    let mut needed = 0_u32;
+    // SAFETY: a null buffer of length 0 asks only for the size needed, written to `needed`.
+    unsafe { GetTokenInformation(token.0, TokenUser, std::ptr::null_mut(), 0, &raw mut needed) };
+    let words = usize::try_from(needed).ok()?.div_ceil(8);
+    if words == 0 {
+        return None;
+    }
+    let mut buffer = vec![0_u64; words];
+    // SAFETY: `buffer` holds at least `needed` bytes, aligned for TOKEN_USER, and outlives
+    // the call.
+    let ok = unsafe {
+        GetTokenInformation(
+            token.0,
+            TokenUser,
+            buffer.as_mut_ptr().cast(),
+            needed,
+            &raw mut needed,
+        )
+    };
+    (ok != 0).then_some(buffer)
+}
+
+/// Whether the process serving the pipe `client` is connected to runs as the same user as
+/// this process. Anything that can't be read counts as another user's: a process of
+/// another user can't be opened at all.
+fn served_by_this_user(client: &NamedPipeClient) -> bool {
+    let pipe: HANDLE = client.as_raw_handle();
+    let mut pid = 0_u32;
+    // SAFETY: `pipe` is the client end of a connected named pipe, valid for the call.
+    if unsafe { GetNamedPipeServerProcessId(pipe, &raw mut pid) } == 0 {
+        return false;
+    }
+    // SAFETY: plain values; the handle, if any, is closed by `Owned`.
+    let server = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if server.is_null() {
+        return false;
+    }
+    let server = Owned(server);
+    // SAFETY: the pseudo-handle for this process needs no closing.
+    let (Some(theirs), Some(ours)) = (
+        token_user(server.0),
+        token_user(unsafe { GetCurrentProcess() }),
+    ) else {
+        return false;
+    };
+    // SAFETY: each buffer holds a TOKEN_USER that GetTokenInformation filled in, whose SID
+    // points inside that same buffer, which lives until the end of this function.
+    unsafe {
+        let theirs = &*theirs.as_ptr().cast::<TOKEN_USER>();
+        let ours = &*ours.as_ptr().cast::<TOKEN_USER>();
+        EqualSid(theirs.User.Sid, ours.User.Sid) != 0
+    }
 }
 
 /// A security descriptor made from SDDL, freed on drop.
@@ -222,6 +321,7 @@ mod tests {
         );
         let (accepted, connected) = tokio::join!(listener.accept(), connect(&endpoint));
         accepted.expect("accepted");
-        connected.expect("connected");
+        let client = connected.expect("connected: the server is this user's own process");
+        assert!(served_by_this_user(&client));
     }
 }

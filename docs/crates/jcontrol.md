@@ -93,7 +93,9 @@ depends_on = ["ADR-0014", "ADR-0019"]
     the asking PC's fingerprint and Approve or Decline, then its result. Only a button
     answers it. A request brings the window up from the tray.
   - `src/wire/`: the core thread, one module per wiring row. `pairing.rs` loads the settings
-    (named after the PC on first run), the identity and the credential store, binds the
+    (named after the PC on first run), the identity and the credential store (an identity
+    just replaced, which changed this PC's id, removes every pairing, since no peer accepts
+    it any more), binds the
     endpoint, runs `jc-core`'s `Peers`, advertises and browses with `jc-discovery`, and
     reconnects to paired PCs; it turns the window's commands into `Peers` calls and its
     events into updates. Connect uses only a local IPv4 address the PC was heard on
@@ -139,7 +141,9 @@ depends_on = ["ADR-0014", "ADR-0019"]
     once a copy's list has gone out, its paced task hands the files to the transfer wiring,
     and each file a peer sent is reported back once it has landed or failed, so the landed
     files of a peer's copy go on the clipboard once all are settled. A newer local copy
-    cancels this PC's copied files still being sent, to every peer. Pausing cancels the
+    cancels this PC's copied files still being sent, to every peer, and any newer copy on
+    this PC, local or a peer's, cancels the files of a peer's copy still arriving (#149),
+    through `cancel_incoming`. Pausing cancels the
     copied files still being sent and keeps landed ones off the clipboard.
     `transfer.rs` sends and receives files. The forwarding hands it the files a drag
     dropped on a peer, and it sends each on its own stream of that peer's session; while a
@@ -157,8 +161,9 @@ depends_on = ["ADR-0014", "ADR-0019"]
     one row on the page, and one for this PC is copied into the landing folder; the agent
     hears once it has arrived, or why not. `for_clipboard` hands the clipboard wiring a
     sender for a copy's files, each one row as a dropped file is; a newer copy to the same
-    peer cancels the rows of the one before still running, and `cancel_all` cancels them all.
-    From then on it hears of every received file (sender, offered name, length, where it
+    peer cancels the rows of the one before still running, and `cancel_all` cancels them all;
+    `cancel_incoming` cancels the received rows that match a dropped copy's files by sender,
+    offered name and length, one row each, oldest first. From then on it hears of every received file (sender, offered name, length, where it
     landed or `None`). On
     Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
     the sessions move to the runtime's other worker while the forwarding waits, and so
@@ -179,7 +184,8 @@ depends_on = ["ADR-0014", "ADR-0019"]
     Escape tapped through the injector on a thread of its own (M5-8). Absolute moves use
     GNOME's stage factor, read when injection starts and at each monitor read. On KDE
     Plasma (`XDG_CURRENT_DESKTOP` names KDE) the same wiring runs, but the monitors and that
-    factor come from `jc-platform-linux`'s `PlasmaDisplays`, KWin's Wayland outputs, and the
+    factor come from `jc-platform-linux`'s `PlasmaDisplays`, KWin's Wayland outputs (each
+    monitor read asks the monitor list's own instance for the factor), and the
     capture plans barriers by KWin's whole-edge rule; every other desktop keeps GNOME's path.
     `x11.rs` wires an X11 session: XInput2 capture and XTest injection over two
     connections from `jc-platform-linux`'s `X11Input`, RandR monitors and the `CLIPBOARD`

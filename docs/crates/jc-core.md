@@ -229,4 +229,5 @@ goes as a `ClipboardFiles` list of names and sizes, never paths; `take_files` ha
 app the paths to send on transfer streams after it. The receiver keeps the list
 (`expects_file`), the app reports each transfer with `file_landed` or `file_failed`, and
 once every file is settled the landed ones go on the clipboard (`write_files`). A newer
-copy on either PC drops a list still landing.
+copy on either PC drops a list still landing, and `take_dropped_files` hands the app, once,
+each file of it still on its way and the PC sending it, so the app cancels those transfers.

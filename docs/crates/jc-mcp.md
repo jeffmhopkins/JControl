@@ -50,7 +50,10 @@ depends_on = ["ADR-0014", "ADR-0019"]
   - `src/channel/`: the user-only channel: a `0600` Unix socket at
     `$XDG_RUNTIME_DIR/jcontrol-mcp.sock` whose listener also checks each caller's user id, or
     the named pipe `\\.\pipe\jcontrol-mcp-<user>` with the security descriptor
-    `D:P(A;;GA;;;OW)` (its owner only), refusing remote clients. Frames are a `u32` length and
+    `D:P(A;;GA;;;OW)` (its owner only), refusing remote clients; before anything is sent,
+    `jcontrol mcp` checks that the pipe's server process (`GetNamedPipeServerProcessId`) runs
+    as its own user, by its token's user SID, so a pipe another signed-in user made first gets
+    nothing (`ChannelError::NotThisUser`). Frames are a `u32` length and
     a `postcard` body, at most 16 MiB and 64 KiB towards the process, for a clipboard
     image, and 64 MiB back, for a screenshot. `agent.rs` is `jcontrol mcp`'s side; `host.rs` is the process's: it checks
     the proof within 10 seconds, raises the pairing prompt only for an agent that asks to
@@ -71,7 +74,8 @@ depends_on = ["ADR-0014", "ADR-0019"]
     tool call then opens its own connection, proves the key without asking to pair, and
     sends one call.
 - **Unsafe:** only on Windows: `src/channel/windows.rs`, which makes the pipe's security
-  descriptor from SDDL and passes it to the pipe, and `src/channel/launcher/windows.rs`,
+  descriptor from SDDL and passes it to the pipe, and reads the pipe server's process token,
+  and `src/channel/launcher/windows.rs`,
   which reads the pipe client's process, its parent and its signature; the crate root
   declares it for Windows builds only.
 - **Not here:** the audit log, which `jc-core` writes as the process acts on each request (M9-1, M9-2).

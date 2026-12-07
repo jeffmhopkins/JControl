@@ -180,17 +180,31 @@ impl Open {
         } else {
             barriers::barriers
         };
-        let barriers: Vec<Barrier> = plan(&self.zones, self.crossing.as_deref(), self.map)
-            .into_iter()
+        let positions = plan(&self.zones, self.crossing.as_deref(), self.map);
+        let barriers: Vec<Barrier> = positions
+            .iter()
             .zip(1_u32..)
-            .filter_map(|(position, id)| BarrierID::new(id).map(|id| Barrier::new(id, position)))
+            .filter_map(|(&position, id)| BarrierID::new(id).map(|id| Barrier::new(id, position)))
             .collect();
-        self.portal
+        let answer = self
+            .portal
             .set_pointer_barriers(&self.session, &barriers, self.zone_set, Default::default())
             .await
             .map_err(|e| portal_error("InputCapture.SetPointerBarriers", e))?
             .response()
             .map_err(|e| portal_error("InputCapture.SetPointerBarriers", e))?;
+        // The compositor answers success even when it refused some barriers, which then
+        // never fire; KWin refuses any that isn't a whole screen edge. Say which, so a layout
+        // that never crosses leaves a trace (#91).
+        let refused = refused_positions(&positions, answer.failed_barriers());
+        if !refused.is_empty() {
+            eprintln!(
+                "jcontrol: the compositor refused {} of {} pointer barriers, so the pointer \
+                 won't cross there: {refused:?}",
+                refused.len(),
+                positions.len()
+            );
+        }
         Ok(())
     }
 
@@ -265,6 +279,21 @@ async fn end(open: &Open, actions: Vec<Action>, canceller: &mut Option<DragCance
 }
 
 /// Taps Escape through the canceller, if one is set.
+/// The positions of the barriers the compositor refused, by their ids: barrier `n` is
+/// `positions[n - 1]`, as [`Open::apply_barriers`] numbers them.
+fn refused_positions(
+    positions: &[(i32, i32, i32, i32)],
+    refused: &[BarrierID],
+) -> Vec<(i32, i32, i32, i32)> {
+    refused
+        .iter()
+        .filter_map(|id| {
+            let index = usize::try_from(id.get()).ok()?.checked_sub(1)?;
+            positions.get(index).copied()
+        })
+        .collect()
+}
+
 fn cancel_drag(canceller: &mut Option<DragCanceller>) {
     if let Some(cancel) = canceller {
         cancel();
@@ -476,4 +505,25 @@ async fn run(
     // The libei connection or the command channel ended: give everything back.
     end(&open, state.stop(), &mut canceller).await;
     open.close().await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn id(n: u32) -> BarrierID {
+        BarrierID::new(n).expect("not zero")
+    }
+
+    #[test]
+    fn refused_barriers_are_named_by_their_positions() {
+        let positions = [(0, 0, 0, 1079), (1919, 0, 1919, 1079), (0, 0, 1919, 0)];
+        assert_eq!(refused_positions(&positions, &[]), []);
+        assert_eq!(
+            refused_positions(&positions, &[id(3), id(1)]),
+            [(0, 0, 1919, 0), (0, 0, 0, 1079)]
+        );
+        // An id the compositor made up names nothing.
+        assert_eq!(refused_positions(&positions, &[id(4)]), []);
+    }
 }

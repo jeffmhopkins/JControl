@@ -609,9 +609,22 @@ fn a_newer_copy_cancels_files_still_landing() {
     deliver_to(outgoing, A, &mut b).expect("applies");
 
     // B's user copies something before the file lands.
+    assert_eq!(b.take_dropped_files(), [], "nothing dropped yet");
     b_clip.inner.user_copies(text("newer"));
     b.local_changed().expect("reads");
     assert!(!b.expects_file(&A, "one.txt", 1));
+    // #149: the file still on its way is handed out once, for its transfer to be cancelled.
+    assert_eq!(
+        b.take_dropped_files(),
+        [(
+            A,
+            ClipboardFile {
+                name: "one.txt".into(),
+                len: 1
+            }
+        )]
+    );
+    assert_eq!(b.take_dropped_files(), [], "handed out once");
     assert!(
         !b.file_landed(A, "one.txt", 1, PathBuf::from("/landing/one.txt"))
             .expect("lands")
@@ -636,6 +649,45 @@ fn a_newer_copy_from_the_sender_replaces_its_files() {
     assert!(deliver_to(outgoing, A, &mut b).expect("applies"));
     assert!(!b.expects_file(&A, "one.txt", 1));
     assert_eq!(b_clip.inner.content(), Some(text("text now")));
+    assert_eq!(b.take_dropped_files().len(), 1, "its file is cancelled");
+}
+
+#[test]
+fn files_that_already_landed_are_not_handed_out_when_the_list_drops() {
+    let (a_clip, mut a) = files_pc(&[B]);
+    let (b_clip, mut b) = files_pc(&[A]);
+    let (_dir, paths) = source(&[("one.txt", 1), ("two.txt", 2)]);
+    a.set_active(Some(B)).expect("sets");
+    a_clip.user_copies_files(&paths);
+    let outgoing = a.local_changed().expect("reads").expect("a copy");
+    deliver_to(outgoing, A, &mut b).expect("applies");
+    b.file_landed(A, "one.txt", 1, PathBuf::from("/landing/one.txt"))
+        .expect("lands");
+
+    b_clip.inner.user_copies(text("newer"));
+    b.local_changed().expect("reads");
+    assert_eq!(
+        b.take_dropped_files(),
+        [(
+            A,
+            ClipboardFile {
+                name: "two.txt".into(),
+                len: 2
+            }
+        )]
+    );
+
+    // A list that settles in full drops nothing.
+    let outgoing = {
+        a_clip.user_copies_files(&paths[..1]);
+        a.local_changed().expect("reads").expect("a copy")
+    };
+    deliver_to(outgoing, A, &mut b).expect("applies");
+    b.file_landed(A, "one.txt", 1, PathBuf::from("/landing/one (1).txt"))
+        .expect("lands");
+    b_clip.inner.user_copies(text("newest"));
+    b.local_changed().expect("reads");
+    assert_eq!(b.take_dropped_files(), []);
 }
 
 #[test]

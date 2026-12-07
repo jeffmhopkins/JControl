@@ -30,7 +30,8 @@ depends_on = ["ADR-0014"]
   `secret-service` 6, since `keyring`'s Linux store still pulls in unmaintained `zbus` 5 crates. A malformed stored entry is an error, never replaced, since a new
   certificate would change the PC's id. The one exception is an older P-256 identity (stored
   encoding version 1): the transport no longer accepts P-256, so it is replaced with a new
-  P-384 one, and that PC's pairings have to be made again. The PC's id is the SHA-256 fingerprint of the
+  P-384 one, and that PC's pairings have to be made again: `Identity::open` says so
+(`Origin::Replaced`), and the binary then removes them. The PC's id is the SHA-256 fingerprint of the
   certificate's DER. People compare its short form: the first 4 bytes as 8 uppercase hex
   characters in two groups (`5B20 E7D1`), plus four colour squares from the next 4 bytes, each
   byte's top three bits picking one of the 8 Okabe-Ito colours, which carry names for screen

@@ -172,6 +172,8 @@ depends_on = ["CRATE-JCONTROL#overview"]
   `Ctrl+V`. They are sent into that PC's landing folder as soon as you move there (they show
   on the **Transfers** page), and they paste once every file has arrived; until then, a
   paste gives what that PC's clipboard held before. A copy stays in the landing folder too.
+  Copy something else on either PC before they have all arrived, and the files still on
+  their way are cancelled.
   Folders are skipped, and a copy over 2 GiB in all isn't sent: drag it instead. While
   sharing is paused, copied files are neither sent nor pasted. On Ubuntu, files copied in
   Files paste on Windows, and files from Windows paste in Files.
@@ -280,7 +282,8 @@ PCs, and its key is never accepted again; to use the agent again, pair it again.
 - A screenshot goes to the agent, and from there to its AI provider, so it can leave your
   network. Turn on **Screenshots** only where that's fine.
 - The agent talks to JControl only on this PC, over a channel only your Windows account (or
-  Ubuntu account) can open; JControl opens no network port for it. Your OS user account is
+  Ubuntu account) can open, and `jcontrol mcp` talks only to a JControl running under your
+  account; JControl opens no network port for it. Your OS user account is
   the boundary: approving an agent keeps out other people and other PCs, and binding it to
   the program that started it keeps out casual reuse by other programs, but a program that
   already runs under your account could still start or imitate the approved program.

@@ -41,6 +41,8 @@
 //!   ([`Clipboard::write_files`]); until then the clipboard keeps what it held.
 //! - **Cancelling.** A newer copy on either PC, from this PC or any peer, drops the list:
 //!   files of it that land later stay in the landing folder but don't reach the clipboard.
+//!   The files of a dropped list still on their way are handed out once with
+//!   [`ClipboardSync::take_dropped_files`], so the app can cancel their transfers (#149).
 
 #[cfg(test)]
 mod tests;
@@ -193,6 +195,9 @@ pub struct ClipboardSync<C> {
     files_out: HashMap<Fingerprint, FilesToSend>,
     /// The files of the latest copy from a peer, while they land.
     files_in: Option<(Fingerprint, Vec<Expected>)>,
+    /// Files of dropped lists that were still on their way, with their senders, until the
+    /// app takes them.
+    files_dropped: Vec<(Fingerprint, ClipboardFile)>,
 }
 
 impl<C: Clipboard> ClipboardSync<C> {
@@ -213,6 +218,7 @@ impl<C: Clipboard> ClipboardSync<C> {
             incoming: HashMap::new(),
             files_out: HashMap::new(),
             files_in: None,
+            files_dropped: Vec::new(),
         }
     }
 
@@ -252,7 +258,7 @@ impl<C: Clipboard> ClipboardSync<C> {
         {
             return Ok(None);
         }
-        self.files_in = None;
+        self.drop_files_in();
         self.copies += 1;
         self.waiting = Some(self.copies);
         self.send_waiting()
@@ -441,7 +447,7 @@ impl<C: Clipboard> ClipboardSync<C> {
                     .as_ref()
                     .is_some_and(|(peer, _)| *peer == from)
                 {
-                    self.files_in = None;
+                    self.drop_files_in();
                 }
                 if start.len > MAX_CLIPBOARD_LEN {
                     return Err(SyncError::Protocol("a copy over the size limit"));
@@ -504,6 +510,7 @@ impl<C: Clipboard> ClipboardSync<C> {
                 check_file_list(&list)?;
                 // A peer's copy replaces the local one waiting, and any other files landing.
                 self.waiting = None;
+                self.drop_files_in();
                 self.files_in = Some((
                     from,
                     list.files
@@ -517,7 +524,7 @@ impl<C: Clipboard> ClipboardSync<C> {
         self.clipboard.write(&content)?;
         self.applied = Some(self.hasher.hash_one(Copied::Content(content)));
         self.waiting = None;
-        self.files_in = None;
+        self.drop_files_in();
         Ok(true)
     }
 
@@ -533,7 +540,7 @@ impl<C: Clipboard> ClipboardSync<C> {
         self.clipboard.write(content)?;
         self.applied = Some(self.hasher.hash_one(Copied::Content(content.clone())));
         self.waiting = None;
-        self.files_in = None;
+        self.drop_files_in();
         Ok(())
     }
 
@@ -544,7 +551,27 @@ impl<C: Clipboard> ClipboardSync<C> {
         self.sent.remove(peer);
         self.files_out.remove(peer);
         if self.files_in.as_ref().is_some_and(|(from, _)| from == peer) {
-            self.files_in = None;
+            self.drop_files_in();
+        }
+    }
+
+    /// The files of each peer's copy that a newer copy dropped while they were still on
+    /// their way, with the PC sending them, each handed out once. The app cancels their
+    /// transfers, since they would only land in the landing folder (ADR-0020, #149).
+    pub fn take_dropped_files(&mut self) -> Vec<(Fingerprint, ClipboardFile)> {
+        std::mem::take(&mut self.files_dropped)
+    }
+
+    /// Drops the list of files landing, keeping those still on their way for
+    /// [`ClipboardSync::take_dropped_files`].
+    fn drop_files_in(&mut self) {
+        if let Some((from, files)) = self.files_in.take() {
+            self.files_dropped.extend(
+                files
+                    .into_iter()
+                    .filter(|expected| expected.landed.is_none())
+                    .map(|expected| (from, expected.file)),
+            );
         }
     }
 }

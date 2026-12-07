@@ -61,24 +61,48 @@ pub enum IdentityError {
     Malformed(&'static str),
 }
 
+/// Where [`Identity::open`] got this PC's identity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Origin {
+    /// It was in the credential store.
+    Loaded,
+    /// The store held none, so one was made: the first run.
+    Created,
+    /// The store held an older P-256 identity, which a new one replaced. This PC's id
+    /// changed, so every pairing it had, and every peer's pin for it, no longer works (#95).
+    Replaced,
+}
+
 impl Identity {
     /// Loads this PC's identity from `store`, or creates and stores one on first run, or
     /// when the store holds an older P-256 identity.
     ///
     /// # Errors
     ///
+    /// As [`Identity::open`].
+    pub fn load_or_create(store: &impl KeyStore) -> Result<Self, IdentityError> {
+        Self::open(store).map(|(identity, _)| identity)
+    }
+
+    /// As [`Identity::load_or_create`], and says where the identity came from, so the
+    /// caller can tell when this PC's id changed.
+    ///
+    /// # Errors
+    ///
     /// [`IdentityError::Store`] if the store can't be read or written,
     /// [`IdentityError::Malformed`] if it holds something that isn't an identity, and
     /// [`IdentityError::Generate`] if a new one can't be made.
-    pub fn load_or_create(store: &impl KeyStore) -> Result<Self, IdentityError> {
-        if let Some(encoded) = store.load()?
-            && encoded.first() != Some(&ENCODING_VERSION_P256)
-        {
-            return Self::decode(&encoded);
-        }
+    pub fn open(store: &impl KeyStore) -> Result<(Self, Origin), IdentityError> {
+        let origin = match store.load()? {
+            Some(encoded) if encoded.first() != Some(&ENCODING_VERSION_P256) => {
+                return Ok((Self::decode(&encoded)?, Origin::Loaded));
+            }
+            Some(_) => Origin::Replaced,
+            None => Origin::Created,
+        };
         let identity = Self::generate()?;
         store.save(&identity.encode()?)?;
-        Ok(identity)
+        Ok((identity, origin))
     }
 
     /// Makes a new key pair and self-signed certificate, without storing them.
@@ -288,14 +312,20 @@ mod tests {
         let store = MemoryKeyStore::new();
         let old = p256_entry();
         store.save(&old).unwrap();
-        let identity = Identity::load_or_create(&store).unwrap();
+        let (identity, origin) = Identity::open(&store).unwrap();
+        assert_eq!(
+            origin,
+            Origin::Replaced,
+            "the caller hears this PC's id changed"
+        );
         let key = KeyPair::try_from(identity.private_key_der()).unwrap();
         assert!(key.is_compatible(&PKCS_ECDSA_P384_SHA384));
         let stored = store.load().unwrap().unwrap();
         assert_ne!(stored.as_slice(), old.as_slice());
         assert_eq!(stored.first(), Some(&ENCODING_VERSION));
-        let again = Identity::load_or_create(&store).unwrap();
+        let (again, origin) = Identity::open(&store).unwrap();
         assert_eq!(again.fingerprint(), identity.fingerprint());
+        assert_eq!(origin, Origin::Loaded);
     }
 
     #[test]

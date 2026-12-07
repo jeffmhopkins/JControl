@@ -54,9 +54,10 @@ fn with_state<R>(f: impl FnOnce(&mut State) -> R) -> Option<R> {
 
 /// Routes one event and reports it, and says whether it reaches the local apps. Anything
 /// unexpected lets the event through: a hook never swallows input it can't account for.
-fn deliver(raw: Raw, injected: bool) -> bool {
+/// `before` is where the pointer was before a real move, read inside the hook.
+fn deliver(raw: Raw, injected: bool, before: Option<Position>) -> bool {
     with_state(|state| {
-        let verdict = state.router.route(raw, injected);
+        let verdict = state.router.route_from(raw, injected, before);
         if let Some(event) = verdict.report {
             // Never waits: a full sink drops the event and counts it (R-INPUT-002).
             state.sink.push(event);
@@ -79,7 +80,13 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
         let message = u32::try_from(wparam).unwrap_or(0);
         if let Some(raw) = route::mouse(message, at, info.mouseData) {
             let injected = info.flags & (LLMHF_INJECTED | LLMHF_LOWER_IL_INJECTED) != 0;
-            if !deliver(raw, injected) {
+            // Inside the hook, before a move takes effect, Windows still reports where the
+            // pointer was, however it got there (#48). Only a real move needs it.
+            let before = match raw {
+                Raw::Move(_) if !injected => cursor(),
+                _ => None,
+            };
+            if !deliver(raw, injected, before) {
                 return 1;
             }
         }
@@ -99,7 +106,7 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
         let up = info.flags & LLKHF_UP != 0;
         if let Some(raw) = route::key(info.vkCode, info.scanCode, extended, up) {
             let injected = info.flags & (LLKHF_INJECTED | LLKHF_LOWER_IL_INJECTED) != 0;
-            if !deliver(raw, injected) {
+            if !deliver(raw, injected, None) {
                 return 1;
             }
         }

@@ -102,9 +102,11 @@ enum Held {
 pub(crate) struct Router {
     /// Where the pointer is parked while swallowing; `None` while input is local.
     parked: Option<Position>,
-    /// While swallowing, where the pointer is: the park, until software moves it off. Real
-    /// motion is measured from here, so a pointer moved off the park by injected input
-    /// doesn't add that offset to every later move (#39).
+    /// While swallowing, where the pointer is as far as the hook has seen: the park, until
+    /// injected input moves it off. Real motion is measured from where the pointer is
+    /// before each move, which the hook reads from Windows; this is the fallback when that
+    /// read fails. Either way a pointer moved off the park by other software doesn't add
+    /// that offset to every later move (#39, #48).
     anchor: Option<Position>,
     /// Right after the pointer was moved, the spot it left and the spot it is at now. A move
     /// Windows computed before the pointer was moved is still relative to the old spot; one
@@ -152,9 +154,25 @@ impl Router {
         self.parked
     }
 
+    /// Decides where `raw` goes, with no reading of where the pointer was before it.
+    #[cfg(test)]
+    pub(crate) fn route(&mut self, raw: Raw, injected: bool) -> Verdict {
+        self.route_from(raw, injected, None)
+    }
+
     /// Decides where `raw` goes. An event software injected, ours or another program's,
     /// always reaches the local apps, and only its pointer position is reported.
-    pub(crate) fn route(&mut self, raw: Raw, injected: bool) -> Verdict {
+    ///
+    /// `before` is where the pointer is before a real move, as Windows reports it inside
+    /// the hook, which counts every way the pointer got there, `SetCursorPos` by another
+    /// program included: that raises no hook event, so the anchor alone would miss it and
+    /// report its offset again on every move (#48). `None` falls back to the anchor.
+    pub(crate) fn route_from(
+        &mut self,
+        raw: Raw,
+        injected: bool,
+        before: Option<Position>,
+    ) -> Verdict {
         let pass = |report| Verdict { pass: true, report };
         if injected {
             return pass(match (raw, self.parked) {
@@ -181,20 +199,24 @@ impl Router {
                     }
                     self.settling = None;
                 }
-                match (parked, self.anchor) {
-                    (None, _) => pass(Some(CapturedEvent::PointerAt(at))),
-                    // Our own move of the pointer onto the park, which puts the anchor back
-                    // there.
-                    (Some(park), _) if at == park => {
-                        self.anchor = Some(park);
-                        pass(None)
-                    }
+                let Some(park) = parked else {
+                    return pass(Some(CapturedEvent::PointerAt(at)));
+                };
+                // Our own move of the pointer onto the park, which puts the anchor back
+                // there.
+                if at == park {
+                    self.anchor = Some(park);
+                    return pass(None);
+                }
+                // A swallowed move leaves the pointer where it was, so that is where the
+                // next one is measured from too.
+                let from = before.or(self.anchor).unwrap_or(park);
+                self.anchor = Some(from);
+                if at == from {
                     // No movement at all.
-                    (Some(_), Some(anchor)) if at == anchor => pass(None),
-                    (Some(park), anchor) => swallow(Some(CapturedEvent::Motion(motion(
-                        anchor.unwrap_or(park),
-                        at,
-                    )))),
+                    pass(None)
+                } else {
+                    swallow(Some(CapturedEvent::Motion(motion(from, at))))
                 }
             }
             (Raw::Wheel(wheel), None) => pass(Some(CapturedEvent::Wheel(wheel))),
@@ -353,6 +375,44 @@ mod tests {
                 dx: 242,
                 dy: 159
             })))
+        );
+    }
+
+    #[test]
+    fn motion_counts_from_where_windows_says_the_pointer_was_before_each_move() {
+        // #48: another program's SetCursorPos moves the pointer off the park and raises no
+        // hook event, so only the position read inside the hook knows about it.
+        let mut router = Router::default();
+        router.park(PARK, None);
+        let moved = Position { x: 1200, y: 700 };
+        for _ in 0..3 {
+            assert_eq!(
+                router.route_from(Raw::Move(Position { x: 1202, y: 699 }), false, Some(moved)),
+                swallowed(Some(CapturedEvent::Motion(PointerMotion { dx: 2, dy: -1 })))
+            );
+        }
+        // Not moving is not motion.
+        assert_eq!(
+            router.route_from(Raw::Move(moved), false, Some(moved)),
+            passed(None)
+        );
+        // If a later read fails, motion counts from where the pointer was last seen, not
+        // from the park.
+        assert_eq!(
+            router.route_from(Raw::Move(Position { x: 1199, y: 700 }), false, None),
+            swallowed(Some(CapturedEvent::Motion(PointerMotion { dx: -1, dy: 0 })))
+        );
+        // Our own move back onto the park is not motion.
+        assert_eq!(
+            router.route_from(Raw::Move(PARK), false, Some(moved)),
+            passed(None)
+        );
+        // Input that isn't swallowed is reported where it is, whatever came before.
+        router.unpark(None);
+        let at = Raw::Move(Position { x: 5, y: 5 });
+        assert_eq!(
+            router.route_from(at, false, Some(moved)),
+            passed(report(at))
         );
     }
 
