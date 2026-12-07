@@ -89,6 +89,10 @@ fi
 IFS= read -r -d '' PYLIB <<'PY' || true
 import json, sys
 
+# Windows Python writes \r\n, and $(...) strips only the \n, so every value would keep a
+# trailing \r (#6). Plain \n on every OS.
+sys.stdout.reconfigure(newline="\n")
+
 def show(v):
     if isinstance(v, bool):
         return "true" if v else "false"

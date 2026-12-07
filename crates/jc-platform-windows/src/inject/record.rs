@@ -5,7 +5,8 @@
 //! numbers, separated by spaces. Plain safe file calls; anything unreadable counts as no
 //! record.
 
-use std::path::PathBuf;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
 
 use jc_core::platform::PlatformError;
 use jc_core::settings::config_dir;
@@ -63,7 +64,7 @@ pub(crate) fn write(saved: Option<MouseKeys>) -> Result<(), PlatformError> {
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir).map_err(os("create_dir_all"))?;
             }
-            std::fs::write(&path, format(keys)).map_err(os("write"))
+            write_whole(&path, &format(keys)).map_err(os("write"))
         }
         None => match std::fs::remove_file(&path) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
@@ -72,6 +73,26 @@ pub(crate) fn write(saved: Option<MouseKeys>) -> Result<(), PlatformError> {
             _ => Ok(()),
         },
     }
+}
+
+/// Replaces the file at `path` with `text` whole: a temporary file beside it is written,
+/// flushed to disk and renamed over it, so a crash leaves the old record or the new one,
+/// never part of one (#48).
+fn write_whole(path: &Path, text: &str) -> std::io::Result<()> {
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    let tmp = PathBuf::from(tmp);
+    let written = (|| {
+        let mut file = std::fs::File::create(&tmp)?;
+        file.write_all(text.as_bytes())?;
+        file.sync_all()?;
+        std::fs::rename(&tmp, path)
+    })();
+    if written.is_err() {
+        // Best effort: the temporary file is useless once the write has failed.
+        let _ = std::fs::remove_file(&tmp);
+    }
+    written
 }
 
 #[cfg(test)]
@@ -87,6 +108,22 @@ mod tests {
             ctrl_speed: u32::MAX,
         };
         assert_eq!(parse(&format(keys)), Some(keys));
+    }
+
+    #[test]
+    fn a_whole_write_replaces_the_record_and_leaves_no_temporary_file() {
+        let dir = std::env::temp_dir().join(format!("jc-record-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(RECORD_FILE);
+        write_whole(&path, "1 2 3 4\n").unwrap();
+        write_whole(&path, "5 6 7 8\n").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "5 6 7 8\n");
+        let names: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(names, [RECORD_FILE]);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

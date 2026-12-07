@@ -100,22 +100,22 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:a317c2c04f6a5701", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:34f7f88c55066088", by = "agent:builder-M7-10", note = "Earlier: Input::Paused and the crossing's pause stay within each crate's Owns and Never. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD: jc-mcp's row and the Agents bullet cite ADR-0019; still holds." }
+stamp = { hash = "b3:d9b2b24cfb2cc51c", by = "agent:builder", note = "Re-read: the crate table's owns/never lines are unchanged by the 0.1.1 fixes (#48, #91, #95, #119, #149)" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
 ["ARCH#components"."dep:CRATE-JC-MCP#overview"]
-stamp = { hash = "b3:e58ec65030030ffb", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
+stamp = { hash = "b3:1d946ddfc7bedcdc", by = "agent:builder", note = "Re-read: the crate table's owns/never lines are unchanged by the 0.1.1 fixes (#48, #91, #95, #119, #149)" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
-stamp = { hash = "b3:ef6ed29addbbe2c1", by = "agent:builder-pqc", note = "Re-read the components table after the jc-net overview changed (aws-lc-rs provider, X25519MLKEM768-only key exchange, P-384 identity): jc-net still owns QUIC, the identity certificate and pinning, and its boundary is unchanged; no edit needed." }
+stamp = { hash = "b3:fdea24665227f8ca", by = "agent:builder", note = "Re-read: the crate table's owns/never lines are unchanged by the 0.1.1 fixes (#48, #91, #95, #119, #149)" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:862983657c3f4322", by = "agent:m9-10-builder", note = "Earlier notes hold (ADR-0019 switches and sizes-only audit; earlier merges). Merge of #140 (agent control on X11 and KDE Plasma) changed only the jcontrol and jc-platform-linux overviews within agent backends; components table unchanged" }
+stamp = { hash = "b3:7df99f6e1b95c2d1", by = "agent:builder", note = "Re-read: the crate table's owns/never lines are unchanged by the 0.1.1 fixes (#48, #91, #95, #119, #149)" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:eb0e59fde6c10294", by = "agent:m9-10-builder", note = "Earlier notes hold (ADR-0019 switches and sizes-only audit; M9-7 and M3-4 merges). Merge of #139 changed only the jc-platform-windows clipboard bullet; components table and boundaries unchanged" }
+stamp = { hash = "b3:2bc226c127487d39", by = "agent:builder", note = "Re-read: the crate table's owns/never lines are unchanged by the 0.1.1 fixes (#48, #91, #95, #119, #149)" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earlier: Input::Paused and the crossing's pause stay within each crate's Owns and Never. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD: jc-mcp's row and the Agents bullet cite ADR-0019; still holds." }
@@ -124,7 +124,7 @@ stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earl
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff40a5b366998423", by = "agent:builder-M7-12", note = "M7-12 only adds the window's Sharing is paused card (shell/paused.rs, ShellState::resume, palette warn tokens) on top of the existing pause; re-read the section: it says nothing about pausing or the window's cards, so it still holds." }
+stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read: the crate table's owns/never lines are unchanged by the 0.1.1 fixes (#48, #91, #95, #119, #149)" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:34f7f88c55066088", by = "agent:builder-M7-10", note = "Earlier: the crossing paragraph's pause (set_paused, peer pauses, Enter bounce, session::input set_paused); re-read, intact. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD: agent clipboard/file requests and write_unshared added, unrelated to the crossing." }
+stamp = { hash = "b3:d9b2b24cfb2cc51c", by = "agent:builder", note = "Re-read against #149: added take_dropped_files to the copied-files paragraph; the rest still holds" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -196,10 +196,10 @@ stamp = { hash = "b3:2b9fd9f24c5968e1", by = "agent:builder-M9-1", note = "Re-re
 stamp = { hash = "b3:812ac412cfe1cf98", by = "agent:m9-10-builder", note = "Agent settings gain clipboard and files switches; audit sizes; AgentClipboard, request_image, chunked image uploads, FileAccepted and AgentStore::landing_folder described, checked against agents/mod.rs" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/mod.rs"]
-stamp = { hash = "b3:5b616e63075bb094", by = "agent:m9-10-builder", note = "Earlier notes hold (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted, landing_folder; write_unshared; re-admit at the last chunk). Merge of #138 M3-4 (copied files on the shared clipboard): write_unshared now hashes as Copied::Content and also drops files a peer copied that are still landing; the sentence says so, and main's copied-files paragraph is kept" }
+stamp = { hash = "b3:393915c5e5609887", by = "agent:builder", note = "Re-read against #149: added take_dropped_files to the copied-files paragraph; the rest still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/tests.rs"]
-stamp = { hash = "b3:2e9e855a65a5772a", by = "agent:m9-10-builder", note = "Earlier notes hold (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted, landing_folder; write_unshared; re-admit at the last chunk). Merge of #138 M3-4 (copied files on the shared clipboard): write_unshared now hashes as Copied::Content and also drops files a peer copied that are still landing; the sentence says so, and main's copied-files paragraph is kept" }
+stamp = { hash = "b3:de2ade29420807fc", by = "agent:builder", note = "Re-read against #149: added take_dropped_files to the copied-files paragraph; the rest still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/mod.rs"]
 stamp = { hash = "b3:d00f257793fe141e", by = "agent:builder-M7-10", note = "M7-10: re-read the crossing paragraph against set_paused/peer_paused/can_enter and the entered() bounce, and added how a pause comes home, tells peers, keeps following the pointer (no stale last_at, no queued crossing) and closes a paused peer's edges; session::input paragraph now names InputHandle::set_paused." }
@@ -322,7 +322,7 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
 ["CRATE-JC-MCP#overview"."body"]
-stamp = { hash = "b3:e58ec65030030ffb", by = "agent:m9-10-builder", note = "Eleven tools incl. set_clipboard (text or base64 PNG) and send_file; Call::SetClipboardImage/SendFile, Reply::FileSent, LOCAL_VERSION 2, 16 MiB frames towards the process, host check refuses image/file actions inside Act" }
+stamp = { hash = "b3:1d946ddfc7bedcdc", by = "agent:builder", note = "Re-read against #119: the channel bullet and Unsafe line now name the pipe server's same-user check (NotThisUser)" }
 
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -349,13 +349,13 @@ stamp = { hash = "b3:8293d8ec94d1eb9a", by = "agent:m9-9-builder", note = "M9-9:
 stamp = { hash = "b3:d6c99435f36fe1e4", by = "agent:m9-9-builder", note = "M9-9: added channel/launcher (peer pid, jcontrol check, parent walk past shells, Linux /proc, Windows snapshot + WinTrust publisher), host refusing unknown/other launchers, the two new statuses, and launcher/windows.rs under Unsafe" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/channel/mod.rs"]
-stamp = { hash = "b3:886451aa13574f21", by = "agent:m9-10-builder", note = "Eleven tools incl. set_clipboard (text or base64 PNG) and send_file; Call::SetClipboardImage/SendFile, Reply::FileSent, LOCAL_VERSION 2, 16 MiB frames towards the process, host check refuses image/file actions inside Act" }
+stamp = { hash = "b3:c6cec1241f8c1da0", by = "agent:builder", note = "Re-read against #119: the channel bullet and Unsafe line now name the pipe server's same-user check (NotThisUser)" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/channel/unix.rs"]
 stamp = { hash = "b3:020fc83f010d40a0", by = "agent:builder-M9-3", note = "Re-read against the new crate: Owns, Never (no network listener: Unix socket or named pipe only) and Depends on (jc-core, jc-proto) hold; replaced 'no code yet' with the Layout of server, keys, relay, agent_key, channel and run, the Windows-only unsafe, and that the audit log is M9-1/M9-2's" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/channel/windows.rs"]
-stamp = { hash = "b3:c036ed601a25d0a0", by = "agent:builder-M9-3", note = "Re-read against the new crate: Owns, Never (no network listener: Unix socket or named pipe only) and Depends on (jc-core, jc-proto) hold; replaced 'no code yet' with the Layout of server, keys, relay, agent_key, channel and run, the Windows-only unsafe, and that the audit log is M9-1/M9-2's" }
+stamp = { hash = "b3:9b56dcc30281d1a8", by = "agent:builder", note = "Re-read against #119: the channel bullet and Unsafe line now name the pipe server's same-user check (NotThisUser)" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/keys.rs"]
 stamp = { hash = "b3:2678206e8626e6fa", by = "agent:builder-M9-3", note = "Re-read against the new crate: Owns, Never (no network listener: Unix socket or named pipe only) and Depends on (jc-core, jc-proto) hold; replaced 'no code yet' with the Layout of server, keys, relay, agent_key, channel and run, the Windows-only unsafe, and that the audit log is M9-1/M9-2's" }
@@ -373,7 +373,7 @@ stamp = { hash = "b3:67ec1c3ede7d4cb0", by = "agent:m9-9-builder", note = "M9-9:
 stamp = { hash = "b3:e41da2ede6e66cf6", by = "agent:m9-10-builder", note = "Eleven tools incl. set_clipboard (text or base64 PNG) and send_file; Call::SetClipboardImage/SendFile, Reply::FileSent, LOCAL_VERSION 2, 16 MiB frames towards the process, host check refuses image/file actions inside Act" }
 
 ["CRATE-JC-NET#overview"."body"]
-stamp = { hash = "b3:ef6ed29addbbe2c1", by = "agent:builder-pqc", note = "Re-read against the switch to aws-lc-rs: identity is now ECDSA P-384 and a stored P-256 (version 1) identity is replaced; transport narrowed in suite.rs to X25519MLKEM768, AES-256-GCM (AES-128-GCM for QUIC Initial only) and ECDSA P-384 signatures; fingerprint now via sha2. Edited the identity and transport bullets to match." }
+stamp = { hash = "b3:fdea24665227f8ca", by = "agent:builder", note = "Re-read against #95: Identity::open reports Origin::Replaced for a replaced P-256 identity; rest unchanged" }
 
 ["CRATE-JC-NET#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-net: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -382,7 +382,7 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:1304355b25c25d16", by = "agent:builder-pqc", note = "Re-read against the switch to aws-lc-rs: identity is now ECDSA P-384 and a stored P-256 (version 1) identity is replaced; transport narrowed in suite.rs to X25519MLKEM768, AES-256-GCM (AES-128-GCM for QUIC Initial only) and ECDSA P-384 signatures; fingerprint now via sha2. Edited the identity and transport bullets to match." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/identity/mod.rs"]
-stamp = { hash = "b3:a4eefc113cf7f44d", by = "agent:builder-pqc", note = "Re-read against the switch to aws-lc-rs: identity is now ECDSA P-384 and a stored P-256 (version 1) identity is replaced; transport narrowed in suite.rs to X25519MLKEM768, AES-256-GCM (AES-128-GCM for QUIC Initial only) and ECDSA P-384 signatures; fingerprint now via sha2. Edited the identity and transport bullets to match." }
+stamp = { hash = "b3:e48f719f174ecb98", by = "agent:builder", note = "Re-read against #95: Identity::open reports Origin::Replaced for a replaced P-256 identity; rest unchanged" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/identity/store.rs"]
 stamp = { hash = "b3:db1616fddd23f71f", by = "agent:builder-M1-3", note = "Identity bullet for src/identity/: P-256 key and rcgen self-signed cert kept in the OS credential store, malformed entries refused not replaced, id = SHA-256 of the cert DER, short form 8 hex chars + four Okabe-Ito squares from bytes 4..8. This push: the store line now names keyring-core on Windows and secret-service 6 on Linux (store.rs), replacing keyring, whose Linux store pulls unmaintained zbus 5 crates. Owns/Never/Depends lines still hold." }
@@ -409,7 +409,7 @@ stamp = { hash = "b3:c3b823b96e8e7ba9", by = "agent:builder-pqc", note = "Re-rea
 stamp = { hash = "b3:72f84de73864fc79", by = "agent:builder-pqc", note = "Re-read against the switch to aws-lc-rs: identity is now ECDSA P-384 and a stored P-256 (version 1) identity is replaced; transport narrowed in suite.rs to X25519MLKEM768, AES-256-GCM (AES-128-GCM for QUIC Initial only) and ECDSA P-384 signatures; fingerprint now via sha2. Edited the identity and transport bullets to match." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:862983657c3f4322", by = "agent:m9-10-builder", note = "Earlier note holds (wayland::screen cites ADR-0019). Merge of #140 (agent control on X11 and KDE Plasma) added X11 and Plasma agent modules; nothing of this PR's in them" }
+stamp = { hash = "b3:7df99f6e1b95c2d1", by = "agent:builder", note = "Re-read against #91: the KDE barriers bullet now says the capture logs refused barriers' positions" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -427,7 +427,7 @@ stamp = { hash = "b3:65daa7775ee47849", by = "agent:builder-M5-1", note = "Re-re
 stamp = { hash = "b3:0a4fa97a3bc00fe2", by = "agent:builder-M5-8", note = "Re-read against M5-8: added how a drag whose button release a capture swallowed is cancelled with Escape after the capture ends (DragCanceller, set_drag_canceller, WaylandInject::cancel_drag); the rest of the capture and module list still matches the code." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/portal.rs"]
-stamp = { hash = "b3:426a676620ca8417", by = "agent:builder-M6-4", note = "Re-read against the KDE module and its hooks: kde::barriers and PlasmaDisplays entries stand; portal.rs now picks kde::barriers and reads the stage map from KWin's outputs only on Plasma, and PlasmaDisplays::stage_map takes &self, which the section doesn't contradict; the wayland::capture entry still holds for GNOME." }
+stamp = { hash = "b3:b876000287c660d3", by = "agent:builder", note = "Re-read against #91: the KDE barriers bullet now says the capture logs refused barriers' positions" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/state.rs"]
 stamp = { hash = "b3:bf903b2ddd183df5", by = "agent:builder-M5-8", note = "Re-read against M5-8: added how a drag whose button release a capture swallowed is cancelled with Escape after the capture ends (DragCanceller, set_drag_canceller, WaylandInject::cancel_drag); the rest of the capture and module list still matches the code." }
@@ -631,19 +631,19 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:eb0e59fde6c10294", by = "agent:m9-10-builder", note = "Earlier note holds: the screenshot bullet cites ADR-0019, text unchanged. Merge of #139 (Windows copied files on the clipboard): kept main's CF_HDROP and Preferred DropEffect sentences in the clipboard bullet" }
+stamp = { hash = "b3:2bc226c127487d39", by = "agent:builder", note = "Re-read against #48: motion counts from GetCursorPos read in the hook, anchor only as fallback; the Mouse Keys record is written whole" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/hooks.rs"]
-stamp = { hash = "b3:8380581549993aaf", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
+stamp = { hash = "b3:7c222ab92477ae34", by = "agent:builder", note = "Re-read against #48: motion counts from GetCursorPos read in the hook, anchor only as fallback; the Mouse Keys record is written whole" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/mod.rs"]
 stamp = { hash = "b3:51eb4ebc769c724c", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/route.rs"]
-stamp = { hash = "b3:155c276b738e31e7", by = "agent:builder-M4-2", note = "Re-read against the route.rs change (M4-2 row now owns it): the Capture bullet gains that a button down locally and up while swallowing is still reported, for the drop of a carried file drag; parking, side-of-release and visibility text unchanged and still holds." }
+stamp = { hash = "b3:dcb7b02b2ca085f0", by = "agent:builder", note = "Re-read against #48: motion counts from GetCursorPos read in the hook, anchor only as fallback; the Mouse Keys record is written whole" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/thread.rs"]
 stamp = { hash = "b3:4b5e3f4da9e1e8bf", by = "agent:builder-M2-4", note = "Rewrote for M2-4: capture hook thread, pointer hiding by a 1x1 topmost window (crash-safe), monitor enumeration; dependencies now jc-proto and windows-sys; unsafe declared at the crate root" }
@@ -685,7 +685,7 @@ stamp = { hash = "b3:5600379e1cf204d3", by = "agent:builder-M2-8", note = "Re-re
 stamp = { hash = "b3:55487c2e2cb763d1", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/record.rs"]
-stamp = { hash = "b3:8b875aa2fcfb6149", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
+stamp = { hash = "b3:aa536d6db101cec1", by = "agent:builder", note = "Re-read against #48: motion counts from GetCursorPos read in the hook, anchor only as fallback; the Mouse Keys record is written whole" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/sys.rs"]
 stamp = { hash = "b3:f1c15c00a6bca8c6", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
@@ -772,7 +772,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:ff40a5b366998423", by = "agent:builder-M7-12", note = "M7-12: re-read the shell bullet and the core's pause sentence against paused.rs, ShellState::resume (SetPaused(false) on the outbox) and the palette's warn/warn_ink; added the card to the shell bullet, the core sentence still holds." }
+stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -910,7 +910,7 @@ stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs
 stamp = { hash = "b3:ae11f137960786ad", by = "agent:m9-10-builder", note = "Earlier notes hold (MCP page Paste text and Receive files, for_agents handles, send_file flow, write_unshared, pairing.rs hand-over). Merge of #140 (agent control on X11 and KDE Plasma): agents.rs bullet keeps ADR-0019 with main's X11 and Plasma backends; pairing.rs sentences still present" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
-stamp = { hash = "b3:1cd50ad9c0a7d85c", by = "agent:builder-M3-6", note = "M3-6 paragraphs (connect_files, for_clipboard, wrappers forwarding). Round-1 fix B1: a newer local copy cancels copied files still being sent (wire/clipboard.rs Changed): added one sentence saying so. Earlier merge of #122 left the pause paragraph consistent." }
+stamp = { hash = "b3:705c39d0d5a43165", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
 stamp = { hash = "b3:40de835affa609a8", by = "agent:builder-M7-10", note = "Earlier: the pause sentences say the wiring pauses jc-core's crossing and peers can't cross in; re-read, intact. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter, which matches the overview's 'the capture's relay passes each local event to agents::user_input'; agents.rs paragraph read, no pause claim in it." }
@@ -919,16 +919,16 @@ stamp = { hash = "b3:40de835affa609a8", by = "agent:builder-M7-10", note = "Earl
 stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/linux.rs"]
-stamp = { hash = "b3:61798231be4eec56", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
+stamp = { hash = "b3:d04bced9ab4a8b3c", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/mod.rs"]
 stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
-stamp = { hash = "b3:c4122f059a331ee2", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
+stamp = { hash = "b3:1f2ed201943c8ae4", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
-stamp = { hash = "b3:a47294e44ccb2849", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
+stamp = { hash = "b3:ab9f70d8e20d2439", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/x11.rs"]
 stamp = { hash = "b3:3accaac8a16888e1", by = "agent:claude-m9-8", note = "agents.rs and platform.rs paragraphs now cover KDE Plasma (KWin monitors, idle notifications, 90 ms echo) and X11 (XTest, GetImage, RandR); the gap check and watcher apply to all Wayland" }
@@ -1357,7 +1357,7 @@ stamp = { hash = "b3:9f8bce207e2aff0c", by = "agent:trust-fixer", note = "R-GOV-
 stamp = { hash = "b3:5e4486f7b12684a6", by = "agent:routing-fixer", note = "Script gained --also-require <rev>; this section now says the checks of that revision's repo.toml are added; tool and plan checks unchanged" }
 
 ["RUNBOOK-BOOTSTRAP#before"."file:scripts/bootstrap.sh"]
-stamp = { hash = "b3:b18f957b806f72e9", by = "agent:intake", note = "Re-read against the bootstrap.sh change, which only adds require_extra_approval_for_unattributed_changes=false to both ruleset bodies; nothing in this section depends on it" }
+stamp = { hash = "b3:a5a34efd65f24991", by = "agent:builder", note = 'Re-read against #6: PYLIB now forces \n line endings on stdout; nothing in this section depends on line endings, so it still holds' }
 
 ["RUNBOOK-BOOTSTRAP#by-hand"."body"]
 stamp = { hash = "b3:24d059ced02301ec", by = "agent:scale-batch", note = "Removed the step to set REVIEWER_SESSIONS and its warning; four steps remain, matching the list bootstrap.sh prints and AGENTS#day-0-order, which no longer has an ids card" }
@@ -1366,19 +1366,19 @@ stamp = { hash = "b3:24d059ced02301ec", by = "agent:scale-batch", note = "Remove
 stamp = { hash = "b3:dc1c18b93d748237", by = "agent:scale-batch", note = "Removed the step to set REVIEWER_SESSIONS and its warning; four steps remain, matching the list bootstrap.sh prints and AGENTS#day-0-order, which no longer has an ids card" }
 
 ["RUNBOOK-BOOTSTRAP#by-hand"."file:scripts/bootstrap.sh"]
-stamp = { hash = "b3:b18f957b806f72e9", by = "agent:intake", note = "Re-read against the bootstrap.sh change, which only adds require_extra_approval_for_unattributed_changes=false to both ruleset bodies; nothing in this section depends on it" }
+stamp = { hash = "b3:a5a34efd65f24991", by = "agent:builder", note = 'Re-read against #6: PYLIB now forces \n line endings on stdout; nothing in this section depends on line endings, so it still holds' }
 
 ["RUNBOOK-BOOTSTRAP#check"."body"]
 stamp = { hash = "b3:e74c079604734f70", by = "agent:routing-fixer", note = "Exit 2 now lists an --also-require revision without repo.toml, which the script dies on; --check output and exit codes otherwise unchanged" }
 
 ["RUNBOOK-BOOTSTRAP#check"."file:scripts/bootstrap.sh"]
-stamp = { hash = "b3:b18f957b806f72e9", by = "agent:intake", note = "Re-read against the bootstrap.sh change, which only adds require_extra_approval_for_unattributed_changes=false to both ruleset bodies; nothing in this section depends on it" }
+stamp = { hash = "b3:a5a34efd65f24991", by = "agent:builder", note = 'Re-read against #6: PYLIB now forces \n line endings on stdout; nothing in this section depends on line endings, so it still holds' }
 
 ["RUNBOOK-BOOTSTRAP#run"."body"]
 stamp = { hash = "b3:b3dc8ef107d92e88", by = "agent:routing-fixer", note = "Added the two-step ruleset change for a PR that changes [checks].required, using --also-require origin/main before merge and a plain run after; matches the script's new option" }
 
 ["RUNBOOK-BOOTSTRAP#run"."file:scripts/bootstrap.sh"]
-stamp = { hash = "b3:b18f957b806f72e9", by = "agent:intake", note = "Re-read against the bootstrap.sh change, which only adds require_extra_approval_for_unattributed_changes=false to both ruleset bodies; nothing in this section depends on it" }
+stamp = { hash = "b3:a5a34efd65f24991", by = "agent:builder", note = 'Re-read against #6: PYLIB now forces \n line endings on stdout; nothing in this section depends on line endings, so it still holds' }
 
 ["RUNBOOK-BOOTSTRAP#settings"."body"]
 stamp = { hash = "b3:e43fb28ec900f55d", by = "agent:intake", note = "Re-read; the Ruleset main row now says the unattributed-changes extra approval is off and why, matching bootstrap.sh; wave/* inherits it as 'the same'" }
@@ -1387,7 +1387,7 @@ stamp = { hash = "b3:e43fb28ec900f55d", by = "agent:intake", note = "Re-read; th
 stamp = { hash = "b3:17d82092751f7725", by = "agent:intake", note = "Re-read; the Ruleset main row now says the unattributed-changes extra approval is off and why, matching bootstrap.sh; wave/* inherits it as 'the same'" }
 
 ["RUNBOOK-BOOTSTRAP#settings"."file:scripts/bootstrap.sh"]
-stamp = { hash = "b3:b18f957b806f72e9", by = "agent:intake", note = "Re-read; the Ruleset main row now says the unattributed-changes extra approval is off and why, matching bootstrap.sh; wave/* inherits it as 'the same'" }
+stamp = { hash = "b3:a5a34efd65f24991", by = "agent:builder", note = 'Re-read against #6: PYLIB now forces \n line endings on stdout; nothing in this section depends on line endings, so it still holds' }
 
 ["RUNBOOK-LANES#builder"."body"]
 stamp = { hash = "b3:f30010e1d072ba38", by = "agent:scale-batch", note = "Builder side now says lane-guard red before the slot is expected and not blocking, and the hand-off may merge main and set the value in one push, per ADR-0007; R-GIT-006 now names ops" }
@@ -1651,44 +1651,44 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff40a5b366998423", by = "agent:builder-M7-12", note = "M7-12 only adds the window's Sharing is paused card (shell/paused.rs, ShellState::resume, palette warn tokens) on top of the existing pause; re-read the section: it says nothing about pausing or the window's cards, so it still holds." }
+stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read: the Ubuntu first-start questions are untouched by the 0.1.1 fixes" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff40a5b366998423", by = "agent:builder-M7-12", note = "M7-12 only adds the window's Sharing is paused card (shell/paused.rs, ShellState::resume, palette warn tokens) on top of the existing pause; re-read the section: it says nothing about pausing or the window's cards, so it still holds." }
+stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read: layout behaviour unchanged; the KDE factor fix (#91) changes no user-visible step" }
 
 ["USER-GUIDE#mcp"."body"]
-stamp = { hash = "b3:96854ad794e35225", by = "agent:m9-10-builder", note = "Earlier notes hold (Paste text and Receive files switches, Pasting and files paragraph, sizes-only log). Merge of #140 (agent control on X11 and KDE Plasma): intro now combines paste and send-file with main's list of Windows, Ubuntu default, Ubuntu on Xorg and KDE Plasma" }
+stamp = { hash = "b3:6ee36ebad2ed8ac3", by = "agent:builder", note = "Re-read against #119: added that jcontrol mcp talks only to a JControl under the same account; rest holds" }
 
 ["USER-GUIDE#mcp"."dep:ADR-0019"]
 stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff40a5b366998423", by = "agent:builder-M7-12", note = "M7-12 only adds the window's Sharing is paused card (shell/paused.rs, ShellState::resume, palette warn tokens) on top of the existing pause; re-read the section: it says nothing about pausing or the window's cards, so it still holds." }
+stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read against #119: added that jcontrol mcp talks only to a JControl under the same account; rest holds" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff40a5b366998423", by = "agent:builder-M7-12", note = "M7-12 only adds the window's Sharing is paused card (shell/paused.rs, ShellState::resume, palette warn tokens) on top of the existing pause; re-read the section: it says nothing about pausing or the window's cards, so it still holds." }
+stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read: naming and the fingerprint on This PC are unchanged" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff40a5b366998423", by = "agent:builder-M7-12", note = "M7-12 only adds the window's Sharing is paused card (shell/paused.rs, ShellState::resume, palette warn tokens) on top of the existing pause; re-read the section: it says nothing about pausing or the window's cards, so it still holds." }
+stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read: pairing steps unchanged; removing stale pairings after a P-256 identity replacement affects only pre-0.1.0 builds and isn't a user step" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff40a5b366998423", by = "agent:builder-M7-12", note = "M7-12 only adds the window's Sharing is paused card (shell/paused.rs, ShellState::resume, palette warn tokens) on top of the existing pause; re-read the section: it says nothing about pausing or the window's cards, so it still holds." }
+stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read: start at sign-in is untouched by the 0.1.1 fixes" }
 
 ["USER-GUIDE#use"."body"]
-stamp = { hash = "b3:fb1fffc289673523", by = "agent:builder-M7-12", note = "M7-12: re-read the tray bullet against the card; it now says the window shows a Sharing is paused card on every page and that Resume on it carries on, like the tray; the rest of the section is untouched." }
+stamp = { hash = "b3:c23b49a198dd3446", by = "agent:builder", note = "Re-read against #149: added that a newer copy on either PC cancels copied files still on their way; rest holds" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff40a5b366998423", by = "agent:builder-M7-12", note = "M7-12: re-read the tray bullet against the card; it now says the window shows a Sharing is paused card on every page and that Resume on it carries on, like the tray; the rest of the section is untouched." }
+stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read against #149: added that a newer copy on either PC cancels copied files still on their way; rest holds" }
 

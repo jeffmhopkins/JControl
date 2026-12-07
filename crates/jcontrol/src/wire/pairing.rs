@@ -34,7 +34,7 @@ use jc_core::settings::{
 use jc_discovery::advert::{Found, MAX_NAME_LEN, Sighting};
 use jc_discovery::service::{self, Browser, Discovery};
 use jc_discovery::tag::Hour;
-use jc_net::identity::{FingerprintExt as _, Identity, IdentityError, OsKeyStore, Swatch};
+use jc_net::identity::{FingerprintExt as _, Identity, IdentityError, Origin, OsKeyStore, Swatch};
 use jc_net::transport::{Endpoint, TransportError, is_local};
 use jc_transfer::Landing;
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
@@ -91,7 +91,7 @@ fn run(link: CoreLink) -> Result<(), StartError> {
     // The identity is read before any runtime exists on this thread: on Linux its store
     // speaks zbus, which would otherwise pick that runtime and wait on it ([`OffRuntime`]).
     let (settings, path) = load_settings();
-    let identity = Identity::load_or_create(&OsKeyStore)?;
+    let (identity, origin) = Identity::open(&OsKeyStore)?;
     // Two workers, so the sessions and the pairing flow keep running while the core's loop
     // waits on the credential store, such as on a keyring's unlock dialog.
     let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -104,6 +104,9 @@ fn run(link: CoreLink) -> Result<(), StartError> {
     runtime.block_on(async move {
         let commands = bridge(commands);
         let store = Arc::new(PairingStore::new(settings, secret_store(), path));
+        if origin == Origin::Replaced {
+            forget_stale_pairings(&store);
+        }
         let endpoint = Endpoint::bind(
             SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 0),
             &identity,
@@ -179,6 +182,27 @@ fn run(link: CoreLink) -> Result<(), StartError> {
         core.run(events, commands).await;
         Ok(())
     })
+}
+
+/// This PC's identity was just replaced, so its id changed: every PC paired with it pinned
+/// the old one and refuses it now, so those pairings can never connect again. They are
+/// deleted, with their secrets, so the lists don't show PCs that never connect; the user
+/// pairs them again (#95).
+fn forget_stale_pairings(store: &PairingStore) {
+    let stale = store.paired();
+    if stale.is_empty() {
+        return;
+    }
+    eprintln!(
+        "jcontrol: this PC's id changed with its new key, so its {} pairings no longer work \
+         and are removed; pair those PCs again",
+        stale.len()
+    );
+    for pc in stale {
+        if let Err(e) = store.unpair(&pc.fingerprint) {
+            eprintln!("jcontrol: a stale pairing couldn't be removed: {e}");
+        }
+    }
 }
 
 /// Moves the window's commands from its blocking channel onto the runtime.
@@ -896,6 +920,29 @@ mod tests {
             ips,
             port,
         )
+    }
+
+    #[test]
+    fn a_replaced_identity_removes_every_pairing_and_its_secret() {
+        let secrets = Arc::new(jc_core::settings::MemorySecretStore::new());
+        let store = PairingStore::new(Settings::new("Here".to_owned()), secrets.clone(), None);
+        for byte in [1, 2] {
+            store
+                .pair(
+                    jc_core::settings::PairedPc {
+                        fingerprint: fp(byte),
+                        name: format!("PC {byte}"),
+                        last_address: None,
+                    },
+                    &jc_proto::TagSecret::from_bytes([byte; 32]),
+                )
+                .expect("pairs");
+        }
+        forget_stale_pairings(&store);
+        assert_eq!(store.paired(), []);
+        assert!(store.tag_secret(&fp(1)).is_err(), "its secret went too");
+        // Nothing paired: nothing to do.
+        forget_stale_pairings(&store);
     }
 
     #[test]

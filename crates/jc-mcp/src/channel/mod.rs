@@ -68,6 +68,10 @@ pub enum ChannelError {
     /// The other side was silent for too long.
     #[error("the other side of the local channel stopped answering")]
     TimedOut,
+    /// The process serving the channel doesn't run as this user, so nothing is sent to it
+    /// (Windows only: another signed-in user may have taken the pipe's name first, #119).
+    #[error("the local channel is served by another user's process")]
+    NotThisUser,
 }
 
 /// Writes one frame holding `value`, if its body is at most `max` bytes.

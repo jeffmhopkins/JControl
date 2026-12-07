@@ -30,7 +30,9 @@
 //!   Transfers page, so the peer has the list before any file lands. Each file a peer sent
 //!   is reported back once it has landed or failed, and once every file of the peer's list
 //!   is settled the landed ones go on this PC's clipboard. A newer copy made here cancels
-//!   the copied files still on their way, to every peer. While paused, no files are sent
+//!   the copied files still on their way, to every peer, and a newer copy on this PC, made
+//!   here or arriving from any peer, cancels the files of a peer's copy still arriving here
+//!   (#149). While paused, no files are sent
 //!   (those still going are cancelled) and none reach the clipboard. An agent's
 //!   `set_clipboard` isn't a copy of the user's, so it cancels nothing.
 //! - **Only paired PCs.** The sync takes a copy only from a PC in the pairing store, and
@@ -449,6 +451,17 @@ impl<C: Clipboard, L: ClipboardLink> SyncThread<C, L> {
                     Ok(None)
                 }
             };
+            // Files of a peer's copy that a newer copy replaced would only land in the landing
+            // folder: their transfers are cancelled (ADR-0020, #149).
+            let dropped = self.sync.take_dropped_files();
+            if let Some(files) = &self.files {
+                files.cancel_incoming(
+                    dropped
+                        .into_iter()
+                        .map(|(from, file)| (from, file.name, file.len))
+                        .collect(),
+                );
+            }
             match result {
                 Ok(Some(outgoing)) => self.send(outgoing),
                 Ok(None) => {}
@@ -567,6 +580,7 @@ mod tests {
     use jc_proto::TagSecret;
 
     use super::*;
+    use crate::wire::transfer::Recorded;
 
     /// Turns a hang into a failure; nothing waits this long when the code is right.
     const GUARD: Duration = Duration::from_secs(20);
@@ -1056,8 +1070,8 @@ mod tests {
                         b_wire.event(&Event::Received { from, message });
                     }
                     // The copy's cancel of what came before comes first.
-                    sent = a_sent.recv() => if let Some(sent) = sent.expect("recorded") {
-                        return sent;
+                    sent = a_sent.recv() => if let Recorded::Send(to, files) = sent.expect("recorded") {
+                        return (to, files);
                     },
                 }
             }
@@ -1118,7 +1132,7 @@ mod tests {
         let cancelled = tokio::time::timeout(GUARD, a_sent.recv())
             .await
             .expect("in time");
-        assert_eq!(cancelled, Some(None));
+        assert_eq!(cancelled, Some(Recorded::Cancel));
     }
 
     /// What the transfer wiring is told next.
@@ -1155,15 +1169,98 @@ mod tests {
         tokio::spawn(async move { while wire.recv().await.is_some() {} });
         assert_eq!(
             next(&mut a_sent).await,
-            None,
+            Recorded::Cancel,
             "the copy first cancels what came before"
         );
-        assert_eq!(next(&mut a_sent).await, Some((B, vec![path])));
+        assert_eq!(next(&mut a_sent).await, Recorded::Send(B, vec![path]));
 
         // The user copies text: the files still going are cancelled.
         *a_clip.files.lock().expect("lock") = None;
         a_clip.inner.user_copies(text("just text"));
-        assert_eq!(next(&mut a_sent).await, None);
+        assert_eq!(next(&mut a_sent).await, Recorded::Cancel);
+    }
+
+    #[tokio::test]
+    async fn a_newer_copy_here_cancels_a_peers_files_still_arriving() {
+        // #149: A's copy of two files reaches B; one lands, then B's user copies text, so
+        // the other, still arriving, is cancelled.
+        let (net, mut wire) = mpsc::unbounded_channel();
+        let src = tempfile::tempdir().expect("scratch folder");
+        let paths = vec![src.path().join("a.txt"), src.path().join("b.txt")];
+        std::fs::write(&paths[0], b"one").expect("writes");
+        std::fs::write(&paths[1], b"three").expect("writes");
+        let a_clip = FilesClipboard::default();
+        let a_wire = start(
+            a_clip.clone(),
+            store(&[B]),
+            Net {
+                from: A,
+                sent: net.clone(),
+            },
+        )
+        .expect("starts");
+        let b_clip = FilesClipboard::default();
+        let b_wire =
+            start(b_clip.clone(), store(&[A]), Net { from: B, sent: net }).expect("starts");
+        let (b_files, mut b_sent) = ClipboardFiles::recording();
+        b_wire.notes.send(Note::Files(b_files)).expect("sends");
+        a_wire
+            .notes
+            .send(Note::Sent {
+                to: B,
+                input: ENTER,
+            })
+            .expect("sends");
+        *a_clip.files.lock().expect("lock") = Some(paths);
+        a_clip.inner.user_copies(text("a.txt b.txt"));
+
+        // Deliver A's frames to B until the whole list is there.
+        tokio::time::timeout(GUARD, async {
+            let mut left = None;
+            loop {
+                let (from, to, _, message) = wire.recv().await.expect("the network stays up");
+                if (from, to) != (A, B) {
+                    continue;
+                }
+                match &message {
+                    Message::Clipboard(ClipboardMessage::Start(start)) => {
+                        left = Some(usize::try_from(start.len).expect("small"));
+                    }
+                    Message::Clipboard(ClipboardMessage::Chunk(chunk)) => {
+                        left = left.map(|left| left - chunk.bytes.len());
+                    }
+                    _ => {}
+                }
+                b_wire.event(&Event::Received { from, message });
+                if left == Some(0) {
+                    break;
+                }
+            }
+        })
+        .await
+        .expect("the list arrived in time");
+
+        b_wire
+            .notes
+            .send(Note::Landed(Received {
+                from: A,
+                name: String::from("a.txt"),
+                len: 3,
+                landed: Some(PathBuf::from("/landing/a.txt")),
+            }))
+            .expect("sends");
+        b_clip.inner.user_copies(text("newer"));
+        let cancelled = tokio::time::timeout(GUARD, async {
+            loop {
+                if let Recorded::CancelIncoming(files) = b_sent.recv().await.expect("recorded") {
+                    return files;
+                }
+            }
+        })
+        .await
+        .expect("cancelled in time");
+        assert_eq!(cancelled, [(A, String::from("b.txt"), 5)]);
+        assert_eq!(b_clip.files(), None);
     }
 
     #[tokio::test]

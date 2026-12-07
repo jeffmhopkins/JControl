@@ -323,6 +323,9 @@ enum Note {
     },
     /// Cancel the copied files still being sent, to every peer.
     ClipboardCancel,
+    /// Cancel the files still arriving of peers' copies a newer copy replaced, each by its
+    /// sender, offered name and length.
+    ClipboardCancelIncoming(Vec<(Fingerprint, String, u64)>),
 }
 
 /// What hears of each received file, for the clipboard.
@@ -365,6 +368,14 @@ impl ClipboardFiles {
     pub(crate) fn cancel_all(&self) {
         let _ = self.notes.send(Note::ClipboardCancel);
     }
+
+    /// Cancels the files still arriving of peers' copies that a newer copy replaced, each
+    /// named by its sender, the name it offered and its length (#149).
+    pub(crate) fn cancel_incoming(&self, files: Vec<(Fingerprint, String, u64)>) {
+        if !files.is_empty() {
+            let _ = self.notes.send(Note::ClipboardCancelIncoming(files));
+        }
+    }
 }
 
 /// How an agent's file ended: where it landed (its path when this PC took it, else `None`),
@@ -396,22 +407,31 @@ impl AgentFiles {
     }
 }
 
-/// What [`ClipboardFiles::recording`] records: a copy's peer and files, or `None` for a cancel.
+/// What [`ClipboardFiles::recording`] records.
 #[cfg(test)]
-pub(crate) type Recorded = Option<(Fingerprint, Vec<PathBuf>)>;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Recorded {
+    /// A copy's peer and files.
+    Send(Fingerprint, Vec<PathBuf>),
+    /// Cancel the copied files still being sent.
+    Cancel,
+    /// Cancel these files still arriving.
+    CancelIncoming(Vec<(Fingerprint, String, u64)>),
+}
 
 #[cfg(test)]
 impl ClipboardFiles {
     /// Copied files without the wire, for the clipboard wiring's tests: each copy's files
-    /// come out of the receiver, and `None` for each cancel.
+    /// and each cancel come out of the receiver.
     pub(crate) fn recording() -> (Self, UnboundedReceiver<Recorded>) {
         let (notes, mut inbox) = mpsc::unbounded_channel();
         let (out, recorded) = mpsc::unbounded_channel();
         std::thread::spawn(move || {
             while let Some(note) = inbox.blocking_recv() {
                 let _ = out.send(match note {
-                    Note::ClipboardSend { to, files } => Some((to, files)),
-                    _ => None,
+                    Note::ClipboardSend { to, files } => Recorded::Send(to, files),
+                    Note::ClipboardCancelIncoming(files) => Recorded::CancelIncoming(files),
+                    _ => Recorded::Cancel,
                 });
             }
         });
@@ -921,6 +941,7 @@ impl<S: Sessions, U: Shown> Task<S, U> {
                 self.clipboard_rows.insert(to, rows);
             }
             Note::ClipboardCancel => self.cancel_clipboard(None),
+            Note::ClipboardCancelIncoming(files) => self.cancel_incoming(files),
             Note::Action(action) => self.action(action),
             Note::AgentSend { to, path, done } => {
                 let peer_name = self.sessions.name(&to);
@@ -1042,6 +1063,30 @@ impl<S: Sessions, U: Shown> Task<S, U> {
                 .collect(),
         };
         for id in rows {
+            if let Some(entry) = self.book.get_mut(id)
+                && entry.end.is_none()
+            {
+                entry.control.cancel();
+            }
+        }
+    }
+
+    /// Cancels the running received files that match `files`, each by its sender, offered
+    /// name and length: one row for each, the oldest first. Dragged files aren't told apart
+    /// on this PC, so one with the very same sender, name and length could be the row
+    /// cancelled; the clipboard drops a list only for a newer copy, so that needs a drag and
+    /// a copy of the same file at once (#149).
+    fn cancel_incoming(&mut self, files: Vec<(Fingerprint, String, u64)>) {
+        let mut running: Vec<(u64, &(Fingerprint, String, u64))> =
+            self.incoming.iter().map(|(id, file)| (*id, file)).collect();
+        running.sort_unstable_by_key(|(id, _)| *id);
+        let mut cancel = Vec::new();
+        for file in &files {
+            if let Some(at) = running.iter().position(|(_, row)| *row == file) {
+                cancel.push(running.remove(at).0);
+            }
+        }
+        for id in cancel {
             if let Some(entry) = self.book.get_mut(id)
                 && entry.end.is_none()
             {
@@ -1842,6 +1887,56 @@ mod tests {
             sent.iter()
                 .all(|t| matches!(t.state, TransferState::Cancelled { .. }))
         );
+        a.wire.stop().await;
+        b.wire.stop().await;
+    }
+
+    #[tokio::test]
+    async fn a_dropped_copy_cancels_its_files_still_arriving_and_leaves_other_rows() {
+        // #149: the receiver cancels the incoming rows of a copy the clipboard dropped.
+        let src = tempfile::tempdir().expect("scratch folder");
+        let big = src.path().join("big.iso");
+        std::fs::write(&big, vec![1_u8; 8 * 1024 * 1024]).expect("writes");
+        let other = src.path().join("other.iso");
+        std::fs::write(&other, vec![2_u8; 8 * 1024 * 1024]).expect("writes");
+        let out = tempfile::tempdir().expect("scratch folder");
+
+        let (on_a, on_b) = session_pair(Some(Duration::from_millis(20)));
+        let a = pc(None);
+        let b = pc(Some(Landing::new(out.path())));
+        a.connect(fp(2), on_a);
+        b.connect(fp(1), on_b);
+        let b_files = b.wire.for_clipboard(|_| {});
+        a.wire.for_clipboard(|_| {}).send(fp(2), vec![big]);
+        // A dragged file of another name keeps going.
+        a.drop_on(Dropped {
+            to: fp(2),
+            files: vec![other],
+        });
+        b.until(|l| {
+            l.len() == 2
+                && l.iter()
+                    .all(|t| matches!(t.state, TransferState::Running { done, .. } if done > 0))
+        })
+        .await;
+        // A name or length that doesn't match cancels nothing.
+        b_files.cancel_incoming(vec![
+            (fp(1), String::from("big.iso"), 1),
+            (fp(3), String::from("big.iso"), 8 * 1024 * 1024),
+        ]);
+        b_files.cancel_incoming(vec![(fp(1), String::from("big.iso"), 8 * 1024 * 1024)]);
+        let got = b
+            .until(|l| {
+                l.iter()
+                    .any(|t| matches!(t.state, TransferState::Cancelled { .. }))
+            })
+            .await;
+        for row in &got {
+            match row.name.as_str() {
+                "big.iso" => assert!(matches!(row.state, TransferState::Cancelled { .. })),
+                _ => assert!(!matches!(row.state, TransferState::Cancelled { .. })),
+            }
+        }
         a.wire.stop().await;
         b.wire.stop().await;
     }

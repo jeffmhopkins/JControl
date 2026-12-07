@@ -291,8 +291,16 @@ impl Wayland {
         });
     }
 
+    /// Hands the injector the stage factor for its absolute moves.
+    fn set_factor(&self, factor: f64) {
+        if let Some(inject) = lock(&self.inject).as_mut() {
+            inject.set_desktop_factor(factor);
+        }
+    }
+
     /// Reads GNOME's stage factor for the injector's absolute moves, on a thread of its own;
-    /// on Plasma, KWin's from its Wayland outputs.
+    /// on Plasma, KWin's from its Wayland outputs. Run once the injector starts; after that
+    /// each monitor read refreshes it ([`ScaledDisplays`]).
     fn refresh_factor(&self) {
         let inject = Arc::clone(&self.inject);
         if kde::running_plasma() {
@@ -462,9 +470,9 @@ pub(crate) fn input() -> Result<crate::platform::Input, PlatformError> {
         LateInject(Arc::clone(&wayland.inject)),
         ScaledDisplays {
             displays: if kde::running_plasma() {
-                Box::new(PlasmaDisplays::new()?)
+                Desktop::Plasma(PlasmaDisplays::new()?)
             } else {
-                Box::new(GnomeDisplays::new()?)
+                Desktop::Gnome(GnomeDisplays::new()?)
             },
             wayland,
         },
@@ -489,7 +497,7 @@ pub(crate) fn agents() -> Result<crate::platform::AgentBackend, PlatformError> {
             inject,
             PlasmaScreen::new(PlasmaDisplays::new()?),
             ScaledDisplays {
-                displays: Box::new(PlasmaDisplays::new()?),
+                displays: Desktop::Plasma(PlasmaDisplays::new()?),
                 wayland,
             },
             Some(Box::new(Idle::Plasma(idle))),
@@ -500,7 +508,7 @@ pub(crate) fn agents() -> Result<crate::platform::AgentBackend, PlatformError> {
         inject,
         PortalScreen::new(GnomeDisplays::new()?),
         ScaledDisplays {
-            displays: Box::new(GnomeDisplays::new()?),
+            displays: Desktop::Gnome(GnomeDisplays::new()?),
             wayland,
         },
         Some(Box::new(Idle::Gnome(idle))),
@@ -629,19 +637,44 @@ impl InputInject for LateInject {
 /// GNOME's monitors, or KWin's on Plasma; each read also reads the stage factor again for
 /// the injector.
 struct ScaledDisplays {
-    displays: Box<dyn Displays>,
+    displays: Desktop,
     wayland: Arc<Wayland>,
+}
+
+/// The desktop's own monitor list.
+enum Desktop {
+    /// KDE Plasma's, from KWin's Wayland outputs, which also give its stage factor.
+    Plasma(PlasmaDisplays),
+    /// GNOME's, from Mutter.
+    Gnome(GnomeDisplays),
 }
 
 impl Displays for ScaledDisplays {
     fn monitors(&mut self) -> Result<Monitors, PlatformError> {
-        let monitors = self.displays.monitors()?;
-        self.wayland.refresh_factor();
-        Ok(monitors)
+        match &mut self.displays {
+            Desktop::Plasma(displays) => {
+                let monitors = displays.monitors()?;
+                // The same outputs give the factor: asked of this list's own connection,
+                // not a new one per read (#91).
+                match displays.stage_map() {
+                    Ok(map) => self.wayland.set_factor(map.factor()),
+                    Err(e) => eprintln!("jcontrol: Plasma's display scale couldn't be read: {e}"),
+                }
+                Ok(monitors)
+            }
+            Desktop::Gnome(displays) => {
+                let monitors = displays.monitors()?;
+                self.wayland.refresh_factor();
+                Ok(monitors)
+            }
+        }
     }
 
     fn watch(&mut self, sink: Sink<DisplaysChanged>) -> Result<(), PlatformError> {
-        self.displays.watch(sink)
+        match &mut self.displays {
+            Desktop::Plasma(displays) => displays.watch(sink),
+            Desktop::Gnome(displays) => displays.watch(sink),
+        }
     }
 }
 
