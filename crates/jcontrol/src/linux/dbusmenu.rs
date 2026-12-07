@@ -38,6 +38,7 @@ const SEP_QUIT: i32 = 8;
 const QUIT_ID: i32 = 9;
 const STOP_AGENT_ID: i32 = 10;
 const SEP_AGENT: i32 = 11;
+const NOTICE_ID: i32 = 12;
 const PC_BASE: i32 = 100;
 
 /// One line of the menu.
@@ -119,8 +120,11 @@ pub(crate) fn items(menu: &TrayMenu) -> Vec<Item> {
     let mut out = vec![
         Item::text(TITLE_ID, TITLE, false),
         Item::text(STATUS_ID, menu.status(), false),
-        Item::separator(SEP_TOP),
     ];
+    if let Some(notice) = menu.notice() {
+        out.push(Item::text(NOTICE_ID, notice, false));
+    }
+    out.push(Item::separator(SEP_TOP));
     // While an agent is in control, Stop is the first thing offered: on Wayland the banner
     // can't stay on top, so the menu is where Stop always is (M9-7).
     if menu.agent {
@@ -345,8 +349,20 @@ mod tests {
                 })
                 .collect(),
             paused,
+            files_too_large: false,
             agent: false,
         }
+    }
+
+    #[test]
+    fn files_too_large_show_as_a_greyed_line_under_the_status() {
+        let mut m = menu(1, false);
+        m.files_too_large = true;
+        let lines = items(&m);
+        assert_eq!(lines[2].label, crate::tray::menu::FILES_TOO_LARGE);
+        assert!(!lines[2].enabled);
+        assert!(lines[3].separator);
+        assert_eq!(action_of(NOTICE_ID), None);
     }
 
     #[test]

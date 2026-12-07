@@ -124,7 +124,7 @@ stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earl
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read: the crate table's owns/never lines are unchanged by the 0.1.1 fixes (#48, #91, #95, #119, #149)" }
+stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: the jcontrol row (tray icon, window, wiring) still holds with the #148 tray line" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -772,7 +772,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
+stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -790,7 +790,7 @@ stamp = { hash = "b3:46b10f79ac0b2154", by = "agent:builder-M7-8", note = "M7-8:
 stamp = { hash = "b3:72fee0a8683c76d1", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/dbusmenu.rs"]
-stamp = { hash = "b3:1ba2c2543ca89189", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
+stamp = { hash = "b3:afe718b3623118e2", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/mod.rs"]
 stamp = { hash = "b3:c1ca0312ee68fa21", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
@@ -805,7 +805,7 @@ stamp = { hash = "b3:710e0ab349fcc5c8", by = "agent:builder-M5-5", note = "Re-re
 stamp = { hash = "b3:5dac02629f3457ed", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/tray.rs"]
-stamp = { hash = "b3:3a339d80b1a81bc2", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
+stamp = { hash = "b3:8a68a3128261a0fd", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
 stamp = { hash = "b3:3c25573c535381a7", by = "agent:builder-M9-5", note = "Re-read after merging main. This branch: MCP in the rail, the MCP page (with the same-user caveat) and agent prompt (optional launcher line), the banner and the tray dot, citing ADR-0017; the core wiring is M9-6. The merge added #116's mcp_cmd.rs line (jcontrol mcp on stdio, stderr only, fingerprint printed to compare with the pairing prompt), which agrees with this branch's prompt showing the agent's fingerprint" }
@@ -823,7 +823,7 @@ stamp = { hash = "b3:afcb9849cf15ac3c", by = "agent:claude-m9-7", note = "Re-rea
 stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/menu.rs"]
-stamp = { hash = "b3:3d5990ca37598523", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
+stamp = { hash = "b3:7b22adc5234173c7", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/mod.rs"]
 stamp = { hash = "b3:501e6d86fca0e5c1", by = "agent:builder-M9-5", note = "Re-read the overview against M9-5: added the MCP page and prompt (ui/pages/mcp.rs), the agent banner (ui/banner/) and the tray dot (tray/agent.rs), and noted they stay unshown until M9-6 wires them; the rest of the section is unchanged by this diff" }
@@ -832,7 +832,7 @@ stamp = { hash = "b3:501e6d86fca0e5c1", by = "agent:builder-M9-5", note = "Re-re
 stamp = { hash = "b3:de2c951fa73aa4cb", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/windows.rs"]
-stamp = { hash = "b3:08f5709296fe42a6", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
+stamp = { hash = "b3:c6468e290ae02ecb", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/banner/mod.rs"]
 stamp = { hash = "b3:8d8fe3b0c5435092", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
@@ -871,7 +871,7 @@ stamp = { hash = "b3:72ebbf7ad42403f1", by = "agent:builder-M7-11", note = "M7-1
 stamp = { hash = "b3:b7d87bbf7f6a9236", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/link.rs"]
-stamp = { hash = "b3:68f411f164076a38", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
+stamp = { hash = "b3:ee7ceb3932cfb182", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
 stamp = { hash = "b3:3b5be53a54a489db", by = "agent:builder-M7-12", note = "M7-12: re-read the shell bullet and the core's pause sentence against paused.rs, ShellState::resume (SetPaused(false) on the outbox) and the palette's warn/warn_ink; added the card to the shell bullet, the core sentence still holds." }
@@ -886,7 +886,7 @@ stamp = { hash = "b3:d425ebe3116e1219", by = "agent:builder-M9-5", note = "Re-re
 stamp = { hash = "b3:9736f88e69d3e71b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
-stamp = { hash = "b3:10f0e47a7d4c1059", by = "agent:builder-M7-12", note = "M7-12: re-read the shell bullet and the core's pause sentence against paused.rs, ShellState::resume (SetPaused(false) on the outbox) and the palette's warn/warn_ink; added the card to the shell bullet, the core sentence still holds." }
+stamp = { hash = "b3:702645cb32404301", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
 stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
@@ -910,7 +910,7 @@ stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs
 stamp = { hash = "b3:ae11f137960786ad", by = "agent:m9-10-builder", note = "Earlier notes hold (MCP page Paste text and Receive files, for_agents handles, send_file flow, write_unshared, pairing.rs hand-over). Merge of #140 (agent control on X11 and KDE Plasma): agents.rs bullet keeps ADR-0019 with main's X11 and Plasma backends; pairing.rs sentences still present" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
-stamp = { hash = "b3:705c39d0d5a43165", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
+stamp = { hash = "b3:84865fe725997d46", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
 stamp = { hash = "b3:40de835affa609a8", by = "agent:builder-M7-10", note = "Earlier: the pause sentences say the wiring pauses jc-core's crossing and peers can't cross in; re-read, intact. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter, which matches the overview's 'the capture's relay passes each local event to agents::user_input'; agents.rs paragraph read, no pause claim in it." }
@@ -925,7 +925,7 @@ stamp = { hash = "b3:d04bced9ab4a8b3c", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
-stamp = { hash = "b3:1f2ed201943c8ae4", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
+stamp = { hash = "b3:fbe4e7dd5e046174", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
 stamp = { hash = "b3:ab9f70d8e20d2439", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
@@ -1651,13 +1651,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read: the Ubuntu first-start questions are untouched by the 0.1.1 fixes" }
+stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: nothing in this section covers the tray's 2 GiB notice (#148); it still holds" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read: layout behaviour unchanged; the KDE factor fix (#91) changes no user-visible step" }
+stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: nothing in this section covers the tray's 2 GiB notice (#148); it still holds" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:6ee36ebad2ed8ac3", by = "agent:builder", note = "Re-read against #119: added that jcontrol mcp talks only to a JControl under the same account; rest holds" }
@@ -1666,29 +1666,29 @@ stamp = { hash = "b3:6ee36ebad2ed8ac3", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read against #119: added that jcontrol mcp talks only to a JControl under the same account; rest holds" }
+stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: nothing in this section covers the tray's 2 GiB notice (#148); it still holds" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read: naming and the fingerprint on This PC are unchanged" }
+stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: nothing in this section covers the tray's 2 GiB notice (#148); it still holds" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read: pairing steps unchanged; removing stale pairings after a P-256 identity replacement affects only pre-0.1.0 builds and isn't a user step" }
+stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: nothing in this section covers the tray's 2 GiB notice (#148); it still holds" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read: start at sign-in is untouched by the 0.1.1 fixes" }
+stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: nothing in this section covers the tray's 2 GiB notice (#148); it still holds" }
 
 ["USER-GUIDE#use"."body"]
-stamp = { hash = "b3:c23b49a198dd3446", by = "agent:builder", note = "Re-read against #149: added that a newer copy on either PC cancels copied files still on their way; rest holds" }
+stamp = { hash = "b3:6f3dd7b0964c34fb", by = "agent:builder", note = "Re-read against #148: the 2 GiB line now says the tray menu and tooltip show it until the next copy" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7932acf964f87954", by = "agent:builder", note = "Re-read against #149: added that a newer copy on either PC cancels copied files still on their way; rest holds" }
+stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read against #148: the 2 GiB line now says the tray menu and tooltip show it until the next copy" }
 

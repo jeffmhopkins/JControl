@@ -150,6 +150,9 @@ fn native_menu(model: &TrayMenu) -> Result<Menu, StartError> {
     let add = |item: &dyn tray_icon::menu::IsMenuItem| menu.append(item).map_err(StartError::Menu);
     add(&MenuItem::new(TITLE, false, None))?;
     add(&MenuItem::new(model.status(), false, None))?;
+    if let Some(notice) = model.notice() {
+        add(&MenuItem::new(notice, false, None))?;
+    }
     add(&PredefinedMenuItem::separator())?;
     for (i, pc) in model.pcs.iter().enumerate() {
         let sq = square(SQUARE_PX, pc.colour);

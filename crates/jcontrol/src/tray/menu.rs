@@ -20,6 +20,9 @@ pub(crate) struct TrayMenu {
     pub pcs: Vec<TrayPc>,
     /// Whether sharing is paused.
     pub paused: bool,
+    /// Whether the last copy of files wasn't shared because it is over the clipboard's
+    /// limits: the menu and tooltip say so until the next copy (#148).
+    pub files_too_large: bool,
     /// Whether an agent is in control of this PC: the Linux menu then offers "Stop agent",
     /// since a Wayland desktop can't keep the banner's Stop on top (M9-7).
     #[cfg(any(target_os = "linux", test))]
@@ -63,6 +66,10 @@ pub(crate) const ID_QUIT: &str = "jcontrol.quit";
 /// The id of "Stop agent".
 #[cfg(any(windows, target_os = "linux", test))]
 pub(crate) const ID_STOP_AGENT: &str = "jcontrol.stop-agent";
+/// The line under the status while the last copy of files was too large to share, as the
+/// maintainer picked for #148 (design/tray-2gib, option A).
+#[cfg(any(windows, target_os = "linux", test))]
+pub(crate) const FILES_TOO_LARGE: &str = "Copied files over 2 GiB weren't sent. Drag them instead.";
 /// The prefix of a paired PC's line; the rest is its position.
 #[cfg(any(windows, test))]
 pub(crate) const ID_PC_PREFIX: &str = "jcontrol.pc.";
@@ -78,9 +85,22 @@ impl TrayMenu {
         format!("Sharing with {n} PC{}", if n == 1 { "" } else { "s" })
     }
 
+    /// The line under the status, if there is something to say: copied files that weren't
+    /// shared.
+    pub(crate) const fn notice(&self) -> Option<&'static str> {
+        if self.files_too_large {
+            Some(FILES_TOO_LARGE)
+        } else {
+            None
+        }
+    }
+
     /// The tooltip on the icon.
     pub(crate) fn tooltip(&self) -> String {
-        format!("{TITLE}: {}", self.status())
+        match self.notice() {
+            Some(notice) => format!("{TITLE}: {}\n{notice}", self.status()),
+            None => format!("{TITLE}: {}", self.status()),
+        }
     }
 }
 
@@ -133,6 +153,18 @@ mod tests {
         m.paused = true;
         assert_eq!(m.status(), "Sharing paused");
         assert_eq!(m.tooltip(), "JControl: Sharing paused");
+    }
+
+    #[test]
+    fn files_too_large_add_a_line_and_go_in_the_tooltip() {
+        let mut m = TrayMenu::default();
+        assert_eq!(m.notice(), None);
+        m.files_too_large = true;
+        assert_eq!(m.notice(), Some(FILES_TOO_LARGE));
+        assert_eq!(
+            m.tooltip(),
+            format!("JControl: Sharing with 0 PCs\n{FILES_TOO_LARGE}")
+        );
     }
 
     #[test]

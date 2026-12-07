@@ -174,6 +174,12 @@ fn run(link: CoreLink) -> Result<(), StartError> {
         // lands go on the clipboard.
         if let Some(clipboard) = &clipboard {
             clipboard.connect_files(&transfers);
+            // #148: a copy of files too large to share shows on the tray until the next copy.
+            let shown = updates.clone();
+            clipboard.on_files_too_large(move |too_large| {
+                // A window that closed doesn't need telling.
+                let _ = shown.send(ShellUpdate::FilesTooLarge(too_large));
+            });
         }
         let mut core = Core::new(peers, updates, discovery, input);
         core.clipboard = clipboard;

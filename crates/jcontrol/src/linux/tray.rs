@@ -263,6 +263,7 @@ mod tests {
                 connected: true,
             }],
             paused: false,
+            files_too_large: false,
             agent: false,
         }
     }
