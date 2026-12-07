@@ -27,6 +27,9 @@ if [[ -z "$binary" || ! -f "$binary" ]]; then
 fi
 out_dir="${2:-$root/target/installer}"
 mkdir -p "$out_dir"
+# makensis runs from the script's folder, so both paths must be absolute.
+binary="$(cd "$(dirname "$binary")" && pwd)/$(basename "$binary")"
+out_dir="$(cd "$out_dir" && pwd)"
 
 # The workspace version, from [workspace.package] in the root Cargo.toml.
 version="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version *= *"\([^"]*\)".*/\1/p' "$root/Cargo.toml")"
