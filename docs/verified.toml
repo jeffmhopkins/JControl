@@ -427,7 +427,7 @@ stamp = { hash = "b3:65daa7775ee47849", by = "agent:builder-M5-1", note = "Re-re
 stamp = { hash = "b3:0a4fa97a3bc00fe2", by = "agent:builder-M5-8", note = "Re-read against M5-8: added how a drag whose button release a capture swallowed is cancelled with Escape after the capture ends (DragCanceller, set_drag_canceller, WaylandInject::cancel_drag); the rest of the capture and module list still matches the code." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/portal.rs"]
-stamp = { hash = "b3:b876000287c660d3", by = "agent:builder", note = "Re-read against #91: the KDE barriers bullet now says the capture logs refused barriers' positions" }
+stamp = { hash = "b3:71f06622bd0d2dff", by = "agent:builder", note = "Round-1 N1: only moved cancel_drag's doc comment back onto it in portal.rs; the overview's refused-barrier log line still holds" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/state.rs"]
 stamp = { hash = "b3:bf903b2ddd183df5", by = "agent:builder-M5-8", note = "Re-read against M5-8: added how a drag whose button release a capture swallowed is cancelled with Escape after the capture ends (DragCanceller, set_drag_canceller, WaylandInject::cancel_drag); the rest of the capture and module list still matches the code." }

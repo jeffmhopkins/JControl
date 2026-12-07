@@ -278,7 +278,6 @@ async fn end(open: &Open, actions: Vec<Action>, canceller: &mut Option<DragCance
     }
 }
 
-/// Taps Escape through the canceller, if one is set.
 /// The positions of the barriers the compositor refused, by their ids: barrier `n` is
 /// `positions[n - 1]`, as [`Open::apply_barriers`] numbers them.
 fn refused_positions(
@@ -294,6 +293,7 @@ fn refused_positions(
         .collect()
 }
 
+/// Taps Escape through the canceller, if one is set.
 fn cancel_drag(canceller: &mut Option<DragCanceller>) {
     if let Some(cancel) = canceller {
         cancel();
