@@ -10,9 +10,11 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 
 # Normal dependencies only: build scripts and dev-dependencies put nothing in the binary.
+# --color never: with CARGO_TERM_COLOR=always (as in CI) cargo tree colours its "(*)" marks,
+# which the sed below would then miss.
 # A path in parentheses is a workspace crate, which is JControl's own (/... on Linux,
 # C:\... or \\?\... on Windows); "(proc-macro)" stays, without its tag.
-cargo tree --quiet --locked \
+cargo tree --quiet --locked --color never \
     --manifest-path "$root/Cargo.toml" -p jcontrol \
     -e normal \
     --target x86_64-pc-windows-msvc --target x86_64-unknown-linux-gnu \
