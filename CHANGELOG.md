@@ -3,6 +3,14 @@
 Notable changes to JControl, by release. Each release's full notes are in
 [docs/releases/](docs/releases/README.md).
 
+## 0.1.1 (alpha)
+
+Bug fixes for 0.1.0: Windows pointer capture no longer runs away when another program moves
+the pointer, copied files a newer copy replaces stop arriving, the tray says when copied
+files are too large to share, and AI agents on Windows check the channel belongs to the
+same account.
+[Release notes](docs/releases/0.1.1.md).
+
 ## 0.1.0 (alpha)
 
 The first alpha, for Windows 10 and 11 and for Ubuntu on GNOME (Wayland or Xorg) and KDE
