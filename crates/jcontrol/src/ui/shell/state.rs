@@ -462,6 +462,14 @@ impl ShellState {
         self.onboarding_open = true;
     }
 
+    /// Resume on the "Sharing is paused" card: the same as the tray's Resume.
+    pub(crate) fn resume(&mut self) {
+        if self.paused {
+            self.paused = false;
+            self.outbox.push(ShellCommand::SetPaused(false));
+        }
+    }
+
     /// Acts on a tray action: what the window does, and what to tell the core.
     pub(crate) fn on_tray(&mut self, action: TrayAction) -> (WindowEffect, Option<ShellCommand>) {
         match action {
@@ -669,6 +677,18 @@ mod tests {
             s.on_tray(TrayAction::TogglePause).1,
             Some(ShellCommand::SetPaused(false))
         );
+    }
+
+    #[test]
+    fn resume_on_the_card_unpauses_and_tells_the_core() {
+        let mut s = ShellState::default();
+        s.resume();
+        assert!(s.outbox.is_empty(), "not paused: nothing to resume");
+        s.on_tray(TrayAction::TogglePause);
+        s.resume();
+        assert!(!s.paused);
+        assert_eq!(s.outbox, vec![ShellCommand::SetPaused(false)]);
+        assert!(!s.tray_menu().paused);
     }
 
     #[test]
