@@ -2,14 +2,14 @@
 id = "ADR-0022"
 title = "Agent control over MCP: regions and windows"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0022: Agent control over MCP: regions and windows
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > ADR-0019's decision, restated with one change: `screenshot` may return one rectangle of
