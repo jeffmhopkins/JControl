@@ -10,8 +10,8 @@
 //!   advertised.
 //!
 //! Both check the handshake signature against the certificate's key, so the peer proves it
-//! holds the key behind the fingerprint. Only ECDSA P-384 signatures are accepted
-//! ([`suite`](super::suite)).
+//! holds the key behind the fingerprint. Only ECDSA P-384 signatures are accepted, and only
+//! over a SHA-384 transcript, the AES-256-GCM suite's ([`suite`](super::suite)).
 
 use std::collections::HashSet;
 use std::fmt;
@@ -24,7 +24,7 @@ use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
 use rustls::{CertificateError, DigitallySignedStruct, DistinguishedName, Error, SignatureScheme};
 
-use super::suite::SIGNATURE_SCHEME;
+use super::suite::{SIGNATURE_SCHEME, TRANSCRIPT_HASH_LEN};
 use crate::identity::{Fingerprint, fingerprint_of};
 
 /// The fingerprints this PC trusts: its paired PCs.
@@ -137,6 +137,7 @@ impl ClientCertVerifier for PinnedClients {
         dss: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, Error> {
         only_our_scheme(dss)?;
+        only_the_traffic_suite(message)?;
         verify_tls13_signature(
             message,
             cert,
@@ -208,6 +209,7 @@ impl ServerCertVerifier for ExpectedServer {
         dss: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, Error> {
         only_our_scheme(dss)?;
+        only_the_traffic_suite(message)?;
         verify_tls13_signature(
             message,
             cert,
@@ -229,6 +231,24 @@ fn only_our_scheme(dss: &DigitallySignedStruct) -> Result<(), Error> {
     } else {
         Err(Error::PeerIncompatible(
             rustls::PeerIncompatible::NoSignatureSchemesInCommon,
+        ))
+    }
+}
+
+/// The length of what a TLS 1.3 CertificateVerify signs (RFC 8446 § 4.4.3): 64 spaces, the
+/// 33-byte context string and a zero byte, then the transcript hash.
+const SIGNED_LEN: usize = 64 + 34 + TRANSCRIPT_HASH_LEN;
+
+/// Refuses a handshake whose transcript hash isn't SHA-384, the hash of the one traffic suite.
+/// The provider also lists AES-128-GCM, for QUIC's Initial packets only
+/// ([`suite`](super::suite)); a peer that chose it for the connection fails here, before its
+/// signature is checked or the handshake finishes.
+fn only_the_traffic_suite(message: &[u8]) -> Result<(), Error> {
+    if message.len() == SIGNED_LEN {
+        Ok(())
+    } else {
+        Err(Error::PeerIncompatible(
+            rustls::PeerIncompatible::NoCipherSuitesInCommon,
         ))
     }
 }
@@ -300,5 +320,23 @@ mod tests {
         assert!(check(&paired, 1));
         pins.pin(fingerprint_of(&cert(2)));
         assert!(!check(&paired, 2), "pinned but not the one expected");
+    }
+
+    /// What a CertificateVerify signs, with a transcript hash of `hash_len` bytes.
+    fn signed(hash_len: usize) -> Vec<u8> {
+        let mut message = vec![0x20; 64];
+        message.extend_from_slice(b"TLS 1.3, server CertificateVerify\0");
+        message.extend(std::iter::repeat_n(7, hash_len));
+        message
+    }
+
+    #[test]
+    fn only_a_transcript_hashed_with_sha_384_is_accepted() {
+        let refused = Err(Error::PeerIncompatible(
+            rustls::PeerIncompatible::NoCipherSuitesInCommon,
+        ));
+        // SHA-256, the AES-128-GCM suite's hash.
+        assert_eq!(only_the_traffic_suite(&signed(32)), refused);
+        assert_eq!(only_the_traffic_suite(&signed(TRANSCRIPT_HASH_LEN)), Ok(()));
     }
 }
