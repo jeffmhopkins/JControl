@@ -8,6 +8,7 @@
 //! user puts it off. While sharing is paused, every page opens with the "Sharing is paused"
 //! card and its Resume ([`paused`]).
 
+mod conflict;
 pub(crate) mod link;
 mod paused;
 mod placeholder;
@@ -268,6 +269,9 @@ impl Shell {
     }
 
     fn page(&mut self, ui: &mut Ui, pal: &Palette) {
+        if let Some(app) = self.state.other_sharing_app {
+            conflict::show(ui, pal, app);
+        }
         if self.state.paused && paused::show(ui, pal) {
             self.state.resume();
         }
@@ -330,6 +334,9 @@ mod tests {
                 let mut out = ctx.run_ui(Default::default(), |ui| {
                     let pal = Palette::of(ui.ctx().theme());
                     assert_eq!(rail::show(ui, pal, state.page), None);
+                    if let Some(app) = state.other_sharing_app {
+                        conflict::show(ui, pal, app);
+                    }
                     if state.paused {
                         assert!(!paused::show(ui, pal));
                     }

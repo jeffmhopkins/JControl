@@ -336,7 +336,8 @@ To start completely fresh, remove each pairing on **Pairing** first.
   [two questions](#first-start-ubuntu) wasn't allowed. Press **Set up now** on **This PC**.
 - **The pointer disappears when it leaves the screen, and never shows up on the other PC.**
   Another mouse-sharing app, such as Mouse Without Borders (in PowerToys), is probably
-  running too, and the two fight over the pointer. Press `Ctrl+Alt+Esc` to bring the pointer
-  home, then turn the other app off on every PC.
+  running too, and the two fight over the pointer. On Windows, JControl's window says so at
+  the top of every page while Mouse Without Borders runs. Press `Ctrl+Alt+Esc` to bring the
+  pointer home, then turn the other app off on every PC.
 - **Typing doesn't reach a Windows sign-in screen or an admin prompt.** Windows doesn't let
   apps without admin rights type there, so JControl can't. Use that PC's own keyboard.
