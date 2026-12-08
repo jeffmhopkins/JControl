@@ -885,9 +885,6 @@ stamp = { hash = "b3:f181b99768c92412", by = "agent:builder-M2-6", note = "Re-re
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/tests.rs"]
 stamp = { hash = "b3:5dae1be66ef77838", by = "agent:builder-agents-pairing-layout", note = "paired.rs and layout/ entries now describe the paired agents on Pairing (mcp::show_agent_list, shared Remove confirm) and the Layout badges under each agent's PC, with off-layout agents on a line below; matches the code" }
 
-["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mcp.rs"]
-stamp = { hash = "b3:27c3530c8b5ab209", by = "agent:builder-agents-pairing-layout", note = "Branch: paired.rs and layout/ entries describe the paired agents on Pairing (mcp::show_agent_list, shared Remove confirm) and the Layout badges under each agent's PC, off-layout agents on a line below. Merge brought #202 (activity log lines wrap inside the MCP card); the mcp.rs entry's 'latest log entries' still holds" }
-
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
 stamp = { hash = "b3:9d01386b40da3497", by = "agent:about-page", note = "Edited: rail lists About; about.rs described (mark, shared Version row, repo/releases links, licence). Merge brought #186's per-monitor DPI text for the border; re-read, holds." }
 
