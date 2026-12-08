@@ -7,6 +7,7 @@
 
 mod capture;
 mod clipboard;
+pub mod console;
 mod displays;
 mod drag;
 pub mod inject;
