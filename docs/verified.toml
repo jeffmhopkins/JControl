@@ -871,7 +871,7 @@ stamp = { hash = "b3:0960f013e118d0ed", by = "agent:builder-M9-5", note = "Re-re
 stamp = { hash = "b3:986553826a1ee187", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/paired.rs"]
-stamp = { hash = "b3:e49d317566cc2665", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
+stamp = { hash = "b3:b761eaeb5fafdfa4", by = "agent:builder", note = "Re-read against both changes: the MCP pairing box restyle (fixed-width time left, two steps, command field with Copy) and the Discoverable note's countdown now in Geist Mono through a new rows helper in theme/widgets. The lines on the Agent pairing switch, the Discoverable switch with its countdown and the theme widgets still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/this_pc.rs"]
 stamp = { hash = "b3:a9e26f5f9c56aaf5", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
@@ -919,7 +919,7 @@ stamp = { hash = "b3:25cef97de359f76e", by = "agent:builder-M1-8", note = "Re-re
 stamp = { hash = "b3:492c2e92fcb16db8", by = "agent:builder-M7-12", note = "M7-12: re-read the shell bullet and the core's pause sentence against paused.rs, ShellState::resume (SetPaused(false) on the outbox) and the palette's warn/warn_ink; added the card to the shell bullet, the core sentence still holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/widgets.rs"]
-stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs: colour_squares now lays the squares out last first in a right-to-left layout so they read left to right everywhere, and returns their rects; the theme bullet's list of widgets still holds" }
+stamp = { hash = "b3:ed4f1ffc38d8e306", by = "agent:builder", note = "Re-read against both changes: the MCP pairing box restyle (fixed-width time left, two steps, command field with Copy) and the Discoverable note's countdown now in Geist Mono through a new rows helper in theme/widgets. The lines on the Agent pairing switch, the Discoverable switch with its countdown and the theme widgets still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
 stamp = { hash = "b3:0337a3b651fe75d7", by = "agent:builder", note = "Re-read the agent wiring bullet: added agent-connections.log for launcher-lookup refusals and connection errors; mcp_cmd prints the new Asking notice, CLI text otherwise unchanged" }

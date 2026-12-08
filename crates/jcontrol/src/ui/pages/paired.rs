@@ -11,6 +11,7 @@
 
 use std::time::{Duration, Instant};
 
+use eframe::egui::text::LayoutJob;
 use eframe::egui::{
     Align, CornerRadius, Frame, Grid, Label, Layout, Margin, RichText, Spinner, Ui, vec2,
 };
@@ -22,7 +23,7 @@ use crate::ui::theme::colour::format_fingerprint;
 use crate::ui::theme::fonts::{Weight, figtree, mono};
 use crate::ui::theme::widgets::{
     Pill, card, colour_squares, empty_note, fingerprint, key_value, page_header, pc_avatar,
-    pill_button, row, row_separator, status_dot, switch,
+    pill_button, row_separator, row_with, status_dot, switch, timed_note,
 };
 
 /// What a card asks for.
@@ -218,21 +219,34 @@ fn discoverable_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState, now: Ins
             ui.ctx().request_repaint_after(Duration::from_millis(
                 u64::from(left.subsec_millis()).max(1),
             ));
-            format!(
-                "Other PCs can find this one for {}. Turns off after one pairs.",
-                countdown(left)
-            )
+            discoverable_note(pal, left)
         }
-        None => "Turn on so a new PC can find this one and ask to pair".to_owned(),
+        None => timed_note(
+            pal,
+            "Turn on so a new PC can find this one and ask to pair",
+            "",
+            "",
+        ),
     };
     let mut on = left.is_some();
     let mut flipped = false;
-    row(ui, pal, "Discoverable", &sub, |ui| {
+    row_with(ui, pal, "Discoverable", sub, |ui| {
         flipped = switch(ui, pal, &mut on).changed();
     });
     if flipped {
         state.set_discoverable(on, now);
     }
+}
+
+/// "Other PCs can find this one for 4:59.", the time in fixed-width digits so the line
+/// keeps one width as it ticks.
+fn discoverable_note(pal: &Palette, left: Duration) -> LayoutJob {
+    timed_note(
+        pal,
+        "Other PCs can find this one for ",
+        &countdown(left),
+        ". Turns off after one pairs.",
+    )
 }
 
 /// `4:59`: minutes and seconds left, rounded up so it never shows `0:00` while open.
@@ -383,5 +397,31 @@ mod tests {
         assert_eq!(countdown(Duration::from_millis(299_001)), "5:00");
         assert_eq!(countdown(Duration::from_millis(59_500)), "1:00");
         assert_eq!(countdown(Duration::from_millis(1)), "0:01");
+    }
+
+    /// The Discoverable note keeps one width as its countdown ticks, so the row never
+    /// reflows.
+    #[test]
+    fn the_discoverable_note_keeps_one_width() {
+        let ctx = eframe::egui::Context::default();
+        crate::ui::theme::install(&ctx);
+        // The fonts load at the start of the first frame.
+        ctx.run_ui(Default::default(), |_| {})
+            .textures_delta
+            .clear();
+        let pal = &crate::ui::theme::palette::LIGHT;
+        let mut widths = Vec::new();
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            for s in 1..=300 {
+                let job = discoverable_note(pal, Duration::from_secs(s));
+                widths.push(ui.fonts_mut(|f| f.layout_job(job)).size().x);
+            }
+        });
+        out.textures_delta.clear();
+        let first = widths[0];
+        assert!(
+            widths.iter().all(|&w| (w - first).abs() < 0.01),
+            "widths vary: {widths:?}"
+        );
     }
 }
