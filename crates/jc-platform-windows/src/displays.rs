@@ -16,9 +16,11 @@ use windows_sys::Win32::Devices::Display::{
 use windows_sys::Win32::Foundation::{ERROR_SUCCESS, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
     DEVMODEW, DMDO_90, DMDO_180, DMDO_270, ENUM_CURRENT_SETTINGS, EnumDisplayMonitors,
-    EnumDisplaySettingsW, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW,
+    EnumDisplaySettingsW, GetMonitorInfoW, HDC, HMONITOR, MONITOR_DEFAULTTONULL, MONITORINFO,
+    MONITORINFOEXW, MonitorFromRect,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, MONITORINFOF_PRIMARY, RegisterClassExW,
     WM_DISPLAYCHANGE, WNDCLASSEXW, WS_OVERLAPPED,
@@ -243,6 +245,32 @@ fn found_monitors() -> Result<Vec<Found>, PlatformError> {
         });
     }
     Ok(found)
+}
+
+/// The DPI of the monitor at `left`, `top`, `width` by `height` physical pixels on the
+/// desktop, as its display scale sets it: 96 at 100%, 144 at 150%. `None` when no monitor
+/// is there.
+///
+/// Monitors can each have their own scale, so a window placed on one in points must use that
+/// monitor's factor, not that of the window that places it.
+#[must_use]
+pub fn monitor_dpi([left, top, width, height]: [i32; 4]) -> Option<u32> {
+    let _pixels = PhysicalPixels::new();
+    let rect = RECT {
+        left,
+        top,
+        right: left.saturating_add(width),
+        bottom: top.saturating_add(height),
+    };
+    // SAFETY: `rect` is a valid RECT that outlives the call, which only reads it.
+    let monitor = unsafe { MonitorFromRect(&raw const rect, MONITOR_DEFAULTTONULL) };
+    if monitor.is_null() {
+        return None;
+    }
+    let (mut x, mut y) = (0u32, 0u32);
+    // SAFETY: `monitor` is the handle just returned, and both out pointers are live locals.
+    let hr = unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &raw mut x, &raw mut y) };
+    (hr >= 0 && x > 0).then_some(x)
 }
 
 thread_local! {
