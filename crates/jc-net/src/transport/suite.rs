@@ -6,6 +6,13 @@
 //! - **Traffic cipher:** AES-256-GCM only (`TLS13_AES_256_GCM_SHA384`). QUIC's Initial packets
 //!   still use AES-128-GCM, as RFC 9001 requires. Their keys come from the connection id,
 //!   so they protect nothing secret.
+//!
+//!   rustls (from 0.23.48) takes the Initial suite from the provider's own list, so
+//!   `TLS13_AES_128_GCM_SHA256` has to be in it and is offered in the handshake too. It is
+//!   never used for traffic: a server prefers AES-256-GCM over the client's order, and both
+//!   verifiers refuse a handshake whose transcript hash isn't SHA-384
+//!   ([`TRANSCRIPT_HASH_LEN`]), which only the AES-256-GCM suite uses. TLS 1.3 signs that
+//!   transcript, so nobody between the two PCs can change the choice.
 //! - **Handshake signatures:** ECDSA P-384 with SHA-384 only, the key type
 //!   [`Identity`](crate::Identity) makes.
 //!
@@ -21,17 +28,25 @@ use rustls::quic::Suite;
 /// The only signature scheme either side accepts in the handshake.
 pub(crate) const SIGNATURE_SCHEME: SignatureScheme = SignatureScheme::ECDSA_NISTP384_SHA384;
 
-/// The rustls provider, narrowed to the suite above.
+/// The length of the handshake's transcript hash under the traffic suite: SHA-384's output.
+/// `TLS13_AES_128_GCM_SHA256`, the provider's only other suite, hashes with SHA-256.
+pub(crate) const TRANSCRIPT_HASH_LEN: usize = 48;
+
+/// The rustls provider, narrowed to the suite above. AES-256-GCM comes first, as the
+/// preference; AES-128-GCM is there only for QUIC's Initial packets (see the module doc).
 pub(crate) fn provider() -> CryptoProvider {
     CryptoProvider {
-        cipher_suites: vec![cipher_suite::TLS13_AES_256_GCM_SHA384],
+        cipher_suites: vec![
+            cipher_suite::TLS13_AES_256_GCM_SHA384,
+            cipher_suite::TLS13_AES_128_GCM_SHA256,
+        ],
         kx_groups: vec![kx_group::X25519MLKEM768],
         ..aws_lc_rs::default_provider()
     }
 }
 
-/// The suite for QUIC's Initial packets, which RFC 9001 fixes as AES-128-GCM. It is not
-/// offered for the connection's own keys. Always `Some` with aws-lc-rs; a test holds that.
+/// The suite for QUIC's Initial packets, which RFC 9001 fixes as AES-128-GCM. It is never
+/// used for the connection's own keys. Always `Some` with aws-lc-rs; a test holds that.
 pub(crate) fn initial_suite() -> Option<Suite> {
     cipher_suite::TLS13_AES_128_GCM_SHA256
         .tls13()
@@ -48,7 +63,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn offers_only_the_hybrid_group_and_aes_256() {
+    fn offers_only_the_hybrid_group_and_aes_256_then_the_initial_suite() {
         let p = provider();
         assert_eq!(p.kx_groups.len(), 1);
         assert_eq!(
@@ -60,7 +75,37 @@ mod tests {
                 .iter()
                 .map(|s| s.suite())
                 .collect::<Vec<_>>(),
-            vec![rustls::CipherSuite::TLS13_AES_256_GCM_SHA384]
+            vec![
+                rustls::CipherSuite::TLS13_AES_256_GCM_SHA384,
+                rustls::CipherSuite::TLS13_AES_128_GCM_SHA256
+            ]
+        );
+    }
+
+    #[test]
+    fn only_the_traffic_suite_hashes_to_the_transcript_hash_len() {
+        let hash_len = |suite: rustls::SupportedCipherSuite| {
+            suite.tls13().map(|s| s.common.hash_provider.output_len())
+        };
+        assert_eq!(
+            hash_len(cipher_suite::TLS13_AES_256_GCM_SHA384),
+            Some(TRANSCRIPT_HASH_LEN)
+        );
+        for other in provider().cipher_suites.into_iter().skip(1) {
+            assert_ne!(hash_len(other), Some(TRANSCRIPT_HASH_LEN), "{other:?}");
+        }
+    }
+
+    #[test]
+    fn rustls_finds_the_initial_suite_in_the_provider() {
+        let tls = rustls::ClientConfig::builder_with_provider(shared_provider())
+            .with_protocol_versions(&[&rustls::version::TLS13])
+            .unwrap()
+            .with_root_certificates(rustls::RootCertStore::empty())
+            .with_no_client_auth();
+        assert_eq!(
+            tls.check_quic().ok().map(|s| s.suite.common.suite),
+            Some(rustls::CipherSuite::TLS13_AES_128_GCM_SHA256)
         );
     }
 
