@@ -251,6 +251,12 @@ they match, then press **Approve**. Agent pairing turns itself off once you appr
 paired on one PC is known to all your paired PCs, and each PC still decides with its own
 switches what the agent may do there.
 
+If no prompt appears, ask the agent to use a JControl tool: its refusal says what happened to
+the pairing ask, such as JControl not running, Agent pairing being off, or JControl not
+recognising the program that started it. **Open log folder** on the **MCP** page also holds
+`agent-connections.log`, which notes each agent connection JControl refused before it could
+ask, and why.
+
 The agent stays bound to the program that started it when you approved it. If another
 program starts `jcontrol mcp` under that agent's name, JControl refuses it and the log says
 so. An update of that program, signed by the same publisher (or, on Ubuntu, at the same

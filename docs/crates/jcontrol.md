@@ -225,6 +225,9 @@ depends_on = ["ADR-0014", "ADR-0019"]
     (`jc_mcp::channel::launcher`, off the runtime since it blocks): the prompt shows it as
     "Started by …", approving binds the agent to it, and a later connection from that agent
     whose launcher differs or can't be found is refused and logged as a refused connection.
+    A connection refused because its launcher couldn't be found, or one that ended in an
+    error, is also noted with its reason and time in `agent-connections.log` beside the
+    audit log (started over at 256 KiB), since the Windows window has no stderr.
     An agent paired here before launchers were recorded counts as not paired, so it pairs
     again. A tool call names
     its PC by name or by the id `list_pcs` gives; `list_pcs` lists this PC, the connected

@@ -93,6 +93,7 @@ pub(crate) fn main(args: &[String]) -> i32 {
 /// A notice, for a person reading the MCP client's log.
 fn describe(notice: &Notice) -> String {
     match notice {
+        Notice::Asking { name } => format!("asking JControl to pair \"{name}\"…"),
         Notice::Failed(why) => format!("couldn't ask to pair: {why}"),
         Notice::Standing {
             name,
