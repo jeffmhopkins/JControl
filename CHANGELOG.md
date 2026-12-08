@@ -5,11 +5,12 @@ Notable changes to JControl, by release. Each release's full notes are in
 
 ## 0.1.2 (alpha)
 
-Windows install fixes for 0.1.1: the setup is a short wizard instead of installing silently,
-JControl opens no console window, and setup adds a firewall rule so other PCs can pair.
-Pairing says when the other PC's firewall may be blocking it, and is all on one Pairing
-page. Ctrl+Alt+Esc brings a stuck pointer home, the pointer left behind is hidden, and
-Windows warns while Mouse Without Borders runs.
+One-click update from GitHub releases, and AI agents that can screenshot a region and list
+a PC's windows. Windows install fixes: the setup is a short wizard, JControl opens no
+console window, and setup adds a firewall rule so other PCs can pair. Pairing is on one
+Pairing page and says when the other PC's firewall may be blocking it. Ctrl+Alt+Esc brings
+a stuck pointer home, the pointer left behind is hidden, the pointer shows on a PC with no
+mouse, Windows warns while Mouse Without Borders runs, and newer MCP clients can pair.
 [Release notes](docs/releases/0.1.2.md).
 
 ## 0.1.1 (alpha)
