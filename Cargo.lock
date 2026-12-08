@@ -1522,6 +1522,7 @@ dependencies = [
  "base64",
  "jc-core",
  "jc-proto",
+ "png",
  "rmcp",
  "serde",
  "serde_json",

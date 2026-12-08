@@ -16,6 +16,9 @@ jc-core.workspace = true
 # schemars for the tool schemas; `base64` carries the screenshot's PNG.
 rmcp = { version = "3.12.1", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
 base64 = "0.23"
+# A screenshot's region: the monitor's PNG decoded, cut and encoded again (src/crop.rs). The
+# workspace's own `png`, which the platform crates already capture with.
+png.workspace = true
 serde.workspace = true
 serde_json = "1"
 thiserror.workspace = true

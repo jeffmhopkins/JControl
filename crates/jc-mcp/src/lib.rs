@@ -17,6 +17,7 @@
 
 pub mod agent_key;
 pub mod channel;
+pub mod crop;
 pub mod keys;
 pub mod relay;
 pub mod run;

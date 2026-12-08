@@ -106,7 +106,7 @@ stamp = { hash = "b3:d9b2b24cfb2cc51c", by = "agent:builder", note = "Re-read: t
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
 ["ARCH#components"."dep:CRATE-JC-MCP#overview"]
-stamp = { hash = "b3:5dbdcbcd1d4445c2", by = "agent:builder", note = "Re-read the crate table after the jc-mcp start-up change: ownership unchanged, jc-mcp still owns pairing requests" }
+stamp = { hash = "b3:5b6dfeede57b6849", by = "agent:builder-mcp-region", note = "This branch: jc-mcp's row and dependency line hold with the screenshot region (png is external). The merge (#172) changed only jc-mcp's run.rs bullet, not its role or dependencies; the row still holds." }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:b6dd28d5303981d1", by = "agent:pairing-fix", note = "Re-read the components table and data: a new TransportError method and error text change no crate's role" }
@@ -322,7 +322,7 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
 ["CRATE-JC-MCP#overview"."body"]
-stamp = { hash = "b3:5dbdcbcd1d4445c2", by = "agent:builder", note = "Re-read against server.rs: the server now tells the relay the client started on notifications/initialized or, for a stateless-lifecycle client that never initializes (Claude Code), on its first tools/list or tools/call, once; run.rs bullet says so; tool list unchanged" }
+stamp = { hash = "b3:5b6dfeede57b6849", by = "agent:builder-mcp-region", note = "This branch: the region argument on screenshot and src/crop.rs are in Layout. The merge brought #172's run.rs bullet and server.rs's start-on-first-request; re-read both: screenshot still goes through call_tool, so start_on runs before it, and the Layout text holds." }
 
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -357,11 +357,14 @@ stamp = { hash = "b3:020fc83f010d40a0", by = "agent:builder-M9-3", note = "Re-re
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/channel/windows.rs"]
 stamp = { hash = "b3:9b56dcc30281d1a8", by = "agent:builder", note = "Re-read against #119: the channel bullet and Unsafe line now name the pipe server's same-user check (NotThisUser)" }
 
+["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/crop.rs"]
+stamp = { hash = "b3:600f0f29790ad687", by = "agent:builder-mcp-region", note = "Re-read the overview against the region argument on screenshot and the new src/crop.rs: added both to Layout; the depends-on crates (jc-core, jc-proto) are unchanged, png is a workspace dependency, no listener." }
+
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/keys.rs"]
 stamp = { hash = "b3:2678206e8626e6fa", by = "agent:builder-M9-3", note = "Re-read against the new crate: Owns, Never (no network listener: Unix socket or named pipe only) and Depends on (jc-core, jc-proto) hold; replaced 'no code yet' with the Layout of server, keys, relay, agent_key, channel and run, the Windows-only unsafe, and that the audit log is M9-1/M9-2's" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/lib.rs"]
-stamp = { hash = "b3:b821d6994d9aedb7", by = "agent:builder-M9-3", note = "Re-read against the new crate after relaying through jc-proto's AgentAction (#107): Owns now ends at agent pairing requests (the audit log is jc-core's, M9-1/M9-2), Never (no network listener) and Depends on hold; Layout of server, keys, relay, agent_key, channel and run; Windows-only unsafe" }
+stamp = { hash = "b3:155dad2d3a000ed3", by = "agent:builder-mcp-region", note = "Re-read the overview against the region argument on screenshot and the new src/crop.rs: added both to Layout; the depends-on crates (jc-core, jc-proto) are unchanged, png is a workspace dependency, no listener." }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/relay.rs"]
 stamp = { hash = "b3:25821cde94a7be26", by = "agent:m9-10-builder", note = "Eleven tools incl. set_clipboard (text or base64 PNG) and send_file; Call::SetClipboardImage/SendFile, Reply::FileSent, LOCAL_VERSION 2, 16 MiB frames towards the process, host check refuses image/file actions inside Act" }
@@ -370,7 +373,7 @@ stamp = { hash = "b3:25821cde94a7be26", by = "agent:m9-10-builder", note = "Elev
 stamp = { hash = "b3:af30b936498d23bc", by = "agent:builder", note = "Re-read overview against run.rs: rewrote the run.rs bullet; jcontrol mcp now keeps the start-up ask's outcome and adds it to a not-approved refusal; rest unchanged" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/server.rs"]
-stamp = { hash = "b3:02ef2e08da19fe2f", by = "agent:builder", note = "Re-read against server.rs: the server now tells the relay the client started on notifications/initialized or, for a stateless-lifecycle client that never initializes (Claude Code), on its first tools/list or tools/call, once; run.rs bullet says so; tool list unchanged" }
+stamp = { hash = "b3:5a4e4ea322f61c7f", by = "agent:builder-mcp-region", note = "This branch: the region argument on screenshot and src/crop.rs are in Layout. The merge brought #172's run.rs bullet and server.rs's start-on-first-request; re-read both: screenshot still goes through call_tool, so start_on runs before it, and the Layout text holds." }
 
 ["CRATE-JC-NET#overview"."body"]
 stamp = { hash = "b3:b6dd28d5303981d1", by = "agent:pairing-fix", note = "Added TransportError::is_unanswered (timeout vs refused) to the transport paragraph; rest unchanged by the diff" }
