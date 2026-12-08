@@ -31,6 +31,18 @@ mkdir -p "$out_dir"
 binary="$(cd "$(dirname "$binary")" && pwd)/$(basename "$binary")"
 out_dir="$(cd "$out_dir" && pwd)"
 
+# A console-subsystem jcontrol.exe opens a console window behind JControl's own: the release
+# binary must be a GUI-subsystem program (crates/jcontrol/src/main.rs). The PE header's
+# Subsystem field, 2 for GUI and 3 for console, sits 92 bytes after the "PE\0\0" signature,
+# whose offset is at 0x3C.
+le() { od -An -tu"$3" -j "$2" -N "$3" "$1" 2>/dev/null | tr -d ' ' || true; }
+pe="$(le "$binary" 60 4)"
+subsystem="$(le "$binary" $((pe + 92)) 2)"
+if [[ "$subsystem" != 2 ]]; then
+  echo "build.sh: $binary isn't a GUI-subsystem program (subsystem ${subsystem:-unknown}): build it with cargo build --release" >&2
+  exit 1
+fi
+
 # The workspace version, from [workspace.package] in the root Cargo.toml.
 version="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version *= *"\([^"]*\)".*/\1/p' "$root/Cargo.toml")"
 if [[ -z "$version" ]]; then
