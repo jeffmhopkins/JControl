@@ -2,14 +2,14 @@
 id = "ADR-0021"
 title = "Security and privacy: updates from the repo's releases"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0021: Security and privacy: updates from the repo's releases
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > ADR-0012's decision, restated with one change: when the user presses **Check for updates**,

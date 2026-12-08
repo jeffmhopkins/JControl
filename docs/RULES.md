@@ -484,7 +484,7 @@ and each job asks for only the permissions it uses.
 -->
 
 JControl's own rules for what crosses the network. The decision behind them is
-[ADR-0012](adr/0012-security-and-privacy.md).
+[ADR-0021](adr/0021-updates-from-github-releases.md).
 
 <a id="R-NET-001"></a>
 ### R-NET-001: Local network only, always encrypted
