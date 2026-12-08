@@ -786,7 +786,6 @@ fn command_field(ui: &mut Ui, pal: &Palette) {
         });
 }
 
-/// The latest log entries: time, agent, action.
 /// The gap between the log's columns.
 const LOG_GAP: f32 = 14.0;
 /// The widest share of the card the agent column takes; a longer name is cut short.
