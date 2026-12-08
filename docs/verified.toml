@@ -124,7 +124,7 @@ stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earl
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:506e0e7128278389", by = "agent:builder", note = "Re-read: the jc-platform-windows and jcontrol rows still hold; detecting another sharing app is part of the Windows input role and the window's cards" }
+stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "jcontrol row still holds: top-level --help handling is part of the binary, no new crate or boundary" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -778,7 +778,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:506e0e7128278389", by = "agent:builder", note = "Re-read the shell paragraph on top of main's Pairing page: added the other-sharing-app watch and card; main's page summary still holds" }
+stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "Windows subsystem bullet now says jcontrol --help/--version/unknown args borrow the terminal console via src/cli.rs and exit without starting the tray app; rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -794,6 +794,9 @@ stamp = { hash = "b3:46b10f79ac0b2154", by = "agent:builder-M7-8", note = "M7-8:
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/windows.rs"]
 stamp = { hash = "b3:72fee0a8683c76d1", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/cli.rs"]
+stamp = { hash = "b3:cd22d07a7f87c032", by = "agent:builder-help", note = "Windows subsystem bullet now says jcontrol --help/--version/unknown args borrow the terminal console via src/cli.rs and exit without starting the tray app; rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/dbusmenu.rs"]
 stamp = { hash = "b3:afe718b3623118e2", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
@@ -814,7 +817,7 @@ stamp = { hash = "b3:5dac02629f3457ed", by = "agent:claude-m9-7", note = "agents
 stamp = { hash = "b3:8a68a3128261a0fd", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
-stamp = { hash = "b3:fbb7337e05066109", by = "agent:builder-installer-fix", note = "Windows subsystem bullet now says only jcontrol mcp borrows a terminal's console (review N1 on #162), and the tray app never does; checked against main.rs" }
+stamp = { hash = "b3:485692c19e788162", by = "agent:builder-help", note = "Windows subsystem bullet now says jcontrol --help/--version/unknown args borrow the terminal console via src/cli.rs and exit without starting the tray app; rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/mcp_cmd.rs"]
 stamp = { hash = "b3:488c3412287ad8ef", by = "agent:m9-9-builder", note = "M9-9: agents.rs now finds each connection's launcher, shows it in the prompt, binds it on approval and refuses and logs other launchers; prompt line no longer 'when the core names one'; rest unchanged" }
@@ -1660,13 +1663,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:506e0e7128278389", by = "agent:builder", note = "Re-read after the jcontrol overview gained the other-sharing-app card: this section names no card or warning, and still holds with main's Pairing page wording" }
+stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "re-read: no top-level jcontrol command-line usage described; --help change doesn't touch this section" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:506e0e7128278389", by = "agent:builder", note = "Re-read after the jcontrol overview gained the other-sharing-app card: this section names no card or warning, and still holds with main's Pairing page wording" }
+stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "re-read: no top-level jcontrol command-line usage described; --help change doesn't touch this section" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:6ee36ebad2ed8ac3", by = "agent:builder", note = "Re-read against #119: added that jcontrol mcp talks only to a JControl under the same account; rest holds" }
@@ -1675,29 +1678,29 @@ stamp = { hash = "b3:6ee36ebad2ed8ac3", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:506e0e7128278389", by = "agent:builder", note = "Re-read after the jcontrol overview gained the other-sharing-app card: this section names no card or warning, and still holds with main's Pairing page wording" }
+stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "re-read: no top-level jcontrol command-line usage described; --help change doesn't touch this section" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:506e0e7128278389", by = "agent:builder", note = "Re-read after the jcontrol overview gained the other-sharing-app card: this section names no card or warning, and still holds with main's Pairing page wording" }
+stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "re-read: no top-level jcontrol command-line usage described; --help change doesn't touch this section" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:708d5650c7f593df", by = "agent:builder-nearby-pcs", note = "Step 1 turns on Discoverable on Pairing under Nearby PCs; step 2 goes to Pairing; the + Pair another PC paragraph now says Discoverable and Nearby PCs stay at the bottom of Pairing; Remove is on Pairing; page names match the renamed rail" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:506e0e7128278389", by = "agent:builder", note = "Re-read after the jcontrol overview gained the other-sharing-app card: this section names no card or warning, and still holds with main's Pairing page wording" }
+stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "re-read: no top-level jcontrol command-line usage described; --help change doesn't touch this section" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:506e0e7128278389", by = "agent:builder", note = "Re-read after the jcontrol overview gained the other-sharing-app card: this section names no card or warning, and still holds with main's Pairing page wording" }
+stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "re-read: no top-level jcontrol command-line usage described; --help change doesn't touch this section" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:2c561213a34395a7", by = "agent:builder", note = "Re-read: added Ctrl+Alt+Esc to bring a stuck pointer home, matching Crossing::forward's HOME_KEY check" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:506e0e7128278389", by = "agent:builder", note = "Re-read after the jcontrol overview gained the other-sharing-app card: this section names no card or warning, and still holds with main's Pairing page wording" }
+stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "re-read: no top-level jcontrol command-line usage described; --help change doesn't touch this section" }
 
