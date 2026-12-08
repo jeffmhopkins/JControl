@@ -129,7 +129,7 @@ On Wayland, an app can't see a drag leaving the screen, so the pointer crosses b
 stay behind; dragging files onto a Wayland PC works. On Wayland, the first start explains
 the two questions the desktop asks before JControl may use the mouse and keyboard; Xorg
 asks nothing. Some hardware runs on real PCs are still to come, Xorg's and KDE Plasma's
-most of all ([release notes](docs/releases/0.1.2.md#limits)). Only Ubuntu is packaged,
+most of all ([release notes](docs/releases/0.1.3.md#limits)). Only Ubuntu is packaged,
 and macOS isn't supported.
 
 <a id="install"></a>
