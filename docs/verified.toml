@@ -871,7 +871,7 @@ stamp = { hash = "b3:986553826a1ee187", by = "agent:builder-nearby-pcs", note = 
 stamp = { hash = "b3:e49d317566cc2665", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/this_pc.rs"]
-stamp = { hash = "b3:9310c3e2a3400a5c", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
+stamp = { hash = "b3:6942df3e6713dee1", by = "agent:one-click-update", note = "Re-read after replacing the bar's float cast with thousandths in this_pc.rs; the Version row text in Layout still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/transfers.rs"]
 stamp = { hash = "b3:72ebbf7ad42403f1", by = "agent:builder-M7-11", note = "M7-11: the Transfers page bullet now says the shell turns Change folder into the OS picker parented to the window (FolderPick::over); transfer.rs's sentence says it awaits that picker, or its own without one, on a thread of its own. The shell bullet and the rest hold." }

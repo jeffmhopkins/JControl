@@ -109,13 +109,9 @@ impl VersionRow {
                     megabytes(*total)
                 );
                 r.sub = "Checked against GitHub's SHA-256 before it installs".to_owned();
-                // Bytes to a fraction for the bar only: f32 is plenty.
-                #[expect(clippy::cast_precision_loss, reason = "a bar's width")]
-                let f = if *total == 0 {
-                    0.0
-                } else {
-                    *done as f32 / *total as f32
-                };
+                // In thousandths, so the bar needs no lossy cast.
+                let permille = done.saturating_mul(1000).checked_div(*total).unwrap_or(0);
+                let f = f32::from(u16::try_from(permille.min(1000)).unwrap_or(1000)) / 1000.0;
                 r.fraction = Some(f);
             }
             UpdateStatus::Installing(version) => {
