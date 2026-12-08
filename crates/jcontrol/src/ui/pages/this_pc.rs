@@ -141,8 +141,8 @@ fn megabytes(bytes: u64) -> String {
 }
 
 /// The Version row: the running version, and Check for updates, then Update to <version>,
-/// then the download's progress (ADR-0021).
-fn version_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState) {
+/// then the download's progress (ADR-0021). About shows the same row.
+pub(crate) fn version_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState) {
     let shown = VersionRow::of(&state.update);
     let mut pressed = false;
     ui.horizontal(|ui| {

@@ -72,16 +72,19 @@ pub(crate) enum Page {
     Transfers,
     /// MCP: what AI agents may do on this PC (ADR-0017).
     Mcp,
+    /// About: the version, whether a newer one is out, and the repo's links.
+    About,
 }
 
 impl Page {
     /// The rail, top to bottom (design/gui-decisions.md, decision 8: Paired PCs, now Pairing, first).
-    pub(crate) const RAIL: [Page; 5] = [
+    pub(crate) const RAIL: [Page; 6] = [
         Page::Paired,
         Page::ThisPc,
         Page::Layout,
         Page::Transfers,
         Page::Mcp,
+        Page::About,
     ];
 
     /// The rail label.
@@ -92,6 +95,7 @@ impl Page {
             Page::Layout => "Layout",
             Page::Transfers => "Transfers",
             Page::Mcp => "MCP",
+            Page::About => "About",
         }
     }
 
@@ -103,6 +107,7 @@ impl Page {
             Page::Layout => Icon::Layout,
             Page::Transfers => Icon::Transfer,
             Page::Mcp => Icon::Agent,
+            Page::About => Icon::Info,
         }
     }
 }
@@ -614,7 +619,10 @@ mod tests {
     fn the_rail_starts_with_paired_pcs() {
         assert_eq!(Page::RAIL[0], Page::Paired);
         let labels: Vec<_> = Page::RAIL.iter().map(|p| p.label()).collect();
-        assert_eq!(labels, ["Pairing", "This PC", "Layout", "Transfers", "MCP"]);
+        assert_eq!(
+            labels,
+            ["Pairing", "This PC", "Layout", "Transfers", "MCP", "About"]
+        );
     }
 
     #[test]

@@ -40,7 +40,7 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0022"]
     colours. The Appearance setting (System, Light, Dark) picks the theme; System follows
     the OS.
   - `src/ui/shell/`: the settings window: the icon rail (Pairing, This PC, Layout,
-    Transfers, MCP), the page beside it, and the rule that it opens on Pairing once a PC is
+    Transfers, MCP, About), the page beside it, and the rule that it opens on Pairing once a PC is
     paired, otherwise on This PC. It talks to the core only through the channels in
     `link.rs`: the core sends `ShellUpdate`s and the window answers with `ShellCommand`s,
     which pages queue on the state's outbox for the shell to send. A page not built yet
@@ -58,7 +58,9 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0022"]
     portal prompts (input capture, then remote desktop) before the user asks for each.
     `this_pc.rs` holds the name, fingerprint, Appearance, the Start at sign-in switch and the
     Version row: Check for updates, then Update to <version> with What's new, then the
-    download's bar, or why it failed with Try again (`src/update/`).
+    download's bar, or why it failed with Try again (`src/update/`). `about.rs` is About:
+    the JControl mark and name, the same Version row on the same state, and rows that open
+    the repo and its releases page on GitHub in the browser, and the licence.
     `paired.rs` shows every pairing expanded, with its status, address and fingerprint,
     "Arrange in layout", and Remove behind a confirm, then Nearby PCs: the Discoverable
     switch with its countdown, the discoverable PCs nearby with Connect, and the wait for the
