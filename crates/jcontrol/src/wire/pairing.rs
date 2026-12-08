@@ -6,12 +6,14 @@
 //! reconnects to every paired PC. Then it turns the window's commands into calls on
 //! [`Peers`] and [`Peers`]' events into [`ShellUpdate`]s:
 //!
-//! - **This PC:** the name (saved through the pairing store), the Discoverable switch and its
-//!   countdown, and the discoverable PCs nearby. Connect asks one to pair
-//!   ([`Peers::ask_to_pair`]) at a local address it was heard on (R-NET-001).
+//! - **This PC:** the name, saved through the pairing store.
+//! - **Pairing:** the Discoverable switch and its countdown, and the discoverable PCs nearby.
+//!   Connect asks one to pair ([`Peers::ask_to_pair`]) at a local address it was heard on
+//!   (R-NET-001).
 //! - **The prompt:** a PC asking to pair becomes a [`PairPrompt`]; the user's answer goes back
 //!   through [`Peers::answer`]. Only an Approve pins it (R-NET-003).
-//! - **Paired PCs:** the list with each PC's connection, and Remove ([`Peers::unpair`]).
+//! - **Pairing** also lists the paired PCs, each with its connection, and Remove
+//!   ([`Peers::unpair`]).
 //! - **Pause sharing** (M7-9): the tray's switch pauses input and clipboard sharing, or
 //!   resumes them ([`InputWire::set_paused`], [`ClipboardWire::set_paused`]), and the window
 //!   is told what holds now. Pairing, discovery and file transfers carry on.
