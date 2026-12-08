@@ -688,7 +688,7 @@ stamp = { hash = "b3:80e8319e49a8c1a4", by = "agent:builder-M2-8", note = "Re-re
 stamp = { hash = "b3:5600379e1cf204d3", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/pointer.rs"]
-stamp = { hash = "b3:3065290f9ccbe2b9", by = "agent:builder-pointer", note = "pointer bullet: added the recount of profile-on Mouse Keys Windows doesn't count (off then on to the user's settings, once per control, nothing to restore); matches PointerKeeper::after_pointer_input; capture/hiding-window bullets unaffected" }
+stamp = { hash = "b3:4ca91a6084eccc00", by = "agent:builder-pointer", note = "re-read the pointer bullet after B1: a failed turn-back-on now leaves the user's settings owed to restore like any change of ours; the bullet's recount description (off then on, once per control, nothing to put back when it succeeds) still holds" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/record.rs"]
 stamp = { hash = "b3:aa536d6db101cec1", by = "agent:builder", note = "Re-read against #48: motion counts from GetCursorPos read in the hook, anchor only as fallback; the Mouse Keys record is written whole" }
