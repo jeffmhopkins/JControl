@@ -457,6 +457,10 @@ applies_to = []
 Keys, tokens and passwords live in the OS credential store, or in the CI secret store for
 CI. They never appear in the repo, config files, logs or error messages.
 
+One exception ([ADR-0024](adr/0024-network-agents.md)): `jcontrol mcp --remote`, on a
+machine with no OS credential store, keeps its machine identity and its agent keys in files
+of mode `0600` in a `0700` folder, and refuses to start while either is open to another user.
+
 <a id="R-SEC-002"></a>
 ### R-SEC-002: No telemetry unless intake says otherwise
 <!-- @rule

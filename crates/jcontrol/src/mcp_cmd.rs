@@ -1,16 +1,24 @@
-//! `jcontrol mcp`: the MCP server an agent's MCP client starts (ADR-0017).
+//! `jcontrol mcp`: the MCP server an agent's MCP client starts (ADR-0017, ADR-0024).
 //!
-//! It runs `jc-mcp`'s server on stdio, relaying to the JControl process already running for
-//! this user, and keeps the agent's key in the OS credential store. Stdout carries MCP, so
-//! everything it says to a person goes to stderr: on the first start, the agent's
-//! fingerprint and colour squares, to compare with the pairing prompt.
+//! Without `--remote` it runs `jc-mcp`'s server on stdio, relaying to the JControl process
+//! already running for this user, and keeps the agent's key in the OS credential store. With
+//! `--remote <pc>`, on a machine that runs no JControl desktop, it relays to that PC over
+//! the LAN instead (`crate::remote`). Stdout carries MCP, so everything it says to a person
+//! goes to stderr: on the first start, the agent's fingerprint and colour squares, to compare
+//! with the pairing prompt.
 
+#[cfg(feature = "desktop")]
 use std::sync::Arc;
 
+#[cfg(feature = "desktop")]
 use jc_mcp::channel::Endpoint;
+#[cfg(feature = "desktop")]
 use jc_mcp::relay::AgentStatus;
+#[cfg(feature = "desktop")]
 use jc_mcp::run::{ChannelRelay, Notice, Store, run};
+#[cfg(feature = "desktop")]
 use jc_net::identity::FingerprintExt as _;
+#[cfg(feature = "desktop")]
 use jc_proto::msg::Fingerprint;
 
 /// The subcommand's name: `jcontrol mcp`.
@@ -18,27 +26,67 @@ pub(crate) const SUBCOMMAND: &str = "mcp";
 
 const USAGE: &str = "\
 Usage: jcontrol mcp [--name <agent name>]
+       jcontrol mcp --remote <pc> [--name <agent name>]
+       jcontrol mcp --remote --list
 
 Runs JControl's MCP server on stdin and stdout, for an AI agent's MCP client to start.
 It relays to the JControl already running for this user. The agent's name defaults to
-the name its MCP client gives; each name has its own key and is paired separately.";
+the name its MCP client gives; each name has its own key and is paired separately.
+
+With --remote, on another machine on the local network, it relays to the PC named <pc>
+instead, once that PC's user approves it. Its keys are kept in files, under $JCONTROL_KEY_DIR
+or $XDG_CONFIG_HOME/jcontrol (~/.config/jcontrol), readable by their owner only.
+--remote --list lists the PCs offering to pair.";
 
 /// What the command line asked for.
 #[derive(Debug, PartialEq, Eq)]
 enum Args {
-    Run { name: Option<String> },
+    /// Relay to the JControl running on this PC.
+    Run {
+        name: Option<String>,
+    },
+    /// Relay to a PC on the LAN, or list them.
+    Remote(Remote),
     Help,
+}
+
+/// `--remote`'s two forms.
+#[derive(Debug, PartialEq, Eq)]
+enum Remote {
+    List,
+    Serve { pc: String, name: Option<String> },
 }
 
 /// Reads the arguments after `mcp`.
 fn parse(args: &[String]) -> Result<Args, String> {
-    match args {
-        [] => Ok(Args::Run { name: None }),
-        [flag] if flag == "--help" || flag == "-h" => Ok(Args::Help),
-        [flag, name] if flag == "--name" => Ok(Args::Run {
-            name: Some(name.clone()),
-        }),
-        _ => Err(format!("unexpected arguments: {}", args.join(" "))),
+    let mut name = None;
+    let mut remote = None;
+    let mut list = false;
+    let mut rest = args.iter();
+    while let Some(arg) = rest.next() {
+        match arg.as_str() {
+            "--help" | "-h" if args.len() == 1 => return Ok(Args::Help),
+            "--name" if name.is_none() => {
+                name = Some(rest.next().ok_or("--name needs the agent's name")?.clone());
+            }
+            "--remote" if remote.is_none() => match rest.next().map(String::as_str) {
+                Some("--list") => {
+                    list = true;
+                    remote = Some(String::new());
+                }
+                Some(pc) if !pc.starts_with("--") && !pc.trim().is_empty() => {
+                    remote = Some(pc.to_owned());
+                }
+                _ => return Err("--remote needs the PC's name, or --list".to_owned()),
+            },
+            _ => return Err(format!("unexpected arguments: {}", args.join(" "))),
+        }
+    }
+    match (remote, list) {
+        (None, _) => Ok(Args::Run { name }),
+        (Some(_), true) if name.is_some() => Err("--list takes no --name".to_owned()),
+        (Some(_), true) => Ok(Args::Remote(Remote::List)),
+        (Some(pc), false) => Ok(Args::Remote(Remote::Serve { pc, name })),
     }
 }
 
@@ -47,6 +95,7 @@ fn parse(args: &[String]) -> Result<Args, String> {
 pub(crate) fn main(args: &[String]) -> i32 {
     let name = match parse(args) {
         Ok(Args::Run { name }) => name,
+        Ok(Args::Remote(remote)) => return remote_main(remote),
         Ok(Args::Help) => {
             eprintln!("{USAGE}");
             return 0;
@@ -56,6 +105,38 @@ pub(crate) fn main(args: &[String]) -> i32 {
             return 2;
         }
     };
+    local_main(name)
+}
+
+/// `jcontrol mcp --remote`, on a Unix machine (ADR-0024 › Keys on a headless machine: the
+/// key files' mode checks are Unix's).
+#[cfg(unix)]
+fn remote_main(remote: Remote) -> i32 {
+    crate::remote::main(match remote {
+        Remote::List => crate::remote::Remote::List,
+        Remote::Serve { pc, name } => crate::remote::Remote::Serve { pc, name },
+    })
+}
+
+#[cfg(not(unix))]
+fn remote_main(_: Remote) -> i32 {
+    eprintln!("jcontrol mcp: --remote runs on Linux; on a PC with JControl, run jcontrol mcp");
+    1
+}
+
+/// The headless build has no JControl running beside it to relay to.
+#[cfg(not(feature = "desktop"))]
+fn local_main(_: Option<String>) -> i32 {
+    eprintln!(
+        "jcontrol mcp: this is the headless build, which only relays to a PC on the network: \
+         jcontrol mcp --remote <pc>\n\n{USAGE}"
+    );
+    2
+}
+
+/// `jcontrol mcp` on a PC: relay to the JControl running for this user.
+#[cfg(feature = "desktop")]
+fn local_main(name: Option<String>) -> i32 {
     let endpoint = match Endpoint::for_this_user() {
         Ok(endpoint) => endpoint,
         Err(e) => {
@@ -91,6 +172,7 @@ pub(crate) fn main(args: &[String]) -> i32 {
 }
 
 /// A notice, for a person reading the MCP client's log.
+#[cfg(feature = "desktop")]
 fn describe(notice: &Notice) -> String {
     match notice {
         Notice::Asking { name } => format!("asking JControl to pair \"{name}\"…"),
@@ -104,6 +186,7 @@ fn describe(notice: &Notice) -> String {
 }
 
 /// Where the agent `name`, whose fingerprint is `shown`, stands.
+#[cfg(feature = "desktop")]
 fn standing(name: &str, shown: &str, status: AgentStatus) -> String {
     match status {
         AgentStatus::Approved => format!("\"{name}\" ({shown}) is paired with this PC."),
@@ -135,6 +218,7 @@ fn standing(name: &str, shown: &str, status: AgentStatus) -> String {
 }
 
 /// The short fingerprint and its colour squares' names, as the pairing prompt shows them.
+#[cfg(feature = "desktop")]
 fn shown(fingerprint: &Fingerprint) -> String {
     let short = fingerprint.short();
     let colours: Vec<&str> = short.swatches().iter().map(|s| s.name()).collect();
@@ -142,6 +226,7 @@ fn shown(fingerprint: &Fingerprint) -> String {
 }
 
 /// The OS credential store, for the agent's key (R-SEC-001).
+#[cfg(feature = "desktop")]
 fn store() -> Store {
     #[cfg(target_os = "linux")]
     {
@@ -161,7 +246,7 @@ fn store() -> Store {
     }
 }
 
-#[cfg(windows)]
+#[cfg(all(windows, feature = "desktop"))]
 mod windows_store {
     //! The agent's key in Windows Credential Manager, through `keyring-core`'s Windows store,
     //! under the service the pairings' tag secrets use.
@@ -250,6 +335,41 @@ mod tests {
         assert!(parse(&args(&["--port", "80"])).is_err());
     }
 
+    #[test]
+    fn the_remote_arguments_are_read() {
+        assert_eq!(
+            parse(&args(&["--remote", "Desk PC"])),
+            Ok(Args::Remote(Remote::Serve {
+                pc: "Desk PC".into(),
+                name: None
+            }))
+        );
+        let named = Ok(Args::Remote(Remote::Serve {
+            pc: "Desk PC".into(),
+            name: Some("JBrain".into()),
+        }));
+        assert_eq!(
+            parse(&args(&["--remote", "Desk PC", "--name", "JBrain"])),
+            named
+        );
+        assert_eq!(
+            parse(&args(&["--name", "JBrain", "--remote", "Desk PC"])),
+            named
+        );
+        assert_eq!(
+            parse(&args(&["--remote", "--list"])),
+            Ok(Args::Remote(Remote::List))
+        );
+        assert!(parse(&args(&["--remote"])).is_err());
+        assert!(parse(&args(&["--remote", ""])).is_err());
+        assert!(parse(&args(&["--remote", "--name", "x"])).is_err());
+        assert!(parse(&args(&["--remote", "a", "--remote", "b"])).is_err());
+        assert!(parse(&args(&["--remote", "--list", "--name", "x"])).is_err());
+        assert!(parse(&args(&["--remote", "a", "--help"])).is_err());
+        assert!(USAGE.contains("--remote --list"));
+    }
+
+    #[cfg(feature = "desktop")]
     #[test]
     fn the_first_start_prints_the_fingerprint_the_prompt_shows() {
         let fingerprint = Fingerprint([
