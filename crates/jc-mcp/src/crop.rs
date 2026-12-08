@@ -105,15 +105,31 @@ impl fmt::Display for Region {
     }
 }
 
-/// The part of the PNG image `png` that `region` covers, as PNG, and the region as cut down
-/// to the image.
+/// The part of the PNG image `png`, `width` by `height` pixels as the PC said, that `region`
+/// covers, as PNG, and the region as cut down to the image.
+///
+/// The decoder may use as much memory as that size needs at 4 bytes a pixel, so the region
+/// of any monitor the PC could capture can be cut, an 8K one included, and no more.
 ///
 /// # Errors
 /// [`CropError::Outside`] when no pixel of the region is on the image, and
-/// [`CropError::Image`] when the image can't be read or encoded again.
-pub fn crop(png: &[u8], region: Region) -> Result<(Vec<u8>, Region), CropError> {
+/// [`CropError::Image`] when the image can't be read or encoded again, or isn't the size
+/// the PC said.
+pub fn crop(
+    png: &[u8],
+    width: u32,
+    height: u32,
+    region: Region,
+) -> Result<(Vec<u8>, Region), CropError> {
     let bad = |e: &dyn fmt::Display| CropError::Image(e.to_string());
-    let mut decoder = png::Decoder::new(std::io::Cursor::new(png));
+    // The decoded pixels, plus room for the decoder's own buffers.
+    let bytes = (u64::from(width) * u64::from(height))
+        .saturating_mul(4)
+        .saturating_add(1 << 20);
+    let limits = png::Limits {
+        bytes: usize::try_from(bytes).unwrap_or(usize::MAX),
+    };
+    let mut decoder = png::Decoder::new_with_limits(std::io::Cursor::new(png), limits);
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = decoder.read_info().map_err(|e| bad(&e))?;
     let size = reader
@@ -121,6 +137,9 @@ pub fn crop(png: &[u8], region: Region) -> Result<(Vec<u8>, Region), CropError> 
         .ok_or_else(|| bad(&"the image is too large"))?;
     let mut buffer = vec![0; size];
     let info = reader.next_frame(&mut buffer).map_err(|e| bad(&e))?;
+    if (info.width, info.height) != (width, height) {
+        return Err(bad(&"the image isn't the size the PC said"));
+    }
     let (color, channels) = match info.color_type {
         png::ColorType::Grayscale => (png::ColorType::Grayscale, 1),
         png::ColorType::GrayscaleAlpha => (png::ColorType::GrayscaleAlpha, 2),
@@ -238,7 +257,7 @@ mod tests {
 
     #[test]
     fn the_cut_keeps_the_monitor_pixels_it_covers() {
-        let (png, cut) = crop(&ramp(16, 12), region(3, 4, 5, 2)).expect("cropped");
+        let (png, cut) = crop(&ramp(16, 12), 16, 12, region(3, 4, 5, 2)).expect("cropped");
         assert_eq!(cut, region(3, 4, 5, 2));
         let (width, height, rgb) = pixels(&png);
         assert_eq!((width, height), (5, 2));
@@ -248,15 +267,32 @@ mod tests {
 
     #[test]
     fn a_region_off_the_bottom_right_is_cut_to_the_image() {
-        let (png, cut) = crop(&ramp(16, 12), region(10, 10, 100, 100)).expect("cropped");
+        let (png, cut) = crop(&ramp(16, 12), 16, 12, region(10, 10, 100, 100)).expect("cropped");
         assert_eq!(cut, region(10, 10, 6, 2));
         assert_eq!(pixels(&png).0, 6);
     }
 
     #[test]
+    fn an_image_of_another_size_than_the_pc_said_is_an_image_error() {
+        assert!(matches!(
+            crop(&ramp(16, 12), 8, 12, region(0, 0, 1, 1)),
+            Err(CropError::Image(_))
+        ));
+    }
+
+    #[test]
+    fn an_8k_monitor_fits_the_decoder_limit() {
+        // 7680 by 4320 RGB is about 100 MB of pixels, past png's default 64 MiB limit.
+        let (png, cut) =
+            crop(&ramp(7680, 4320), 7680, 4320, region(7000, 4000, 10, 10)).expect("cropped");
+        assert_eq!(cut, region(7000, 4000, 10, 10));
+        assert_eq!(pixels(&png).0, 10);
+    }
+
+    #[test]
     fn bytes_that_are_not_a_png_are_an_image_error() {
         assert!(matches!(
-            crop(b"not a png", region(0, 0, 1, 1)),
+            crop(b"not a png", 1, 1, region(0, 0, 1, 1)),
             Err(CropError::Image(_))
         ));
     }
