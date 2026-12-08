@@ -521,3 +521,150 @@ milestone = "M9"
 title = "Agent clipboard and file tools"
 deps = ["M9-6"]
 hardware = true
+
+# M10 (ADR-0023): macOS. Plan, order and risks: docs/design/macos.md.
+
+[[milestone]]
+id = "M10"
+title = "macOS"
+demo = "The M1 to M4 demos pass between a Mac and a Windows PC, and between a Mac and the Ubuntu PC, in both directions; then the M9 demo passes with the agent on the Mac."
+
+[[item]]
+id = "M10-1"
+milestone = "M10"
+title = "Scope docs follow ADR-0023: PRODUCT, ROADMAP and these items"
+deps = []
+hardware = false
+
+[[item]]
+id = "M10-2"
+milestone = "M10"
+title = "macos check in after-review.yml: build, clippy and test on the hosted macOS runner"
+deps = ["M10-1"]
+hardware = false
+
+[[item]]
+id = "M10-3"
+milestone = "M10"
+title = "Spike: self-signed certificate with a stable designated requirement, LaunchAgent, Info.plist keys"
+deps = ["M10-2"]
+hardware = false
+
+[[item]]
+id = "M10-4"
+milestone = "M10"
+title = "jc-platform-macos crate, its package doc, Displays and the scan code key map"
+deps = ["M10-2"]
+hardware = false
+
+[[item]]
+id = "M10-5"
+milestone = "M10"
+title = "Keychain identity store and macOS folders for settings and the landing folder"
+deps = ["M10-2"]
+hardware = false
+
+[[item]]
+id = "M10-6"
+milestone = "M10"
+title = "Hello carries the platform; Command and Ctrl swap with a per-PC switch"
+deps = ["M10-1"]
+hardware = false
+
+[[item]]
+id = "M10-7"
+milestone = "M10"
+title = "macOS input capture: event tap thread, swallow while remote, cursor park, Secure Event Input"
+deps = ["M10-4"]
+hardware = true
+
+[[item]]
+id = "M10-8"
+milestone = "M10"
+title = "macOS input injection: posted keys, buttons, click counts, scrolling"
+deps = ["M10-4"]
+hardware = true
+
+[[item]]
+id = "M10-9"
+milestone = "M10"
+title = "macOS clipboard: text, images and file lists on the pasteboard"
+deps = ["M10-4"]
+hardware = true
+
+[[item]]
+id = "M10-10"
+milestone = "M10"
+title = "macOS screenshots and list_windows through ScreenCaptureKit"
+deps = ["M10-4"]
+hardware = true
+
+[[item]]
+id = "M10-11"
+milestone = "M10"
+title = "macOS drag and drop off the screen edge, after a spike"
+deps = ["M10-7"]
+hardware = true
+
+[[item]]
+id = "M10-12"
+milestone = "M10"
+title = "macOS menu bar app: main-thread event loop, tray, settings window, agent banner, platform wiring"
+deps = ["M10-4", "M10-5"]
+hardware = true
+
+[[item]]
+id = "M10-13"
+milestone = "M10"
+title = "Permissions page and the Command and Ctrl switch in settings, after mockups"
+deps = ["M10-6", "M10-12"]
+hardware = true
+
+[[item]]
+id = "M10-14"
+milestone = "M10"
+title = "Start at sign-in on macOS with a LaunchAgent"
+deps = ["M10-3", "M10-12"]
+hardware = true
+
+[[item]]
+id = "M10-15"
+milestone = "M10"
+title = "MCP on macOS: socket folder and binding to the launcher through libproc"
+deps = ["M10-12"]
+hardware = true
+
+[[item]]
+id = "M10-16"
+milestone = "M10"
+title = "macOS packaging: ADR for the Mac release file, signed .app in a .zip, release job"
+deps = ["M10-3", "M10-12"]
+hardware = false
+
+[[item]]
+id = "M10-17"
+milestone = "M10"
+title = "One-click update on macOS: ADR superseding ADR-0021, swap the app and relaunch"
+deps = ["M10-16"]
+hardware = true
+
+[[item]]
+id = "M10-18"
+milestone = "M10"
+title = "Hardware run: M1 to M4 demos between a Mac and Windows, and a Mac and Ubuntu"
+deps = ["M10-7", "M10-8", "M10-9", "M10-10", "M10-11", "M10-12", "M10-13", "M10-14", "M10-16"]
+hardware = true
+
+[[item]]
+id = "M10-19"
+milestone = "M10"
+title = "Hardware run: M9 demo with the agent on the Mac"
+deps = ["M10-10", "M10-15", "M10-18"]
+hardware = true
+
+[[item]]
+id = "M10-20"
+milestone = "M10"
+title = "Mac section of the user guide, release notes and the first release with a Mac file"
+deps = ["M10-17", "M10-18"]
+hardware = false

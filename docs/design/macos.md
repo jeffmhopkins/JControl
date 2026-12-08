@@ -2,7 +2,7 @@
 id = "DESIGN-MACOS"
 title = "macOS support"
 kind = "design"
-status = "draft"
+status = "active"
 review_every = "90d"
 -->
 
@@ -11,11 +11,9 @@ review_every = "90d"
 > The plan for adding the Mac, proposed in ADR-0023: what each part of JControl needs on
 > macOS, the M10 items with their dependencies and sizes, and what waits for the maintainer.
 
-Nothing here starts until the maintainer accepts
-[ADR-0023](../adr/0023-macos-support.md). Then the planner copies the items below into
-[`progress.toml`](../progress.toml) and [ROADMAP](../ROADMAP.md) as milestone M10, writes
-their rows, and this doc becomes `active`. Until then it is a proposal, and it holds up no
-release.
+The maintainer accepted [ADR-0023](../adr/0023-macos-support.md). The items below are
+milestone M10 in [`progress.toml`](../progress.toml) and [ROADMAP](../ROADMAP.md); the
+planner writes their rows. Mac rows never hold up a Windows or Linux release.
 
 <a id="scope"></a>
 ## Scope and targets
@@ -51,7 +49,7 @@ platform, so a Mac knows when to swap Command and Ctrl.
 | Input capture | `CGEventTap` on its own thread with a `CFRunLoop` | Input Monitoring to listen; Accessibility to swallow events while another PC has control | Park and hide the cursor at the edge. Secure Event Input (a focused password field) hides keys from the tap, as Windows' secure desktop does |
 | Input injection | `CGEventPost` with a private `CGEventSource` | Accessibility | Scan codes (set 1) map to and from `kVK_*` key codes; click counts for double clicks; pixel and line scrolling |
 | Command and Ctrl | in `jc-core`, from the peer's platform in the hello | none | `protocol` lane for the hello, `settings-schema` lane for the per-PC switch |
-| Clipboard | `NSPasteboard.general`, polled on `changeCount` | none | Text, PNG and TIFF images, and `public.file-url` lists for files on the clipboard ([ADR-0020](../adr/0020-files-on-the-shared-clipboard.md)) |
+| Clipboard | `NSPasteboard.general`, polled on `changeCount` | none | Text, PNG and TIFF images, and `public.file-url` lists for files on the clipboard ([ADR-0023](../adr/0023-macos-support.md)) |
 | Drag and drop | an `NSDraggingDestination` window at the shared edge to see a drag leave; a drag session to hand landed files to the target | none | The riskiest part; spike first, as M5-4 did on Wayland |
 | Screenshots | ScreenCaptureKit, `SCScreenshotManager` | Screen Recording; macOS asks again from time to time | Whole monitor and region, for agents |
 | `list_windows` | `CGWindowListCopyWindowInfo` | Screen Recording, for titles | Same tool as Windows and X11 |
@@ -123,7 +121,7 @@ needs a run on a real Mac.
 
 | id | Item | Deps | Size | Lanes, paths to watch | Mac |
 |---|---|---|---|---|---|
-| M10-1 | Scope docs follow ADR-0023: PRODUCT, ROADMAP's M10, `progress.toml` items | ADR-0023 accepted | S | planner's PR | no |
+| M10-1 | Scope docs follow ADR-0023: PRODUCT, ROADMAP's M10, `progress.toml` items | ADR-0023 | S | this plan's PR | no |
 | M10-2 | `macos` check in `after-review.yml` on `macos-latest`: build, clippy, test | M10-1 | S | maintainer `/approve` | no |
 | M10-3 | Spike on the runner: self-signed certificate, stable designated requirement over two builds, LaunchAgent, `Info.plist` keys | M10-2 | S | `design/m10-3/` | no |
 | M10-4 | `jc-platform-macos` crate, its package doc, `Displays`, and the scan code to `kVK_*` key map | M10-2 | M | `Cargo.toml` (shared append) | no |
@@ -149,14 +147,14 @@ needs a run on a real Mac.
 <!-- @section
 -->
 
-1. ADR-0023 accepted, then M10-1 (alone).
+1. M10-1, with ADR-0023 (done).
 2. M10-2, M10-6.
 3. M10-3, M10-4, M10-5.
 4. M10-7, M10-8, M10-9, M10-10, M10-12.
 5. M10-11, M10-13, M10-14, M10-15, M10-16.
 6. M10-17, then M10-18 on a Mac, then M10-19 and M10-20.
 
-Critical path: ADR-0023, M10-1, M10-2, M10-4, M10-7, M10-11, M10-18, M10-20. Everything
+Critical path: M10-1, M10-2, M10-4, M10-7, M10-11, M10-18, M10-20. Everything
 up to M10-17 can merge without a Mac, so the code can be ready while the hardware question
 is open; M10-18 is the gate for any Mac release. Mac rows launch only when Windows and Linux
 rows don't fill the six slots, so they never slow a Windows or Linux release.
@@ -167,7 +165,7 @@ rows don't fill the six slots, so they never slow a Windows or Linux release.
 depends_on = ["ADR-0003"]
 -->
 
-- `/accept ADR-0023`, and later the ADRs M10-16 and M10-17 open.
+- The ADRs M10-16 and M10-17 open, each `/accept`ed in the maintainer's own words.
 - `/approve` for `.github/workflows/after-review.yml` (M10-2) and
   `.github/workflows/release.yml` (M10-16).
 - Create the self-signed certificate's key as a release secret, or say an agent may make it

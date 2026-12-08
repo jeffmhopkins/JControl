@@ -2,14 +2,14 @@
 id = "ADR-0023"
 title = "Product scope and platforms: macOS"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0023: Product scope and platforms: macOS
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > ADR-0020's decision, restated with one change: macOS on Apple Silicon joins the platforms,

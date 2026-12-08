@@ -2,14 +2,15 @@
 id = "ADR-0020"
 title = "Product scope: files on the shared clipboard"
 kind = "adr"
-status = "accepted"
+status = "superseded"
+superseded_by = "ADR-0023"
 tier = "maintainer"
 -->
 
 # ADR-0020: Product scope: files on the shared clipboard
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0023](0023-macos-support.md)
 <!-- @generated end adr-status -->
 
 > ADR-0010's decision, restated with one change: the shared clipboard also carries files.

@@ -13,14 +13,14 @@ review_every = "30d"
 
 What JControl is and what it must never do. Intake wrote this doc from the maintainer's
 answers ([intake brief](agents/intake.md)). Scope and platform changes are maintainer tier
-([ADR-0020](adr/0020-files-on-the-shared-clipboard.md)).
+([ADR-0023](adr/0023-macos-support.md)).
 
 <a id="pitch"></a>
 ## Pitch
 <!-- @section
 -->
 
-JControl shares one mouse, keyboard and clipboard across Windows and Linux PCs on a local
+JControl shares one mouse, keyboard and clipboard across Windows, Linux and Mac computers on a local
 network, with drag-and-drop file transfer, automatic discovery and approve-once pairing.
 
 <a id="users"></a>
@@ -32,7 +32,8 @@ network, with drag-and-drop file transfer, automatic discovery and approve-once 
   reference setup is the maintainer's: two Windows PCs and one Ubuntu PC.
 - **Operating systems, in build order:** Windows 10 and 11 (x64), working Windows to Windows
   first; then Ubuntu's current release on GNOME Wayland; then Linux on X11; then KDE Plasma
-  on Wayland. macOS is out of scope.
+  on Wayland; then macOS 14 Sonoma and later on Apple Silicon, released once it passes the
+  demos on a real Mac ([macOS support](design/macos.md)). Intel Macs are out of scope.
 - **Hardware:** ordinary desktop PCs, any number of monitors each, on wired or Wi-Fi LAN.
   No special hardware.
 - **Setting:** a home or office LAN the user trusts enough to put their PCs on. JControl
@@ -125,7 +126,7 @@ feature:
 <!-- @section
 -->
 
-- macOS, mobile devices and remote access over the internet.
+- Intel Macs, mobile devices and remote access over the internet.
 - Screen sharing or remote viewing: each PC keeps its own monitors. The one exception is a
   still screenshot a paired agent asks for ([Agent control](#agents)).
 - Syncing folders, or file transfer other than drag and drop and the clipboard.
