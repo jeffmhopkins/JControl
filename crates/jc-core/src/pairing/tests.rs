@@ -17,6 +17,7 @@ fn pc(byte: u8, name: &str) -> PairedPc {
         fingerprint: fp(byte),
         name: name.to_owned(),
         last_address: None,
+        swap_command_ctrl: true,
     }
 }
 
@@ -244,4 +245,50 @@ fn agent_machines_are_pins_only_for_agents_here_while_the_network_switch_is_on()
         })
         .expect("saved");
     assert!(!store.is_agent_machine(&mine, &me), "network switch off");
+}
+
+#[test]
+fn the_command_ctrl_switch_is_saved_and_kept_when_the_save_fails() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("settings.toml");
+    let store = PairingStore::new(
+        Settings::new("Desk"),
+        Arc::new(MemorySecretStore::new()),
+        Some(path.clone()),
+    );
+    store
+        .pair(pc(1, "Laptop"), &TagSecret::from_bytes([9; 32]))
+        .expect("pairs");
+    store.set_command_ctrl_swap(&fp(1), false).expect("saves");
+    let loaded = Settings::load(&path).expect("loads").expect("exists");
+    assert_eq!(
+        loaded
+            .settings
+            .paired_pc(&fp(1))
+            .map(|p| p.swap_command_ctrl),
+        Some(false)
+    );
+    assert!(matches!(
+        store.set_command_ctrl_swap(&fp(2), false),
+        Err(StoreError::Pairing(PairingError::NotPaired(_)))
+    ));
+
+    let secrets = Arc::new(MemorySecretStore::new());
+    let mut settings = Settings::new("Desk");
+    settings
+        .pair(
+            pc(1, "Laptop"),
+            &TagSecret::from_bytes([3; 32]),
+            secrets.as_ref(),
+        )
+        .expect("pairs");
+    let (store, _dir) = unsavable(settings, secrets);
+    assert!(matches!(
+        store.set_command_ctrl_swap(&fp(1), false),
+        Err(StoreError::Save(_))
+    ));
+    assert_eq!(
+        store.paired_pc(&fp(1)).map(|p| p.swap_command_ctrl),
+        Some(true)
+    );
 }

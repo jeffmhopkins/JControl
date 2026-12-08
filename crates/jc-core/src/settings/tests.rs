@@ -10,6 +10,7 @@ fn pc(digit: char, name: &str) -> PairedPc {
         fingerprint: fp(digit),
         name: name.to_owned(),
         last_address: None,
+        swap_command_ctrl: true,
     }
 }
 
@@ -572,4 +573,38 @@ fn a_schema_7_agent_loads_without_a_launcher() {
         loaded.settings.agents.paired(),
         &[paired_agent('a', "Claude")]
     );
+}
+
+#[test]
+fn the_command_ctrl_switch_is_on_and_left_out_of_the_file_until_turned_off() {
+    let store = MemorySecretStore::new();
+    let mut settings = Settings::new("Desk");
+    settings
+        .pair(PairedPc::new(fp('a'), "Laptop"), &SECRET, &store)
+        .expect("pairs");
+    assert!(settings.paired()[0].swap_command_ctrl);
+    let text = settings.to_toml().expect("encodes");
+    assert!(!text.contains("swap_command_ctrl"), "{text}");
+
+    settings
+        .set_command_ctrl_swap(&fp('a'), false)
+        .expect("sets");
+    let text = settings.to_toml().expect("encodes");
+    assert!(text.contains("swap_command_ctrl = false"), "{text}");
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert!(!loaded.settings.paired()[0].swap_command_ctrl);
+    assert!(matches!(
+        settings.set_command_ctrl_swap(&fp('b'), false),
+        Err(PairingError::NotPaired(_))
+    ));
+}
+
+#[test]
+fn a_file_from_before_the_command_ctrl_switch_loads_with_it_on() {
+    let text = format!(
+        "schema = 9\nname = \"Desk\"\n[[paired]]\nfingerprint = \"{}\"\nname = \"Laptop\"\n",
+        "a".repeat(64)
+    );
+    let loaded = Settings::from_toml(&text).expect("decodes");
+    assert!(loaded.settings.paired()[0].swap_command_ctrl);
 }

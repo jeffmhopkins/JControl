@@ -981,6 +981,7 @@ mod tests {
                         fingerprint: fp(byte),
                         name: format!("PC {byte}"),
                         last_address: None,
+                        swap_command_ctrl: true,
                     },
                     &jc_proto::TagSecret::from_bytes([byte; 32]),
                 )

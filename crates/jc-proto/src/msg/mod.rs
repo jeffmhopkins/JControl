@@ -30,7 +30,7 @@ pub use clipboard::{
     MAX_CLIPBOARD_LEN,
 };
 pub use clipboard::{ClipboardFile, ClipboardFiles, MAX_CLIPBOARD_FILES, MAX_CLIPBOARD_FILES_LEN};
-pub use hello::{Hello, HelloRefused, VersionMismatch};
+pub use hello::{Hello, HelloRefused, Platform, VersionMismatch};
 pub use input::{
     Button, ButtonEvent, Input, KeyEvent, PointerMotion, Position, Press, ScanCode, WHEEL_NOTCH,
     Wheel,
@@ -66,6 +66,8 @@ pub enum Message {
     /// An agent's request relayed from the PC it runs on, the answer, and agent approvals
     /// and removals (ADR-0015).
     Agent(Agent),
+    /// The sender's operating system, sent right behind its [`Hello`] (ADR-0023).
+    Platform(Platform),
 }
 
 #[cfg(test)]
@@ -127,6 +129,8 @@ mod tests {
                 action: AgentAction::Screenshot { monitor: 0 },
             })),
             Message::Agent(Agent::Removed(Fingerprint([4; FINGERPRINT_LEN]))),
+            Message::Platform(Platform::Mac),
+            Message::Platform(Platform::Windows),
         ];
         let mut stream = Vec::new();
         for message in &messages {

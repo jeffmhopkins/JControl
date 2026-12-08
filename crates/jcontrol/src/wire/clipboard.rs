@@ -655,6 +655,7 @@ mod tests {
                         fingerprint: peer,
                         name: String::from("peer"),
                         last_address: None,
+                        swap_command_ctrl: true,
                     },
                     &TagSecret::from_bytes([1; 32]),
                 )

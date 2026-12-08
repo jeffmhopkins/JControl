@@ -59,7 +59,9 @@ depends_on = ["ADR-0014"]
   unpinned one only while pairing requests are on. The pins come from a `Pins` trait that
   core implements over its pairing store. On each connection the client opens one ordered
   control stream and both sides exchange `Hello`s on it first; a version mismatch sends
-  `HelloRefused` and closes. Every file transfer gets a stream of its own. A connection to an
+  `HelloRefused` and closes. Right behind its hello each side sends its `Platform`, which a
+  side that refused the hello never reads; `Connection::peer_platform` gives the peer's. A
+  hello or platform after the handshake closes the connection. Every file transfer gets a stream of its own. A connection to an
   unpinned PC carries pairing messages and nothing else, checked against the pins at each
   message and stream, so Approve opens it up and Unpair shuts it (R-NET-003). Addresses off
   the local network are neither contacted nor accepted (R-NET-001); an interface network of
