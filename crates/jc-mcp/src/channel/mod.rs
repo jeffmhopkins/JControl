@@ -72,6 +72,14 @@ pub enum ChannelError {
     /// (Windows only: another signed-in user may have taken the pipe's name first, #119).
     #[error("the local channel is served by another user's process")]
     NotThisUser,
+    /// JControl runs as administrator and this program doesn't, so Windows refuses it the
+    /// channel (Windows only).
+    #[error(
+        "JControl is running as administrator, so a program that isn't can't reach it: quit \
+         JControl from its tray menu and start it again from the Start menu, not as \
+         administrator"
+    )]
+    Elevated,
 }
 
 /// Writes one frame holding `value`, if its body is at most `max` bytes.

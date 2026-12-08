@@ -180,7 +180,8 @@ and macOS isn't supported.
 3. **Pair and arrange your PCs** as the [user guide](docs/USER-GUIDE.md) says: name each PC,
    pair them on the Pairing page, and drag them into place on the Layout page.
 4. **Keep them up to date** with **Check for updates** ([above](#update)). Install the same
-   release on every PC: PCs on different alpha releases don't connect.
+   release on every PC. Two PCs connect only while their releases speak the same protocol
+   version, and an alpha release may change it.
 
 Found a bug? Open an [issue](https://github.com/jeffmhopkins/JControl/issues) saying which
 PCs you used, what you did and what happened. Report a security problem privately, as

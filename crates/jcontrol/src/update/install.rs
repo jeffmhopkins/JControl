@@ -2,7 +2,10 @@
 //!
 //! - **Windows:** runs the per-user setup with `/S`. It closes this JControl, installs over it
 //!   and starts the new version, with no prompt: the firewall rule from the first install
-//!   stays. JControl quits as soon as setup has started.
+//!   stays. JControl quits as soon as setup has started. Setup always starts at the user's
+//!   normal level, even from a JControl running as administrator, so the new version never
+//!   inherits that elevation: an elevated JControl's local channel refuses every
+//!   `jcontrol mcp` an agent starts normally.
 //! - **Ubuntu:** installs the `.deb` with `pkexec apt-get install --no-remove`, which shows the system's
 //!   own password prompt, then starts the new version once this one has quit. Only an install
 //!   from the `.deb` (`/usr/bin/jcontrol`) updates this way.
@@ -18,9 +21,7 @@ const DEB_BINARY: &str = "/usr/bin/jcontrol";
 /// Runs the installer on `file`. `Ok` means the installer took over and JControl should quit.
 #[cfg(windows)]
 pub(super) fn run(file: &Path) -> Result<(), UpdateError> {
-    std::process::Command::new(file)
-        .arg("/S")
-        .spawn()
+    jc_platform_windows::elevation::spawn_as_user(file, &["/S"])
         .map(drop)
         .map_err(|e| UpdateError::Install(format!("Couldn't start the installer: {e}")))
 }

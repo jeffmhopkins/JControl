@@ -298,6 +298,10 @@ fn why_not(e: &ChannelError) -> String {
         ChannelError::NotRunning => {
             "JControl isn't running on this PC; ask the user to start it".to_owned()
         }
+        ChannelError::Elevated => "JControl is running as administrator, so this MCP server, \
+             which isn't, can't reach it; ask the user to quit JControl from its tray menu and \
+             start it again from the Start menu, not as administrator"
+            .to_owned(),
         other => format!("couldn't reach JControl: {other}"),
     }
 }
@@ -420,6 +424,8 @@ mod tests {
             assert!(!not_approved(status).is_empty(), "{status:?}");
         }
         assert!(why_not(&ChannelError::NotRunning).contains("isn't running"));
+        assert!(why_not(&ChannelError::Elevated).contains("running as administrator"));
+        assert!(!why_not(&ChannelError::Elevated).contains("local channel failed"));
     }
 
     #[test]

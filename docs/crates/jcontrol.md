@@ -135,7 +135,9 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0024"]
     follows redirects by hand only to GitHub's file stores, and saves to
     `%LOCALAPPDATA%\JControl\updates` or `$XDG_CACHE_HOME/jcontrol/updates` (emptied first),
     refusing and deleting a file whose size or SHA-256 differs. `install.rs` runs the
-    Windows setup with `/S`, which replaces and restarts JControl with no prompt, or on
+    Windows setup with `/S`, which replaces and restarts JControl with no prompt, always at
+    the user's normal level (`jc-platform-windows`' `spawn_as_user`), so a JControl running
+    as administrator doesn't come back elevated, where `jcontrol mcp` can't reach it; or on
     Ubuntu, only for `/usr/bin/jcontrol`, `pkexec apt-get install --no-remove` (which
     refuses to remove another package) and a restart two seconds after this process quits;
     the shell then quits.
