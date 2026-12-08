@@ -79,7 +79,7 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   most `MAX_TYPED_TEXT_LEN` bytes), and (ADR-0019) text for the clipboard (at most
   `MAX_AGENT_CLIPBOARD_LEN`), an image for the clipboard (`SetClipboardImage`, its PNG
   following in `ClipboardChunk`s, at most `MAX_CLIPBOARD_LEN`), or a file to send (its name,
-  at most `MAX_AGENT_FILE_NAME_LEN` bytes, and length), and (ADR-0022) `ListWindows`. The
+  at most `MAX_AGENT_FILE_NAME_LEN` bytes, and length), and (ADR-0024) `ListWindows`. The
   target answers with one
   `AgentReply` carrying the id: done, its monitors, a `ScreenshotStart` followed by
   `ScreenshotChunk`s of at most `SCREENSHOT_CHUNK_LEN` bytes (a PNG of at most

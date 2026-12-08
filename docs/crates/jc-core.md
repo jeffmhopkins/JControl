@@ -17,7 +17,7 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jc-core/src/**"]
-depends_on = ["ADR-0014", "ADR-0022"]
+depends_on = ["ADR-0014", "ADR-0024"]
 -->
 
 - **Owns:** the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, the agent audit log, and the platform traits `InputCapture`, `InputInject`, `ScreenCapture`, `Clipboard`, `DragDrop` and `Displays`.
@@ -42,7 +42,7 @@ secrets are `jc_proto::Fingerprint` and `jc_proto::TagSecret`; the file keeps a 
 as 64 lowercase hex digits (`settings::fingerprint_hex`) and the credential store files a
 secret under `pairing-tag:<hex>`.
 
-The agent settings ([ADR-0022](../adr/0022-agent-regions-and-windows.md)) are `Settings::agents`,
+The agent settings ([ADR-0024](../adr/0024-network-agents.md)) are `Settings::agents`,
 in `src/settings/agents.rs`: this PC's `AgentSwitches` (allow agents, screenshots, mouse,
 keyboard, clipboard, files and agents on other PCs, all off on install, and the whole `[agents]` table left out
 of the file while they are) and one `PairedAgent` per agent (its fingerprint, name, the
@@ -59,10 +59,10 @@ PC, action, target, outcome), and one per connection refused for its launcher (`
 (`%LOCALAPPDATA%\JControl`, or `~/.local/share/jcontrol`), `0600` on Unix. An entry holds a
 screenshot's or pasted image's size, the number of characters typed or put on the
 clipboard, a sent file's length, and how many windows were listed (`list_windows:<n>`,
-ADR-0022), never pixels, text, a file's name or content, or a window's title or program. `latest` reads
+ADR-0024), never pixels, text, a file's name or content, or a window's title or program. `latest` reads
 the newest entries for the MCP page, and `prune` deletes those older than 30 days.
 `ScreenCapture::windows` lists the windows on screen on the virtual desktop
-(`DesktopWindow`), where a platform can (ADR-0022); on Wayland it is `Unsupported`, with
+(`DesktopWindow`), where a platform can (ADR-0024); on Wayland it is `Unsupported`, with
 `NO_WINDOW_LIST`. It has no default, so a wrapper that boxes a backend must pass it through. For `list_windows`, behind the screenshots switch and taking no control,
 `src/agents/windows.rs` places each on the monitor it overlaps most, cut to it, in that
 monitor's pixels, keeps at most `MAX_AGENT_WINDOWS` with titles and program names cut to

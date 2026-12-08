@@ -2,14 +2,14 @@
 id = "ADR-0024"
 title = "Agent control over MCP: agents on other machines on the LAN"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0024: Agent control over MCP: agents on other machines on the LAN
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > ADR-0022's decision, restated with one change: an agent on another machine on the local
