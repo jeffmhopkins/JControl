@@ -39,9 +39,8 @@ jiff = { version = "1.1.0", default-features = false, features = ["std", "tz-sys
 # root lists that ADR-0011 doesn't list. rustls runs on the aws-lc-rs provider jc-net already
 # uses, so no second crypto library. `sha2` checks the download against GitHub's digest;
 # `serde_json` reads the API's answer and `semver` orders versions. All but ureq and
-# rustls-native-certs were already in the tree. ureq stays on 3.5: 3.6 needs rustls 0.23.48,
-# whose QUIC check refuses jc-net's narrowed provider (#179).
-ureq = { version = "~3.5.0", default-features = false, features = ["rustls-no-provider"] }
+# rustls-native-certs were already in the tree.
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider"] }
 rustls-native-certs = "0.8"
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
 sha2.workspace = true

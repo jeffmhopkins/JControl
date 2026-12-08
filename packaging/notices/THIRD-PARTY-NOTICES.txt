@@ -251,7 +251,7 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   unicode-properties v0.1.5
   unicode-segmentation v1.13.3
   untrusted v0.9.0
-  ureq v3.5.2
+  ureq v3.6.0
   ureq-proto v0.7.2
   utf8-zero v0.8.1
   uuid v1.29.3
@@ -4931,7 +4931,7 @@ SOFTWARE.
 MIT License
 
 Used by:
-  ureq 3.5.2 (https://github.com/algesten/ureq)
+  ureq 3.6.0 (https://github.com/algesten/ureq)
 
 MIT License
 
