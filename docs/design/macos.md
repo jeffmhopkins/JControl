@@ -26,7 +26,7 @@ depends_on = ["ADR-0023"]
   an Intel build would double the testing for a shrinking set of Macs.
 - **Everything Windows has:** M1 to M4 (pairing, one mouse and keyboard, the clipboard with
   files, drag and drop) and agent control over MCP (M9,
-  [ADR-0022](../adr/0022-agent-regions-and-windows.md)).
+  [ADR-0024](../adr/0024-network-agents.md)).
 - **No paid Apple account.** A self-signed certificate keeps the app's signature the same
   across versions; downloads are not notarized ([signing](#signing)).
 - **Released only once tested on a Mac.** Code merges when it builds and passes unit tests

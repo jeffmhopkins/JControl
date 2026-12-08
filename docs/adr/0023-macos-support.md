@@ -73,7 +73,7 @@ What the product does and where it runs is maintainer tier
   Sonoma and later on Apple Silicon. Intel Macs and mobile are out of scope.
 - **macOS:**
   - Everything above, and agent control over MCP
-    ([ADR-0022](0022-agent-regions-and-windows.md)), through a new `jc-platform-macos`
+    ([ADR-0024](0024-network-agents.md)), through a new `jc-platform-macos`
     crate: event taps and posted events for input, ScreenCaptureKit for screenshots, the
     general pasteboard for the clipboard.
   - JControl runs as a menu bar app with no Dock icon, starts at sign-in from a LaunchAgent
