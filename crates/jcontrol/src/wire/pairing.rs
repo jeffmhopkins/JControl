@@ -726,6 +726,8 @@ impl Core {
                 self.advertise();
             }
             Event::Connected { .. } | Event::Disconnected(_) => self.pairings(),
+            // An agent machine's tag secret is kept when it pairs, which turns this off.
+            Event::AgentPairing(_) => self.advertise(),
             Event::Discoverable(_) => {
                 self.send(ShellUpdate::Discoverable(
                     self.peers.discoverable_for(Instant::now()),

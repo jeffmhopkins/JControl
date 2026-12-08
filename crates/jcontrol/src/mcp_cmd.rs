@@ -131,6 +131,13 @@ fn standing(name: &str, shown: &str, status: AgentStatus) -> String {
             "JControl refused \"{name}\" ({shown}): it couldn't tell which program started \
              this agent, or this jcontrol isn't the one running."
         ),
+        AgentStatus::NetworkOff => format!(
+            "\"{name}\" ({shown}): this PC doesn't allow agents from other machines on your \
+             network. Turn on that switch on JControl's MCP page."
+        ),
+        AgentStatus::WrongMachine => {
+            format!("JControl refused \"{name}\" ({shown}): it was paired from another machine.")
+        }
     }
 }
 

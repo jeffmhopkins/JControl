@@ -46,10 +46,12 @@ depends_on = ["ADR-0014", "ADR-0024"]
   - `src/relay.rs`: the local channel's messages. `ToMain::Hello` names the agent and its
     public key, the process answers `FromMain::Challenge`, `ToMain::Proof` signs it, and
     `FromMain::Status` says where the agent stands (approved, not paired, prompt shown,
-    Agent pairing off, declined, or removed: a key the user removed is never approved again, so `jcontrol mcp` deletes it, makes a new key under the same name and asks once more; or refused for its launcher: started by another program than the one it was paired from, or by one that couldn't be identified). Then each `Call` (`ListPcs`, `Act` with a PC and an
+    Agent pairing off, declined, or removed: a key the user removed is never approved again, so `jcontrol mcp` deletes it, makes a new key under the same name and asks once more; or refused for its launcher: started by another program than the one it was paired from, or by one that couldn't be identified; or, for a network agent (ADR-0024), refused because this PC doesn't allow agents from other machines on the network, or because it connected from another machine than the one it was paired from). Then each `Call` (`ListPcs`, `Act` with a PC and an
     `AgentAction`, `SetClipboardImage` with the PNG, or `SendFile` with the path) gets one
-    `Reply` (`FileSent` saying where a file landed). `LOCAL_VERSION` is 3. These never leave the PC; the process relays an action
-    for a peer as `jc-proto`'s `AgentRequest`.
+    `Reply` (`FileSent` saying where a file landed). `LOCAL_VERSION` is 3. For a local agent these never leave the PC; a network agent's
+    `jcontrol mcp --remote` sends them over its agent link, so a change to them bumps
+    `PROTOCOL_VERSION` too. The process relays an action for a peer as `jc-proto`'s
+    `AgentRequest`.
   - `src/agent_key.rs`: the agent's ECDSA P-384 key pair, one per agent name, kept in the
     OS credential store under `mcp-agent:<name>` and made on the first start. Its
     fingerprint is the SHA-256 of its public key.
@@ -66,7 +68,10 @@ depends_on = ["ADR-0014", "ADR-0024"]
     pair while Agent pairing is on and whose launcher is known, checks each call against
     `jc-proto`'s limits (an `Act` can't carry an image or a file, which have their own
     calls), and hands an approved agent's calls to an `AgentHost`, which the
-    binary's agent wiring implements, checking the launcher too. `launcher/` finds the
+    binary's agent wiring implements, checking the launcher too. `serve_network` serves a
+    network agent the same way over its agent link's stream, naming its machine
+    (`AgentMachine`: fingerprint, name, address and the link's tag secret); such an agent
+    has no launcher, and the host checks its machine instead. `launcher/` finds the
     program that started a connection's `jcontrol mcp` (ADR-0019): the peer's process id
     (`SO_PEERCRED`, or `GetNamedPipeClientProcessId`), a check that the peer runs this
     JControl's own executable, then its parent, passing over shells and `env` (at most four)
