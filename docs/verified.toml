@@ -123,9 +123,6 @@ stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earl
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
-["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:0c10edbcd9ce3fd7", by = "agent:builder", note = "Re-read the crate table: jc-mcp still owns the local channel and pairing requests, jcontrol the binary and jcontrol mcp; the new ask-outcome state and connections log change no ownership" }
-
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
 
@@ -777,9 +774,6 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
-["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:0c10edbcd9ce3fd7", by = "agent:builder", note = "Re-read the agent wiring bullet: added agent-connections.log for launcher-lookup refusals and connection errors; mcp_cmd prints the new Asking notice, CLI text otherwise unchanged" }
-
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
@@ -794,6 +788,9 @@ stamp = { hash = "b3:46b10f79ac0b2154", by = "agent:builder-M7-8", note = "M7-8:
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/windows.rs"]
 stamp = { hash = "b3:72fee0a8683c76d1", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/cli.rs"]
+stamp = { hash = "b3:cd22d07a7f87c032", by = "agent:builder-help", note = "Windows subsystem bullet now says jcontrol --help/--version/unknown args borrow the terminal console via src/cli.rs and exit without starting the tray app; rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/dbusmenu.rs"]
 stamp = { hash = "b3:afe718b3623118e2", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
@@ -814,7 +811,7 @@ stamp = { hash = "b3:5dac02629f3457ed", by = "agent:claude-m9-7", note = "agents
 stamp = { hash = "b3:8a68a3128261a0fd", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
-stamp = { hash = "b3:fbb7337e05066109", by = "agent:builder-installer-fix", note = "Windows subsystem bullet now says only jcontrol mcp borrows a terminal's console (review N1 on #162), and the tray app never does; checked against main.rs" }
+stamp = { hash = "b3:485692c19e788162", by = "agent:builder-help", note = "Windows subsystem bullet now says jcontrol --help/--version/unknown args borrow the terminal console via src/cli.rs and exit without starting the tray app; rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/mcp_cmd.rs"]
 stamp = { hash = "b3:79774bbc45a259fa", by = "agent:builder", note = "Re-read the agent wiring bullet: added agent-connections.log for launcher-lookup refusals and connection errors; mcp_cmd prints the new Asking notice, CLI text otherwise unchanged" }
@@ -1659,14 +1656,8 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 ["USER-GUIDE#first-start-ubuntu"."body"]
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
-["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:0c10edbcd9ce3fd7", by = "agent:builder", note = "Re-read: the change adds agent-connections.log and a pairing-ask outcome on refused agent calls; this section (first-start-ubuntu) covers no agent or MCP behaviour, still holds" }
-
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
-
-["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:0c10edbcd9ce3fd7", by = "agent:builder", note = "Re-read: the change adds agent-connections.log and a pairing-ask outcome on refused agent calls; this section (layout) covers no agent or MCP behaviour, still holds" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:bac1cdcdaa046c45", by = "agent:builder", note = "Re-read the MCP section; added a 'no prompt appears' paragraph: refusals now say how the pairing ask went, and agent-connections.log in the log folder" }
@@ -1674,30 +1665,15 @@ stamp = { hash = "b3:bac1cdcdaa046c45", by = "agent:builder", note = "Re-read th
 ["USER-GUIDE#mcp"."dep:ADR-0019"]
 stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
 
-["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:0c10edbcd9ce3fd7", by = "agent:builder", note = "Re-read the MCP section; added a 'no prompt appears' paragraph: refusals now say how the pairing ask went, and agent-connections.log in the log folder" }
-
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
-
-["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:0c10edbcd9ce3fd7", by = "agent:builder", note = "Re-read: the change adds agent-connections.log and a pairing-ask outcome on refused agent calls; this section (name) covers no agent or MCP behaviour, still holds" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:708d5650c7f593df", by = "agent:builder-nearby-pcs", note = "Step 1 turns on Discoverable on Pairing under Nearby PCs; step 2 goes to Pairing; the + Pair another PC paragraph now says Discoverable and Nearby PCs stay at the bottom of Pairing; Remove is on Pairing; page names match the renamed rail" }
 
-["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:0c10edbcd9ce3fd7", by = "agent:builder", note = "Re-read: the change adds agent-connections.log and a pairing-ask outcome on refused agent calls; this section (pair) covers no agent or MCP behaviour, still holds" }
-
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
-["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:0c10edbcd9ce3fd7", by = "agent:builder", note = "Re-read: the change adds agent-connections.log and a pairing-ask outcome on refused agent calls; this section (sign-in) covers no agent or MCP behaviour, still holds" }
-
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:2c561213a34395a7", by = "agent:builder", note = "Re-read: added Ctrl+Alt+Esc to bring a stuck pointer home, matching Crossing::forward's HOME_KEY check" }
-
-["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:0c10edbcd9ce3fd7", by = "agent:builder", note = "Re-read: the change adds agent-connections.log and a pairing-ask outcome on refused agent calls; this section (use) covers no agent or MCP behaviour, still holds" }
 
