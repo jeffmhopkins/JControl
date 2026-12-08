@@ -358,7 +358,7 @@ stamp = { hash = "b3:020fc83f010d40a0", by = "agent:builder-M9-3", note = "Re-re
 stamp = { hash = "b3:9b56dcc30281d1a8", by = "agent:builder", note = "Re-read against #119: the channel bullet and Unsafe line now name the pipe server's same-user check (NotThisUser)" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/crop.rs"]
-stamp = { hash = "b3:2766f79cb580e40c", by = "agent:builder-mcp-region", note = "Re-read after review N1: crop.rs now sizes png's decode limit from the screenshot's reported size and checks it; the Layout bullets (region argument, src/crop.rs decode-cut-encode) still hold, as does #172's run.rs and start-on-first-request text." }
+stamp = { hash = "b3:fe165f88ab568121", by = "agent:builder-mcp-region", note = "Re-read after #177 round 1 B1: crop.rs refuses a reported size over MAX_PIXELS and a header of another size before allocating; the Layout's src/crop.rs bullet (decode, cut, encode; outside is an error) still holds." }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/keys.rs"]
 stamp = { hash = "b3:2678206e8626e6fa", by = "agent:builder-M9-3", note = "Re-read against the new crate: Owns, Never (no network listener: Unix socket or named pipe only) and Depends on (jc-core, jc-proto) hold; replaced 'no code yet' with the Layout of server, keys, relay, agent_key, channel and run, the Windows-only unsafe, and that the audit log is M9-1/M9-2's" }
