@@ -106,7 +106,7 @@ stamp = { hash = "b3:b3940d165fd1fd37", by = "agent:builder", note = "Re-read th
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
 ["ARCH#components"."dep:CRATE-JC-MCP#overview"]
-stamp = { hash = "b3:4f5d9db3c40daec4", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
+stamp = { hash = "b3:81ba2e486c4dd761", by = "agent:m10-builder", note = "jc-mcp row still holds: the launcher change keeps it a local-channel MCP server that opens no network listener" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:a9b55c4388fa8cda", by = "agent:builder", note = "Re-read the components table after the jc-net overview gained the rustls 0.23.48 Initial-suite paragraph: jc-net's Owns/Never row is unchanged and still accurate." }
@@ -325,7 +325,7 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
 ["CRATE-JC-MCP#overview"."body"]
-stamp = { hash = "b3:4f5d9db3c40daec4", by = "agent:builder-mcp-windows", note = "Re-read: twelve tools with list_windows (JSON per window), Reply::Windows, LOCAL_VERSION 3; the region and #172 text still hold." }
+stamp = { hash = "b3:81ba2e486c4dd761", by = "agent:m10-builder", note = "launcher/mod.rs: an OS other than Linux and Windows now walks a lookup whose every question fails and peer_pid returns Unsupported; added the line that such an OS (macOS until M10-15) refuses every agent" }
 
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -346,7 +346,7 @@ stamp = { hash = "b3:421369837ff89770", by = "agent:m9-10-builder", note = "Elev
 stamp = { hash = "b3:457fe28275786f30", by = "agent:m9-9-builder", note = "M9-9: added channel/launcher (peer pid, jcontrol check, parent walk past shells, Linux /proc, Windows snapshot + WinTrust publisher), host refusing unknown/other launchers, the two new statuses, and launcher/windows.rs under Unsafe" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/channel/launcher/mod.rs"]
-stamp = { hash = "b3:8293d8ec94d1eb9a", by = "agent:m9-9-builder", note = "M9-9: added channel/launcher (peer pid, jcontrol check, parent walk past shells, Linux /proc, Windows snapshot + WinTrust publisher), host refusing unknown/other launchers, the two new statuses, and launcher/windows.rs under Unsafe" }
+stamp = { hash = "b3:f4728aaba452a757", by = "agent:m10-builder", note = "launcher/mod.rs: an OS other than Linux and Windows now walks a lookup whose every question fails and peer_pid returns Unsupported; added the line that such an OS (macOS until M10-15) refuses every agent" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/channel/launcher/windows.rs"]
 stamp = { hash = "b3:d6c99435f36fe1e4", by = "agent:m9-9-builder", note = "M9-9: added channel/launcher (peer pid, jcontrol check, parent walk past shells, Linux /proc, Windows snapshot + WinTrust publisher), host refusing unknown/other launchers, the two new statuses, and launcher/windows.rs under Unsafe" }
@@ -391,7 +391,7 @@ stamp = { hash = "b3:1304355b25c25d16", by = "agent:builder-pqc", note = "Re-rea
 stamp = { hash = "b3:e48f719f174ecb98", by = "agent:builder", note = "Re-read against #95: Identity::open reports Origin::Replaced for a replaced P-256 identity; rest unchanged" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/identity/store.rs"]
-stamp = { hash = "b3:db1616fddd23f71f", by = "agent:builder-M1-3", note = "Identity bullet for src/identity/: P-256 key and rcgen self-signed cert kept in the OS credential store, malformed entries refused not replaced, id = SHA-256 of the cert DER, short form 8 hex chars + four Okabe-Ito squares from bytes 4..8. This push: the store line now names keyring-core on Windows and secret-service 6 on Linux (store.rs), replacing keyring, whose Linux store pulls unmaintained zbus 5 crates. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:afdda2de5763a822", by = "agent:m10-builder", note = "store.rs: describe() is compiled only where a real store uses it (Windows, Linux); the overview's store list is unchanged" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/lib.rs"]
 stamp = { hash = "b3:fcc35226af8ee0b1", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
@@ -838,10 +838,10 @@ stamp = { hash = "b3:e71533e6b2c0f1ee", by = "agent:one-click-update", note = "U
 stamp = { hash = "b3:79774bbc45a259fa", by = "agent:builder", note = "Re-read the agent wiring bullet: added agent-connections.log for launcher-lookup refusals and connection errors; mcp_cmd prints the new Asking notice, CLI text otherwise unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
-stamp = { hash = "b3:84b44d692efe1f41", by = "agent:builder", note = "Shots now forwards windows() to the backend and wire/agents Unsupported answers it; overview's platform::agents description still holds, no text names the forwarding" }
+stamp = { hash = "b3:c04d4f34e56a29b5", by = "agent:m10-builder", note = "platform.rs Input::new and OsClipboard::new, tray/agent.rs's dot helpers and wire/pairing.rs OffRuntime are compiled only on Windows, Linux and in tests, so the macOS build has no dead code; behaviour on Windows and Linux unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/agent.rs"]
-stamp = { hash = "b3:afcb9849cf15ac3c", by = "agent:claude-m9-7", note = "Re-read the tray/agent.rs bullet: dropping the dead-code expectations changes no behaviour; both trays draw the dot as written" }
+stamp = { hash = "b3:5b697cb191192c12", by = "agent:m10-builder", note = "platform.rs Input::new and OsClipboard::new, tray/agent.rs's dot helpers and wire/pairing.rs OffRuntime are compiled only on Windows, Linux and in tests, so the macOS build has no dead code; behaviour on Windows and Linux unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/icon.rs"]
 stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
@@ -961,7 +961,7 @@ stamp = { hash = "b3:d04bced9ab4a8b3c", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
-stamp = { hash = "b3:eb0267a767041a6e", by = "agent:builder", note = "Re-read the shell paragraph on top of main's Pairing page: added the other-sharing-app watch and card; main's page summary still holds" }
+stamp = { hash = "b3:847b349265ce46ce", by = "agent:m10-builder", note = "platform.rs Input::new and OsClipboard::new, tray/agent.rs's dot helpers and wire/pairing.rs OffRuntime are compiled only on Windows, Linux and in tests, so the macOS build has no dead code; behaviour on Windows and Linux unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
 stamp = { hash = "b3:ab9f70d8e20d2439", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
@@ -1015,7 +1015,7 @@ stamp = { hash = "b3:a396821b70eee0e0", by = "agent:drift-batch", note = "New de
 stamp = { hash = "b3:fbf887268466cf56", by = "agent:drift-batch", note = "New depends_on ADR-0007; the dry-run list still names the trigger and board checks ADR-0007 relies on; step 1 no longer names an ADR range" }
 
 ["DESIGN#ci"."body"]
-stamp = { hash = "b3:115eacfdbf2cfffe", by = "agent:builder-M1-10", note = "B1 fix: section now says the dispatch runs on the after-review branch, holding only main's commits and moved by the workflow on each push to main, so PR code never gets main's cache scope; rest of the after-review paragraph re-checked against the workflow" }
+stamp = { hash = "b3:fc64a6df9ed29485", by = "agent:m10-builder", note = "after-review.yml gains test-macos on macos-latest with its pending and report steps; the after-review paragraph now names both jobs and that neither is required" }
 
 ["DESIGN#ci"."dep:ADR-0004"]
 stamp = { hash = "b3:0c7cd60fc114a801", by = "agent:drift-batch", note = "New CI section covering ci.yml, main-health, progress, after-review, the four composite actions, the node tests and the session hook; each paragraph checked against its file, including the pack-driven stack setup and main-health's main-only check_suite filter" }
@@ -1063,7 +1063,7 @@ stamp = { hash = "b3:d660821ebeafff46", by = "agent:reviewer-fix", note = "REVIE
 stamp = { hash = "b3:af4a97ec4e1048f7", by = "agent:reviewer-fix", note = "Added that governance.yml and review-gate.yml fail closed off main and wave/*, the review-gate paragraph's base check, and the YAML test's guard assertions" }
 
 ["DESIGN#ci"."file:.github/workflows/after-review.yml"]
-stamp = { hash = "b3:3ebe4c7d8ca6de08", by = "agent:ops", note = "Re-read 'after-review.yml' against fetch-depth: 0 on the sync job's checkout. It still says the workflow moves the after-review branch to main's head on each push; this change makes that push succeed (a shallow clone refused it as 'fetch first'). Nothing else changes." }
+stamp = { hash = "b3:bbb48be77b78f245", by = "agent:m10-builder", note = "after-review.yml gains test-macos on macos-latest with its pending and report steps; the after-review paragraph now names both jobs and that neither is required" }
 
 ["DESIGN#ci"."file:.github/workflows/ci.yml"]
 stamp = { hash = "b3:584ca2c1b95cc68b", by = "agent:drift-batch", note = "New CI section covering ci.yml, main-health, progress, after-review, the four composite actions, the node tests and the session hook; each paragraph checked against its file, including the pack-driven stack setup and main-health's main-only check_suite filter" }
