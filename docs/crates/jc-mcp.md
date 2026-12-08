@@ -74,6 +74,7 @@ depends_on = ["ADR-0014", "ADR-0022"]
     and records the executable's name and path; Windows reads the process snapshot and
     records the name and the publisher of a verified Authenticode signature (WinTrust with
     cached revocation data only, so nothing leaves the PC), or the path when it is unsigned.
+    Any other OS (macOS, until M10-15) identifies no peer, so every agent is refused.
   - `src/run.rs`: `jcontrol mcp` itself. Once the MCP client has started (its
     `notifications/initialized`, or, for a client on MCP's stateless lifecycle that never
     initializes, such as Claude Code, its first `tools/list` or `tools/call`, which names

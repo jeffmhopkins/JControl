@@ -10,6 +10,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
+#[cfg(any(windows, target_os = "linux", test))]
 use super::icon::Rgba;
 
 /// Whether an agent is in control of this PC now.
@@ -17,9 +18,11 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 
 /// The dot's radius, as a share of the icon's size: the mockup's 9-point dot on a 22-point
 /// icon, a touch larger so it reads at 16 pixels.
+#[cfg(any(windows, target_os = "linux", test))]
 const DOT: f32 = 0.22;
 
 /// The clear ring round the dot, as a share of the icon's size: the mockup's 2 points.
+#[cfg(any(windows, target_os = "linux", test))]
 const RING: f32 = 2.0 / 22.0;
 
 /// Sets whether an agent is in control. Returns whether that changed, so the caller redraws
@@ -29,11 +32,13 @@ pub(crate) fn publish(active: bool) -> bool {
 }
 
 /// Whether an agent is in control now.
+#[cfg(any(windows, target_os = "linux", test))]
 pub(crate) fn current() -> bool {
     ACTIVE.load(Ordering::Relaxed)
 }
 
 /// `icon` with the dot in `accent` at its top right, the icon cleared in a ring round it.
+#[cfg(any(windows, target_os = "linux", test))]
 pub(crate) fn with_dot(mut icon: Rgba, accent: [u8; 3]) -> Rgba {
     let s = icon.size as f32;
     let r = (DOT * s / 2.0).max(2.0);

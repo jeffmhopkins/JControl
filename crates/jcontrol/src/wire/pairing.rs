@@ -30,9 +30,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use jc_core::pairing::{PairingStore, PromptId};
 use jc_core::session::{AskError, Event, Peers};
-use jc_core::settings::{
-    Fingerprint, SecretStore, SecretStoreError, Settings, SettingsError, settings_path,
-};
+use jc_core::settings::{Fingerprint, SecretStore, Settings, SettingsError, settings_path};
 use jc_discovery::advert::{Found, MAX_NAME_LEN, Sighting};
 use jc_discovery::service::{self, Browser, Discovery};
 use jc_discovery::tag::Hour;
@@ -351,24 +349,27 @@ fn secret_store() -> Arc<dyn SecretStore + Send + Sync> {
 /// runtime's thread is the one blocked in the call, so the connection would never be driven
 /// and the call would never return. On a fresh thread no runtime is current, so zbus drives
 /// the connection itself (review of #56, B1).
+#[cfg(any(windows, target_os = "linux", test))]
 pub(crate) struct OffRuntime<S>(pub(crate) S);
 
+#[cfg(any(windows, target_os = "linux", test))]
 impl<S: SecretStore + Sync> SecretStore for OffRuntime<S> {
-    fn get(&self, account: &str) -> Result<Option<Vec<u8>>, SecretStoreError> {
+    fn get(&self, account: &str) -> Result<Option<Vec<u8>>, jc_core::settings::SecretStoreError> {
         off_runtime(|| self.0.get(account))
     }
 
-    fn set(&self, account: &str, secret: &[u8]) -> Result<(), SecretStoreError> {
+    fn set(&self, account: &str, secret: &[u8]) -> Result<(), jc_core::settings::SecretStoreError> {
         off_runtime(|| self.0.set(account, secret))
     }
 
-    fn delete(&self, account: &str) -> Result<(), SecretStoreError> {
+    fn delete(&self, account: &str) -> Result<(), jc_core::settings::SecretStoreError> {
         off_runtime(|| self.0.delete(account))
     }
 }
 
 /// Runs `call` on a new thread, which has no tokio runtime, and returns what it returned.
 /// A panic in it carries on in the caller.
+#[cfg(any(windows, target_os = "linux", test))]
 fn off_runtime<T: Send>(call: impl FnOnce() -> T + Send) -> T {
     std::thread::scope(|scope| {
         scope
@@ -934,7 +935,7 @@ mod tests {
 
     use jc_discovery::tag::PairingTag;
 
-    use jc_core::settings::MemorySecretStore;
+    use jc_core::settings::{MemorySecretStore, SecretStoreError};
 
     use super::*;
     use crate::ui::shell::link::{self, ShellLink};
