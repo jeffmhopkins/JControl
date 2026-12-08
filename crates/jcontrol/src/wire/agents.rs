@@ -73,7 +73,7 @@ use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
 use crate::platform::IdleClock;
-use crate::ui::banner::Controlling;
+use crate::ui::banner::{ControlMonitor, Controlling};
 use crate::ui::pages::mcp::{
     AGENT_PAIRING_FOR, AgentPrompt, AgentView, LOG_SHOWN, LogLine, McpAction, McpUpdate, Switches,
 };
@@ -1427,20 +1427,37 @@ fn from_core(s: AgentSwitches) -> Switches {
     }
 }
 
-/// Each monitor's left, top, width and height, for the banner.
-fn rects(monitors: &Monitors) -> Vec<[i32; 4]> {
+/// Each monitor's left, top, width and height, with its DPI where the OS gives one, for the
+/// banner's border, which is placed at each monitor's own scale.
+fn rects(monitors: &Monitors) -> Vec<ControlMonitor> {
     monitors
         .0
         .iter()
         .map(|m| {
-            [
+            let rect = [
                 m.origin.x,
                 m.origin.y,
                 i32::try_from(m.width).unwrap_or(i32::MAX),
                 i32::try_from(m.height).unwrap_or(i32::MAX),
-            ]
+            ];
+            ControlMonitor {
+                rect,
+                dpi: monitor_dpi(rect),
+            }
         })
         .collect()
+}
+
+/// A monitor's DPI from Windows, which scales each monitor on its own.
+#[cfg(windows)]
+fn monitor_dpi(rect: [i32; 4]) -> Option<u32> {
+    jc_platform_windows::monitor_dpi(rect)
+}
+
+/// Elsewhere the main window's scale stands in for every monitor's.
+#[cfg(not(windows))]
+const fn monitor_dpi(_rect: [i32; 4]) -> Option<u32> {
+    None
 }
 
 /// When each agent last acted on the PC `me`, from the log.
@@ -1564,6 +1581,10 @@ impl ScreenCapture for Unsupported {
         &mut self,
         _: &jc_core::msg::Monitor,
     ) -> Result<jc_core::platform::Screenshot, PlatformError> {
+        Err(self.0.clone())
+    }
+
+    fn windows(&mut self) -> Result<Vec<jc_core::platform::DesktopWindow>, PlatformError> {
         Err(self.0.clone())
     }
 }
@@ -1921,7 +1942,10 @@ mod tests {
             _ => None,
         });
         assert_eq!(control.agent, "Claude");
-        assert_eq!(control.monitors, [[0, 0, 1920, 1080]]);
+        assert_eq!(
+            control.monitors.iter().map(|m| m.rect).collect::<Vec<_>>(),
+            [[0, 0, 1920, 1080]]
+        );
 
         // Stop ends control, and agents wait until the user is idle.
         pc.wire.stop_agent();

@@ -102,8 +102,11 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0022"]
     drawn as four thin always-on-top strips per monitor that let clicks through, and a
     banner at the top of the first naming the agent, with `Ctrl+Alt+Esc` and Stop. The
     banner only reports Stop (`ShellCommand::StopAgent`); the core ends the agent's control.
-    The core reports the monitors in physical pixels (`Controlling`) and the shell places the
-    windows in points at its own scale. On a Wayland session (`overlays_placed`), where an
+    The core reports the monitors in physical pixels (`Controlling`), each with its DPI on
+    Windows (`jc_platform_windows::monitor_dpi`), and the shell turns each into points at
+    that monitor's own scale, since each overlay window is placed at the scale of the
+    monitor it sits on; where a monitor's DPI isn't known (Linux), the main window's scale
+    stands in. On a Wayland session (`overlays_placed`), where an
     app can't place its windows or keep them on top, there is no border and the banner is a
     small ordinary window round the same pill, placed by the desktop, as the maintainer
     chose. While an agent is in control the shell asks eframe

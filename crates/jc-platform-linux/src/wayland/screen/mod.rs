@@ -26,7 +26,9 @@ use std::time::Duration;
 use ashpd::desktop::ResponseError;
 use ashpd::desktop::screenshot::Screenshot as PortalScreenshot;
 use jc_core::msg::Monitor;
-use jc_core::platform::{Displays, PlatformError, ScreenCapture, Screenshot};
+use jc_core::platform::{
+    DesktopWindow, Displays, NO_WINDOW_LIST, PlatformError, ScreenCapture, Screenshot,
+};
 
 /// How long one screenshot may take, a first prompt included.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(60);
@@ -69,6 +71,13 @@ impl<D: Displays> ScreenCapture for PortalScreen<D> {
             height: shot.height,
             png: image::encode_png(&shot)?,
         })
+    }
+
+    /// # Errors
+    /// Always [`PlatformError::Unsupported`]: Wayland gives no program the other programs'
+    /// windows (ADR-0022).
+    fn windows(&mut self) -> Result<Vec<DesktopWindow>, PlatformError> {
+        Err(PlatformError::Unsupported(NO_WINDOW_LIST))
     }
 }
 
