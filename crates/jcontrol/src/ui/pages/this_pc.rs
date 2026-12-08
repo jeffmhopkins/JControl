@@ -1,9 +1,13 @@
 //! This PC: how other PCs see this one (its name and fingerprint) and the Appearance setting,
 //! as in the approved mockup's "Pair: discover and connect" screen (design/gui-decisions.md).
 //! M7-1 adds the Start at sign-in switch. The Discoverable switch and the discoverable PCs
-//! nearby are on Pairing, as the maintainer asked for 0.1.2.
+//! nearby are on Pairing, as the maintainer asked for 0.1.2. The Version row checks for and
+//! installs updates (ADR-0021), as the maintainer picked (design/one-click-update, option B).
 
-use eframe::egui::{Align, CornerRadius, Frame, Id, Layout, Margin, Stroke, TextEdit, Ui};
+use eframe::egui::{
+    Align, CornerRadius, Frame, Id, Label, Layout, Margin, OpenUrl, Rect, RichText, Sense, Stroke,
+    TextEdit, Ui, vec2,
+};
 
 use crate::autostart::{self, AutostartError};
 
@@ -14,6 +18,7 @@ use crate::ui::theme::widgets::{
     Pill, card, fingerprint, key_value, page_header, pill_button, row, row_separator, switch,
 };
 use crate::ui::theme::{Appearance, Palette};
+use crate::update::{CURRENT, UpdateStatus};
 
 /// The longest name the field takes, in characters; the core also refuses one longer than an
 /// advertisement carries.
@@ -43,8 +48,162 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
         }
         appearance_row(ui, pal, state);
         sign_in_row(ui, pal);
+        row_separator(ui, pal);
+        version_row(ui, pal, state);
     });
     true
+}
+
+/// What the Version row shows for where an update stands.
+#[derive(Debug, Clone, PartialEq)]
+struct VersionRow {
+    /// The row's key.
+    key: String,
+    /// The line under it.
+    sub: String,
+    /// Whether the line under it is an error.
+    bad: bool,
+    /// The button, and whether it is the accent; `None` while one runs.
+    button: Option<(String, Pill)>,
+    /// The download's progress, while it runs.
+    fraction: Option<f32>,
+    /// The newer release's page, for What's new.
+    page: Option<String>,
+}
+
+impl VersionRow {
+    fn of(status: &UpdateStatus) -> Self {
+        let check = Some(("Check for updates".to_owned(), Pill::Plain));
+        let mut r = VersionRow {
+            key: format!("Version {CURRENT}"),
+            sub: String::new(),
+            bad: false,
+            button: None,
+            fraction: None,
+            page: None,
+        };
+        match status {
+            UpdateStatus::Idle => {
+                r.sub = "Checks this app's releases on GitHub".to_owned();
+                r.button = check;
+            }
+            UpdateStatus::Checking => r.sub = "Checking GitHub…".to_owned(),
+            UpdateStatus::UpToDate => {
+                r.sub = "This is the newest version".to_owned();
+                r.button = check;
+            }
+            UpdateStatus::Available(offer) => {
+                r.key = format!("Version {CURRENT} · {} is out", offer.version);
+                r.sub = "Update your other PCs too, or they won't connect".to_owned();
+                r.button = Some((format!("Update to {}", offer.version), Pill::Primary));
+                r.page = Some(offer.page.clone()).filter(|p| !p.is_empty());
+            }
+            UpdateStatus::Downloading {
+                version,
+                done,
+                total,
+            } => {
+                r.key = format!(
+                    "Downloading {version} · {} of {} MB",
+                    megabytes(*done),
+                    megabytes(*total)
+                );
+                r.sub = "Checked against GitHub's SHA-256 before it installs".to_owned();
+                // Bytes to a fraction for the bar only: f32 is plenty.
+                #[expect(clippy::cast_precision_loss, reason = "a bar's width")]
+                let f = if *total == 0 {
+                    0.0
+                } else {
+                    *done as f32 / *total as f32
+                };
+                r.fraction = Some(f);
+            }
+            UpdateStatus::Installing(version) => {
+                r.key = format!("Installing {version}");
+                r.sub = if cfg!(target_os = "linux") {
+                    "Enter your password in the system prompt. JControl restarts by itself."
+                } else {
+                    "JControl restarts by itself."
+                }
+                .to_owned();
+            }
+            UpdateStatus::Restarting => r.sub = "Restarting…".to_owned(),
+            UpdateStatus::Failed { why, .. } => {
+                r.sub.clone_from(why);
+                r.bad = true;
+                r.button = Some(("Try again".to_owned(), Pill::Plain));
+            }
+        }
+        r
+    }
+}
+
+/// Bytes as megabytes with one decimal.
+fn megabytes(bytes: u64) -> String {
+    let tenths = bytes.saturating_mul(10) / 1_000_000;
+    format!("{}.{}", tenths / 10, tenths % 10)
+}
+
+/// The Version row: the running version, and Check for updates, then Update to <version>,
+/// then the download's progress (ADR-0021).
+fn version_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState) {
+    let shown = VersionRow::of(&state.update);
+    let mut pressed = false;
+    ui.horizontal(|ui| {
+        ui.vertical(|ui| {
+            ui.add(Label::new(
+                RichText::new(&shown.key)
+                    .font(figtree(14.0, Weight::Medium))
+                    .color(pal.text),
+            ));
+            ui.add_space(2.0);
+            ui.horizontal(|ui| {
+                ui.add(Label::new(
+                    RichText::new(&shown.sub)
+                        .font(figtree(12.5, Weight::Regular))
+                        .color(if shown.bad { pal.bad } else { pal.text2 }),
+                ));
+                if let Some(page) = &shown.page {
+                    let link = ui.add(
+                        Label::new(
+                            RichText::new("What's new")
+                                .font(figtree(12.5, Weight::Medium))
+                                .color(pal.accent),
+                        )
+                        .sense(Sense::click()),
+                    );
+                    if link.clicked() {
+                        ui.ctx().open_url(OpenUrl::new_tab(page));
+                    }
+                }
+            });
+        });
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            if let Some((label, kind)) = &shown.button {
+                pressed = pill_button(ui, pal, label, *kind).clicked();
+            } else if let Some(f) = shown.fraction {
+                progress_bar(ui, pal, f);
+            }
+        });
+    });
+    if pressed {
+        state.press_update();
+    }
+}
+
+/// The download's bar: 150 wide, fully rounded, the accent over the hairline colour.
+fn progress_bar(ui: &mut Ui, pal: &Palette, fraction: f32) {
+    let (rect, _) = ui.allocate_exact_size(vec2(150.0, 6.0), Sense::hover());
+    if ui.is_rect_visible(rect) {
+        ui.painter()
+            .rect_filled(rect, CornerRadius::same(3), pal.edge);
+        let f = fraction.clamp(0.0, 1.0);
+        if f > 0.0 {
+            let done = Rect::from_min_size(rect.min, vec2(rect.width() * f, rect.height()));
+            ui.painter()
+                .rect_filled(done, CornerRadius::same(3), pal.accent);
+        }
+    }
 }
 
 fn name_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState) {
@@ -154,6 +313,43 @@ impl SignIn {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_version_row_follows_the_update() {
+        use crate::update::Offer;
+        let offer = Offer {
+            version: "9.9.9".into(),
+            page: "https://github.com/jeffmhopkins/JControl/releases/tag/v9.9.9".into(),
+            file: String::new(),
+            url: String::new(),
+            size: 8_000_000,
+            sha256: [0; 32],
+        };
+        let idle = VersionRow::of(&UpdateStatus::Idle);
+        assert_eq!(idle.key, format!("Version {CURRENT}"));
+        assert_eq!(idle.button, Some(("Check for updates".into(), Pill::Plain)));
+        let found = VersionRow::of(&UpdateStatus::Available(offer.clone()));
+        assert_eq!(
+            found.button,
+            Some(("Update to 9.9.9".into(), Pill::Primary))
+        );
+        assert_eq!(found.page.as_deref(), Some(offer.page.as_str()));
+        let going = VersionRow::of(&UpdateStatus::Downloading {
+            version: "9.9.9".into(),
+            done: 5_000_000,
+            total: 8_000_000,
+        });
+        assert_eq!(going.key, "Downloading 9.9.9 · 5.0 of 8.0 MB");
+        assert_eq!(going.button, None);
+        assert_eq!(going.fraction, Some(0.625));
+        let failed = VersionRow::of(&UpdateStatus::Failed {
+            why: "Couldn't reach GitHub.".into(),
+            offer: Some(offer),
+        });
+        assert!(failed.bad);
+        assert_eq!(failed.button, Some(("Try again".into(), Pill::Plain)));
+        assert_eq!(VersionRow::of(&UpdateStatus::Checking).button, None);
+    }
 
     #[test]
     fn the_sign_in_row_hides_only_where_there_is_no_entry() {

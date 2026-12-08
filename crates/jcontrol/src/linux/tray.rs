@@ -264,6 +264,7 @@ mod tests {
             }],
             paused: false,
             files_too_large: false,
+            update: crate::tray::menu::UpdateLine::Check,
             agent: false,
         }
     }
@@ -295,7 +296,7 @@ mod tests {
         );
         assert_eq!(revision, 1);
         assert_eq!(layout.0, 0);
-        assert_eq!(layout.2.len(), 10);
+        assert_eq!(layout.2.len(), 11);
         let () = call(
             &p,
             dbusmenu::PATH,
@@ -340,7 +341,7 @@ mod tests {
             &(0i32, -1i32, Vec::<String>::new()),
         );
         assert_eq!(revision, 2);
-        assert_eq!(layout.2.len(), 8);
+        assert_eq!(layout.2.len(), 9);
         let tip = get(&p, sni::PATH, sni::INTERFACE, "ToolTip").to_string();
         assert!(tip.contains("JControl: Sharing with 0 PCs"), "{tip}");
     }

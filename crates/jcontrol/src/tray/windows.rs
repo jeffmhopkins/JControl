@@ -10,8 +10,8 @@ use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, 
 
 use super::icon::square;
 use super::menu::{
-    ID_DISCOVERABLE, ID_PAUSE, ID_PC_PREFIX, ID_QUIT, ID_SETTINGS, TITLE, TrayAction, TrayMenu,
-    action_for,
+    ID_DISCOVERABLE, ID_PAUSE, ID_PC_PREFIX, ID_QUIT, ID_SETTINGS, ID_UPDATE, TITLE, TrayAction,
+    TrayMenu, action_for,
 };
 use super::{Tray, agent, mark_ink, progress};
 
@@ -182,6 +182,12 @@ fn native_menu(model: &TrayMenu) -> Result<Menu, StartError> {
         None,
     ))?;
     add(&MenuItem::with_id(ID_SETTINGS, "Settings…", true, None))?;
+    add(&MenuItem::with_id(
+        ID_UPDATE,
+        model.update.label(),
+        model.update.enabled(),
+        None,
+    ))?;
     add(&PredefinedMenuItem::separator())?;
     add(&MenuItem::with_id(ID_QUIT, "Quit JControl", true, None))?;
     Ok(menu)

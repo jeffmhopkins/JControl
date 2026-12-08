@@ -74,7 +74,10 @@ What data leaves the PC and when JControl asks for rights are maintainer tier
     starts the new version: no prompt. On Ubuntu it installs the `.deb` with
     `pkexec apt-get install` (one system password prompt), then starts the new version.
   - Downloads go to a folder only the user can write (`%LOCALAPPDATA%\JControl\updates`,
-    `$XDG_CACHE_HOME/jcontrol/updates`) and are deleted after the install.
+    `$XDG_CACHE_HOME/jcontrol/updates`), emptied before each download. A file that fails the
+    check is deleted at once.
+  - On Ubuntu only a JControl installed from the `.deb` (`/usr/bin/jcontrol`) updates itself;
+    one built from source says so instead.
   - Each PC updates itself; a PC never updates another, and nothing an update fetches comes
     from a peer.
 - **Encrypted, mutually authenticated.** Each PC has its own key pair, kept in the OS
