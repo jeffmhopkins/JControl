@@ -778,7 +778,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:506e0e7128278389", by = "agent:builder", note = "Re-read the shell paragraph on top of main's Pairing page: added the other-sharing-app watch and card; main's page summary still holds" }
+stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "Windows subsystem bullet now says jcontrol --help/--version/unknown args borrow the terminal console via src/cli.rs and exit without starting the tray app; rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -794,6 +794,9 @@ stamp = { hash = "b3:46b10f79ac0b2154", by = "agent:builder-M7-8", note = "M7-8:
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/windows.rs"]
 stamp = { hash = "b3:72fee0a8683c76d1", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/cli.rs"]
+stamp = { hash = "b3:cd22d07a7f87c032", by = "agent:builder-help", note = "Windows subsystem bullet now says jcontrol --help/--version/unknown args borrow the terminal console via src/cli.rs and exit without starting the tray app; rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/dbusmenu.rs"]
 stamp = { hash = "b3:afe718b3623118e2", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
@@ -814,7 +817,7 @@ stamp = { hash = "b3:5dac02629f3457ed", by = "agent:claude-m9-7", note = "agents
 stamp = { hash = "b3:8a68a3128261a0fd", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
-stamp = { hash = "b3:fbb7337e05066109", by = "agent:builder-installer-fix", note = "Windows subsystem bullet now says only jcontrol mcp borrows a terminal's console (review N1 on #162), and the tray app never does; checked against main.rs" }
+stamp = { hash = "b3:485692c19e788162", by = "agent:builder-help", note = "Windows subsystem bullet now says jcontrol --help/--version/unknown args borrow the terminal console via src/cli.rs and exit without starting the tray app; rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/mcp_cmd.rs"]
 stamp = { hash = "b3:488c3412287ad8ef", by = "agent:m9-9-builder", note = "M9-9: agents.rs now finds each connection's launcher, shows it in the prompt, binds it on approval and refuses and logs other launchers; prompt line no longer 'when the core names one'; rest unchanged" }
