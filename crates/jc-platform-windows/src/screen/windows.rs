@@ -43,7 +43,8 @@ pub(super) fn list() -> Result<Vec<DesktopWindow>, PlatformError> {
     // SAFETY: `collect` only pushes onto the `Vec` whose address it is given, which lives,
     // unaliased, until `EnumWindows` returns; EnumWindows calls it on this thread only.
     let ok = unsafe { EnumWindows(Some(collect), core::ptr::from_mut(&mut handles) as LPARAM) };
-    if ok == 0 {
+    // The callback stops the walk at MAX_WINDOWS, which EnumWindows reports as a failure.
+    if ok == 0 && handles.len() < MAX_WINDOWS {
         return Err(os_error("EnumWindows"));
     }
     // SAFETY: GetForegroundWindow takes nothing and returns a handle or null.

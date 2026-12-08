@@ -718,7 +718,7 @@ stamp = { hash = "b3:7385c7ef044eb728", by = "agent:builder-M9-4", note = "Earli
 stamp = { hash = "b3:81332e443e9a6acb", by = "agent:builder-mcp-windows", note = "Re-read: added src/screen/windows.rs (EnumWindows order, filters, DWM frame bounds in physical pixels, title, process image name, foreground); checked with clippy for x86_64-pc-windows-gnu, not run on Windows here." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/windows.rs"]
-stamp = { hash = "b3:4a46f4d765237e34", by = "agent:builder-mcp-windows", note = "Re-read: added src/screen/windows.rs (EnumWindows order, filters, DWM frame bounds in physical pixels, title, process image name, foreground); checked with clippy for x86_64-pc-windows-gnu, not run on Windows here." }
+stamp = { hash = "b3:4eed1a0641136816", by = "agent:builder-mcp-windows", note = "Re-read after review N1: EnumWindows stopped by the 4096 cap now counts as success; the overview's window-list sentence still holds." }
 
 ["CRATE-JC-PROTO#overview"."body"]
 stamp = { hash = "b3:3efe64bb4e643b4b", by = "agent:builder-mcp-windows", note = "Re-read msg::agent against the diff: added ListWindows, AgentReply::Windows, AgentWindow (title/program hidden in Debug), MAX_AGENT_WINDOWS and MAX_WINDOW_TEXT_LEN; PROTOCOL_VERSION is left for the protocol lane slot." }
@@ -760,7 +760,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:92b9e26ca50ef587", by = "agent:builder-M7-10", note = "Earlier: msg::input gained Input::Paused, sent on change and to a session opening while paused; re-read, intact. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD; the section names no version number and still says changes go through the protocol lane." }
+stamp = { hash = "b3:f99c127248ac91ca", by = "agent:builder-mcp-windows", note = "Re-read for the protocol lane bump: PROTOCOL_VERSION 10 -> 11 for ListWindows/Windows (slot granted to #182); the overview names no version number and its msg::agent text already covers the new messages." }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Landing::copy_in added for an agent's send_file to its own PC; checked against landing.rs" }
