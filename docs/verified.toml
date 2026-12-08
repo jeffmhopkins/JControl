@@ -105,6 +105,9 @@ stamp = { hash = "b3:aa49163b57a54597", by = "agent:builder-network-agents", not
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
+["ARCH#components"."dep:CRATE-JC-MCP#overview"]
+stamp = { hash = "b3:ddf6b2d47b1ac6d5", by = "agent:m10-builder", note = "jc-mcp row still holds after my launcher change (no network listener); the merge added network agents to the jc-net and jc-discovery rows, which my change doesn't touch" }
+
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:02506579db40c986", by = "agent:builder-network-agents", note = "Re-read after the #195 review fixes to the jc-core, jc-net and jc-proto overviews: the crate table rows (jc-net agent links, jc-discovery advert) still hold." }
 
@@ -320,6 +323,9 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 
 ["CRATE-JC-DISCOVERY#overview"."file:crates/jc-discovery/src/window.rs"]
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
+
+["CRATE-JC-MCP#overview"."body"]
+stamp = { hash = "b3:ddf6b2d47b1ac6d5", by = "agent:m10-builder", note = "my line that an OS other than Linux and Windows (macOS until M10-15) refuses every local agent still holds: launcher lookup is unchanged; the merge added serve_network for network agents, which have no launcher and so are unaffected" }
 
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -962,6 +968,9 @@ stamp = { hash = "b3:d04bced9ab4a8b3c", by = "agent:builder", note = "Re-read ag
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/mod.rs"]
 stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
+stamp = { hash = "b3:0c3d3d5082771fea", by = "agent:m10-builder", note = "Input::new, OsClipboard::new, the tray dot helpers and OffRuntime still compile only on Windows, Linux and in tests; the merge added network agents and the paired rail order, neither touching those; macOS and Linux clippy clean after the merge" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
 stamp = { hash = "b3:ab9f70d8e20d2439", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
