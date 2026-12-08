@@ -1489,7 +1489,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "jc-core"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "jc-discovery",
  "jc-net",
@@ -1504,7 +1504,7 @@ dependencies = [
 
 [[package]]
 name = "jc-discovery"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "getrandom 0.4.3",
  "hmac",
@@ -1516,7 +1516,7 @@ dependencies = [
 
 [[package]]
 name = "jc-mcp"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "aws-lc-rs",
  "base64",
@@ -1536,7 +1536,7 @@ dependencies = [
 
 [[package]]
 name = "jc-net"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "jc-proto",
  "keyring-core",
@@ -1553,7 +1553,7 @@ dependencies = [
 
 [[package]]
 name = "jc-platform-linux"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "ashpd",
  "futures-util",
@@ -1571,7 +1571,7 @@ dependencies = [
 
 [[package]]
 name = "jc-platform-windows"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "jc-core",
  "png",
@@ -1580,7 +1580,7 @@ dependencies = [
 
 [[package]]
 name = "jc-proto"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "postcard",
  "serde",
@@ -1588,7 +1588,7 @@ dependencies = [
 
 [[package]]
 name = "jc-transfer"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "jc-net",
  "jc-proto",
@@ -1600,7 +1600,7 @@ dependencies = [
 
 [[package]]
 name = "jcontrol"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "ashpd",
  "eframe",
