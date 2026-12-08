@@ -139,13 +139,15 @@ feature:
 
 JControl never:
 - requires an account, a cloud service or a subscription;
-- sends anything off the local network, including telemetry, update checks or crash
-  reports ([ADR-0012](adr/0012-security-and-privacy.md));
+- sends anything off the local network, including telemetry or crash reports; the one
+  exception is the update check and download the user asks for with a button, from this
+  repo's GitHub Releases ([ADR-0021](adr/0021-updates-from-github-releases.md));
 - sends anything unencrypted;
 - accepts input, clipboard data or files from a PC the user hasn't approved;
 - lets an agent see or control a PC unless that PC's user turned it on and approved the
   agent;
-- needs admin rights for everyday use.
+- needs admin rights for everyday use (installing an update on Ubuntu asks for the
+  system password once).
 
 <a id="distribution"></a>
 ## Distribution

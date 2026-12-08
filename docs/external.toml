@@ -146,3 +146,9 @@ id = "shields-encryption-badge"
 url = "https://img.shields.io/badge/encryption-post--quantum%20TLS%201.3-2e7d32"
 relied_on = "The README's static encryption badge"
 recheck_every = "365d"
+
+[[external]]
+id = "github-release-assets-api"
+url = "https://docs.github.com/en/rest/releases/assets"
+relied_on = "The releases API lists each release file with its size and a `digest` (sha256:<hex>) that GitHub computed"
+recheck_every = "180d"

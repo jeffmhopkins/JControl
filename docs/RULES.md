@@ -497,7 +497,9 @@ The product opens connections only to addresses on the local network, found by d
 remembered from a pairing: an address on a subnet of one of the PC's own network interfaces,
 or in IPv4 `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16` or
 `127.0.0.0/8`, or IPv6 `fc00::/7`, `fe80::/10` or `::1`. It never contacts the internet,
-for any reason. Everything it sends to another PC goes over the mutually authenticated,
+with one exception: when the user presses Check for updates or Update, it reaches GitHub over
+HTTPS for this repo's releases, as [ADR-0021](adr/0021-updates-from-github-releases.md)
+decides. Everything it sends to another PC goes over the mutually authenticated,
 encrypted QUIC connection, except the mDNS advertisement. That carries the PC's name,
 fingerprint and port only while the PC is discoverable; otherwise it carries only a random
 instance name, the port and the hourly pairing tags of
