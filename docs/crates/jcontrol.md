@@ -40,7 +40,8 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0024"]
     colours. The Appearance setting (System, Light, Dark) picks the theme; System follows
     the OS.
   - `src/ui/shell/`: the settings window: the icon rail (Pairing, This PC, Layout,
-    Transfers, MCP, About), the page beside it, and the rule that it opens on Pairing once a PC is
+    Transfers, MCP, About; once a PC is paired, Layout, Pairing, This PC, then the rest),
+    the page beside it, and the rule that it opens on Pairing once a PC is
     paired, otherwise on This PC. It talks to the core only through the channels in
     `link.rs`: the core sends `ShellUpdate`s and the window answers with `ShellCommand`s,
     which pages queue on the state's outbox for the shell to send. A page not built yet
