@@ -33,6 +33,12 @@
 //! controlled. Whichever applies is clear from the receiver's state, since no PC is both away
 //! at a peer and controlled by it.
 //!
+//! **Home key.** While [`Holder::Away`], [`HOME_KEY`] (`Ctrl+Alt+Esc`) brings the pointer
+//! home at once, as [`Crossing::come_home_now`] does, whatever the peer does: a PC that never
+//! answers, or another program fighting over the pointer (such as Mouse Without Borders),
+//! can't strand it there. The `Esc` press isn't forwarded; the `Ctrl` and `Alt` the
+//! peer already got are released there by the [`Input::Leave`].
+//!
 //! **Pause.** While this PC is paused ([`Crossing::set_paused`]) its pointer stays home:
 //! pausing takes it home from a peer, or sends a peer's pointer on this PC home, and the
 //! local pointer pushing past an edge crosses nothing, though its position is still followed,
@@ -66,6 +72,16 @@ use crate::settings::Fingerprint;
 /// ([`CapturedEvent::PointerAt`]); an echo arriving after control came back must not look like
 /// the user pushing at an edge.
 const ECHOES: usize = 32;
+
+/// The key that, with `Ctrl` and `Alt` held, brings the pointer home from a peer: `Esc`
+/// ([module docs](self)).
+pub const HOME_KEY: ScanCode = ScanCode(0x0001);
+
+/// `Ctrl`, left then right.
+const CTRL: [ScanCode; 2] = [ScanCode(0x001D), ScanCode(0xE01D)];
+
+/// `Alt`, left then right (`AltGr`).
+const ALT: [ScanCode; 2] = [ScanCode(0x0038), ScanCode(0xE038)];
 
 /// Who holds the pointer and keyboard, as this PC sees it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -183,6 +199,12 @@ impl Pressed {
                 press: Press::Up,
             }));
         }
+    }
+
+    /// Whether `Ctrl` and `Alt` are both held.
+    fn ctrl_alt(&self) -> bool {
+        let held = |keys: [ScanCode; 2]| self.keys.iter().any(|k| keys.contains(k));
+        held(CTRL) && held(ALT)
     }
 
     fn clear(&mut self) {
@@ -316,6 +338,14 @@ impl Crossing {
 
     /// While away: the event goes to the peer. An `Up` goes only for a `Down` that went.
     fn forward(&mut self, peer: Fingerprint, event: CapturedEvent, effects: &mut Vec<Effect>) {
+        if let CapturedEvent::Key(key) = event
+            && key.key == HOME_KEY
+            && key.press == Press::Down
+            && self.pressed.ctrl_alt()
+        {
+            self.come_home_now(effects);
+            return;
+        }
         let input = match event {
             CapturedEvent::Motion(motion) => Input::Motion(motion),
             CapturedEvent::Wheel(wheel) => Input::Wheel(wheel),

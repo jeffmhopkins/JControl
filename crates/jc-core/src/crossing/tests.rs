@@ -742,3 +742,51 @@ fn a_session_opening_while_paused_hears_of_it_and_starts_unpaused() {
     c.connected(fp('b'), &mut Vec::new());
     assert!(c.paused_peers().is_empty());
 }
+
+const CTRL_KEY: u16 = 0x001D;
+const ALT_KEY: u16 = 0x0038;
+const RIGHT_ALT_KEY: u16 = 0xE038;
+const ESC_KEY: u16 = 0x0001;
+
+#[test]
+fn ctrl_alt_esc_while_away_brings_the_pointer_home() {
+    for alt in [ALT_KEY, RIGHT_ALT_KEY] {
+        let mut a = pc('a', &['b']);
+        cross_a_to_b(&mut a);
+        captured(&mut a, CapturedEvent::Key(key(CTRL_KEY, Press::Down)));
+        captured(&mut a, CapturedEvent::Key(key(alt, Press::Down)));
+        // The Esc goes nowhere: the Leave releases the Ctrl and Alt that B got.
+        assert_eq!(
+            captured(&mut a, CapturedEvent::Key(key(ESC_KEY, Press::Down))),
+            [
+                Effect::Send {
+                    to: fp('b'),
+                    input: Input::Leave(pos(0, 0)),
+                },
+                Effect::ApplyVisibility,
+                Effect::MoveTo(pos(1919, 500)),
+            ]
+        );
+        assert_eq!(a.holder(), Holder::Here);
+        // The keys coming up afterwards press nothing here and send nothing.
+        for code in [ESC_KEY, alt, CTRL_KEY] {
+            assert!(captured(&mut a, CapturedEvent::Key(key(code, Press::Up))).is_empty());
+        }
+    }
+}
+
+#[test]
+fn esc_without_ctrl_and_alt_still_goes_to_the_peer() {
+    let mut a = pc('a', &['b']);
+    cross_a_to_b(&mut a);
+    captured(&mut a, CapturedEvent::Key(key(CTRL_KEY, Press::Down)));
+    let esc = key(ESC_KEY, Press::Down);
+    assert_eq!(
+        captured(&mut a, CapturedEvent::Key(esc)),
+        [Effect::Send {
+            to: fp('b'),
+            input: Input::Key(esc),
+        }]
+    );
+    assert!(matches!(a.holder(), Holder::Away { .. }));
+}

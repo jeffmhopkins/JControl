@@ -202,10 +202,10 @@ stamp = { hash = "b3:393915c5e5609887", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:de2ade29420807fc", by = "agent:builder", note = "Re-read against #149: added take_dropped_files to the copied-files paragraph; the rest still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/mod.rs"]
-stamp = { hash = "b3:d00f257793fe141e", by = "agent:builder-M7-10", note = "M7-10: re-read the crossing paragraph against set_paused/peer_paused/can_enter and the entered() bounce, and added how a pause comes home, tells peers, keeps following the pointer (no stale last_at, no queued crossing) and closes a paused peer's edges; session::input paragraph now names InputHandle::set_paused." }
+stamp = { hash = "b3:a61b84e7178d06b6", by = "agent:builder", note = "Re-read: the home key is part of edge crossing, which the overview already lists as owned; nothing else changed" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/tests.rs"]
-stamp = { hash = "b3:8f2b63f686bc5f64", by = "agent:builder-M7-10", note = "M7-10: re-read the crossing paragraph against set_paused/peer_paused/can_enter and the entered() bounce, and added how a pause comes home, tells peers, keeps following the pointer (no stale last_at, no queued crossing) and closes a paused peer's edges; session::input paragraph now names InputHandle::set_paused." }
+stamp = { hash = "b3:cbf47983de89c6db", by = "agent:builder", note = "Re-read: the home key is part of edge crossing, which the overview already lists as owned; nothing else changed" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/mod.rs"]
 stamp = { hash = "b3:342da78e7b71faa6", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
@@ -1687,7 +1687,7 @@ stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8:
 stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: nothing in this section covers the tray's 2 GiB notice (#148); it still holds" }
 
 ["USER-GUIDE#use"."body"]
-stamp = { hash = "b3:6f3dd7b0964c34fb", by = "agent:builder", note = "Re-read against #148: the 2 GiB line now says the tray menu and tooltip show it until the next copy" }
+stamp = { hash = "b3:2c561213a34395a7", by = "agent:builder", note = "Re-read: added Ctrl+Alt+Esc to bring a stuck pointer home, matching Crossing::forward's HOME_KEY check" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
 stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read against #148: the 2 GiB line now says the tray menu and tooltip show it until the next copy" }
