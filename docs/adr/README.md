@@ -47,5 +47,6 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0019](0019-agent-clipboard-and-files.md) | Agent control over MCP: clipboard and files | maintainer | superseded by ADR-0022 |
 | [ADR-0020](0020-files-on-the-shared-clipboard.md) | Product scope: files on the shared clipboard | maintainer | accepted |
 | [ADR-0021](0021-updates-from-github-releases.md) | Security and privacy: updates from the repo's releases | maintainer | accepted |
-| [ADR-0022](0022-agent-regions-and-windows.md) | Agent control over MCP: regions and windows | maintainer | accepted |
+| [ADR-0022](0022-agent-regions-and-windows.md) | Agent control over MCP: regions and windows | maintainer | superseded by ADR-0024 |
+| [ADR-0024](0024-network-agents.md) | Agent control over MCP: agents on other machines on the LAN | maintainer | accepted |
 <!-- @generated end adr-index -->

@@ -104,7 +104,7 @@ Every feature works across the maintainer's three PCs (two Windows, one Ubuntu),
 <!-- @section
 -->
 
-The optional MCP server of [ADR-0022](adr/0022-agent-regions-and-windows.md): the MCP tab, agent pairing, screenshots, mouse and keyboard, pasting text and images and sending files, the on-screen banner and Stop, and the audit log, on Windows first; each Linux desktop follows once M5 or M6 brings it. It can start once M2 works. Windows agent control is part of the alpha; each Linux desktop is part of the beta with the rest of Linux.
+The optional MCP server of [ADR-0024](adr/0024-network-agents.md): the MCP tab, agent pairing, screenshots, mouse and keyboard, pasting text and images and sending files, the on-screen banner and Stop, and the audit log, on Windows first; each Linux desktop follows once M5 or M6 brings it. It can start once M2 works. Windows agent control is part of the alpha; each Linux desktop is part of the beta with the rest of Linux.
 
 **Demo:** With MCP off, an agent's call is refused. The user turns it on and pairs Claude Desktop on one Windows PC; the agent takes a screenshot of the other paired PC, clicks into Notepad there and types, while that PC shows the banner; moving the real mouse stops it, and the log lists each step.
 
