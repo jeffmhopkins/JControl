@@ -100,31 +100,31 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:e5cec0baf4061561", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the components table and boundaries: jc-mcp's row and every crate's line still hold; list_windows isn't built yet." }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:b05e7196eddcd1eb", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the components table and boundaries: jc-mcp's row and every crate's line still hold; list_windows isn't built yet." }
+stamp = { hash = "b3:6d05ff4593b40a97", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
 ["ARCH#components"."dep:CRATE-JC-MCP#overview"]
-stamp = { hash = "b3:0d5092f8e5d7e0a7", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the components table and boundaries: jc-mcp's row and every crate's line still hold; list_windows isn't built yet." }
+stamp = { hash = "b3:4f5d9db3c40daec4", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:a9b55c4388fa8cda", by = "agent:builder", note = "Re-read the components table after the jc-net overview gained the rustls 0.23.48 Initial-suite paragraph: jc-net's Owns/Never row is unchanged and still accurate." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:224f73e6963201b6", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the components table and boundaries: jc-mcp's row and every crate's line still hold; list_windows isn't built yet." }
+stamp = { hash = "b3:d894d886e7082edf", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:27e8af35552aba24", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the components table and boundaries: jc-mcp's row and every crate's line still hold; list_windows isn't built yet." }
+stamp = { hash = "b3:ff3b90c1caeba718", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earlier: Input::Paused and the crossing's pause stay within each crate's Owns and Never. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD: jc-mcp's row and the Agents bullet cite ADR-0019; still holds." }
+stamp = { hash = "b3:3efe64bb4e643b4b", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:455e63134de3d12a", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the components table and boundaries: jc-mcp's row and every crate's line still hold; list_windows isn't built yet." }
+stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:b05e7196eddcd1eb", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: the agent settings and switches it describes are unchanged by ADR-0022." }
+stamp = { hash = "b3:6d05ff4593b40a97", by = "agent:builder-mcp-windows", note = "Re-read: added ScreenCapture::windows (default Unsupported), agents/windows.rs placement and limits, list_windows behind the screenshots switch without taking control, and the audit's list_windows:<n> entry with no titles." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -175,25 +175,28 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:d267bab4ddb9ff48", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: the agent settings and switches it describes are unchanged by ADR-0022." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/mod.rs"]
-stamp = { hash = "b3:8ebe6ce079c6bfb5", by = "agent:m9-10-builder", note = "Earlier note still holds (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted). Round 1: ClipboardSync::write_unshared added and described; an image is admitted again at its last chunk" }
+stamp = { hash = "b3:0060625013ca42d0", by = "agent:builder-mcp-windows", note = "Re-read: added ScreenCapture::windows (default Unsupported), agents/windows.rs placement and limits, list_windows behind the screenshots switch without taking control, and the audit's list_windows:<n> entry with no titles." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/tests.rs"]
-stamp = { hash = "b3:aa2043f4fae2109e", by = "agent:m9-10-builder", note = "Earlier note still holds (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted). Round 1: ClipboardSync::write_unshared added and described; an image is admitted again at its last chunk" }
+stamp = { hash = "b3:6d81d5d7081cff64", by = "agent:builder-mcp-windows", note = "Re-read: added ScreenCapture::windows (default Unsupported), agents/windows.rs placement and limits, list_windows behind the screenshots switch without taking control, and the audit's list_windows:<n> entry with no titles." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/typing.rs"]
 stamp = { hash = "b3:10f7b7d2583c86ed", by = "agent:builder-M9-2", note = "Added the AgentService paragraph: host request/relay and list_pcs, per-request checks on the target (approved on the source PC, then refusing), MonitorPoint bounds, US-layout typing, chord limit, audit append and prune_audit from one owner, control with CONTROL_IDLE, user input/Stop release via HeldInput and USER_QUIET, approval announce, removal forwarded only on change, name/reason caps, AgentStore on PairingStore and MemoryAgentStore; checked each against agents/mod.rs and pairing/mod.rs." }
 
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/windows.rs"]
+stamp = { hash = "b3:1d062451d859f9e6", by = "agent:builder-mcp-windows", note = "Re-read: added ScreenCapture::windows (default Unsupported), agents/windows.rs placement and limits, list_windows behind the screenshots switch without taking control, and the audit's list_windows:<n> entry with no titles." }
+
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/line.rs"]
-stamp = { hash = "b3:96c74c0659efedcf", by = "agent:m9-10-builder", note = "Agent settings gain clipboard and files switches; audit sizes; AgentClipboard, request_image, chunked image uploads, FileAccepted and AgentStore::landing_folder described, checked against agents/mod.rs" }
+stamp = { hash = "b3:cdb31de356d54a38", by = "agent:builder-mcp-windows", note = "Re-read: added ScreenCapture::windows (default Unsupported), agents/windows.rs placement and limits, list_windows behind the screenshots switch without taking control, and the audit's list_windows:<n> entry with no titles." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/mod.rs"]
-stamp = { hash = "b3:730242711c826743", by = "agent:m9-10-builder", note = "Agent settings gain clipboard and files switches; audit sizes; AgentClipboard, request_image, chunked image uploads, FileAccepted and AgentStore::landing_folder described, checked against agents/mod.rs" }
+stamp = { hash = "b3:b52e3ff3b20816b8", by = "agent:builder-mcp-windows", note = "Re-read: added ScreenCapture::windows (default Unsupported), agents/windows.rs placement and limits, list_windows behind the screenshots switch without taking control, and the audit's list_windows:<n> entry with no titles." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/paths.rs"]
 stamp = { hash = "b3:2b9fd9f24c5968e1", by = "agent:builder-M9-1", note = "Re-read the whole Overview against M9-1: added the agent settings (Settings::agents, AgentSwitches::refusing order, PairedAgent, [agents] left out on install) and the audit log (src/audit/, agent-audit.log in the data folder, 0600 on Unix, sizes only, latest and 30-day prune); the rest still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/tests.rs"]
-stamp = { hash = "b3:812ac412cfe1cf98", by = "agent:m9-10-builder", note = "Agent settings gain clipboard and files switches; audit sizes; AgentClipboard, request_image, chunked image uploads, FileAccepted and AgentStore::landing_folder described, checked against agents/mod.rs" }
+stamp = { hash = "b3:12a358355cefd24b", by = "agent:builder-mcp-windows", note = "Re-read: added ScreenCapture::windows (default Unsupported), agents/windows.rs placement and limits, list_windows behind the screenshots switch without taking control, and the audit's list_windows:<n> entry with no titles." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/mod.rs"]
 stamp = { hash = "b3:393915c5e5609887", by = "agent:builder", note = "Re-read against #149: added take_dropped_files to the copied-files paragraph; the rest still holds" }
@@ -256,10 +259,10 @@ stamp = { hash = "b3:293a3ad5d3838aa6", by = "agent:builder-M9-2", note = "Repla
 stamp = { hash = "b3:0a847a7a0539dcb4", by = "agent:builder-M2-1", note = "Re-read against the platform module after adding pointer visibility (InputCapture::set_pointer_hidden, InputInject::set_pointer_shown, fakes record them); paragraph updated; earlier: traits, Sink, HeldInput and fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/mod.rs"]
-stamp = { hash = "b3:879edf6c90c30a00", by = "agent:builder-M9-2", note = "Replaced 'ScreenCapture comes with the agent rows' with what platform/screen.rs adds: the trait, Screenshot with a size-only Debug, and FakeScreen re-exported from platform::fake." }
+stamp = { hash = "b3:6e276c2390d8e88c", by = "agent:builder-mcp-windows", note = "Re-read: added ScreenCapture::windows (default Unsupported), agents/windows.rs placement and limits, list_windows behind the screenshots switch without taking control, and the audit's list_windows:<n> entry with no titles." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/screen.rs"]
-stamp = { hash = "b3:f8688da8efbea3d0", by = "agent:builder-M9-2", note = "Replaced 'ScreenCapture comes with the agent rows' with what platform/screen.rs adds: the trait, Screenshot with a size-only Debug, and FakeScreen re-exported from platform::fake." }
+stamp = { hash = "b3:76e33cd8397ea2a5", by = "agent:builder-mcp-windows", note = "Re-read: added ScreenCapture::windows (default Unsupported), agents/windows.rs placement and limits, list_windows behind the screenshots switch without taking control, and the audit's list_windows:<n> entry with no titles." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/sink.rs"]
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
@@ -322,7 +325,7 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
 ["CRATE-JC-MCP#overview"."body"]
-stamp = { hash = "b3:0d5092f8e5d7e0a7", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: Layout already covers the screenshot region (src/crop.rs); list_windows isn't built yet." }
+stamp = { hash = "b3:4f5d9db3c40daec4", by = "agent:builder-mcp-windows", note = "Re-read: twelve tools with list_windows (JSON per window), Reply::Windows, LOCAL_VERSION 3; the region and #172 text still hold." }
 
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -367,13 +370,13 @@ stamp = { hash = "b3:2678206e8626e6fa", by = "agent:builder-M9-3", note = "Re-re
 stamp = { hash = "b3:155dad2d3a000ed3", by = "agent:builder-mcp-region", note = "Re-read the overview against the region argument on screenshot and the new src/crop.rs: added both to Layout; the depends-on crates (jc-core, jc-proto) are unchanged, png is a workspace dependency, no listener." }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/relay.rs"]
-stamp = { hash = "b3:25821cde94a7be26", by = "agent:m9-10-builder", note = "Eleven tools incl. set_clipboard (text or base64 PNG) and send_file; Call::SetClipboardImage/SendFile, Reply::FileSent, LOCAL_VERSION 2, 16 MiB frames towards the process, host check refuses image/file actions inside Act" }
+stamp = { hash = "b3:bb67622f1f05be29", by = "agent:builder-mcp-windows", note = "Re-read: twelve tools with list_windows (JSON per window), Reply::Windows, LOCAL_VERSION 3; the region and #172 text still hold." }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/run.rs"]
 stamp = { hash = "b3:af30b936498d23bc", by = "agent:builder", note = "Re-read overview against run.rs: rewrote the run.rs bullet; jcontrol mcp now keeps the start-up ask's outcome and adds it to a not-approved refusal; rest unchanged" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/server.rs"]
-stamp = { hash = "b3:02711db30352bccf", by = "agent:builder-mcp-region", note = "Re-read after review N1: crop.rs now sizes png's decode limit from the screenshot's reported size and checks it; the Layout bullets (region argument, src/crop.rs decode-cut-encode) still hold, as does #172's run.rs and start-on-first-request text." }
+stamp = { hash = "b3:8e2ba076f83b330b", by = "agent:builder-mcp-windows", note = "Re-read: twelve tools with list_windows (JSON per window), Reply::Windows, LOCAL_VERSION 3; the region and #172 text still hold." }
 
 ["CRATE-JC-NET#overview"."body"]
 stamp = { hash = "b3:a9b55c4388fa8cda", by = "agent:builder", note = "Re-read against the rustls 0.23.48 fix: AES-128-GCM now listed in the provider for QUIC Initial only; server ignores client order; verifiers refuse non-SHA-384 transcripts. Added that paragraph; rest (kx, signatures, pinning, pairing) unchanged." }
@@ -412,7 +415,7 @@ stamp = { hash = "b3:bc5bc9962d548fd3", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:6becf005102e261d", by = "agent:builder", note = "Re-read against the rustls 0.23.48 fix: AES-128-GCM now listed in the provider for QUIC Initial only; server ignores client order; verifiers refuse non-SHA-384 transcripts. Added that paragraph; rest (kx, signatures, pinning, pairing) unchanged." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:224f73e6963201b6", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: the portal capture it describes is unchanged; no window enumeration exists yet." }
+stamp = { hash = "b3:d894d886e7082edf", by = "agent:builder-mcp-windows", note = "Re-read: added x11::screen::windows (EWMH client list, filters, frame extents, focus) and that the Wayland screens stay Unsupported; Xvfb tests cover it." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -553,10 +556,13 @@ stamp = { hash = "b3:6ace9971c0f722bd", by = "agent:builder-M6-1", note = "Re-re
 stamp = { hash = "b3:10648741f43a5b23", by = "agent:builder-M6-1", note = "Re-read against the X11 input change: added the X11 paragraph (X11Input sharing one connection, XInput2 raw capture with grab and park while swallowed, XTest injection with the scan-code map, XFixes hide only while capture asks and injection doesn't, RandR 1.5 monitors); Owns/Never/Depends still hold." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/screen/mod.rs"]
-stamp = { hash = "b3:71b757060b0ea2a2", by = "agent:claude-m9-8", note = "Added wayland::kde::screen, wayland::kde::idle (ext_idle_notify, 50 ms timeout, ECHO 90 ms, v2 input notification) and x11::screen (GetImage by visual masks); staging feature covered by the existing wayland-protocols line" }
+stamp = { hash = "b3:1b93dbfd7869833f", by = "agent:builder-mcp-windows", note = "Re-read: added x11::screen::windows (EWMH client list, filters, frame extents, focus) and that the Wayland screens stay Unsupported; Xvfb tests cover it." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/screen/tests.rs"]
 stamp = { hash = "b3:7d37c71aaa392392", by = "agent:claude-m9-8", note = "Added wayland::kde::screen, wayland::kde::idle (ext_idle_notify, 50 ms timeout, ECHO 90 ms, v2 input notification) and x11::screen (GetImage by visual masks); staging feature covered by the existing wayland-protocols line" }
+
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/screen/windows.rs"]
+stamp = { hash = "b3:ed5788087b984bde", by = "agent:builder-mcp-windows", note = "Re-read: added x11::screen::windows (EWMH client list, filters, frame extents, focus) and that the Wayland screens stay Unsupported; Xvfb tests cover it." }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-clipboard"."body"]
 stamp = { hash = "b3:a2c4161f2269f9ae", by = "agent:m3-7-builder", note = "Review N2: Files bullet now says read_files tries GNOME's list then text/uri-list when the first names no files; matches read_files_from_owner loop" }
@@ -634,7 +640,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:27e8af35552aba24", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: the GDI capture it describes is unchanged; no window enumeration exists yet." }
+stamp = { hash = "b3:ff3b90c1caeba718", by = "agent:builder-mcp-windows", note = "Re-read: added src/screen/windows.rs (EnumWindows order, filters, DWM frame bounds in physical pixels, title, process image name, foreground); checked with clippy for x86_64-pc-windows-gnu, not run on Windows here." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -709,10 +715,13 @@ stamp = { hash = "b3:1057867906473b38", by = "agent:builder", note = "Re-read: a
 stamp = { hash = "b3:7385c7ef044eb728", by = "agent:builder-M9-4", note = "Earlier: added the Screenshots bullet for src/screen/. Now: rewrote it for WindowsScreen implementing jc-core's ScreenCapture (from #107, merged in), the MonitorFromRect check that the monitor still exists, error kinds matching the trait's docs, and cited ADR-0017 since ADR-0015 is superseded; lib.rs exports WindowsScreen" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/mod.rs"]
-stamp = { hash = "b3:0a1520a4c6e17da4", by = "agent:builder-M9-4", note = "Earlier: added the Screenshots bullet for src/screen/. Now: rewrote it for WindowsScreen implementing jc-core's ScreenCapture (from #107, merged in), the MonitorFromRect check that the monitor still exists, error kinds matching the trait's docs, and cited ADR-0017 since ADR-0015 is superseded; lib.rs exports WindowsScreen" }
+stamp = { hash = "b3:81332e443e9a6acb", by = "agent:builder-mcp-windows", note = "Re-read: added src/screen/windows.rs (EnumWindows order, filters, DWM frame bounds in physical pixels, title, process image name, foreground); checked with clippy for x86_64-pc-windows-gnu, not run on Windows here." }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/windows.rs"]
+stamp = { hash = "b3:4a46f4d765237e34", by = "agent:builder-mcp-windows", note = "Re-read: added src/screen/windows.rs (EnumWindows order, filters, DWM frame bounds in physical pixels, title, process image name, foreground); checked with clippy for x86_64-pc-windows-gnu, not run on Windows here." }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earlier: msg::input gained Input::Paused, sent on change and to a session opening while paused; re-read, intact. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD; the section names no version number and still says changes go through the protocol lane." }
+stamp = { hash = "b3:3efe64bb4e643b4b", by = "agent:builder-mcp-windows", note = "Re-read msg::agent against the diff: added ListWindows, AgentReply::Windows, AgentWindow (title/program hidden in Debug), MAX_AGENT_WINDOWS and MAX_WINDOW_TEXT_LEN; PROTOCOL_VERSION is left for the protocol lane slot." }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -727,7 +736,7 @@ stamp = { hash = "b3:4d675dbcb4135332", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:bb1f0111271a7f93", by = "agent:builder-M1-7", note = "Re-read against the new src/ids.rs: added the ids bullet (Fingerprint, TagSecret as the shared types, TagSecret never on the wire); no message or PROTOCOL_VERSION change" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/agent.rs"]
-stamp = { hash = "b3:0150c9612f1f91ee", by = "agent:m9-10-builder", note = "msg::agent now lists SetClipboard, SetClipboardImage with ClipboardChunk, SendFile, FileAccepted and the new limits (ADR-0019)" }
+stamp = { hash = "b3:da3c61d516e211cc", by = "agent:builder-mcp-windows", note = "Re-read msg::agent against the diff: added ListWindows, AgentReply::Windows, AgentWindow (title/program hidden in Debug), MAX_AGENT_WINDOWS and MAX_WINDOW_TEXT_LEN; PROTOCOL_VERSION is left for the protocol lane slot." }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/clipboard.rs"]
 stamp = { hash = "b3:b08ff6d20a3c8c13", by = "agent:builder-M3-4", note = "Re-read against M3-4: msg::clipboard gains the Files format, ClipboardFiles/ClipboardFile, MAX_CLIPBOARD_FILES(_LEN); PROTOCOL_VERSION 7 to 8 pending the protocol lane slot. Rest unchanged." }
@@ -742,7 +751,7 @@ stamp = { hash = "b3:5d1d35264df44562", by = "agent:builder-M7-10", note = "M7-1
 stamp = { hash = "b3:81c6190211741b8c", by = "agent:builder-M2-9", note = "Re-read against msg/layout.rs and msg/mod.rs: added Arrangement, Place and Revision (number, then editor fingerprint) and the Message::Arrangement variant at the end" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/mod.rs"]
-stamp = { hash = "b3:ee92263242492506", by = "agent:m9-10-builder", note = "Earlier note holds (SetClipboard, SetClipboardImage with ClipboardChunk, SendFile, FileAccepted, new limits). Merge of #138 M3-4 (copied files on the shared clipboard) added ClipboardFiles and the files format; both sets of bullets kept, msg/mod.rs re-exports both" }
+stamp = { hash = "b3:822a64a561746164", by = "agent:builder-mcp-windows", note = "Re-read msg::agent against the diff: added ListWindows, AgentReply::Windows, AgentWindow (title/program hidden in Debug), MAX_AGENT_WINDOWS and MAX_WINDOW_TEXT_LEN; PROTOCOL_VERSION is left for the protocol lane slot." }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/pairing.rs"]
 stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: PairRequest::fingerprint's doc now says it must match the authenticated certificate's; the overview's 'carry no trust by themselves' line still holds" }
@@ -781,7 +790,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:455e63134de3d12a", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: the jcontrol mcp wiring it describes is unchanged." }
+stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read: wiring maps AgentResult::Windows to the MCP reply and the MCP page's log says Listed <n> windows on <PC>, never titles; added that line." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -922,7 +931,7 @@ stamp = { hash = "b3:492c2e92fcb16db8", by = "agent:builder-M7-12", note = "M7-1
 stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs: colour_squares now lays the squares out last first in a right-to-left layout so they read left to right everywhere, and returns their rects; the theme bullet's list of widgets still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
-stamp = { hash = "b3:0337a3b651fe75d7", by = "agent:builder", note = "Re-read the agent wiring bullet: added agent-connections.log for launcher-lookup refusals and connection errors; mcp_cmd prints the new Asking notice, CLI text otherwise unchanged" }
+stamp = { hash = "b3:3714832ea8f9567e", by = "agent:builder-mcp-windows", note = "Re-read: wiring maps AgentResult::Windows to the MCP reply and the MCP page's log says Listed <n> windows on <PC>, never titles; added that line." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
 stamp = { hash = "b3:84865fe725997d46", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
@@ -1666,44 +1675,44 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:455e63134de3d12a", by = "agent:builder-mcp-region", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, whose ADR citation moved from ADR-0019 to ADR-0022. Nothing in this section depends on that ADR; it still holds." }
+stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, which gained the MCP page's window-list log line. Nothing in this section is about agents; it still holds." }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:455e63134de3d12a", by = "agent:builder-mcp-region", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, whose ADR citation moved from ADR-0019 to ADR-0022. Nothing in this section depends on that ADR; it still holds." }
+stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, which gained the MCP page's window-list log line. Nothing in this section is about agents; it still holds." }
 
 ["USER-GUIDE#mcp"."body"]
-stamp = { hash = "b3:bac1cdcdaa046c45", by = "agent:builder", note = "Re-read the MCP section; added a 'no prompt appears' paragraph: refusals now say how the pairing ask went, and agent-connections.log in the log folder" }
+stamp = { hash = "b3:581d6b2a72087827", by = "agent:builder-mcp-windows", note = "Re-read and edited: screenshots of part of a PC and listing windows in the intro, the window count in the log, and under Screenshots that it also lists window titles, on Windows and Ubuntu on Xorg only." }
 
 ["USER-GUIDE#mcp"."dep:ADR-0022"]
 stamp = { hash = "b3:d267bab4ddb9ff48", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the whole MCP section: switches, pairing, banner, log and caveats all match ADR-0022; list_windows isn't built yet, so the guide doesn't mention it." }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:455e63134de3d12a", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the whole MCP section: switches, pairing, banner, log and caveats all match ADR-0022; list_windows isn't built yet, so the guide doesn't mention it." }
+stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read and edited: screenshots of part of a PC and listing windows in the intro, the window count in the log, and under Screenshots that it also lists window titles, on Windows and Ubuntu on Xorg only." }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:455e63134de3d12a", by = "agent:builder-mcp-region", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, whose ADR citation moved from ADR-0019 to ADR-0022. Nothing in this section depends on that ADR; it still holds." }
+stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, which gained the MCP page's window-list log line. Nothing in this section is about agents; it still holds." }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:708d5650c7f593df", by = "agent:builder-nearby-pcs", note = "Step 1 turns on Discoverable on Pairing under Nearby PCs; step 2 goes to Pairing; the + Pair another PC paragraph now says Discoverable and Nearby PCs stay at the bottom of Pairing; Remove is on Pairing; page names match the renamed rail" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:455e63134de3d12a", by = "agent:builder-mcp-region", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, whose ADR citation moved from ADR-0019 to ADR-0022. Nothing in this section depends on that ADR; it still holds." }
+stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, which gained the MCP page's window-list log line. Nothing in this section is about agents; it still holds." }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:455e63134de3d12a", by = "agent:builder-mcp-region", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, whose ADR citation moved from ADR-0019 to ADR-0022. Nothing in this section depends on that ADR; it still holds." }
+stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, which gained the MCP page's window-list log line. Nothing in this section is about agents; it still holds." }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:2c561213a34395a7", by = "agent:builder", note = "Re-read: added Ctrl+Alt+Esc to bring a stuck pointer home, matching Crossing::forward's HOME_KEY check" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:455e63134de3d12a", by = "agent:builder-mcp-region", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, whose ADR citation moved from ADR-0019 to ADR-0022. Nothing in this section depends on that ADR; it still holds." }
+stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, which gained the MCP page's window-list log line. Nothing in this section is about agents; it still holds." }
 

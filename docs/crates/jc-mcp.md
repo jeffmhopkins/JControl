@@ -26,8 +26,9 @@ depends_on = ["ADR-0014", "ADR-0022"]
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
 - **Layout:**
-  - `src/server.rs`: the MCP server, on the official Rust SDK (`rmcp`, Apache-2.0). Eleven
-    tools: `list_pcs`, `list_monitors`, `screenshot`, `mouse_move`, `mouse_click`,
+  - `src/server.rs`: the MCP server, on the official Rust SDK (`rmcp`, Apache-2.0). Twelve
+    tools: `list_pcs`, `list_monitors`, `list_windows` (ADR-0022: each window's title,
+    program, focus, monitor and rectangle in its pixels, as JSON), `screenshot`, `mouse_move`, `mouse_click`,
     `mouse_drag`, `scroll`, `key_press`, `type_text`, and (ADR-0019) `set_clipboard` (text, or
     a base64 PNG image) and `send_file` (a full path on the agent's PC). Each but `list_pcs`
     names its PC (by name or id) and becomes one of `jc-proto`'s `AgentAction`s, or for an
@@ -47,7 +48,7 @@ depends_on = ["ADR-0014", "ADR-0022"]
     `FromMain::Status` says where the agent stands (approved, not paired, prompt shown,
     Agent pairing off, declined, or removed: a key the user removed is never approved again, so `jcontrol mcp` deletes it, makes a new key under the same name and asks once more; or refused for its launcher: started by another program than the one it was paired from, or by one that couldn't be identified). Then each `Call` (`ListPcs`, `Act` with a PC and an
     `AgentAction`, `SetClipboardImage` with the PNG, or `SendFile` with the path) gets one
-    `Reply` (`FileSent` saying where a file landed). `LOCAL_VERSION` is 2. These never leave the PC; the process relays an action
+    `Reply` (`FileSent` saying where a file landed). `LOCAL_VERSION` is 3. These never leave the PC; the process relays an action
     for a peer as `jc-proto`'s `AgentRequest`.
   - `src/agent_key.rs`: the agent's ECDSA P-384 key pair, one per agent name, kept in the
     OS credential store under `mcp-agent:<name>` and made on the first start. Its

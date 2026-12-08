@@ -3,12 +3,13 @@
 //!
 //! GDI copies the monitor's rectangle of the desktop, in physical pixels, into a DIB section
 //! (`gdi.rs`), and the pixels are encoded as an opaque RGB PNG. Nothing is kept between
-//! calls.
+//! calls. `windows.rs` lists the top-level windows for `list_windows` (ADR-0022).
 
 mod gdi;
+mod windows;
 
 use jc_core::msg::Monitor;
-use jc_core::platform::{PlatformError, ScreenCapture, Screenshot};
+use jc_core::platform::{DesktopWindow, PlatformError, ScreenCapture, Screenshot};
 
 /// The longest side a screenshot may have, in pixels: GDI's own limit for a bitmap side, far
 /// past any monitor sold.
@@ -44,6 +45,12 @@ impl ScreenCapture for WindowsScreen {
             height: monitor.height,
             png,
         })
+    }
+
+    /// # Errors
+    /// [`PlatformError::Os`] when `EnumWindows` fails.
+    fn windows(&mut self) -> Result<Vec<DesktopWindow>, PlatformError> {
+        windows::list()
     }
 }
 

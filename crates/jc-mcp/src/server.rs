@@ -12,7 +12,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use jc_proto::msg::{AgentAction, AgentText, Button, Monitor, MonitorPoint, WHEEL_NOTCH, Wheel};
+use jc_proto::msg::{
+    AgentAction, AgentText, AgentWindow, Button, Monitor, MonitorPoint, WHEEL_NOTCH, Wheel,
+};
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::handler::server::wrapper::Parameters;
@@ -47,7 +49,8 @@ pub trait Relay: Send + Sync + 'static {
 /// What the server tells the MCP client about itself.
 const INSTRUCTIONS: &str = "JControl lets you see and use the user's PCs: this one and the PCs \
 it is paired with. Call list_pcs first, then list_monitors for a PC. Coordinates are pixels \
-from the monitor's top-left corner, the same pixels screenshot returns. The user sees a \
+from the monitor's top-left corner, the same pixels screenshot returns. To look at one \
+window, find it with list_windows and screenshot its rectangle. The user sees a \
 banner while you act, and any movement of their own mouse or keyboard stops you. To paste, \
 set_clipboard then key_press ctrl+v; send_file hands a PC a file from this one. A refused \
 call names the switch that refused it, which only the user can turn on, on that PC.";
@@ -251,6 +254,19 @@ struct MonitorView<'a> {
     desktop_y: i32,
 }
 
+/// One window, as `list_windows` shows it.
+#[derive(Serialize)]
+struct WindowView<'a> {
+    title: &'a str,
+    program: &'a str,
+    focused: bool,
+    monitor: u16,
+    x: u32,
+    y: u32,
+    width: u32,
+    height: u32,
+}
+
 #[tool_router]
 impl McpServer {
     /// A server that sends its calls to `relay`.
@@ -280,6 +296,21 @@ impl McpServer {
         Parameters(PcArgs { pc }): Parameters<PcArgs>,
     ) -> Result<CallToolResult, ErrorData> {
         self.act(pc, AgentAction::ListMonitors).await
+    }
+
+    #[tool(
+        description = "List a PC's windows on screen, topmost first: each one's title, \
+        program, whether it has the keyboard focus, and its rectangle as the monitor it is \
+        mostly on and x, y, width and height in that monitor's pixels. To see one window, \
+        pass its monitor and rectangle to screenshot; a window covered by another shows \
+        what is on top. Needs the Screenshots switch. Works on Windows and on Linux under \
+        X11; Wayland desktops don't let any program list other programs' windows."
+    )]
+    async fn list_windows(
+        &self,
+        Parameters(PcArgs { pc }): Parameters<PcArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        self.act(pc, AgentAction::ListWindows).await
     }
 
     #[tool(
@@ -523,6 +554,7 @@ fn result(reply: Reply) -> Result<CallToolResult, ErrorData> {
         Reply::Done => ok("done".into()),
         Reply::Pcs(pcs) => ok(json(&pcs)?),
         Reply::Monitors(monitors) => ok(json(&monitor_views(&monitors.0))?),
+        Reply::Windows(windows) => ok(json(&window_views(&windows))?),
         Reply::Screenshot(shot) => Ok(CallToolResult::success(vec![ContentBlock::image(
             STANDARD.encode(&shot.png),
             "image/png",
@@ -555,6 +587,22 @@ fn monitor_views(monitors: &[Monitor]) -> Vec<MonitorView<'_>> {
             primary: m.primary,
             desktop_x: m.origin.x,
             desktop_y: m.origin.y,
+        })
+        .collect()
+}
+
+fn window_views(windows: &[AgentWindow]) -> Vec<WindowView<'_>> {
+    windows
+        .iter()
+        .map(|w| WindowView {
+            title: &w.title,
+            program: &w.program,
+            focused: w.focused,
+            monitor: w.monitor,
+            x: w.x,
+            y: w.y,
+            width: w.width,
+            height: w.height,
         })
         .collect()
 }
@@ -702,7 +750,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn it_offers_exactly_the_eleven_tools() {
+    async fn it_offers_exactly_the_twelve_tools() {
         let (_, client) = start(|_| Ok(Reply::Done)).await;
         let mut names: Vec<String> = client
             .list_all_tools()
@@ -718,6 +766,7 @@ mod tests {
                 "key_press",
                 "list_monitors",
                 "list_pcs",
+                "list_windows",
                 "mouse_click",
                 "mouse_drag",
                 "mouse_move",
@@ -1127,6 +1176,41 @@ mod tests {
         .await;
         assert_eq!(refused.is_error, Some(true));
         assert!(text(&refused).contains("Desk refused"));
+    }
+
+    #[tokio::test]
+    async fn windows_are_listed_as_json_in_monitor_pixels() {
+        let (relay, client) = start(|_| {
+            Ok(Reply::Windows(vec![AgentWindow {
+                title: "Inbox".into(),
+                program: "thunderbird".into(),
+                focused: true,
+                monitor: 1,
+                x: 10,
+                y: 20,
+                width: 800,
+                height: 600,
+            }]))
+        })
+        .await;
+        let listed: Value = serde_json::from_str(&text(
+            &call(&client, "list_windows", json!({"pc": "Desk"})).await,
+        ))
+        .expect("json");
+        assert_eq!(
+            listed,
+            json!([{
+                "title": "Inbox", "program": "thunderbird", "focused": true,
+                "monitor": 1, "x": 10, "y": 20, "width": 800, "height": 600
+            }])
+        );
+        assert_eq!(
+            relay.calls.lock().expect("lock").as_slice(),
+            [Call::Act {
+                pc: "Desk".into(),
+                action: AgentAction::ListWindows,
+            }]
+        );
     }
 
     #[tokio::test]
