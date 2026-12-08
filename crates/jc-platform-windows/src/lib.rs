@@ -11,6 +11,7 @@ pub mod conflicts;
 pub mod console;
 mod displays;
 mod drag;
+pub mod elevation;
 pub mod inject;
 mod screen;
 

@@ -256,13 +256,16 @@ impl Router {
             Press::Down => {}
             Press::Up => list.retain(|h| *h != held),
         }
-        // Report only what goes where the pointer is now: a release finishing on the other
-        // side is not news to that side's PC. One exception: a button that went down here and
-        // comes up while away is reported too, since that release drops a file drag carried
-        // to the peer (jc-core's `FileDrag`); the crossing forwards no Up it never sent down.
-        let drag_release =
-            away_now && to_local && matches!((held, press), (Held::Button(_), Press::Up));
-        let report = (to_local != away_now || drag_release).then_some(report);
+        // Report what goes where the pointer is now. One more: a key or button that went
+        // down here and comes up while away is reported too, though it is released here. The
+        // crossing forwards no Up whose Down it never sent, so this is only news to the peer
+        // when it was: a press made just as the pointer crossed, reported while the crossing
+        // was already away but before this hook was told to swallow, went to the peer too,
+        // and without its release the peer holds it down (a stuck Ctrl swallows every key
+        // typed there). A button's release also drops a file drag carried to the peer
+        // (jc-core's `FileDrag`).
+        let release_here_while_away = away_now && to_local && press == Press::Up;
+        let report = (to_local != away_now || release_here_while_away).then_some(report);
         Verdict {
             pass: to_local,
             report,
@@ -276,6 +279,7 @@ mod tests {
 
     const PARK: Position = Position { x: 960, y: 540 };
     const SHIFT: ScanCode = ScanCode(0x002A);
+    const CTRL: ScanCode = ScanCode(0x001D);
     const A: ScanCode = ScanCode(0x001E);
 
     fn key_event(key: ScanCode, press: Press) -> Raw {
@@ -451,11 +455,26 @@ mod tests {
         assert_eq!(router.route(down, false), passed(report(down)));
         router.park(PARK, None);
         assert_eq!(router.route(down, false), passed(None));
-        assert_eq!(
-            router.route(key_event(SHIFT, Press::Up), false),
-            passed(None)
-        );
+        // Reported, in case its press reached the peer too; the crossing drops it otherwise.
+        let up = key_event(SHIFT, Press::Up);
+        assert_eq!(router.route(up, false), passed(report(up)));
         assert_eq!(router.route(down, false), swallowed(report(down)));
+    }
+
+    #[test]
+    fn a_key_pressed_as_the_pointer_crosses_is_released_on_the_peer_too() {
+        // The crossing goes away on a move, and a key goes down before this hook is told to
+        // swallow: it reaches the local apps, and it is reported, so the crossing, already
+        // away, sends it to the peer as well.
+        let mut router = Router::default();
+        let down = key_event(CTRL, Press::Down);
+        assert_eq!(router.route(down, false), passed(report(down)));
+        router.park(PARK, None);
+        // Its repeats stay here, but its release is reported, so the peer that got the press
+        // gets the release too and isn't left holding Ctrl.
+        assert_eq!(router.route(down, false), passed(None));
+        let up = key_event(CTRL, Press::Up);
+        assert_eq!(router.route(up, false), passed(report(up)));
     }
 
     #[test]
