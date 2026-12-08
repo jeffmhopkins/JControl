@@ -859,7 +859,7 @@ stamp = { hash = "b3:de2c951fa73aa4cb", by = "agent:builder-M4-3", note = "Re-re
 stamp = { hash = "b3:0ce8ed5ba8f10892", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/banner/mod.rs"]
-stamp = { hash = "b3:8640074f7edcc27d", by = "agent:builder-outline", note = "Re-read the overview; the banner bullet now says each monitor's border is turned into points at that monitor's own DPI on Windows, with the window's scale as fallback; the rest of the overview is untouched by this change" }
+stamp = { hash = "b3:e459ae823038bc89", by = "agent:builder-outline", note = "Re-read the banner bullet after dropping the cast suppression: the DPI is now read through u16, behaviour unchanged, the bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/canvas.rs"]
 stamp = { hash = "b3:cfe5102fe273d8f5", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }

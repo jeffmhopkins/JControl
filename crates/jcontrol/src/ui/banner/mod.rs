@@ -89,12 +89,11 @@ impl Controlling {
 
 impl ControlMonitor {
     /// This monitor in points at its own scale, or at `fallback` where that isn't known.
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "monitor DPIs and desktop coordinates are far below f32's exact range"
-    )]
     pub(crate) fn in_points(&self, fallback: f32) -> Rect {
-        let scale = self.dpi.map_or(fallback, |dpi| dpi as f32 / BASE_DPI);
+        let scale = self
+            .dpi
+            .and_then(|dpi| u16::try_from(dpi).ok())
+            .map_or(fallback, |dpi| f32::from(dpi) / BASE_DPI);
         let k = if scale > 0.0 { 1.0 / scale } else { 1.0 };
         let [x, y, w, h] = self.rect;
         Rect::from_min_size(
