@@ -51,11 +51,13 @@ depends_on = ["ADR-0014", "ADR-0019"]
   - `src/ui/pages/`: one module per page; `pages/mod.rs` sends each page to its module.
     `onboarding.rs` is the first-start page on a Wayland desktop, explaining GNOME's two
     portal prompts (input capture, then remote desktop) before the user asks for each.
-    `this_pc.rs` holds the name, fingerprint, Appearance, the Start at sign-in switch and
-    the Discoverable switch with its countdown. `paired.rs` shows every pairing expanded,
-    with its status, address and fingerprint, "Arrange in layout", and Remove behind a
-    confirm, then the discoverable PCs nearby with Connect and the wait for the other PC's
-    answer. Paired PCs stays open when its last pairing is removed, for those nearby PCs.
+    `this_pc.rs` holds the name, fingerprint, Appearance and the Start at sign-in switch.
+    `paired.rs` shows every pairing expanded, with its status, address and fingerprint,
+    "Arrange in layout", and Remove behind a confirm, then Nearby PCs: the Discoverable
+    switch with its countdown, the discoverable PCs nearby with Connect, and the wait for the
+    other PC's answer. Paired PCs stays open when its last pairing is removed, for those
+    nearby PCs, and the tray's Make discoverable and the first-start page's Pair a PC open
+    it.
   - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
     colour, a drag that moves a whole PC and snaps on drop through `jc_core::layout`, the
     crossing edges drawn bold and listed with their pixels, and the simulated pointer. It

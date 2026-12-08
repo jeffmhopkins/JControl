@@ -2,13 +2,14 @@
 //! "Arrange in layout" and "Remove" with its confirm (design/gui-decisions.md, decision 8,
 //! and the mockup's "Paired PCs" screen). Under them, the discoverable PCs nearby with
 //! Connect, styled as in the mockup's "Pair: discover and connect" screen; the maintainer
-//! moved them here from This PC for 0.1.2.
+//! moved them here from This PC for 0.1.2, with the Discoverable switch above them, so
+//! pairing is all on this page.
 //!
 //! The mockup also lists each PC's OS and monitors. Neither crosses the wire yet: the
 //! monitors arrive with the layout messages (M2), and the OS has no message, so both rows are
 //! left out until a row sends them.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use eframe::egui::{
     Align, CornerRadius, Frame, Grid, Label, Layout, Margin, RichText, Spinner, Ui, vec2,
@@ -21,7 +22,7 @@ use crate::ui::theme::colour::format_fingerprint;
 use crate::ui::theme::fonts::{Weight, figtree, mono};
 use crate::ui::theme::widgets::{
     Pill, card, colour_squares, empty_note, fingerprint, key_value, page_header, pc_avatar,
-    pill_button, row_separator, status_dot,
+    pill_button, row, row_separator, status_dot, switch,
 };
 
 /// What a card asks for.
@@ -46,8 +47,7 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
             empty_note(
                 ui,
                 pal,
-                "No paired PCs yet. Connect to a nearby PC below, or make this PC discoverable \
-                 on This PC.",
+                "No paired PCs yet. Pair one under Nearby PCs below.",
             );
         });
     }
@@ -66,11 +66,7 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
         Some((_, CardAction::ConfirmRemove)) => state.confirm_remove(),
         None => {}
     }
-    ui.add_space(4.0);
-    if pill_button(ui, pal, "+ Pair another PC", Pill::Plain).clicked() {
-        state.page = Page::ThisPc;
-    }
-    ui.add_space(16.0);
+    ui.add_space(8.0);
     ui.add(Label::new(
         RichText::new("Nearby PCs")
             .font(figtree(15.0, Weight::ExtraBold))
@@ -83,7 +79,11 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
             .color(pal.text2),
     ));
     ui.add_space(16.0);
-    card(ui, pal, |ui| nearby(ui, pal, state, now));
+    card(ui, pal, |ui| {
+        discoverable_row(ui, pal, state, now);
+        row_separator(ui, pal);
+        nearby(ui, pal, state, now);
+    });
     true
 }
 
@@ -208,6 +208,37 @@ fn small(ui: &mut Ui, pal: &Palette, text: &str) {
 fn button_row(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     let size = vec2(ui.available_width(), ui.spacing().interact_size.y + 16.0);
     ui.allocate_ui_with_layout(size, Layout::right_to_left(Align::Center), add);
+}
+
+fn discoverable_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState, now: Instant) {
+    let left = state.discoverable_left(now);
+    let sub = match left {
+        Some(left) => {
+            // Redraw as the countdown ticks, and once more when it runs out.
+            ui.ctx().request_repaint_after(Duration::from_millis(
+                u64::from(left.subsec_millis()).max(1),
+            ));
+            format!(
+                "Other PCs can find this one for {}. Turns off after one pairs.",
+                countdown(left)
+            )
+        }
+        None => "Turn on so a new PC can find this one and ask to pair".to_owned(),
+    };
+    let mut on = left.is_some();
+    let mut flipped = false;
+    row(ui, pal, "Discoverable", &sub, |ui| {
+        flipped = switch(ui, pal, &mut on).changed();
+    });
+    if flipped {
+        state.set_discoverable(on, now);
+    }
+}
+
+/// `4:59`: minutes and seconds left, rounded up so it never shows `0:00` while open.
+pub(crate) fn countdown(left: Duration) -> String {
+    let secs = left.as_secs() + u64::from(left.subsec_nanos() > 0);
+    format!("{}:{:02}", secs / 60, secs % 60)
 }
 
 fn nearby(ui: &mut Ui, pal: &Palette, state: &mut ShellState, now: Instant) {
@@ -340,4 +371,17 @@ fn inline_fingerprint(ui: &mut Ui, pal: &Palette, fp: ShownFingerprint) {
         ui.spacing_mut().interact_size = vec2(12.0, 12.0);
         colour_squares(ui, pal, fp.squares);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_countdown_rounds_up() {
+        assert_eq!(countdown(Duration::from_secs(300)), "5:00");
+        assert_eq!(countdown(Duration::from_millis(299_001)), "5:00");
+        assert_eq!(countdown(Duration::from_millis(59_500)), "1:00");
+        assert_eq!(countdown(Duration::from_millis(1)), "0:01");
+    }
 }

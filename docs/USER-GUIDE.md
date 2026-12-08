@@ -129,9 +129,9 @@ depends_on = ["CRATE-JCONTROL#overview"]
 
 Pairing needs no codes. One PC lets itself be found, the other asks, and you approve.
 
-1. On the first PC, go to **This PC** and turn on **Discoverable** (or choose **Make
-   discoverable** in the tray menu). It stays discoverable for five minutes, or until a PC
-   pairs.
+1. On the first PC, go to **Paired PCs** and turn on **Discoverable**, under **Nearby
+   PCs** (or choose **Make discoverable** in the tray menu). It stays discoverable for five
+   minutes, or until a PC pairs.
 2. On the second PC, go to **Paired PCs**. The first PC appears under **Nearby PCs**, below
    any PCs already paired. Press **Connect** next to it.
 3. The first PC shows **"<name> wants to connect"**, with the second PC's fingerprint. Check
@@ -140,8 +140,8 @@ Pairing needs no codes. One PC lets itself be found, the other asks, and you app
 Both PCs now list each other under **Paired PCs**, and once a PC is paired the window opens
 there. Pairings last through restarts: paired PCs find each other again by themselves.
 
-To pair another PC, press **+ Pair another PC** on **Paired PCs**, which goes back to **This
-PC**, and pair it the same way.
+To pair another PC, pair it the same way: **Discoverable** and **Nearby PCs** stay at the
+bottom of **Paired PCs**.
 
 **Removing a pairing.** On **Paired PCs**, press **Remove** next to the PC and confirm. This
 ends the pairing on both PCs; to use them together again, pair them again.

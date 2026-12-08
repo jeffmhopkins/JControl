@@ -63,7 +63,7 @@ pub(crate) enum PromptResult {
 pub(crate) enum Page {
     /// Paired PCs: first in the rail.
     Paired,
-    /// This PC: name, fingerprint, Appearance, discovery.
+    /// This PC: name, fingerprint, Appearance, Start at sign-in.
     ThisPc,
     /// The screen layout editor.
     Layout,
@@ -281,7 +281,7 @@ impl ShellState {
             .filter(|left| !left.is_zero())
     }
 
-    /// This PC's Discoverable switch.
+    /// The Discoverable switch, on Paired PCs.
     pub(crate) fn set_discoverable(&mut self, on: bool, now: Instant) {
         self.discoverable_until = if on {
             now.checked_add(DISCOVERABLE_FOR)
@@ -444,9 +444,14 @@ impl ShellState {
                 *answer = Answer::Waiting;
                 Some(ShellCommand::AskPortal(prompt))
             }
-            OnboardingAction::SetUpLater | OnboardingAction::PairPc => {
+            OnboardingAction::SetUpLater => {
                 self.onboarding_open = false;
                 self.page = Page::ThisPc;
+                None
+            }
+            OnboardingAction::PairPc => {
+                self.onboarding_open = false;
+                self.page = Page::Paired;
                 None
             }
         }
@@ -483,7 +488,7 @@ impl ShellState {
                 )
             }
             TrayAction::MakeDiscoverable => {
-                self.page = Page::ThisPc;
+                self.page = Page::Paired;
                 self.discoverable_until = Instant::now().checked_add(DISCOVERABLE_FOR);
                 (WindowEffect::Show, Some(ShellCommand::MakeDiscoverable))
             }
@@ -704,7 +709,7 @@ mod tests {
     }
 
     #[test]
-    fn make_discoverable_shows_this_pc() {
+    fn make_discoverable_shows_paired_pcs() {
         let mut s = ShellState::default();
         s.apply(ShellUpdate::Pairings(vec![pc(
             "Office-PC",
@@ -714,7 +719,7 @@ mod tests {
         let (effect, cmd) = s.on_tray(TrayAction::MakeDiscoverable);
         assert_eq!(effect, WindowEffect::Show);
         assert_eq!(cmd, Some(ShellCommand::MakeDiscoverable));
-        assert_eq!(s.page, Page::ThisPc);
+        assert_eq!(s.page, Page::Paired);
     }
 
     #[test]
@@ -777,6 +782,7 @@ mod tests {
         assert!(s.onboarding_open && !s.portal_banner());
         s.apply(portals(Answer::Allowed, Answer::Allowed));
         assert_eq!(s.on_onboarding(OnboardingAction::PairPc), None);
+        assert_eq!(s.page, Page::Paired);
         assert!(!s.portal_banner());
     }
 

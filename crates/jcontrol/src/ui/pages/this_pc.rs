@@ -1,9 +1,7 @@
-//! This PC: how other PCs see this one (its name and fingerprint), the Appearance setting
-//! and the Discoverable switch, as in the approved mockup's "Pair: discover and connect"
-//! screen (design/gui-decisions.md). M7-1 adds the Start at sign-in switch. The discoverable
-//! PCs nearby, with Connect, are under Paired PCs, as the maintainer asked for 0.1.2.
-
-use std::time::{Duration, Instant};
+//! This PC: how other PCs see this one (its name and fingerprint) and the Appearance setting,
+//! as in the approved mockup's "Pair: discover and connect" screen (design/gui-decisions.md).
+//! M7-1 adds the Start at sign-in switch. The Discoverable switch and the discoverable PCs
+//! nearby are under Paired PCs, as the maintainer asked for 0.1.2.
 
 use eframe::egui::{Align, CornerRadius, Frame, Id, Layout, Margin, Stroke, TextEdit, Ui};
 
@@ -23,7 +21,6 @@ const NAME_CHARS: usize = 64;
 
 /// Draws the page. Always draws it: returns `true` for `ui::pages::show`.
 pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
-    let now = Instant::now();
     page_header(ui, pal, "This PC", "How other PCs see this one.");
     if state.portal_banner() {
         if onboarding::banner(ui, pal) {
@@ -45,11 +42,7 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
             row_separator(ui, pal);
         }
         appearance_row(ui, pal, state);
-        row_separator(ui, pal);
-        if sign_in_row(ui, pal) {
-            row_separator(ui, pal);
-        }
-        discoverable_row(ui, pal, state, now);
+        sign_in_row(ui, pal);
     });
     true
 }
@@ -105,9 +98,9 @@ fn appearance_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState) {
 }
 
 /// The Start at sign-in switch, as the OS entry has it. The entry is the setting, so the row
-/// reads it once into the window's memory and writes it when flipped. Returns `false`, and
-/// draws nothing, on an OS without an entry.
-fn sign_in_row(ui: &mut Ui, pal: &Palette) -> bool {
+/// reads it once into the window's memory and writes it when flipped, with the separator
+/// above it. Draws nothing on an OS without an entry.
+fn sign_in_row(ui: &mut Ui, pal: &Palette) {
     let id = Id::unique("jcontrol.this_pc.sign_in");
     let mut shown: SignIn = ui
         .ctx()
@@ -115,8 +108,9 @@ fn sign_in_row(ui: &mut Ui, pal: &Palette) -> bool {
         .unwrap_or_else(|| SignIn::read(autostart::is_on()));
     if shown == SignIn::Unsupported {
         ui.ctx().data_mut(|d| d.insert_temp(id, shown));
-        return false;
+        return;
     }
+    row_separator(ui, pal);
     let mut on = matches!(shown, SignIn::Known(true) | SignIn::Failed(true, _));
     let sub = match &shown {
         SignIn::Failed(_, why) => format!("Couldn't change it: {why}"),
@@ -134,7 +128,6 @@ fn sign_in_row(ui: &mut Ui, pal: &Palette) -> bool {
         };
     }
     ui.ctx().data_mut(|d| d.insert_temp(id, shown));
-    true
 }
 
 /// What the Start at sign-in row shows.
@@ -158,37 +151,6 @@ impl SignIn {
     }
 }
 
-fn discoverable_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState, now: Instant) {
-    let left = state.discoverable_left(now);
-    let sub = match left {
-        Some(left) => {
-            // Redraw as the countdown ticks, and once more when it runs out.
-            ui.ctx().request_repaint_after(Duration::from_millis(
-                u64::from(left.subsec_millis()).max(1),
-            ));
-            format!(
-                "Other PCs can find this one for {}. Turns off after one pairs.",
-                countdown(left)
-            )
-        }
-        None => "Turn on so a new PC can find this one and ask to pair".to_owned(),
-    };
-    let mut on = left.is_some();
-    let mut flipped = false;
-    row(ui, pal, "Discoverable", &sub, |ui| {
-        flipped = switch(ui, pal, &mut on).changed();
-    });
-    if flipped {
-        state.set_discoverable(on, now);
-    }
-}
-
-/// `4:59`: minutes and seconds left, rounded up so it never shows `0:00` while open.
-pub(crate) fn countdown(left: Duration) -> String {
-    let secs = left.as_secs() + u64::from(left.subsec_nanos() > 0);
-    format!("{}:{:02}", secs / 60, secs % 60)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -204,13 +166,5 @@ mod tests {
             SignIn::read(Err(AutostartError::NoConfigDir)),
             SignIn::Failed(false, _)
         ));
-    }
-
-    #[test]
-    fn the_countdown_rounds_up() {
-        assert_eq!(countdown(Duration::from_secs(300)), "5:00");
-        assert_eq!(countdown(Duration::from_millis(299_001)), "5:00");
-        assert_eq!(countdown(Duration::from_millis(59_500)), "1:00");
-        assert_eq!(countdown(Duration::from_millis(1)), "0:01");
     }
 }
