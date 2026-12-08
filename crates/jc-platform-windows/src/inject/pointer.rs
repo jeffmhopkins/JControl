@@ -23,6 +23,13 @@
 //! counter can't do this job: it belongs to each thread and only counts over that thread's
 //! own windows.
 //!
+//! **Already on.** Mouse Keys the user's profile turns on at sign-in doesn't always count:
+//! on Windows 11 build 26300, with no mouse attached, it can be on while Windows still
+//! reports no mouse, and the pointer stays hidden however the peer moves it. Turning it off
+//! and back on, to the user's own settings, makes Windows count it; the next injected move
+//! then draws the pointer. Nothing is left to put back afterwards, since the settings end
+//! as they began.
+//!
 //! While Mouse Keys is on, the numeric keypad's navigation keys (NumLock off) move the
 //! pointer instead, on that PC; typing digits with NumLock on is unaffected.
 
@@ -109,6 +116,9 @@ pub(crate) struct PointerKeeper<S> {
     /// The user's settings from before Mouse Keys was turned on, while it is on because of
     /// us.
     saved: Option<MouseKeys>,
+    /// The user's own Mouse Keys was turned off and on again while this peer is in control,
+    /// so Windows counts it; done at most once each time control comes.
+    recounted: bool,
 }
 
 impl<S: PointerSystem> PointerKeeper<S> {
@@ -117,6 +127,7 @@ impl<S: PointerSystem> PointerKeeper<S> {
             system,
             wanted: false,
             saved: None,
+            recounted: false,
         }
     }
 
@@ -144,6 +155,9 @@ impl<S: PointerSystem> PointerKeeper<S> {
     /// user's Mouse Keys settings back if they were changed.
     pub(crate) fn set_shown(&mut self, shown: bool) -> Result<(), PlatformError> {
         self.wanted = shown;
+        if !shown {
+            self.recounted = false;
+        }
         if shown {
             self.after_pointer_input()
         } else {
@@ -155,14 +169,32 @@ impl<S: PointerSystem> PointerKeeper<S> {
     /// hidden, turns Mouse Keys on. Once on, it stays on until control leaves, so it never
     /// flickers and costs nothing per move.
     pub(crate) fn after_pointer_input(&mut self) -> Result<(), PlatformError> {
-        if !self.wanted || self.saved.is_some() || !self.system.pointer_state()?.hidden_by_windows()
-        {
+        if !self.wanted || self.saved.is_some() {
+            return Ok(());
+        }
+        let state = self.system.pointer_state()?;
+        if !state.hidden_by_windows() {
             return Ok(());
         }
         let before = self.system.mouse_keys()?;
         if before.is_on() {
-            // The user's own Mouse Keys is already keeping a pointer; nothing to change or
-            // restore.
+            // The user's own Mouse Keys keeps a pointer once Windows counts it as a mouse.
+            // Once it doesn't, turning it off and on again makes it count; the settings end
+            // as they began, so there is nothing to restore.
+            if state.mouse_reported || self.recounted {
+                return Ok(());
+            }
+            // Off failed: nothing changed, and the next move tries again.
+            self.system.set_mouse_keys(MouseKeys {
+                flags: before.flags & !MOUSE_KEYS_ON,
+                ..before
+            })?;
+            self.recounted = true;
+            if let Err(error) = self.system.set_mouse_keys(before) {
+                // Left off: owed back like any change of ours, by `restore` or the drop.
+                self.saved = Some(before);
+                return Err(error);
+            }
             return Ok(());
         }
         // Recorded first, so a crash right after turning it on still finds the record. A
@@ -209,21 +241,30 @@ mod tests {
         suppressed: bool,
         uncountable: bool,
         keys: MouseKeys,
+        /// Mouse Keys was on from sign-in, and Windows doesn't count it until it is turned
+        /// on while running.
+        keys_uncounted: bool,
         sets: Vec<MouseKeys>,
         fail_sets: usize,
+        /// Setting Mouse Keys on fails.
+        fail_turning_on: bool,
         record: Option<MouseKeys>,
         records: usize,
     }
 
     impl FakeSystem {
         fn pointer_hidden(&self) -> bool {
-            (self.no_mouse && !self.keys.is_on()) || self.app_hid_cursor || self.suppressed
+            (self.no_mouse && !self.keys_counted()) || self.app_hid_cursor || self.suppressed
+        }
+
+        fn keys_counted(&self) -> bool {
+            self.keys.is_on() && !self.keys_uncounted
         }
     }
 
     impl PointerSystem for &mut FakeSystem {
         fn pointer_state(&mut self) -> Result<PointerState, PlatformError> {
-            let mice = usize::from(!self.no_mouse || self.keys.is_on());
+            let mice = usize::from(!self.no_mouse || self.keys_counted());
             Ok(PointerState {
                 showing: !self.pointer_hidden(),
                 suppressed: self.suppressed,
@@ -235,12 +276,15 @@ mod tests {
             Ok(self.keys)
         }
         fn set_mouse_keys(&mut self, keys: MouseKeys) -> Result<(), PlatformError> {
-            if self.fail_sets > 0 {
-                self.fail_sets -= 1;
+            if self.fail_sets > 0 || (self.fail_turning_on && keys.is_on()) {
+                self.fail_sets = self.fail_sets.saturating_sub(1);
                 return Err(PlatformError::Os {
                     op: "SystemParametersInfoW",
                     message: "fake".into(),
                 });
+            }
+            if self.keys.is_on() != keys.is_on() {
+                self.keys_uncounted = false;
             }
             self.keys = keys;
             self.sets.push(keys);
@@ -493,6 +537,80 @@ mod tests {
         keeper.set_shown(false).expect("stops");
         assert!(system.sets.is_empty());
         assert_eq!(system.keys, before);
+    }
+
+    #[test]
+    fn mouse_keys_on_from_sign_in_that_windows_doesnt_count_is_turned_off_and_on_again() {
+        // Seen on Windows 11 build 26300: Mouse Keys on in the profile, no mouse, and
+        // SM_MOUSEPRESENT 0, so the pointer stayed hidden while a peer moved it.
+        let mut system = no_mouse();
+        system.keys.flags |= MOUSE_KEYS_ON;
+        system.keys_uncounted = true;
+        let before = system.keys;
+        let mut keeper = PointerKeeper::new(&mut system);
+        keeper.set_shown(true).expect("shows");
+        assert!(!keeper.system.pointer_hidden(), "Windows counts it now");
+        assert!(!keeper.is_forcing(), "nothing of ours to put back");
+        assert_eq!(keeper.system.keys, before, "the user's settings, exactly");
+        assert_eq!(keeper.system.record, None, "no record: nothing to recover");
+
+        keeper.after_pointer_input().expect("checks");
+        assert_eq!(keeper.system.sets.len(), 2, "off and on once, not per move");
+        keeper.set_shown(false).expect("stops");
+        assert_eq!(system.keys, before);
+        assert_eq!(system.sets.len(), 2);
+    }
+
+    #[test]
+    fn uncounted_mouse_keys_is_recounted_at_most_once_each_time_control_comes() {
+        let mut system = no_mouse();
+        system.keys.flags |= MOUSE_KEYS_ON;
+        system.keys_uncounted = true;
+        let mut keeper = PointerKeeper::new(&mut system);
+        keeper.set_shown(true).expect("shows");
+        // Windows stops counting it again (a sign-in elsewhere, a driver reset): a moves
+        // later don't toggle it while the same peer is in control.
+        keeper.system.keys_uncounted = true;
+        keeper.after_pointer_input().expect("checks");
+        assert_eq!(keeper.system.sets.len(), 2);
+        // The next time control comes, it does.
+        keeper.set_shown(false).expect("stops");
+        keeper.set_shown(true).expect("shows");
+        assert_eq!(keeper.system.sets.len(), 4);
+        assert!(!keeper.system.pointer_hidden());
+    }
+
+    #[test]
+    fn a_recount_that_fails_to_turn_mouse_keys_back_on_owes_the_user_s_settings() {
+        let mut system = no_mouse();
+        system.keys.flags |= MOUSE_KEYS_ON;
+        system.keys_uncounted = true;
+        let before = system.keys;
+        // Off works, back on fails.
+        system.fail_turning_on = true;
+        let mut keeper = PointerKeeper::new(&mut system);
+        assert!(keeper.set_shown(true).is_err());
+        keeper.system.fail_turning_on = false;
+        assert!(!keeper.system.keys.is_on(), "left off");
+        assert!(keeper.is_forcing(), "owes the user's settings back");
+        keeper.set_shown(false).expect("stops");
+        assert_eq!(keeper.system.keys, before, "the user's settings, exactly");
+    }
+
+    #[test]
+    fn a_recount_that_fails_to_turn_mouse_keys_off_changes_nothing_and_is_tried_again() {
+        let mut system = no_mouse();
+        system.keys.flags |= MOUSE_KEYS_ON;
+        system.keys_uncounted = true;
+        system.fail_sets = 1;
+        let before = system.keys;
+        let mut keeper = PointerKeeper::new(&mut system);
+        assert!(keeper.set_shown(true).is_err());
+        assert_eq!(keeper.system.keys, before);
+        assert!(!keeper.is_forcing());
+        keeper.after_pointer_input().expect("tries again");
+        assert!(!keeper.system.pointer_hidden());
+        assert_eq!(keeper.system.keys, before);
     }
 
     #[test]
