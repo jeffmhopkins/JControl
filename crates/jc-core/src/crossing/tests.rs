@@ -837,3 +837,24 @@ fn a_pointer_left_behind_shows_on_any_other_change() {
     b.come_home_now(&mut effects);
     assert!(!b.visibility().hidden);
 }
+
+#[test]
+fn a_key_pressed_as_the_pointer_crosses_comes_up_on_the_peer_too() {
+    // The capture reports a press just after the crossing went away, before it swallows:
+    // it reached the local apps and goes to the peer too. Its release, which comes up
+    // locally, must still reach the peer, or the peer holds it down until the pointer
+    // leaves; a stuck Ctrl there turns every key typed into a shortcut.
+    let mut a = pc('a', &['b']);
+    cross_a_to_b(&mut a);
+    let to_b = |input| Effect::Send { to: fp('b'), input };
+    let down = key(0x001D, Press::Down);
+    assert_eq!(
+        captured(&mut a, CapturedEvent::Key(down)),
+        [to_b(Input::Key(down))]
+    );
+    let up = key(0x001D, Press::Up);
+    assert_eq!(
+        captured(&mut a, CapturedEvent::Key(up)),
+        [to_b(Input::Key(up))]
+    );
+}

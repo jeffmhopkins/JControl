@@ -115,7 +115,7 @@ stamp = { hash = "b3:02506579db40c986", by = "agent:builder-network-agents", not
 stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:34bd4dd44fef9ab7", by = "agent:builder", note = "Re-read the components table: jc-mcp and jc-platform-windows summaries still hold; the new elevation helper is detail for the crate doc" }
+stamp = { hash = "b3:afc086fac199ae77", by = "agent:builder", note = "jc-mcp and jc-platform-windows rows still hold with this PR's elevation helper; re-read after the merge of #201 (a key pressed as the pointer crosses is released on the peer too, Capture bullet): the table still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:5a92a8ef4cd1f2ba", by = "agent:builder-network-agents", note = "Re-read after the #195 review fixes to the jc-core, jc-net and jc-proto overviews: the crate table rows (jc-net agent links, jc-discovery advert) still hold." }
@@ -208,7 +208,7 @@ stamp = { hash = "b3:de2ade29420807fc", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:bfbc0411d820b85a", by = "agent:builder", note = "Re-read: the left-behind pointer hiding is part of edge crossing and the InputCapture contract, both already listed as owned; nothing else changed" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/tests.rs"]
-stamp = { hash = "b3:7475bceda05279fb", by = "agent:builder", note = "Re-read: the left-behind pointer hiding is part of edge crossing and the InputCapture contract, both already listed as owned; nothing else changed" }
+stamp = { hash = "b3:723041f25f9c8404", by = "agent:builder", note = "Only a crossing test added (a key pressed as the pointer crosses is released on the peer); the overview's crossing description still holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/mod.rs"]
 stamp = { hash = "b3:342da78e7b71faa6", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
@@ -643,7 +643,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:34bd4dd44fef9ab7", by = "agent:builder", note = "Re-read against new src/elevation.rs: added the Elevation bullet (is_elevated, spawn_as_user under the same-user shell via PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, elevated fallback) and the Owns line" }
+stamp = { hash = "b3:afc086fac199ae77", by = "agent:builder", note = "this PR added the Elevation bullet (is_elevated, spawn_as_user under the same-user shell) and the Owns line; re-read after the merge of #201 (a key pressed as the pointer crosses is released on the peer too, Capture bullet), which edited only the Capture bullet: both still hold" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -655,7 +655,7 @@ stamp = { hash = "b3:71f371d7077b41c5", by = "agent:builder", note = "Re-read: u
 stamp = { hash = "b3:ac5e9035d7930a41", by = "agent:builder", note = "Re-read: updated the hiding bullet for a pointer left behind (Hide while not parked shows the window at the cursor); the rest still holds" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/route.rs"]
-stamp = { hash = "b3:dcb7b02b2ca085f0", by = "agent:builder", note = "Re-read against #48: motion counts from GetCursorPos read in the hook, anchor only as fallback; the Mouse Keys record is written whole" }
+stamp = { hash = "b3:70cb7c016cfc3eb9", by = "agent:builder", note = "Capture bullet: local key releases while swallowing are now reported too (not just buttons), so a press that reached the peer during the crossing race is released there; edited the bullet to say so." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/thread.rs"]
 stamp = { hash = "b3:4b5e3f4da9e1e8bf", by = "agent:builder-M2-4", note = "Rewrote for M2-4: capture hook thread, pointer hiding by a 1x1 topmost window (crash-safe), monitor enumeration; dependencies now jc-proto and windows-sys; unsafe declared at the crate root" }
