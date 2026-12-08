@@ -124,7 +124,7 @@ stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earl
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:8b90d3fbccf16126", by = "agent:builder-nearby-pcs", note = "Components table names crates, not pages, so the Nearby PCs move leaves it holding. Merges of main #162 and #165 (Windows console, install wizard) and #164 (Windows firewall rule for pairing, clearer Connect failures) touched no page layout and no pairing steps; #164's packaging line about the firewall rule is unrelated." }
+stamp = { hash = "b3:4daaaa6f7a8252f4", by = "agent:builder-nearby-pcs", note = "Components table names crates, not pages, so moving Discoverable and renaming Paired PCs to Pairing leaves it holding; main's packaging lines are unrelated" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -775,7 +775,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:8b90d3fbccf16126", by = "agent:builder-nearby-pcs", note = "Page summary: nearby-PCs list moved from this_pc.rs to paired.rs, and Paired PCs no longer leaves for This PC when its last pairing goes; home rule unchanged. Merges of main #162 and #165 (Windows console, install wizard) and #164 (Windows firewall rule for pairing, clearer Connect failures) touched no page layout and no pairing steps; #164 added the failed-Connect wording to the wire bullet, outside the pages." }
+stamp = { hash = "b3:4daaaa6f7a8252f4", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -859,13 +859,13 @@ stamp = { hash = "b3:b23e8bffa45d258a", by = "agent:m9-10-builder", note = "MCP 
 stamp = { hash = "b3:0960f013e118d0ed", by = "agent:builder-M9-5", note = "Re-read after adding MCP to the rail: the shell's rail list now names MCP, and the MCP page note says the rail item shows the placeholder until M9-6 wires the core; the module lines for mcp.rs, banner/ and tray/agent.rs match the diff (agent icon now in theme/icons.rs)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/onboarding.rs"]
-stamp = { hash = "b3:2ae02ea409a7b938", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }
+stamp = { hash = "b3:986553826a1ee187", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/paired.rs"]
-stamp = { hash = "b3:86ce5b47f4b699b1", by = "agent:builder-nearby-pcs", note = "Moved the nearby-PCs list from this_pc.rs to paired.rs in the page summary, and noted Paired PCs no longer leaves for This PC when its last pairing goes; the shell's home rule is unchanged" }
+stamp = { hash = "b3:e49d317566cc2665", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/this_pc.rs"]
-stamp = { hash = "b3:fbdd9abcbb1c71d7", by = "agent:builder-nearby-pcs", note = "Moved the nearby-PCs list from this_pc.rs to paired.rs in the page summary, and noted Paired PCs no longer leaves for This PC when its last pairing goes; the shell's home rule is unchanged" }
+stamp = { hash = "b3:a9e26f5f9c56aaf5", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/transfers.rs"]
 stamp = { hash = "b3:72ebbf7ad42403f1", by = "agent:builder-M7-11", note = "M7-11: the Transfers page bullet now says the shell turns Change folder into the OS picker parented to the window (FolderPick::over); transfer.rs's sentence says it awaits that picker, or its own without one, on a thread of its own. The shell bullet and the rest hold." }
@@ -874,22 +874,22 @@ stamp = { hash = "b3:72ebbf7ad42403f1", by = "agent:builder-M7-11", note = "M7-1
 stamp = { hash = "b3:b7d87bbf7f6a9236", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/link.rs"]
-stamp = { hash = "b3:ee7ceb3932cfb182", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
+stamp = { hash = "b3:10a071e87888fcb5", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
-stamp = { hash = "b3:3b5be53a54a489db", by = "agent:builder-M7-12", note = "M7-12: re-read the shell bullet and the core's pause sentence against paused.rs, ShellState::resume (SetPaused(false) on the outbox) and the palette's warn/warn_ink; added the card to the shell bullet, the core sentence still holds." }
+stamp = { hash = "b3:9835768fe820de13", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/paused.rs"]
 stamp = { hash = "b3:c7198ea90ad19606", by = "agent:builder-M7-12", note = "M7-12: re-read the shell bullet and the core's pause sentence against paused.rs, ShellState::resume (SetPaused(false) on the outbox) and the palette's warn/warn_ink; added the card to the shell bullet, the core sentence still holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/placeholder.rs"]
-stamp = { hash = "b3:d425ebe3116e1219", by = "agent:builder-M9-5", note = "Re-read after adding MCP to the rail: the shell's rail list now names MCP, and the MCP page note says the rail item shows the placeholder until M9-6 wires the core; the module lines for mcp.rs, banner/ and tray/agent.rs match the diff (agent icon now in theme/icons.rs)" }
+stamp = { hash = "b3:020ea98d56a6c304", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/rail.rs"]
 stamp = { hash = "b3:9736f88e69d3e71b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
-stamp = { hash = "b3:7588fbefd92757ba", by = "agent:builder-nearby-pcs", note = "Moved the nearby-PCs list from this_pc.rs to paired.rs in the page summary, and noted Paired PCs no longer leaves for This PC when its last pairing goes; the shell's home rule is unchanged" }
+stamp = { hash = "b3:d2616c668f64b7b5", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
 stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
@@ -898,7 +898,7 @@ stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-re
 stamp = { hash = "b3:d38868be480f0859", by = "agent:builder-M1-8", note = "Re-read after fonts.rs's doc comment cites ADR-0016: the overview's assets line (Figtree and Geist Mono, OFL-1.1, each with its licence) still holds; Layout list, Owns, Never, Root unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/icons.rs"]
-stamp = { hash = "b3:c4db9f4d93382b32", by = "agent:builder-M9-5", note = "Re-read after adding MCP to the rail: the shell's rail list now names MCP, and the MCP page note says the rail item shows the placeholder until M9-6 wires the core; the module lines for mcp.rs, banner/ and tray/agent.rs match the diff (agent icon now in theme/icons.rs)" }
+stamp = { hash = "b3:7b2981f5bcda87ef", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/mod.rs"]
 stamp = { hash = "b3:25cef97de359f76e", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
@@ -928,7 +928,7 @@ stamp = { hash = "b3:d04bced9ab4a8b3c", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
-stamp = { hash = "b3:6c94bd6a4c155360", by = "agent:pairing-fix", note = "pairing.rs Connect now reports an unanswered peer (firewall) apart from a refusal; wire paragraph updated" }
+stamp = { hash = "b3:f29c927b25c5c377", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
 stamp = { hash = "b3:ab9f70d8e20d2439", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
@@ -1654,13 +1654,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:8b90d3fbccf16126", by = "agent:builder-nearby-pcs", note = "Names neither Nearby PCs nor leaving Paired PCs when the last pairing goes, so the move leaves it holding. Merges of main #162 and #165 (Windows console, install wizard) and #164 (Windows firewall rule for pairing, clearer Connect failures) touched no page layout and no pairing steps." }
+stamp = { hash = "b3:4daaaa6f7a8252f4", by = "agent:builder-nearby-pcs", note = "Says Pair a PC is pressed and This PC carries the banner and opens on Xorg; Pair a PC now opens Pairing, which the section doesn't name, and it never names Paired PCs, so it holds" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:8b90d3fbccf16126", by = "agent:builder-nearby-pcs", note = "Names neither Nearby PCs nor leaving Paired PCs when the last pairing goes, so the move leaves it holding. Merges of main #162 and #165 (Windows console, install wizard) and #164 (Windows firewall rule for pairing, clearer Connect failures) touched no page layout and no pairing steps." }
+stamp = { hash = "b3:4daaaa6f7a8252f4", by = "agent:builder-nearby-pcs", note = "Names neither Discoverable, Nearby PCs nor the Paired PCs page (now Pairing); name, fingerprint and Start at sign-in are still on This PC, so it holds" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:6ee36ebad2ed8ac3", by = "agent:builder", note = "Re-read against #119: added that jcontrol mcp talks only to a JControl under the same account; rest holds" }
@@ -1669,29 +1669,29 @@ stamp = { hash = "b3:6ee36ebad2ed8ac3", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:8b90d3fbccf16126", by = "agent:builder-nearby-pcs", note = "Names neither Nearby PCs nor leaving Paired PCs when the last pairing goes, so the move leaves it holding. Merges of main #162 and #165 (Windows console, install wizard) and #164 (Windows firewall rule for pairing, clearer Connect failures) touched no page layout and no pairing steps." }
+stamp = { hash = "b3:4daaaa6f7a8252f4", by = "agent:builder-nearby-pcs", note = "Names neither Discoverable, Nearby PCs nor the Paired PCs page (now Pairing); name, fingerprint and Start at sign-in are still on This PC, so it holds" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:8b90d3fbccf16126", by = "agent:builder-nearby-pcs", note = "Names neither Nearby PCs nor leaving Paired PCs when the last pairing goes, so the move leaves it holding. Merges of main #162 and #165 (Windows console, install wizard) and #164 (Windows firewall rule for pairing, clearer Connect failures) touched no page layout and no pairing steps." }
+stamp = { hash = "b3:4daaaa6f7a8252f4", by = "agent:builder-nearby-pcs", note = "Names neither Discoverable, Nearby PCs nor the Paired PCs page (now Pairing); name, fingerprint and Start at sign-in are still on This PC, so it holds" }
 
 ["USER-GUIDE#pair"."body"]
-stamp = { hash = "b3:5a8678127e7def54", by = "agent:builder-nearby-pcs", note = "Step 2 now sends the second PC to Paired PCs for Nearby PCs; step 3 no longer points at This PC for the asking PC's fingerprint, which shows in its wait note; + Pair another PC still goes to This PC" }
+stamp = { hash = "b3:708d5650c7f593df", by = "agent:builder-nearby-pcs", note = "Step 1 turns on Discoverable on Pairing under Nearby PCs; step 2 goes to Pairing; the + Pair another PC paragraph now says Discoverable and Nearby PCs stay at the bottom of Pairing; Remove is on Pairing; page names match the renamed rail" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:8b90d3fbccf16126", by = "agent:builder-nearby-pcs", note = "Step 2 sends the second PC to Paired PCs for Nearby PCs; step 3 no longer points at This PC for the asking PC's fingerprint, which shows in its wait note; + Pair another PC still goes to This PC. Merges of main #162 and #165 (Windows console, install wizard) and #164 (Windows firewall rule for pairing, clearer Connect failures) touched no page layout and no pairing steps; #164's new lines are in the install and trouble sections." }
+stamp = { hash = "b3:4daaaa6f7a8252f4", by = "agent:builder-nearby-pcs", note = "Step 1 turns on Discoverable on Pairing under Nearby PCs; step 2 goes to Pairing; the + Pair another PC paragraph now says Discoverable and Nearby PCs stay at the bottom of Pairing; Remove is on Pairing; page names match the renamed rail" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:8b90d3fbccf16126", by = "agent:builder-nearby-pcs", note = "Names neither Nearby PCs nor leaving Paired PCs when the last pairing goes, so the move leaves it holding. Merges of main #162 and #165 (Windows console, install wizard) and #164 (Windows firewall rule for pairing, clearer Connect failures) touched no page layout and no pairing steps." }
+stamp = { hash = "b3:4daaaa6f7a8252f4", by = "agent:builder-nearby-pcs", note = "Names neither Discoverable, Nearby PCs nor the Paired PCs page (now Pairing); name, fingerprint and Start at sign-in are still on This PC, so it holds" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:6f3dd7b0964c34fb", by = "agent:builder", note = "Re-read against #148: the 2 GiB line now says the tray menu and tooltip show it until the next copy" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:8b90d3fbccf16126", by = "agent:builder-nearby-pcs", note = "Names neither Nearby PCs nor leaving Paired PCs when the last pairing goes, so the move leaves it holding. Merges of main #162 and #165 (Windows console, install wizard) and #164 (Windows firewall rule for pairing, clearer Connect failures) touched no page layout and no pairing steps." }
+stamp = { hash = "b3:4daaaa6f7a8252f4", by = "agent:builder-nearby-pcs", note = "Tray menu lists Make discoverable without naming the page it opens (now Pairing), never names Paired PCs, and Appearance is still on This PC, so it holds" }
 
