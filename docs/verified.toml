@@ -99,6 +99,9 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 ["ARCH#components"."body"]
 stamp = { hash = "b3:33806b999b8c0b22", by = "agent:builder-network-agents", note = "Re-read the crate table against ADR-0024: jc-net now also carries agent links; jc-discovery's name-and-fingerprint advert also while pairing a network agent. Boundaries unchanged (jc-mcp's jc-net is a dev-dependency)." }
 
+["ARCH#components"."dep:CRATE-JC-CORE#overview"]
+stamp = { hash = "b3:c6b2ba645588308a", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; component table still matches the crate overviews (network agents live in jc-core/jc-mcp/jc-net as listed); holds" }
+
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
@@ -114,8 +117,14 @@ stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", not
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:cc385d8494ea331d", by = "agent:planner-macos", note = "This branch: crate overviews cite ADR-0023 for files on the clipboard. Merge of main (#191 release notes, #192 ADR-0024 supersedes ADR-0022): re-read; component table unchanged and matches the crate overviews" }
 
+["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
+stamp = { hash = "b3:58b940d61ba67495", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; component table still matches the crate overviews (network agents live in jc-core/jc-mcp/jc-net as listed); holds" }
+
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
+
+["ARCH#components"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:639bfef1d6b5c476", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; component table still matches the crate overviews (network agents live in jc-core/jc-mcp/jc-net as listed); holds" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -155,6 +164,9 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 
 ["CLAUDE#which-repo"."dep:AGENT-INTAKE#outputs"]
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
+
+["CRATE-JC-CORE#overview"."body"]
+stamp = { hash = "b3:c6b2ba645588308a", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; network-agent store, AgentOrigin checks and audit fields added from main; ADR-0023 citation for copied files still right; holds" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -711,6 +723,9 @@ stamp = { hash = "b3:81332e443e9a6acb", by = "agent:builder-mcp-windows", note =
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/windows.rs"]
 stamp = { hash = "b3:4eed1a0641136816", by = "agent:builder-mcp-windows", note = "Re-read after review N1: EnumWindows stopped by the 4096 cap now counts as success; the overview's window-list sentence still holds." }
 
+["CRATE-JC-PROTO#overview"."body"]
+stamp = { hash = "b3:58b940d61ba67495", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; agent_link messages and ApprovedMachine added from main; clipboard files citation still ADR-0023; holds" }
+
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
@@ -779,6 +794,9 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
+
+["CRATE-JCONTROL#overview"."body"]
+stamp = { hash = "b3:639bfef1d6b5c476", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; MCP page's network-agents card and prompt text added from main; holds" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -1725,8 +1743,14 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 ["USER-GUIDE#first-start-ubuntu"."body"]
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
+["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:639bfef1d6b5c476", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; main's own update of this section kept; dep change is the network-agent additions; section holds" }
+
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
+
+["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:639bfef1d6b5c476", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; main's own update of this section kept; dep change is the network-agent additions; section holds" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:8e31b8fbbe72d542", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 parts 1-2: added the Where agents may connect from switches, the An agent on another machine paragraph (prompt, machine pinning, mesh reach, switch off refuses, banner, log, version mismatch) and its trust boundary." }
@@ -1734,18 +1758,36 @@ stamp = { hash = "b3:8e31b8fbbe72d542", by = "agent:builder-network-agents", not
 ["USER-GUIDE#mcp"."dep:ADR-0024"]
 stamp = { hash = "b3:3b7e4c29a0c010d9", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
+["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:639bfef1d6b5c476", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; main's own update of this section kept; dep change is the network-agent additions; section holds" }
+
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
+
+["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:639bfef1d6b5c476", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; main's own update of this section kept; dep change is the network-agent additions; section holds" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:708d5650c7f593df", by = "agent:builder-nearby-pcs", note = "Step 1 turns on Discoverable on Pairing under Nearby PCs; step 2 goes to Pairing; the + Pair another PC paragraph now says Discoverable and Nearby PCs stay at the bottom of Pairing; Remove is on Pairing; page names match the renamed rail" }
 
+["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:639bfef1d6b5c476", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; main's own update of this section kept; dep change is the network-agent additions; section holds" }
+
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
+
+["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:639bfef1d6b5c476", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; main's own update of this section kept; dep change is the network-agent additions; section holds" }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:db29feef3f5ba55e", by = "agent:about-page", note = "Edited: Check for updates is on This PC or About, and About shows the version, last check's result and GitHub links; still never checks by itself (ADR-0021). Merge brought nothing touching updates; holds." }
 
+["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:639bfef1d6b5c476", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; main's own update of this section kept; dep change is the network-agent additions; section holds" }
+
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
+
+["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:639bfef1d6b5c476", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; main's own update of this section kept; dep change is the network-agent additions; section holds" }
 
