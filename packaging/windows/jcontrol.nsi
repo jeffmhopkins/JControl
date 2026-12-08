@@ -1,12 +1,14 @@
 ; JControl's Windows installer (M7-2), built with NSIS 3 by build.sh next to this file.
 ;
-; A per-user install with no admin prompt and no wizard (ADR-0013: unsigned, from GitHub
-; Releases). It installs to %LOCALAPPDATA%\Programs\JControl, adds a Start menu entry and an
-; entry under Settings > Apps that uninstalls it, then starts JControl, whose own window is
-; what the user sees. The installer and the uninstaller show nothing of their own: the only
-; window the installer can open is the plain Windows message box below, when a running
-; JControl can't be replaced. In that case the uninstaller exits with code 2 and keeps
-; everything. Windows Settings asks before it runs the uninstaller.
+; A per-user install with no admin prompt (ADR-0013: unsigned, from GitHub Releases). It
+; installs to %LOCALAPPDATA%\Programs\JControl, adds a Start menu entry and an entry under
+; Settings > Apps that uninstalls it. The installer is a short wizard, as the maintainer chose:
+; a welcome page whose button is Install, a progress bar, then a finish page whose "Start
+; JControl" box, ticked by default, starts it.
+; If a running JControl can't be replaced, a Windows message box says so and the installer
+; exits with code 2. The uninstaller shows nothing of its own, since Windows Settings asks
+; before it runs it; when a running JControl won't close it exits with code 2 and keeps
+; everything.
 ;
 ; Defines, passed by build.sh:
 ;   VERSION     the workspace version, such as 0.1.0 (shown under Settings > Apps)
@@ -17,7 +19,8 @@
 ;               THIRD-PARTY-NOTICES.txt, those of the Rust crates built into it
 ;   OUTFILE     where to write the installer
 ;
-; Switches: /NOLAUNCH installs without starting JControl (for scripts and CI).
+; Switches: /S installs with no wizard (for scripts and CI) and then starts JControl;
+; /S /NOLAUNCH installs without starting it.
 ;
 ; Uninstalling removes the program, its Start menu entry, its Apps entry and the sign-in
 ; entry M7-1 writes (HKCU Run, value "JControl", and Task Manager's StartupApproved record of
@@ -25,9 +28,9 @@
 ; %APPDATA%\JControl and the pairing secrets in Credential Manager, so a reinstall or an
 ; upgrade keeps this PC's pairings.
 ;
-; Licences: only NSIS's zlib stub and its nsExec and System plugins (System for GetSize) go
-; into the installer, all under the zlib licence, which ADR-0011 allows. No bzip2 or LZMA
-; code is linked in.
+; Licences: only NSIS's zlib stub, its Modern UI 2 pages and its nsExec and System plugins
+; (System for GetSize) go into the installer, all under the zlib licence, which ADR-0011
+; allows. No bzip2 or LZMA code is linked in.
 
 Unicode true
 Target amd64-unicode
@@ -48,6 +51,7 @@ RequestExecutionLevel user
 
 !include LogicLib.nsh
 !include FileFunc.nsh
+!include MUI2.nsh
 
 !define APP "JControl"
 !define EXE "jcontrol.exe"
@@ -58,8 +62,23 @@ RequestExecutionLevel user
 Name "${APP}"
 OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\${APP}"
-SilentInstall silent
 SilentUnInstall silent
+ShowInstDetails nevershow
+BrandingText "${APP} ${VERSION}"
+
+; The wizard: welcome, progress, finish.
+!define MUI_ABORTWARNING
+!define MUI_WELCOMEPAGE_TITLE "Install ${APP} ${VERSION}"
+!define MUI_WELCOMEPAGE_TEXT "${APP} shares one mouse, keyboard and clipboard between your PCs.$\r$\n$\r$\nIt installs for your Windows account only, in $INSTDIR, so it doesn't need admin rights. If ${APP} is running, setup closes it first.$\r$\n$\r$\nPress Install to continue."
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeShow
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_TITLE "${APP} is installed"
+!define MUI_FINISHPAGE_TEXT "Find ${APP} in the Start menu, and in the system tray while it runs. It starts by itself when you sign in to Windows; you can turn that off on its This PC page."
+!define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
+!define MUI_FINISHPAGE_RUN_TEXT "Start ${APP}"
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_LANGUAGE "English"
 
 VIProductVersion "${VI_VERSION}"
 VIFileVersion "${VI_VERSION}"
@@ -100,15 +119,15 @@ VIAddVersionKey "LegalCopyright" "MIT OR Apache-2.0"
 !insertmacro CloseJControl ""
 !insertmacro CloseJControl "un."
 
-; No /SD on the box: SilentInstall makes every run silent, and /SD would skip it. A
-; scripted run (/NOLAUNCH) gets only the exit code, so nothing waits on a click.
+; The welcome page is the last before the install starts, so its Next button says Install.
+Function WelcomeShow
+  GetDlgItem $0 $HWNDPARENT 1
+  SendMessage $0 ${WM_SETTEXT} 0 "STR:&Install"
+FunctionEnd
+
+; A silent run (/S) skips the box and gets only the exit code, so nothing waits on a click.
 Function StillRunning
-  ${GetParameters} $1
-  ClearErrors
-  ${GetOptions} $1 "/NOLAUNCH" $2
-  ${If} ${Errors}
-    MessageBox MB_OK|MB_ICONSTOP "JControl is still running, so it couldn't be replaced. Quit JControl from its tray menu, then run this installer again."
-  ${EndIf}
+  MessageBox MB_OK|MB_ICONSTOP "JControl is still running, so it couldn't be replaced. Quit JControl from its tray menu, then run this installer again." /SD IDOK
   SetErrorLevel 2
   Quit
 FunctionEnd
@@ -146,11 +165,15 @@ Section "Install"
   ${GetSize} "$INSTDIR" "/S=0K" $1 $2 $3
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "EstimatedSize" $1
 
-  ${GetParameters} $1
-  ClearErrors
-  ${GetOptions} $1 "/NOLAUNCH" $2
-  ${If} ${Errors}
-    Exec '"$INSTDIR\${EXE}"'
+  ; The wizard starts JControl from its finish page; a silent run starts it here, unless
+  ; it was given /NOLAUNCH.
+  ${If} ${Silent}
+    ${GetParameters} $1
+    ClearErrors
+    ${GetOptions} $1 "/NOLAUNCH" $2
+    ${If} ${Errors}
+      Exec '"$INSTDIR\${EXE}"'
+    ${EndIf}
   ${EndIf}
 SectionEnd
 
