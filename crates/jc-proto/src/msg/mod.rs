@@ -16,9 +16,10 @@ mod transfer;
 use serde::{Deserialize, Serialize};
 
 pub use agent::{
-    Agent, AgentAction, AgentRefusal, AgentReply, AgentRequest, AgentText, ApprovedAgent,
-    MAX_AGENT_CLIPBOARD_LEN, MAX_AGENT_FILE_NAME_LEN, MAX_CHORD_KEYS, MAX_SCREENSHOT_LEN,
-    MAX_TYPED_TEXT_LEN, MonitorPoint, SCREENSHOT_CHUNK_LEN, ScreenshotChunk, ScreenshotStart,
+    Agent, AgentAction, AgentRefusal, AgentReply, AgentRequest, AgentText, AgentWindow,
+    ApprovedAgent, MAX_AGENT_CLIPBOARD_LEN, MAX_AGENT_FILE_NAME_LEN, MAX_AGENT_WINDOWS,
+    MAX_CHORD_KEYS, MAX_SCREENSHOT_LEN, MAX_TYPED_TEXT_LEN, MAX_WINDOW_TEXT_LEN, MonitorPoint,
+    SCREENSHOT_CHUNK_LEN, ScreenshotChunk, ScreenshotStart,
 };
 pub use clipboard::{
     CLIPBOARD_CHUNK_LEN, Clipboard, ClipboardChunk, ClipboardFormat, ClipboardStart,

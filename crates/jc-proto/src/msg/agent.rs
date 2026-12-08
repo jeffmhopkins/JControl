@@ -53,6 +53,14 @@ pub const MAX_AGENT_CLIPBOARD_LEN: usize = 512 * 1024;
 /// longer one.
 pub const MAX_AGENT_FILE_NAME_LEN: usize = 255;
 
+/// The most windows one [`AgentReply::Windows`] lists (ADR-0022). A receiver refuses more;
+/// a target lists the first ones, topmost first.
+pub const MAX_AGENT_WINDOWS: usize = 256;
+
+/// The longest window title or program name one [`AgentWindow`] carries, in bytes. A
+/// receiver refuses a longer one; a target cuts it at a character boundary.
+pub const MAX_WINDOW_TEXT_LEN: usize = 256;
+
 /// A point on one monitor of the target PC, in that monitor's physical pixels from its
 /// top-left corner: the pixel an agent sees in a [`AgentAction::Screenshot`] of it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -63,6 +71,50 @@ pub struct MonitorPoint {
     pub x: u32,
     /// Pixels below the monitor's top edge.
     pub y: u32,
+}
+
+/// One top-level window on the target's screen, as [`AgentAction::ListWindows`] lists it
+/// (ADR-0022): where it is, in the same monitor pixels a screenshot of that monitor has.
+///
+/// Its `Debug` form shows the title's and program's length, never their text, which may
+/// say what the user is reading or writing.
+#[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct AgentWindow {
+    /// The window's title, at most [`MAX_WINDOW_TEXT_LEN`] bytes. Untrusted text.
+    pub title: String,
+    /// The name of the program it belongs to, such as `notepad.exe` or `firefox`, at most
+    /// [`MAX_WINDOW_TEXT_LEN`] bytes. Untrusted text; empty when the target can't tell.
+    pub program: String,
+    /// Whether it has the keyboard focus.
+    pub focused: bool,
+    /// The index, in the target's [`Monitors`] list, of the monitor it is mostly on.
+    pub monitor: u16,
+    /// Its left edge, in pixels from that monitor's left edge.
+    pub x: u32,
+    /// Its top edge, in pixels from that monitor's top edge.
+    pub y: u32,
+    /// Its width in pixels, cut to that monitor.
+    pub width: u32,
+    /// Its height in pixels, cut to that monitor.
+    pub height: u32,
+}
+
+impl fmt::Debug for AgentWindow {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "AgentWindow {{ monitor {}: {}x{} at ({}, {}), focused: {}, title: {} bytes, \
+             program: {} bytes }}",
+            self.monitor,
+            self.width,
+            self.height,
+            self.x,
+            self.y,
+            self.focused,
+            self.title.len(),
+            self.program.len()
+        )
+    }
 }
 
 /// Text an agent types. Its `Debug` form shows the length, never the text, which may be
@@ -158,6 +210,10 @@ pub enum AgentAction {
         /// The PNG file's length in bytes.
         len: u32,
     },
+    /// The target's top-level windows on screen now, topmost first, answered with
+    /// [`AgentReply::Windows`] (ADR-0022). Needs the screenshots switch, since a title can
+    /// say as much as the window shows.
+    ListWindows,
 }
 
 impl AgentAction {
@@ -167,7 +223,7 @@ impl AgentAction {
     pub const fn ability(&self) -> Option<AgentRefusal> {
         match self {
             Self::ListMonitors => None,
-            Self::Screenshot { .. } => Some(AgentRefusal::ScreenshotsOff),
+            Self::Screenshot { .. } | Self::ListWindows => Some(AgentRefusal::ScreenshotsOff),
             Self::MouseMove { .. }
             | Self::MouseClick { .. }
             | Self::MouseDrag { .. }
@@ -334,6 +390,13 @@ pub enum AgentReply {
         /// file in. Empty when the target has none it can name.
         folder: String,
     },
+    /// The target's windows, in answer to [`AgentAction::ListWindows`] (ADR-0022).
+    Windows {
+        /// The request it answers.
+        id: u32,
+        /// The windows, topmost first, at most [`MAX_AGENT_WINDOWS`].
+        windows: Vec<AgentWindow>,
+    },
 }
 
 /// An agent the sender's user approved, which runs on the sender.
@@ -419,6 +482,7 @@ mod tests {
                 len: 10 * 1024 * 1024 * 1024,
             },
             AgentAction::SetClipboardImage { len: 4 },
+            AgentAction::ListWindows,
         ];
         for (id, action) in (1..).zip(actions) {
             round_trip(&Agent::Request(AgentRequest { id, agent, action }));
@@ -477,6 +541,40 @@ mod tests {
             id: 5,
             folder: String::from("C:\\Users\\jeff\\Downloads\\JControl"),
         }));
+        round_trip(&Agent::Reply(AgentReply::Windows {
+            id: 7,
+            windows: vec![window()],
+        }));
+    }
+
+    fn window() -> AgentWindow {
+        AgentWindow {
+            title: String::from("Inbox — Mail"),
+            program: String::from("thunderbird"),
+            focused: true,
+            monitor: 1,
+            x: 10,
+            y: 20,
+            width: 1280,
+            height: 720,
+        }
+    }
+
+    #[test]
+    fn a_window_never_debugs_its_title() {
+        assert_eq!(
+            format!("{:?}", window()),
+            "AgentWindow { monitor 1: 1280x720 at (10, 20), focused: true, title: 14 bytes, \
+             program: 11 bytes }"
+        );
+    }
+
+    #[test]
+    fn listing_windows_needs_the_screenshots_switch() {
+        assert_eq!(
+            AgentAction::ListWindows.ability(),
+            Some(AgentRefusal::ScreenshotsOff)
+        );
     }
 
     #[test]

@@ -5,11 +5,12 @@ use std::time::{Duration, Instant};
 
 use jc_core::settings::Fingerprint;
 
-use crate::tray::menu::{TrayAction, TrayMenu, TrayPc};
+use crate::tray::menu::{TrayAction, TrayMenu, TrayPc, UpdateLine};
 use crate::ui::banner::Controlling;
 use crate::ui::pages::mcp::McpUpdate;
 use crate::ui::pages::onboarding::{Answer, Onboarding, OnboardingAction, Prompt};
 use crate::ui::theme::{Appearance, Icon, colour::pc_colours};
+use crate::update::{UpdateRequest, UpdateStatus};
 
 use super::link::{
     AskOutcome, NearbyPc, PairPrompt, PcSummary, ShellCommand, ShellUpdate, ShownFingerprint,
@@ -164,6 +165,10 @@ pub(crate) struct ShellState {
     pub pairings_known: bool,
     /// The agent in control of this PC, while one is: the banner and border show (M9-6).
     pub agent: Option<Controlling>,
+    /// Where an update stands (ADR-0021), copied from the updater every frame.
+    pub update: UpdateStatus,
+    /// A check or an update the user asked for this frame, for the shell to start.
+    pub update_request: Option<UpdateRequest>,
 }
 
 impl Default for ShellState {
@@ -190,6 +195,8 @@ impl Default for ShellState {
             outbox: Vec::new(),
             pairings_known: false,
             agent: None,
+            update: UpdateStatus::Idle,
+            update_request: None,
         };
         s.page = s.home();
         s
@@ -501,6 +508,21 @@ impl ShellState {
                 (WindowEffect::Quit, Some(ShellCommand::Quit))
             }
             TrayAction::StopAgent => (WindowEffect::None, Some(ShellCommand::StopAgent)),
+            // The tray's update line: checks, or installs what a check found, and shows This
+            // PC, where the Version row says how it goes.
+            TrayAction::Update => {
+                self.press_update();
+                self.page = Page::ThisPc;
+                (WindowEffect::Show, None)
+            }
+        }
+    }
+
+    /// The Version row's button or the tray's update line was pressed: asks for what the
+    /// update's status calls for, unless one is under way.
+    pub(crate) fn press_update(&mut self) {
+        if let Some(request) = self.update.next_request() {
+            self.update_request = Some(request);
         }
     }
 
@@ -554,6 +576,7 @@ impl ShellState {
             pcs,
             paused: self.paused,
             files_too_large: self.files_too_large,
+            update: UpdateLine::of(&self.update),
             #[cfg(any(target_os = "linux", test))]
             agent: self.agent.is_some(),
         }

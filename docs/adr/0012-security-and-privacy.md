@@ -2,14 +2,15 @@
 id = "ADR-0012"
 title = "Security and privacy"
 kind = "adr"
-status = "accepted"
+status = "superseded"
 tier = "maintainer"
+superseded_by = "ADR-0021"
 -->
 
 # ADR-0012: Security and privacy
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0021](0021-updates-from-github-releases.md)
 <!-- @generated end adr-status -->
 
 > Nothing leaves the local network, everything between PCs is encrypted, and a PC acts only

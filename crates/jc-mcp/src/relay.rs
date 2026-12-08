@@ -11,13 +11,13 @@
 //!
 //! These types never leave the PC: the messages a PC relays to a peer are `jc-proto`'s.
 
-use jc_proto::msg::{AgentAction, AgentRefusal, Monitors};
+use jc_proto::msg::{AgentAction, AgentRefusal, AgentWindow, Monitors};
 use serde::{Deserialize, Serialize};
 
 /// The local channel's own version, which [`ToMain::Hello`] carries. The process refuses a
 /// `jcontrol mcp` of another version ([`AgentStatus::WrongVersion`]); both come from one
 /// install, so they differ only while an update is half done.
-pub const LOCAL_VERSION: u16 = 2;
+pub const LOCAL_VERSION: u16 = 3;
 
 /// The longest agent name the process accepts, in characters.
 pub const MAX_NAME_CHARS: usize = 64;
@@ -185,6 +185,8 @@ pub enum Reply {
     Failed(String),
     /// The answer to [`Call::SendFile`]: the file arrived.
     FileSent(FileSent),
+    /// The answer to [`AgentAction::ListWindows`], topmost first (ADR-0022).
+    Windows(Vec<AgentWindow>),
 }
 
 /// A file `send_file` delivered.
@@ -236,6 +238,7 @@ mod tests {
         };
         for action in [
             AgentAction::ListMonitors,
+            AgentAction::ListWindows,
             AgentAction::Screenshot { monitor: 1 },
             AgentAction::MouseClick {
                 at,
@@ -279,6 +282,16 @@ mod tests {
             width: 1,
             height: 1,
         })));
+        round_trip(&FromMain::Reply(Reply::Windows(vec![AgentWindow {
+            title: "Inbox".into(),
+            program: String::new(),
+            focused: false,
+            monitor: 0,
+            x: 1,
+            y: 2,
+            width: 3,
+            height: 4,
+        }])));
         round_trip(&FromMain::Reply(Reply::Refused {
             pc: "Desk".into(),
             why: AgentRefusal::MouseOff,

@@ -58,8 +58,15 @@ PC, action, target, outcome), and one per connection refused for its launcher (`
 `wrong_launcher`) to `agent-audit.log` in the user's data folder
 (`%LOCALAPPDATA%\JControl`, or `~/.local/share/jcontrol`), `0600` on Unix. An entry holds a
 screenshot's or pasted image's size, the number of characters typed or put on the
-clipboard, and a sent file's length, never pixels, text, or a file's name or content. `latest` reads
+clipboard, a sent file's length, and how many windows were listed (`list_windows:<n>`,
+ADR-0022), never pixels, text, a file's name or content, or a window's title or program. `latest` reads
 the newest entries for the MCP page, and `prune` deletes those older than 30 days.
+`ScreenCapture::windows` lists the windows on screen on the virtual desktop
+(`DesktopWindow`), where a platform can (ADR-0022); its default, kept on Wayland, is
+`Unsupported`. For `list_windows`, behind the screenshots switch and taking no control,
+`src/agents/windows.rs` places each on the monitor it overlaps most, cut to it, in that
+monitor's pixels, keeps at most `MAX_AGENT_WINDOWS` with titles and program names cut to
+`MAX_WINDOW_TEXT_LEN` bytes, and refuses a peer's list over those limits.
 
 The agent service is `AgentService` in `src/agents/`, which holds the rules and no I/O and
 answers with `Output`s (messages for a peer, finished requests for `jcontrol mcp`, control

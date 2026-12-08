@@ -37,7 +37,7 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0009](0009-review-gate-v2.md) | Review gate and governance, v2 | maintainer | proposed |
 | [ADR-0010](0010-product-scope-and-platforms.md) | Product scope and platforms | maintainer | superseded by ADR-0020 |
 | [ADR-0011](0011-licence-and-dependency-licences.md) | Licence and dependency licences | maintainer | accepted |
-| [ADR-0012](0012-security-and-privacy.md) | Security and privacy | maintainer | accepted |
+| [ADR-0012](0012-security-and-privacy.md) | Security and privacy | maintainer | superseded by ADR-0021 |
 | [ADR-0013](0013-distribution-and-compatibility.md) | Distribution and compatibility | maintainer | accepted |
 | [ADR-0014](0014-architecture.md) | Architecture: one process per PC over QUIC | agent | accepted |
 | [ADR-0015](0015-agent-control-over-mcp.md) | Agent control over MCP | maintainer | superseded by ADR-0017 |
@@ -46,5 +46,6 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0018](0018-agents-bound-to-launcher.md) | Agent control over MCP: agents bound to their launcher | maintainer | superseded by ADR-0019 |
 | [ADR-0019](0019-agent-clipboard-and-files.md) | Agent control over MCP: clipboard and files | maintainer | superseded by ADR-0022 |
 | [ADR-0020](0020-files-on-the-shared-clipboard.md) | Product scope: files on the shared clipboard | maintainer | accepted |
+| [ADR-0021](0021-updates-from-github-releases.md) | Security and privacy: updates from the repo's releases | maintainer | accepted |
 | [ADR-0022](0022-agent-regions-and-windows.md) | Agent control over MCP: regions and windows | maintainer | accepted |
 <!-- @generated end adr-index -->

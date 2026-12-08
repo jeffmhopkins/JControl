@@ -2,6 +2,8 @@
 //! Every OS's tray builds its native menu from a [`TrayMenu`], so the menu reads the same on
 //! Windows and Ubuntu.
 
+use crate::update::UpdateStatus;
+
 /// A paired PC as a line of the menu.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TrayPc {
@@ -23,10 +25,58 @@ pub(crate) struct TrayMenu {
     /// Whether the last copy of files wasn't shared because it is over the clipboard's
     /// limits: the menu and tooltip say so until the next copy (#148).
     pub files_too_large: bool,
+    /// The update line (ADR-0021).
+    pub update: UpdateLine,
     /// Whether an agent is in control of this PC: the Linux menu then offers "Stop agent",
     /// since a Wayland desktop can't keep the banner's Stop on top (M9-7).
     #[cfg(any(target_os = "linux", test))]
     pub agent: bool,
+}
+
+/// The tray's update line, as the maintainer picked (design/one-click-update, option B).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) enum UpdateLine {
+    /// "Check for updates…": nothing found yet.
+    #[default]
+    Check,
+    /// "Update to <version>": a check found it.
+    Available(String),
+    /// A greyed line while a check or an update runs.
+    Busy(&'static str),
+}
+
+impl UpdateLine {
+    /// The line for where an update stands.
+    pub(crate) fn of(status: &UpdateStatus) -> Self {
+        match status {
+            UpdateStatus::Idle
+            | UpdateStatus::UpToDate
+            | UpdateStatus::Failed { offer: None, .. } => UpdateLine::Check,
+            UpdateStatus::Available(o) | UpdateStatus::Failed { offer: Some(o), .. } => {
+                UpdateLine::Available(o.version.clone())
+            }
+            UpdateStatus::Checking => UpdateLine::Busy("Checking for updates…"),
+            UpdateStatus::Downloading { .. }
+            | UpdateStatus::Installing(_)
+            | UpdateStatus::Restarting => UpdateLine::Busy("Updating…"),
+        }
+    }
+
+    /// Its text.
+    #[cfg(any(windows, target_os = "linux", test))]
+    pub(crate) fn label(&self) -> String {
+        match self {
+            UpdateLine::Check => "Check for updates…".to_owned(),
+            UpdateLine::Available(v) => format!("Update to {v}"),
+            UpdateLine::Busy(text) => (*text).to_owned(),
+        }
+    }
+
+    /// Whether it can be clicked.
+    #[cfg(any(windows, target_os = "linux", test))]
+    pub(crate) const fn enabled(&self) -> bool {
+        !matches!(self, UpdateLine::Busy(_))
+    }
 }
 
 /// What a click on the tray asks for.
@@ -46,6 +96,8 @@ pub(crate) enum TrayAction {
     Quit,
     /// "Stop agent", while an agent is in control.
     StopAgent,
+    /// "Check for updates…" or "Update to <version>" (ADR-0021).
+    Update,
 }
 
 /// The menu's title line.
@@ -66,6 +118,9 @@ pub(crate) const ID_QUIT: &str = "jcontrol.quit";
 /// The id of "Stop agent".
 #[cfg(any(windows, target_os = "linux", test))]
 pub(crate) const ID_STOP_AGENT: &str = "jcontrol.stop-agent";
+/// The id of the update line.
+#[cfg(any(windows, target_os = "linux", test))]
+pub(crate) const ID_UPDATE: &str = "jcontrol.update";
 /// The line under the status while the last copy of files was too large to share, as the
 /// maintainer picked for #148 (design/tray-2gib, option A).
 #[cfg(any(windows, target_os = "linux", test))]
@@ -126,6 +181,7 @@ pub(crate) fn action_for(id: &str) -> Option<TrayAction> {
         ID_SETTINGS => Some(TrayAction::OpenSettings),
         ID_QUIT => Some(TrayAction::Quit),
         ID_STOP_AGENT => Some(TrayAction::StopAgent),
+        ID_UPDATE => Some(TrayAction::Update),
         _ => None,
     }
 }
@@ -183,7 +239,36 @@ mod tests {
         );
         assert_eq!(action_for(ID_QUIT), Some(TrayAction::Quit));
         assert_eq!(action_for(ID_STOP_AGENT), Some(TrayAction::StopAgent));
+        assert_eq!(action_for(ID_UPDATE), Some(TrayAction::Update));
         assert_eq!(action_for(&format!("{ID_PC_PREFIX}0")), None);
         assert_eq!(action_for("something else"), None);
+    }
+
+    #[test]
+    fn the_update_line_follows_the_update() {
+        use crate::update::Offer;
+        let offer = Offer {
+            version: "0.1.3".into(),
+            page: String::new(),
+            file: String::new(),
+            url: String::new(),
+            size: 1,
+            sha256: [0; 32],
+        };
+        let line = UpdateLine::of(&UpdateStatus::Idle);
+        assert_eq!(line.label(), "Check for updates…");
+        assert!(line.enabled());
+        let line = UpdateLine::of(&UpdateStatus::Available(offer.clone()));
+        assert_eq!(line.label(), "Update to 0.1.3");
+        assert!(line.enabled());
+        let failed = UpdateStatus::Failed {
+            why: String::new(),
+            offer: Some(offer),
+        };
+        assert_eq!(UpdateLine::of(&failed).label(), "Update to 0.1.3");
+        let line = UpdateLine::of(&UpdateStatus::Installing("0.1.3".into()));
+        assert_eq!(line.label(), "Updating…");
+        assert!(!line.enabled());
+        assert!(!UpdateLine::of(&UpdateStatus::Checking).enabled());
     }
 }

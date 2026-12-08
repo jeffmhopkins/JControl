@@ -195,8 +195,8 @@ depends_on = ["CRATE-JCONTROL#overview"]
   an Ubuntu PC signed in to **Ubuntu on Xorg**. On Wayland (Ubuntu's default session, or KDE
   Plasma) a PC receives files but can't send them by dragging.
 - **Tray icon.** Left click opens the window. Right click shows each paired PC and whether
-  it's connected, **Pause sharing**, **Make discoverable**, **Settings…** and **Quit
-  JControl**. **Pause sharing** keeps your mouse and keyboard on this PC: the pointer no
+  it's connected, **Pause sharing**, **Make discoverable**, **Settings…**, **Check for
+  updates…** ([Update](#update)) and **Quit JControl**. **Pause sharing** keeps your mouse and keyboard on this PC: the pointer no
   longer crosses at the edges, and if it was on another PC it comes back. Copies made on this
   PC stay here until you resume, and copies from your other PCs aren't pasted here. Your
   other PCs' mouse can't cross onto it either: their pointer stops at its edge. The menu then
@@ -213,7 +213,8 @@ depends_on = ["CRATE-JCONTROL#overview", "ADR-0022"]
 -->
 
 JControl has a built-in [MCP](https://modelcontextprotocol.io/specification) server, so an AI
-agent such as Claude Desktop can take a screenshot of one of your PCs, move and click the
+agent such as Claude Desktop can take a screenshot of one of your PCs, or of part of one,
+list the windows open there, move and click the
 mouse, scroll, press keys and type there, put text or an image on its clipboard to paste, and
 send it a file. It is off on every PC until you turn it on. In this
 alpha an agent can act on Windows PCs and on Ubuntu PCs, on Ubuntu's default desktop, on
@@ -285,8 +286,9 @@ cancel it.
 
 **The log.** The **MCP** page lists the latest things agents did or were refused on this PC,
 and **Open log folder** shows the whole log, which keeps 30 days. It records what was asked
-and the size of a screenshot or image, how many characters were typed or pasted, or how
-large a sent file was, never the picture, the text, or the file's name or content.
+and the size of a screenshot or image, how many characters were typed or pasted, how
+large a sent file was, or how many windows were listed, never the picture, the text, the
+file's name or content, or a window's title.
 
 **Remove an agent.** Press **Remove** beside it on the **MCP** page. It's removed on all your
 PCs, and its key is never accepted again; to use the agent again, pair it again.
@@ -294,7 +296,11 @@ PCs, and its key is never accepted again; to use the agent again, pair it again.
 **What to keep in mind.**
 
 - A screenshot goes to the agent, and from there to its AI provider, so it can leave your
-  network. Turn on **Screenshots** only where that's fine.
+  network. Turn on **Screenshots** only where that's fine. It also lets an agent list the
+  windows on screen with their titles, which can say what you're working on, so it can
+  find one window and screenshot just that. Listing windows works on Windows and on
+  **Ubuntu on Xorg**; Ubuntu's default desktop and KDE Plasma (Wayland) don't let any app
+  see other apps' windows.
 - The agent talks to JControl only on this PC, over a channel only your Windows account (or
   Ubuntu account) can open, and `jcontrol mcp` talks only to a JControl running under your
   account; JControl opens no network port for it. Your OS user account is
@@ -312,6 +318,27 @@ JControl starts by itself when you sign in, so your PCs reconnect without you op
 change that, use the **Start at sign-in** switch on **This PC**. Once you turn it off,
 JControl leaves it off. If you move JControl or install it after running a downloaded copy,
 the next time it starts, sign-in starts that copy instead of the old one.
+
+<a id="update"></a>
+## Update
+<!-- @section
+depends_on = ["CRATE-JCONTROL#overview"]
+-->
+
+JControl never checks for updates by itself. To check, press **Check for updates** on
+**This PC**, or **Check for updates…** in the tray menu. If a newer release is out, the
+button becomes **Update to <version>**, with **What's new** beside it; the tray line does the
+same. Press it and JControl:
+
+1. downloads that release's installer from the
+   [JControl releases page](https://github.com/jeffmhopkins/JControl/releases), and refuses it
+   unless it matches the SHA-256 checksum GitHub lists for it;
+2. installs it: on **Windows** with no questions, keeping your firewall rule; on **Ubuntu**
+   the system asks for your password once;
+3. closes and starts again on the new version, with your settings and pairings.
+
+Update every PC: PCs on different alpha releases don't connect to each other. On Ubuntu this
+works only for JControl installed from the `.deb`; a copy built from source says so.
 
 <a id="uninstall"></a>
 ## Uninstall

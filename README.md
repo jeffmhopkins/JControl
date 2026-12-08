@@ -161,7 +161,9 @@ PCs you used, what you did and what happened. Report a security problem privatel
 -->
 
 - **Local only.** JControl never contacts anything outside your local network: no account,
-  no cloud, no telemetry, no update checks.
+  no cloud, no telemetry. The one exception is **Check for updates**, which asks this repo's
+  GitHub Releases only when you press it, and installs a new version only once its SHA-256
+  matches the one GitHub lists.
 - **Post-quantum encryption.** Every connection is mutual TLS 1.3 over QUIC, narrowed to one
   suite: the hybrid **X25519MLKEM768** key exchange and **AES-256-GCM**. Traffic recorded
   today stays secret even against a future quantum computer, unless both X25519 and
@@ -175,7 +177,7 @@ PCs you used, what you did and what happened. Report a security problem privatel
   the installer asks for admin once, only to add its firewall rule.
 
 The details are in [jc-net](docs/crates/jc-net.md) and
-[ADR-0012](docs/adr/0012-security-and-privacy.md).
+[ADR-0021](docs/adr/0021-updates-from-github-releases.md).
 
 <a id="build"></a>
 ## Build from source

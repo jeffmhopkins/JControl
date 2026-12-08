@@ -48,6 +48,7 @@
 //!   the file and would lose an append made meanwhile.
 
 mod typing;
+mod windows;
 
 #[cfg(test)]
 mod tests;
@@ -58,10 +59,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
 use jc_proto::msg::{
-    Agent, AgentAction, AgentRefusal, AgentReply, AgentRequest, ApprovedAgent, Button, ButtonEvent,
-    KeyEvent, MAX_AGENT_CLIPBOARD_LEN, MAX_AGENT_FILE_NAME_LEN, MAX_CHORD_KEYS, MAX_CLIPBOARD_LEN,
-    MAX_SCREENSHOT_LEN, MAX_TYPED_TEXT_LEN, Message, Monitor, MonitorPoint, Monitors, Position,
-    Press, SCREENSHOT_CHUNK_LEN, ScreenshotChunk, ScreenshotStart,
+    Agent, AgentAction, AgentRefusal, AgentReply, AgentRequest, AgentWindow, ApprovedAgent, Button,
+    ButtonEvent, KeyEvent, MAX_AGENT_CLIPBOARD_LEN, MAX_AGENT_FILE_NAME_LEN, MAX_CHORD_KEYS,
+    MAX_CLIPBOARD_LEN, MAX_SCREENSHOT_LEN, MAX_TYPED_TEXT_LEN, Message, Monitor, MonitorPoint,
+    Monitors, Position, Press, SCREENSHOT_CHUNK_LEN, ScreenshotChunk, ScreenshotStart,
 };
 
 use crate::audit::{AuditAction, AuditEntry, AuditLog, AuditOutcome, AuditTarget, ImageSize};
@@ -271,6 +272,8 @@ pub enum AgentResult {
     Monitors(Monitors),
     /// The screenshot.
     Screenshot(Screenshot),
+    /// The target's windows, topmost first (ADR-0022).
+    Windows(Vec<AgentWindow>),
     /// Refused, naming the switch when one refused.
     Refused(AgentRefusal),
     /// Allowed, but it failed, or the target couldn't be reached.
@@ -877,6 +880,16 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
                 self.screenshot_started(from, start, out);
                 return;
             }
+            AgentReply::Windows { id, windows } => {
+                if windows::valid(&windows) {
+                    (id, AgentResult::Windows(windows))
+                } else {
+                    (
+                        id,
+                        AgentResult::Failed(String::from("the other PC sent a bad window list")),
+                    )
+                }
+            }
         };
         if let Some(pending) = self.pending.remove(&(from, id)) {
             out.push(Output::Completed {
@@ -1019,7 +1032,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             Ok(name) => name,
             Err(result) => return result,
         };
-        if !matches!(action, AgentAction::ListMonitors) {
+        if !matches!(action, AgentAction::ListMonitors | AgentAction::ListWindows) {
             self.take_control(agent, name.clone().unwrap_or_default(), from, now, out);
         }
         let result = self.perform(&action);
@@ -1030,14 +1043,24 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             }),
             _ => None,
         };
+        let count = match &result {
+            AgentResult::Windows(windows) => u32::try_from(windows.len()).ok(),
+            _ => None,
+        };
         let outcome = match &result {
             AgentResult::Done
             | AgentResult::Monitors(_)
             | AgentResult::Screenshot(_)
+            | AgentResult::Windows(_)
             | AgentResult::FileAccepted { .. } => AuditOutcome::Done,
             AgentResult::Refused(_) | AgentResult::Failed(_) => AuditOutcome::Failed,
         };
-        self.log(agent, name, from, audit_action(&action, size), outcome, out);
+        let (logged, monitor) = audit_action(&action, size);
+        let logged = match logged {
+            AuditAction::ListWindows { .. } => AuditAction::ListWindows { count },
+            other => other,
+        };
+        self.log(agent, name, from, (logged, monitor), outcome, out);
         result
     }
 
@@ -1183,7 +1206,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         };
         let too_large = Err(AgentResult::Refused(AgentRefusal::TooLarge));
         match action {
-            AgentAction::ListMonitors => Ok(()),
+            AgentAction::ListMonitors | AgentAction::ListWindows => Ok(()),
             AgentAction::Screenshot { monitor } => self
                 .monitor(*monitor)
                 .map(|_| ())
@@ -1259,6 +1282,12 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
     fn perform(&mut self, action: &AgentAction) -> AgentResult {
         let outcome = match action {
             AgentAction::ListMonitors => return AgentResult::Monitors(self.monitors.clone()),
+            AgentAction::ListWindows => {
+                return match self.screen.windows() {
+                    Ok(listed) => AgentResult::Windows(windows::place(listed, &self.monitors.0)),
+                    Err(e) => failed(&e),
+                };
+            }
             AgentAction::Screenshot { monitor } => {
                 let Some(monitor) = self.monitor(*monitor).cloned() else {
                     return AgentResult::Refused(AgentRefusal::NoSuchMonitor);
@@ -1468,6 +1497,7 @@ fn reply(to: Fingerprint, id: u32, result: AgentResult, out: &mut Vec<Output>) {
     let reply = match result {
         AgentResult::Done => AgentReply::Done { id },
         AgentResult::Monitors(monitors) => AgentReply::Monitors { id, monitors },
+        AgentResult::Windows(windows) => AgentReply::Windows { id, windows },
         AgentResult::Refused(refusal) => AgentReply::Refused { id, refusal },
         AgentResult::Failed(reason) => AgentReply::Failed {
             id,
@@ -1508,7 +1538,7 @@ fn reply(to: Fingerprint, id: u32, result: AgentResult, out: &mut Vec<Output>) {
 const fn ability(action: &AgentAction) -> AgentAbility {
     match action {
         AgentAction::ListMonitors => AgentAbility::List,
-        AgentAction::Screenshot { .. } => AgentAbility::Screenshot,
+        AgentAction::Screenshot { .. } | AgentAction::ListWindows => AgentAbility::Screenshot,
         AgentAction::MouseMove { .. }
         | AgentAction::MouseClick { .. }
         | AgentAction::MouseDrag { .. }
@@ -1558,6 +1588,7 @@ fn audit_action(action: &AgentAction, size: Option<ImageSize>) -> (AuditAction, 
         ),
         AgentAction::SendFile { len, .. } => (AuditAction::SendFile { bytes: *len }, None),
         AgentAction::SetClipboardImage { .. } => (AuditAction::SetClipboardImage { size }, None),
+        AgentAction::ListWindows => (AuditAction::ListWindows { count: None }, None),
     }
 }
 

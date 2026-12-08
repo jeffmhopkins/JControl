@@ -1388,6 +1388,7 @@ fn to_reply(result: AgentResult, pc: String) -> Reply {
     match result {
         AgentResult::Done => Reply::Done,
         AgentResult::Monitors(monitors) => Reply::Monitors(monitors),
+        AgentResult::Windows(windows) => Reply::Windows(windows),
         AgentResult::Screenshot(shot) => Reply::Screenshot(Screenshot {
             png: shot.png,
             width: shot.width,
@@ -1477,6 +1478,10 @@ fn describe(entry: &AuditEntry, pc: &str) -> String {
     let what = match entry.action {
         AuditAction::ListPcs => String::from("Listed PCs"),
         AuditAction::ListMonitors => format!("Listed the monitors of {pc}"),
+        AuditAction::ListWindows { count: Some(count) } => {
+            format!("Listed {count} windows on {pc}")
+        }
+        AuditAction::ListWindows { count: None } => format!("Listed the windows of {pc}"),
         AuditAction::Screenshot { .. } => format!("Screenshot of {pc}{monitor}"),
         AuditAction::MouseMove => format!("Mouse move on {pc}{monitor}"),
         AuditAction::MouseClick => format!("Click on {pc}{monitor}"),
