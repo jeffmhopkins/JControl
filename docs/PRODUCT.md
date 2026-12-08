@@ -76,7 +76,7 @@ network, with drag-and-drop file transfer, automatic discovery and approve-once 
 
 An AI agent the user pairs, such as Claude Desktop, can take screenshots of the user's PCs,
 use their mouse and keyboard, put text or an image on their clipboard and send them files,
-through MCP ([ADR-0019](adr/0019-agent-clipboard-and-files.md)).
+through MCP ([ADR-0022](adr/0022-agent-regions-and-windows.md)).
 
 - **Off until the user turns it on,** on each PC separately, with screenshots, mouse,
   keyboard, clipboard and files each switched on separately too.

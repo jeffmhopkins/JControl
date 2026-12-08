@@ -44,6 +44,7 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0016](0016-bundled-font-licences.md) | Bundled font licences | maintainer | accepted |
 | [ADR-0017](0017-agent-control-in-alpha.md) | Agent control over MCP, in the alpha | maintainer | superseded by ADR-0018 |
 | [ADR-0018](0018-agents-bound-to-launcher.md) | Agent control over MCP: agents bound to their launcher | maintainer | superseded by ADR-0019 |
-| [ADR-0019](0019-agent-clipboard-and-files.md) | Agent control over MCP: clipboard and files | maintainer | accepted |
+| [ADR-0019](0019-agent-clipboard-and-files.md) | Agent control over MCP: clipboard and files | maintainer | superseded by ADR-0022 |
 | [ADR-0020](0020-files-on-the-shared-clipboard.md) | Product scope: files on the shared clipboard | maintainer | accepted |
+| [ADR-0022](0022-agent-regions-and-windows.md) | Agent control over MCP: regions and windows | maintainer | accepted |
 <!-- @generated end adr-index -->
