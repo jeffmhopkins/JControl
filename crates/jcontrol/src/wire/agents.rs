@@ -1583,6 +1583,10 @@ impl ScreenCapture for Unsupported {
     ) -> Result<jc_core::platform::Screenshot, PlatformError> {
         Err(self.0.clone())
     }
+
+    fn windows(&mut self) -> Result<Vec<jc_core::platform::DesktopWindow>, PlatformError> {
+        Err(self.0.clone())
+    }
 }
 
 impl Displays for Unsupported {

@@ -25,8 +25,8 @@
 use jc_core::layout::Layout;
 use jc_core::msg::{ButtonEvent, KeyEvent, Monitor, Monitors, PointerMotion, Position, Wheel};
 use jc_core::platform::{
-    CapturedEvent, Clipboard, ClipboardChanged, ClipboardContent, Displays, DisplaysChanged,
-    InputCapture, InputInject, PlatformError, ScreenCapture, Screenshot, Sink,
+    CapturedEvent, Clipboard, ClipboardChanged, ClipboardContent, DesktopWindow, Displays,
+    DisplaysChanged, InputCapture, InputInject, PlatformError, ScreenCapture, Screenshot, Sink,
 };
 use jc_core::settings::Fingerprint;
 
@@ -258,6 +258,10 @@ impl ScreenCapture for Shots {
     fn capture(&mut self, monitor: &Monitor) -> Result<Screenshot, PlatformError> {
         self.0.capture(monitor)
     }
+
+    fn windows(&mut self) -> Result<Vec<DesktopWindow>, PlatformError> {
+        self.0.windows()
+    }
 }
 
 /// This PC's clipboard, from whichever backend runs (M3-3).
@@ -421,6 +425,44 @@ mod tests {
         displays.set_monitors(monitors.clone());
         assert_eq!(changed.try_recv(), Ok(DisplaysChanged));
         assert_eq!(input.displays.monitors().expect("lists"), monitors);
+    }
+
+    /// The agent backend's boxed screen passes the window list through to the platform's
+    /// own, rather than answering `Unsupported` itself, as JControl 0.1.3 did on Windows
+    /// and X11.
+    #[test]
+    fn the_boxed_screen_passes_every_call_through() {
+        use jc_core::platform::fake::FakeScreen;
+
+        let screen = FakeScreen::default();
+        let window = DesktopWindow {
+            title: String::from("Notes"),
+            program: String::from("notepad.exe"),
+            focused: true,
+            origin: Position { x: 10, y: 20 },
+            width: 640,
+            height: 480,
+        };
+        screen.set_windows(Ok(vec![window.clone()]));
+        let mut agents = AgentBackend::new(
+            FakeInject::default(),
+            screen.clone(),
+            FakeDisplays::default(),
+            None,
+        );
+        assert_eq!(agents.screen.windows(), Ok(vec![window]));
+
+        let monitor = Monitor {
+            name: String::from("main"),
+            origin: Position { x: 0, y: 0 },
+            width: 1920,
+            height: 1080,
+            orientation: Orientation::Landscape,
+            primary: true,
+        };
+        let shot = agents.screen.capture(&monitor).expect("captures");
+        assert_eq!((shot.width, shot.height), (1, 1));
+        assert_eq!(screen.asked(), vec![monitor]);
     }
 
     #[test]
