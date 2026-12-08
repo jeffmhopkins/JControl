@@ -132,6 +132,8 @@ pub(crate) struct ShellState {
     pub paused: bool,
     /// Whether the last copy of files was too large to share (#148).
     pub files_too_large: bool,
+    /// Another mouse-sharing app running on this PC, while one is: its card shows.
+    pub other_sharing_app: Option<&'static str>,
     /// The Appearance setting.
     pub appearance: Appearance,
     /// Set once the user chose Quit, so the close isn't turned into a hide.
@@ -172,6 +174,7 @@ impl Default for ShellState {
             paired: Vec::new(),
             paused: false,
             files_too_large: false,
+            other_sharing_app: None,
             appearance: Appearance::System,
             quitting: false,
             portals: None,
@@ -246,6 +249,7 @@ impl ShellState {
             ShellUpdate::PromptWithdrawn(id) => self.prompts.retain(|p| p.prompt != id),
             ShellUpdate::Paused(p) => self.paused = p,
             ShellUpdate::FilesTooLarge(t) => self.files_too_large = t,
+            ShellUpdate::OtherSharingApp(app) => self.other_sharing_app = app,
             ShellUpdate::Appearance(a) => self.appearance = a,
             ShellUpdate::Portals { capture, remote } => {
                 let first = self.portals.is_none();
@@ -693,6 +697,16 @@ mod tests {
         assert!(!s.paused);
         assert_eq!(s.outbox, vec![ShellCommand::SetPaused(false)]);
         assert!(!s.tray_menu().paused);
+    }
+
+    #[test]
+    fn another_sharing_app_is_kept_until_it_stops() {
+        let mut s = ShellState::default();
+        assert_eq!(s.other_sharing_app, None);
+        s.apply(ShellUpdate::OtherSharingApp(Some("Mouse Without Borders")));
+        assert_eq!(s.other_sharing_app, Some("Mouse Without Borders"));
+        s.apply(ShellUpdate::OtherSharingApp(None));
+        assert_eq!(s.other_sharing_app, None);
     }
 
     #[test]

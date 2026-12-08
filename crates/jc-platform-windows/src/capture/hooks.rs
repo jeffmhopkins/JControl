@@ -362,10 +362,12 @@ impl Installed {
             Command::Swallow(_) => {}
             Command::Hide(true) => {
                 self.hidden = true;
-                // Only a parked pointer is hidden: one still in use locally must show. If
-                // capture isn't swallowing yet, the next park shows the window.
-                if let Some(park) = self.parked() {
-                    self.window.show_at(park);
+                // Parked, the window goes on the park. Not parked, this is a pointer left
+                // behind by a peer's: the window goes under it where it stands, so it shows
+                // again as soon as anything moves it off that pixel. A later park moves the
+                // window there.
+                if let Some(at) = self.parked().or_else(cursor) {
+                    self.window.show_at(at);
                 }
             }
             Command::Hide(false) => {

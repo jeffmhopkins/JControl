@@ -114,6 +114,13 @@ pub(crate) enum ShellUpdate {
     /// Whether the last copy of files was too large to share (#148): true until the next
     /// copy.
     FilesTooLarge(bool),
+    /// Another mouse-sharing app running on this PC, such as Mouse Without Borders, or
+    /// `None` once none is. Only Windows looks.
+    #[cfg_attr(
+        not(any(test, windows)),
+        expect(dead_code, reason = "only the Windows watch sends it")
+    )]
+    OtherSharingApp(Option<&'static str>),
     /// The saved Appearance setting.
     #[cfg_attr(
         not(test),
