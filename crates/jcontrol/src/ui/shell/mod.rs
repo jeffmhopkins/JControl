@@ -233,7 +233,9 @@ impl eframe::App for Shell {
                     .fill(pal.bg)
                     .inner_margin(Margin::symmetric(8, 0)),
             )
-            .show(ui, |ui| rail::show(ui, pal, self.state.page));
+            .show(ui, |ui| {
+                rail::show(ui, pal, self.state.page, !self.state.paired.is_empty())
+            });
         if let Some(page) = rail.inner {
             self.state.page = page;
         }
@@ -353,7 +355,10 @@ mod tests {
                 state.page = page;
                 let mut out = ctx.run_ui(Default::default(), |ui| {
                     let pal = Palette::of(ui.ctx().theme());
-                    assert_eq!(rail::show(ui, pal, state.page), None);
+                    assert_eq!(
+                        rail::show(ui, pal, state.page, !state.paired.is_empty()),
+                        None
+                    );
                     if let Some(app) = state.other_sharing_app {
                         conflict::show(ui, pal, app);
                     }
