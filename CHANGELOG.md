@@ -5,8 +5,9 @@ Notable changes to JControl, by release. Each release's full notes are in
 
 ## 0.1.4 (alpha)
 
-Fixes for AI agents from 0.1.3: the window list works on Windows and Xorg, and the agent
-border is placed right on mixed display scales.
+An About page with the version and Check for updates, and What's new opens the release
+notes. Fixes for AI agents from 0.1.3: the window list works on Windows and Xorg, and the
+agent border is placed right on mixed display scales.
 [Release notes](docs/releases/0.1.4.md).
 
 ## 0.1.3 (alpha)

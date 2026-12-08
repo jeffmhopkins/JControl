@@ -34,7 +34,7 @@ One Rust workspace. Each crate owns one thing:
 | `jc-discovery` | mDNS-SD advertising and browsing (`_jcontrol._udp`): name and fingerprint only while discoverable, hourly pairing tags otherwise | connects to anything |
 | `jc-transfer` | chunked file streams, progress, cancel, the landing folder | touches input or the clipboard |
 | `jc-core` | the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, the agent audit log, and the platform traits | calls an OS API |
-| `jc-mcp` | the MCP server ([ADR-0022](adr/0022-agent-regions-and-windows.md)): its tools, the user-only local channel `jcontrol mcp` connects to, and agent pairing requests | opens a network listener |
+| `jc-mcp` | the MCP server ([ADR-0024](adr/0024-network-agents.md)): its tools, the user-only local channel `jcontrol mcp` connects to, and agent pairing requests | opens a network listener |
 | `jc-platform-windows` | input hooks and injection, screen capture, clipboard, drag and the monitor list on Windows | holds session state |
 | `jc-platform-linux` | the same on Linux: portals and libei on Wayland, XInput2, XTest and XGetImage on X11 | holds session state |
 | `jcontrol` | the binary: tray icon, settings window, the agent banner, wiring the crates together, the one-click updater ([ADR-0021](adr/0021-updates-from-github-releases.md)), and the `jcontrol mcp` subcommand | holds logic a test needs |
@@ -71,7 +71,7 @@ One Rust workspace. Each crate owns one thing:
   landing folder once the user picks one (until then, `Downloads/JControl`). Each
   pairing's tag secret is in the OS credential store with the identity key. A newer `schema` is migrated
   forward on load, never back. Changing it goes through the `settings-schema` serial lane.
-- **Agents** ([ADR-0022](adr/0022-agent-regions-and-windows.md)): the settings file holds the
+- **Agents** ([ADR-0024](adr/0024-network-agents.md)): the settings file holds the
   agent switches (allow agents, screenshots, mouse, keyboard, clipboard, files, agents on
   other PCs) and one
   entry per paired agent (fingerprint, name, the PC it runs on). Each agent's private key is
