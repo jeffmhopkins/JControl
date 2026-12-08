@@ -37,10 +37,11 @@ pub trait Pins: Send + Sync + fmt::Debug {
     /// Whether `fingerprint` belongs to a paired PC.
     fn is_pinned(&self, fingerprint: &Fingerprint) -> bool;
 
-    /// Whether `fingerprint` belongs to a machine a network agent approved here runs on
-    /// (ADR-0024). Such a machine may open an agent connection, and nothing else.
-    fn is_agent_machine(&self, fingerprint: &Fingerprint) -> bool {
-        let _ = fingerprint;
+    /// Whether `fingerprint` belongs to a machine that a network agent approved on `here`
+    /// (this PC) runs on, while this PC allows network agents (ADR-0024). Such a machine may
+    /// open an agent connection, and nothing else.
+    fn is_agent_machine(&self, fingerprint: &Fingerprint, here: &Fingerprint) -> bool {
+        let _ = (fingerprint, here);
         false
     }
 }
@@ -92,7 +93,7 @@ impl Pins for PinSet {
             .contains(fingerprint)
     }
 
-    fn is_agent_machine(&self, fingerprint: &Fingerprint) -> bool {
+    fn is_agent_machine(&self, fingerprint: &Fingerprint, _here: &Fingerprint) -> bool {
         self.machines
             .read()
             .unwrap_or_else(PoisonError::into_inner)
@@ -110,6 +111,8 @@ pub(crate) struct PinnedClients {
     pub(crate) pins: Arc<dyn Pins>,
     pub(crate) accepting_pairing: Arc<AtomicBool>,
     pub(crate) accepting_agent_pairing: Arc<AtomicBool>,
+    /// This PC's own fingerprint, for [`Pins::is_agent_machine`].
+    pub(crate) here: Fingerprint,
     pub(crate) provider: Arc<CryptoProvider>,
 }
 
@@ -137,7 +140,7 @@ impl ClientCertVerifier for PinnedClients {
         // (`Incoming::handshake_any`): a PC's pin never opens an agent connection, nor a
         // machine's a PC connection.
         if self.pins.is_pinned(&fingerprint)
-            || self.pins.is_agent_machine(&fingerprint)
+            || self.pins.is_agent_machine(&fingerprint, &self.here)
             || self.accepting_pairing.load(Ordering::SeqCst)
             || self.accepting_agent_pairing.load(Ordering::SeqCst)
         {
@@ -317,6 +320,7 @@ mod tests {
             pins: Arc::new(pins),
             accepting_pairing: Arc::new(AtomicBool::new(false)),
             accepting_agent_pairing: Arc::new(AtomicBool::new(false)),
+            here: fingerprint_of(&cert(9)),
             provider: provider(),
         };
         let now = UnixTime::now();
@@ -334,6 +338,7 @@ mod tests {
             pins: Arc::new(pins.clone()),
             accepting_pairing: Arc::new(AtomicBool::new(false)),
             accepting_agent_pairing: Arc::new(AtomicBool::new(false)),
+            here: fingerprint_of(&cert(9)),
             provider: provider(),
         };
         let now = UnixTime::now();
@@ -344,10 +349,10 @@ mod tests {
             .store(true, Ordering::SeqCst);
         assert!(verifier.verify_client_cert(&cert(4), &[], now).is_ok());
         // A machine is not a PC.
-        assert!(pins.is_agent_machine(&fingerprint_of(&cert(3))));
+        assert!(pins.is_agent_machine(&fingerprint_of(&cert(3)), &fingerprint_of(&cert(9))));
         assert!(!pins.is_pinned(&fingerprint_of(&cert(3))));
         pins.set_agent_machines([]);
-        assert!(!pins.is_agent_machine(&fingerprint_of(&cert(3))));
+        assert!(!pins.is_agent_machine(&fingerprint_of(&cert(3)), &fingerprint_of(&cert(9))));
     }
 
     #[test]

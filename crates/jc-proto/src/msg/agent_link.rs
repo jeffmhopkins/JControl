@@ -47,8 +47,14 @@ impl AgentLinkHello {
 
     /// Whether its fields are within their limits.
     #[must_use]
-    pub const fn is_valid(&self) -> bool {
-        self.release.len() <= MAX_RELEASE_LEN && self.name.len() <= MAX_LINK_NAME_LEN
+    pub fn is_valid(&self) -> bool {
+        self.release.len() <= MAX_RELEASE_LEN
+            && self.name.len() <= MAX_LINK_NAME_LEN
+            && !self
+                .release
+                .chars()
+                .chain(self.name.chars())
+                .any(char::is_control)
     }
 
     /// Checks the other side's hello against this one.
@@ -98,25 +104,28 @@ impl fmt::Display for LinkMismatch {
             f,
             "{} runs JControl {} (protocol {}) and {} runs JControl {} (protocol {}); \
              they must match: {newer}",
-            if self.ours.name.is_empty() {
-                "this machine"
-            } else {
-                &self.ours.name
-            },
-            self.ours.release,
+            shown(&self.ours.name, "this machine"),
+            shown(&self.ours.release, "?"),
             self.ours.protocol_version,
-            if self.theirs.name.is_empty() {
-                "the other side"
-            } else {
-                &self.theirs.name
-            },
-            self.theirs.release,
+            shown(&self.theirs.name, "the other side"),
+            shown(&self.theirs.release, "?"),
             self.theirs.protocol_version,
         )
     }
 }
 
 impl std::error::Error for LinkMismatch {}
+
+/// `text` as a message may show it: control characters, such as a line break a refused
+/// hello could carry into a log, become `?`, and an empty text is `empty`.
+fn shown(text: &str, empty: &str) -> String {
+    if text.is_empty() {
+        return empty.to_owned();
+    }
+    text.chars()
+        .map(|c| if c.is_control() { '?' } else { c })
+        .collect()
+}
 
 /// `text` cut to at most `max` bytes, at a character boundary.
 fn cut(text: &str, max: usize) -> String {
@@ -182,6 +191,23 @@ mod tests {
         }
         assert!(text.ends_with("update this side"), "{text}");
         assert_eq!(ours.check(&ours.clone()), Ok(()));
+    }
+
+    #[test]
+    fn a_hello_with_a_line_break_is_invalid_and_never_breaks_the_message() {
+        let ours = AgentLinkHello::ours("0.1.5", "jbrain");
+        let theirs = AgentLinkHello {
+            protocol_version: ours.protocol_version + 1,
+            release: "0.1.6\nforged".into(),
+            name: "Desk\r\nPC".into(),
+        };
+        assert!(!theirs.is_valid());
+        let text = ours.check(&theirs).expect_err("refused").to_string();
+        assert!(!text.contains(['\n', '\r']), "{text}");
+        assert!(
+            text.contains("Desk??PC") && text.contains("0.1.6?forged"),
+            "{text}"
+        );
     }
 
     #[test]
