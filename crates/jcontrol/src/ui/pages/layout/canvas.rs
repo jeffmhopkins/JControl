@@ -11,6 +11,7 @@ use crate::ui::theme::Palette;
 use crate::ui::theme::fonts::{Weight, figtree};
 
 use super::model::{LayoutPage, Pointer, Scale};
+use crate::ui::pages::mcp::{AgentView, paint_agent_icon};
 
 /// The drawing's height, as in the mockup.
 pub(super) const HEIGHT: f32 = 250.0;
@@ -18,13 +19,28 @@ pub(super) const HEIGHT: f32 = 250.0;
 const PAD: f32 = 24.0;
 /// The dot grid's spacing.
 const GRID: f32 = 16.0;
+/// The room kept under the monitors for the agent badges, while any agent is placed.
+const BADGE_ROOM: f32 = 26.0;
+/// An agent badge's height.
+const BADGE_HEIGHT: f32 = 22.0;
 
-/// Draws the layout and handles a drag; returns what the simulated pointer says.
-pub(super) fn show(ui: &mut Ui, pal: &Palette, page: &mut LayoutPage) -> Pointer {
+/// Draws the layout, with `agents` as badges under the PCs they run on, and handles a drag;
+/// returns what the simulated pointer says.
+pub(super) fn show(
+    ui: &mut Ui,
+    pal: &Palette,
+    page: &mut LayoutPage,
+    agents: &[AgentView],
+) -> Pointer {
     let (response, painter) =
         ui.allocate_painter(vec2(ui.available_width(), HEIGHT), Sense::drag());
     let area = response.rect;
-    let Some(scale) = page.scale(area, PAD) else {
+    let fit = if agents.is_empty() {
+        area
+    } else {
+        Rect::from_min_max(area.min, pos2(area.max.x, area.max.y - BADGE_ROOM))
+    };
+    let Some(scale) = page.scale(fit, PAD) else {
         return Pointer::Away;
     };
 
@@ -85,6 +101,7 @@ pub(super) fn show(ui: &mut Ui, pal: &Palette, page: &mut LayoutPage) -> Pointer
         }
     }
     edges(&painter, pal, &shown, scale);
+    badges(&painter, pal, page, &shown, scale, agents, dragged);
 
     // The dragged PC: an outline where it will snap, and its monitors under the pointer.
     if let (Some(fp), Some(drag)) = (dragged, page.drag.as_ref())
@@ -260,5 +277,57 @@ fn arrow(painter: &eframe::egui::Painter, at: Pos2, fill: Color32, halo: Color32
     }
     for part in parts {
         painter.add(Shape::convex_polygon(part, fill, Stroke::NONE));
+    }
+}
+
+/// Each agent as a badge centred under the monitors of the PC it runs on, outlined in that
+/// PC's colour; several on one PC sit side by side. The dragged PC's are left out until it
+/// drops.
+fn badges(
+    painter: &eframe::egui::Painter,
+    pal: &Palette,
+    page: &LayoutPage,
+    shown: &Layout,
+    scale: Scale,
+    agents: &[AgentView],
+    dragged: Option<jc_core::settings::Fingerprint>,
+) {
+    for pc in shown.pcs() {
+        if Some(*pc.fingerprint()) == dragged {
+            continue;
+        }
+        let on: Vec<_> = agents
+            .iter()
+            .filter(|a| a.host_id == *pc.fingerprint())
+            .collect();
+        let Some(under) = pc.rects().map(|r| scale.rect(r)).reduce(Rect::union) else {
+            continue;
+        };
+        if on.is_empty() {
+            continue;
+        }
+        let colour = page.colour(pc.fingerprint());
+        let galleys: Vec<_> = on
+            .iter()
+            .map(|a| {
+                painter.layout_no_wrap(a.name.clone(), figtree(11.5, Weight::SemiBold), pal.text)
+            })
+            .collect();
+        let widths: Vec<f32> = galleys.iter().map(|g| g.size().x + 34.0).collect();
+        let total = widths.iter().sum::<f32>() + 6.0 * (widths.len() - 1) as f32;
+        let mut x = under.center().x - total / 2.0;
+        let y = under.bottom() + 7.0;
+        for (galley, width) in galleys.into_iter().zip(widths) {
+            let chip = Rect::from_min_size(pos2(x, y), vec2(width, BADGE_HEIGHT));
+            let radius = CornerRadius::same(11);
+            painter.rect_filled(chip, radius, pal.bg);
+            painter.rect_stroke(chip, radius, Stroke::new(1.5, colour), StrokeKind::Inside);
+            let icon =
+                Rect::from_center_size(pos2(chip.left() + 14.0, chip.center().y), vec2(12.0, 12.0));
+            paint_agent_icon(painter, icon, pal.text);
+            let at = pos2(chip.left() + 24.0, chip.center().y - galley.size().y / 2.0);
+            painter.galley(at, galley, pal.text);
+            x += width + 6.0;
+        }
     }
 }

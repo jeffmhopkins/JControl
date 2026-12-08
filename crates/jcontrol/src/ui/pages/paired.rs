@@ -3,7 +3,8 @@
 //! its confirm (design/gui-decisions.md, decision 8, and the mockup's "Paired PCs" screen). Under them, the discoverable PCs nearby with
 //! Connect, styled as in the mockup's "Pair: discover and connect" screen; the maintainer
 //! moved them here from This PC for 0.1.2, with the Discoverable switch above them, so
-//! pairing is all on this page.
+//! pairing is all on this page. Between the two, the paired agents, with Remove, as the MCP
+//! page lists them (design/agents-on-pairing-layout/, option A); pairing a new one stays on MCP.
 //!
 //! The mockup also lists each PC's OS and monitors. Neither crosses the wire yet: the
 //! monitors arrive with the layout messages (M2), and the OS has no message, so both rows are
@@ -16,6 +17,7 @@ use eframe::egui::{
     Align, CornerRadius, Frame, Grid, Label, Layout, Margin, RichText, Spinner, Ui, vec2,
 };
 
+use crate::ui::pages::mcp;
 use crate::ui::shell::link::{PcSummary, ShownFingerprint};
 use crate::ui::shell::state::{AskStatus, Asking, Page, ShellState};
 use crate::ui::theme::Palette;
@@ -67,6 +69,7 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
         Some((_, CardAction::ConfirmRemove)) => state.confirm_remove(),
         None => {}
     }
+    agents(ui, pal);
     ui.add_space(8.0);
     ui.add(Label::new(
         RichText::new("Nearby PCs")
@@ -86,6 +89,33 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
         nearby(ui, pal, state, now);
     });
     true
+}
+
+/// The paired agents, under a heading; nothing while no agent is paired.
+fn agents(ui: &mut Ui, pal: &Palette) {
+    if mcp::paired_agents(ui.ctx()).is_empty() {
+        return;
+    }
+    ui.add_space(8.0);
+    ui.add(Label::new(
+        RichText::new("Paired agents")
+            .font(figtree(15.0, Weight::ExtraBold))
+            .color(pal.text),
+    ));
+    ui.add_space(4.0);
+    ui.add(
+        Label::new(
+            RichText::new(
+                "AI agents approved to use your PCs. Pair a new one, or choose what agents \
+                 may do, on MCP.",
+            )
+            .font(figtree(13.5, Weight::Regular))
+            .color(pal.text2),
+        )
+        .wrap(),
+    );
+    ui.add_space(16.0);
+    mcp::show_agent_list(ui, pal);
 }
 
 fn pc_card(

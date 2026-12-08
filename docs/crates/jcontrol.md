@@ -63,14 +63,19 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0024"]
     the JControl mark and name, the same Version row on the same state, and rows that open
     the repo and its releases page on GitHub in the browser, and the licence.
     `paired.rs` shows every pairing expanded, with its status, address and fingerprint,
-    "Arrange in layout", and Remove behind a confirm, then Nearby PCs: the Discoverable
+    "Arrange in layout", and Remove behind a confirm, then the paired agents, once one is
+    paired, as the MCP page lists them (`mcp::show_agent_list`, sharing that page's state and
+    Remove confirm), then Nearby PCs: the Discoverable
     switch with its countdown, the discoverable PCs nearby with Connect, and the wait for the
     other PC's answer. Pairing stays open when its last pairing is removed, for those
     nearby PCs, and the tray's Make discoverable and the first-start page's Pair a PC open
     it.
   - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
     colour, a drag that moves a whole PC and snaps on drop through `jc_core::layout`, the
-    crossing edges drawn bold and listed with their pixels, and the simulated pointer. It
+    crossing edges drawn bold and listed with their pixels, and the simulated pointer. Each
+    paired agent (`mcp::paired_agents`) is a badge in its PC's colour under the monitors of
+    the PC it runs on; an agent whose machine isn't in the layout, such as a network agent,
+    is named on a line under the drawing. It
     keeps its state in the window's memory: the shell hands it the core's
     `ShellUpdate::Layout` with `set`, and sends a layout the user changed, from
     `take_edited`, back as `ShellCommand::Layout`. Until a monitor is known it shows the

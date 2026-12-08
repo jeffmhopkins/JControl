@@ -13,6 +13,10 @@
 //! Like the Transfers page, the page keeps its state in the window's memory: the wiring
 //! hands it what the core says with [`apply`] and takes what the user pressed with
 //! [`take_actions`]. [`show_prompt`] draws the agent pairing prompt over the window.
+//!
+//! The paired agents also show on Pairing ([`show_agent_list`], the same list with Remove)
+//! and on Layout ([`paired_agents`], badges under the PC each runs on), as the maintainer
+//! picked from design/agents-on-pairing-layout/ (Pairing from option A, Layout from B).
 
 use std::time::{Duration, Instant};
 
@@ -350,6 +354,30 @@ pub(crate) fn take_actions(ctx: &Context) -> Vec<McpAction> {
     let actions = std::mem::take(&mut page.actions);
     store(ctx, page);
     actions
+}
+
+/// The paired agents, as the core last sent them.
+pub(crate) fn paired_agents(ctx: &Context) -> Vec<AgentView> {
+    load(ctx).agents
+}
+
+/// Draws the paired agents' card as this page has it, Remove and its confirm included but
+/// not Agent pairing, for the Pairing page. Draws nothing and returns `false` while no agent
+/// is paired.
+pub(crate) fn show_agent_list(ui: &mut Ui, pal: &Palette) -> bool {
+    let ctx = ui.ctx().clone();
+    let mut page = load(&ctx);
+    if page.agents.is_empty() {
+        return false;
+    }
+    match card(ui, pal, |ui| agents(ui, pal, &page)) {
+        Some(Pressed::Remove(id)) => page.ask_remove(id),
+        Some(Pressed::CancelRemove) => page.cancel_remove(),
+        Some(Pressed::ConfirmRemove) => page.confirm_remove(),
+        _ => {}
+    }
+    store(&ctx, page);
+    true
 }
 
 /// What a press on the page asks for.
@@ -786,7 +814,6 @@ fn command_field(ui: &mut Ui, pal: &Palette) {
         });
 }
 
-/// The latest log entries: time, agent, action.
 /// The gap between the log's columns.
 const LOG_GAP: f32 = 14.0;
 /// The widest share of the card the agent column takes; a longer name is cut short.
@@ -1560,5 +1587,29 @@ mod tests {
             ]
         );
         assert!(take_actions(&ctx).is_empty());
+    }
+
+    #[test]
+    fn the_pairing_page_list_shows_only_once_an_agent_is_paired() {
+        let ctx = Context::default();
+        crate::ui::theme::install(&ctx);
+        let draw = |ctx: &Context| {
+            let mut drawn = false;
+            let mut out = ctx.run_ui(Default::default(), |ui| {
+                drawn = show_agent_list(ui, &crate::ui::theme::palette::LIGHT);
+            });
+            out.textures_delta.clear();
+            drawn
+        };
+        assert!(!draw(&ctx));
+        apply(&ctx, McpUpdate::Agents(vec![agent(1, "Claude Desktop")]));
+        assert!(draw(&ctx));
+        assert_eq!(paired_agents(&ctx), vec![agent(1, "Claude Desktop")]);
+        // Its Remove confirm is the MCP page's: the same state, so it shows on both.
+        let mut page = load(&ctx);
+        page.ask_remove(id(1));
+        store(&ctx, page);
+        assert!(draw(&ctx));
+        assert_eq!(load(&ctx).removing, Some(id(1)));
     }
 }
