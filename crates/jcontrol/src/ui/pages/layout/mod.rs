@@ -8,6 +8,11 @@
 //! the rest of a longer edge the pointer stops. Moving the mouse over the drawing simulates
 //! the pointer and names the monitor it is on.
 //!
+//! Each paired agent shows as a badge right under the monitors of the PC it runs on, in that
+//! PC's colour; an agent on a machine that isn't in the layout, such as a network agent
+//! (ADR-0024), is named on one line under the drawing (design/agents-on-pairing-layout/,
+//! option B, the maintainer's pick).
+//!
 //! The page keeps its state in the window's memory. The core hands it the layout with
 //! [`set`] and takes a layout the user changed with [`take_edited`]; until the core has sent
 //! a monitor, the page falls back to the shell's placeholder.
@@ -21,6 +26,7 @@ mod tests;
 use eframe::egui::{Color32, Context, Id, Label, Sense, Ui, text::LayoutJob, vec2};
 use jc_core::layout::Layout;
 
+use crate::ui::pages::mcp::{self, AgentView};
 use crate::ui::shell::state::ShellState;
 use crate::ui::theme::Palette;
 use crate::ui::theme::fonts::{Weight, figtree};
@@ -75,13 +81,52 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, _state: &mut ShellState) -> bool 
         "Every monitor at its real resolution and orientation, read from each PC. \
          Drag a PC's monitors into place; move your mouse over them to try the hand-off.",
     );
-    let pointer = canvas::show(ui, pal, &mut page);
+    let (placed, elsewhere) = split_agents(page.layout(), mcp::paired_agents(&ctx));
+    let pointer = canvas::show(ui, pal, &mut page, &placed);
     ui.add_space(8.0);
     pointer_line(ui, pal, &pointer);
+    other_agents(ui, pal, &elsewhere);
     ui.add_space(10.0);
     crossings(ui, pal, &page);
     store(&ctx, page);
     true
+}
+
+/// Splits the paired agents into those that run on a PC in `layout`, which the drawing shows
+/// under that PC, and the rest.
+fn split_agents(layout: &Layout, agents: Vec<AgentView>) -> (Vec<AgentView>, Vec<AgentView>) {
+    agents
+        .into_iter()
+        .partition(|a| a.address.is_none() && layout.pc(&a.host_id).is_some())
+}
+
+/// The line under the drawing naming the agents on machines that aren't in the layout.
+fn other_agents(ui: &mut Ui, pal: &Palette, agents: &[AgentView]) {
+    if agents.is_empty() {
+        return;
+    }
+    ui.add_space(6.0);
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        ui.add(Label::new(
+            eframe::egui::RichText::new("Also paired, from other machines:")
+                .font(figtree(13.0, Weight::Regular))
+                .color(pal.text2),
+        ));
+        for (i, a) in agents.iter().enumerate() {
+            mcp::agent_avatar(ui, pal, 18.0);
+            let on = match &a.address {
+                Some(address) => format!("{} on {} · {address}", a.name, a.host),
+                None => format!("{} on {}", a.name, a.host),
+            };
+            let comma = if i + 1 < agents.len() { "," } else { "" };
+            ui.add(Label::new(
+                eframe::egui::RichText::new(format!("{on}{comma}"))
+                    .font(figtree(13.0, Weight::SemiBold))
+                    .color(pal.text),
+            ));
+        }
+    });
 }
 
 /// The line under the drawing that says where the simulated pointer is.
