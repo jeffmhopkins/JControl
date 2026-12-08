@@ -1134,6 +1134,48 @@ stamp = { hash = "b3:24d059ced02301ec", by = "agent:drift-batch", note = "New de
 ["DESIGN#setup"."dep:RUNBOOK-BOOTSTRAP#settings"]
 stamp = { hash = "b3:e43fb28ec900f55d", by = "agent:intake", note = "Re-read; added 'no extra approval for unattributed changes' to the main ruleset line so the design matches bootstrap and the runbook" }
 
+["DESIGN-MACOS#ci"."body"]
+stamp = { hash = "b3:8d6011694d8a5b9e", by = "agent:planner-macos", note = "Matches ADR-0004: platform jobs run after review in after-review.yml; public repo hosted macOS runners free, 5 concurrent on Free plan" }
+
+["DESIGN-MACOS#ci"."dep:ADR-0004"]
+stamp = { hash = "b3:0c7cd60fc114a801", by = "agent:planner-macos", note = "Matches ADR-0004: platform jobs run after review in after-review.yml; public repo hosted macOS runners free, 5 concurrent on Free plan" }
+
+["DESIGN-MACOS#items"."body"]
+stamp = { hash = "b3:44e0594bb1d6120a", by = "agent:planner-macos", note = "Each item carries id, deps, size, lanes and hardware per the planner row fields; rows themselves wait for ADR-0023 and progress.toml" }
+
+["DESIGN-MACOS#items"."dep:AGENT-PLANNER#the-row"]
+stamp = { hash = "b3:d7d31ed88cc5e64d", by = "agent:planner-macos", note = "Each item carries id, deps, size, lanes and hardware per the planner row fields; rows themselves wait for ADR-0023 and progress.toml" }
+
+["DESIGN-MACOS#maintainer"."body"]
+stamp = { hash = "b3:106a907527a0aa59", by = "agent:planner-macos", note = "Lists only maintainer-tier asks per ADR-0003 and project rules: ADR accept, maintainer-only workflow paths, secret, hardware spending, mockups, paid account" }
+
+["DESIGN-MACOS#maintainer"."dep:ADR-0003"]
+stamp = { hash = "b3:9f8bce207e2aff0c", by = "agent:planner-macos", note = "Lists only maintainer-tier asks per ADR-0003 and project rules: ADR accept, maintainer-only workflow paths, secret, hardware spending, mockups, paid account" }
+
+["DESIGN-MACOS#platform"."body"]
+stamp = { hash = "b3:a6ba4b146bd8ffb9", by = "agent:planner-macos", note = "Each row checked against ARCH boundaries (one new platform crate implementing jc-core traits) and the process model (tokio core, capture on its own thread; AppKit main thread noted)" }
+
+["DESIGN-MACOS#platform"."dep:ARCH#boundaries"]
+stamp = { hash = "b3:0624923c5e382de2", by = "agent:planner-macos", note = "Each row checked against ARCH boundaries (one new platform crate implementing jc-core traits) and the process model (tokio core, capture on its own thread; AppKit main thread noted)" }
+
+["DESIGN-MACOS#platform"."dep:ARCH#processes"]
+stamp = { hash = "b3:395d34f942482e99", by = "agent:planner-macos", note = "Each row checked against ARCH boundaries (one new platform crate implementing jc-core traits) and the process model (tokio core, capture on its own thread; AppKit main thread noted)" }
+
+["DESIGN-MACOS#scope"."body"]
+stamp = { hash = "b3:721912747cf654f0", by = "agent:planner-macos", note = "Targets match ADR-0023's macOS decision: Sonoma+, Apple Silicon only, M1-M4 plus M9, free signing, release gated on a Mac run" }
+
+["DESIGN-MACOS#scope"."dep:ADR-0023"]
+stamp = { hash = "b3:20ba55a884e2334a", by = "agent:planner-macos", note = "Targets match ADR-0023's macOS decision: Sonoma+, Apple Silicon only, M1-M4 plus M9, free signing, release gated on a Mac run" }
+
+["DESIGN-MACOS#signing"."body"]
+stamp = { hash = "b3:9497631b114b77dd", by = "agent:planner-macos", note = "Signing options match ADR-0023 context and ADR-0013's nothing-paid signing; self-signed route flagged for confirmation in M10-3" }
+
+["DESIGN-MACOS#signing"."dep:ADR-0013"]
+stamp = { hash = "b3:073f4b9b23a04b08", by = "agent:planner-macos", note = "Signing options match ADR-0023 context and ADR-0013's nothing-paid signing; self-signed route flagged for confirmation in M10-3" }
+
+["DESIGN-MACOS#signing"."dep:ADR-0023"]
+stamp = { hash = "b3:20ba55a884e2334a", by = "agent:planner-macos", note = "Signing options match ADR-0023 context and ADR-0013's nothing-paid signing; self-signed route flagged for confirmation in M10-3" }
+
 ["DOCS#governance"."body"]
 stamp = { hash = "b3:cfa1c0473dde5557", by = "agent:builder-issue-50", note = "added that a suppression split over several lines is found, linking the pack-toml section; the rest of the list and the command text still hold" }
 
