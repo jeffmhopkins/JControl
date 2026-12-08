@@ -90,6 +90,7 @@ fn serve(
 fn machine_name() -> String {
     std::fs::read_to_string("/proc/sys/kernel/hostname")
         .or_else(|_| std::fs::read_to_string("/etc/hostname"))
+        .map(|name| name.chars().filter(|c| !c.is_control()).collect::<String>())
         .map(|name| name.trim().to_owned())
         .ok()
         .filter(|name| !name.is_empty())

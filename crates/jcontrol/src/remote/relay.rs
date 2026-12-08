@@ -183,7 +183,7 @@ impl RemoteRelay {
             };
             match self.connect(&current, ask_to_pair).await {
                 Ok(open) => return Ok(open),
-                Err(e) if tried_adverts => return Err(e),
+                Err(e) if tried_adverts || e.contains(REFUSED_HINT) => return Err(e),
                 Err(_) => {}
             }
         }
@@ -203,7 +203,15 @@ impl RemoteRelay {
                 // Both versions, and which side to update: said in full, never retried.
                 Err(TransportError::LinkMismatch(mismatch)) => return Err(mismatch.to_string()),
                 Err(e) => {
-                    why = format!("couldn't reach {} at {address}: {e}", self.pc);
+                    why = format!(
+                        "couldn't reach {} at {address}: {e}{}",
+                        self.pc,
+                        if target.pinned && refused(&e) {
+                            REFUSED_HINT
+                        } else {
+                            ""
+                        }
+                    );
                     continue;
                 }
             };
@@ -373,6 +381,31 @@ impl Relay for RemoteRelay {
             reply
         })
     }
+}
+
+/// What a refusal at the handshake by the paired PC most likely means.
+const REFUSED_HINT: &str = ". The PC refused this machine: its \"Agents from other machines on \
+     my network\" switch, or \"Allow agents to control this PC\", may be off, or this agent \
+     was removed there";
+
+/// Whether the PC answered and refused this machine, as a paired PC does at the handshake
+/// while its network agents switch is off (ADR-0024), rather than not answering at all.
+fn refused(e: &TransportError) -> bool {
+    use jc_net::transport::{CLOSE_UNPAIRED, ConnectionError};
+    // The connection's own error, wherever it sits: the handshake, or a read or write after.
+    let mut source: Option<&(dyn std::error::Error + 'static)> = Some(e);
+    while let Some(error) = source {
+        if let Some(connection) = error.downcast_ref::<ConnectionError>() {
+            return match connection {
+                ConnectionError::ApplicationClosed(close) => close.error_code == CLOSE_UNPAIRED,
+                // A TLS alert: the PC's verifier didn't take this machine's certificate.
+                ConnectionError::ConnectionClosed(_) => true,
+                _ => false,
+            };
+        }
+        source = error.source();
+    }
+    false
 }
 
 /// Where the PC named `pc` is, from what a listen heard at `now`: the pinned PC by its
@@ -721,6 +754,19 @@ mod tests {
             assert!(said.contains("Approve it in JControl's prompt"), "{said}");
             assert!(said.contains("is paired with Desk PC"), "{said}");
             keys.check().expect("every key file is still 0600");
+
+            // The PC stops taking this machine (its network agents switch is off, which
+            // here means pairing off and no pin for the machine): refused at the handshake.
+            server.set_accepting_agent_pairing(false);
+            let refusing = async {
+                let incoming = server.accept().await.expect("incoming");
+                let hello = AgentLinkHello::ours(env!("CARGO_PKG_VERSION"), "Desk-PC");
+                assert!(incoming.handshake_any(Some(&hello)).await.is_err());
+            };
+            let ((), refused) = tokio::join!(refusing, relay.call(Call::ListPcs));
+            let refused = refused.expect_err("refused");
+            assert!(refused.contains("refused this machine"), "{refused}");
+            assert!(refused.contains("Agents from other machines"), "{refused}");
         }
     }
 }

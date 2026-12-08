@@ -372,7 +372,10 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0024"]
     secret from that link (`TAG_SECRET_LABEL`, `AGENT_TAG_CONTEXT`) and pins the PC; a
     `Removed` answer forgets the pin and asks again with a new key. A protocol mismatch is
     reported with `LinkMismatch`'s text, naming both sides' releases and protocols and which
-    to update. Its log lines name the agent's and the PC's short fingerprints and squares. `find.rs` listens for `_jcontrol._udp` adverts with `jc-discovery`: `--list`
+    to update. A paired PC that answers and refuses this machine at the handshake (its
+    network agents switch or Allow off, or the agent removed) is said so, with no retry. Its
+    log lines name the agent's and the PC's short fingerprints and squares; the machine name
+    in its hello is the hostname without control characters. `find.rs` listens for `_jcontrol._udp` adverts with `jc-discovery`: `--list`
     prints each discoverable PC's name, short fingerprint, colour squares and addresses; a
     first pairing finds the PC by its name, and a paired PC by its hourly tags.
   - **The `desktop` feature**, on by default, is everything but `src/cli.rs`,
