@@ -5,8 +5,8 @@
 //! installs updates (ADR-0021), as the maintainer picked (design/one-click-update, option B).
 
 use eframe::egui::{
-    Align, CornerRadius, Frame, Id, Label, Layout, Margin, OpenUrl, Rect, RichText, Sense, Stroke,
-    TextEdit, Ui, vec2,
+    Align, CornerRadius, Frame, Id, Label, Layout, Margin, Rect, RichText, Sense, Stroke, TextEdit,
+    Ui, vec2,
 };
 
 use crate::autostart::{self, AutostartError};
@@ -169,7 +169,7 @@ pub(crate) fn version_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState) {
                         .sense(Sense::click()),
                     );
                     if link.clicked() {
-                        ui.ctx().open_url(OpenUrl::new_tab(page));
+                        crate::update::open_page(page);
                     }
                 }
             });

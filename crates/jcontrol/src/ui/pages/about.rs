@@ -3,11 +3,10 @@
 //!
 //! The Version row is the same one This PC has, on the same state: it checks only when the
 //! user presses Check for updates, and otherwise shows the last check's result (ADR-0021).
-//! The links open the user's browser; JControl itself connects to nothing for them.
+//! The links open the user's browser through `update::open_page`; JControl itself connects
+//! to nothing for them.
 
-use eframe::egui::{
-    Align, CornerRadius, Label, Layout, OpenUrl, Rect, RichText, Sense, Ui, pos2, vec2,
-};
+use eframe::egui::{Align, CornerRadius, Label, Layout, Rect, RichText, Sense, Ui, pos2, vec2};
 
 use crate::ui::pages::this_pc;
 use crate::ui::shell::state::ShellState;
@@ -15,7 +14,7 @@ use crate::ui::theme::Palette;
 use crate::ui::theme::fonts::{Weight, figtree};
 use crate::ui::theme::icons::{self, Icon};
 use crate::ui::theme::widgets::{Pill, card, page_header, pill_button, row, row_separator};
-use crate::update::REPO;
+use crate::update::{self, REPO};
 
 /// The repo's page on GitHub.
 fn repo_url() -> String {
@@ -72,7 +71,7 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
         row(ui, pal, "Licence", "MIT or Apache-2.0, your choice", |_| {});
     });
     if let Some(url) = open {
-        ui.ctx().open_url(OpenUrl::new_tab(url));
+        update::open_page(&url);
     }
     true
 }

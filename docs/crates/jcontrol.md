@@ -123,6 +123,9 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0022"]
     (`JControl-<x.y.z>-setup.exe`, `jcontrol_<x.y.z>-1_amd64.deb`) with a `sha256:` digest
     and a download URL under the repo's `releases/download/`, passing over a newer release
     without one. What's new opens the release page only under the repo's `releases/`.
+    `open_page` opens What's new and About's links with the OS's own opener (`explorer`,
+    `xdg-open`), only for a page under the repo, since eframe is built without its `links`
+    feature and `Context::open_url` would do nothing.
     `fetch.rs` speaks HTTPS only,
     on rustls with aws-lc-rs and the OS's root certificates (`rustls-native-certs`),
     follows redirects by hand only to GitHub's file stores, and saves to
