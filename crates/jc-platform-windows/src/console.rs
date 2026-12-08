@@ -3,8 +3,9 @@
 //! JControl is a GUI-subsystem program, so starting it from Explorer, the Start menu or at
 //! sign-in opens no console window. The price is that Windows gives it no console of its
 //! own: when it is started from a terminal with nothing redirected, it has no stderr.
-//! [`attach_parent_console`] borrows the terminal's console in that case, so `jcontrol mcp
-//! --help` and the first-start fingerprint still show there. An MCP client that starts
+//! `jcontrol mcp` calls [`attach_parent_console`] to borrow the terminal's console in that
+//! case, so `jcontrol mcp --help` and the first-start fingerprint still show there. The tray
+//! app never calls it: an attached process ends when its console closes. An MCP client that starts
 //! `jcontrol mcp` passes pipes, which are kept as they are.
 
 use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;

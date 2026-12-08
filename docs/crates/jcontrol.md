@@ -27,9 +27,10 @@ depends_on = ["ADR-0014", "ADR-0019"]
 - **Windows subsystem:** a release build is a GUI-subsystem program
   (`windows_subsystem = "windows"`), so starting it from Explorer, the Start menu, the
   installer or at sign-in opens no console window; a debug build keeps its console, for its
-  logs. Started from a terminal with nothing redirected, it borrows that terminal's console
-  (`jc_platform_windows::console`), so `jcontrol mcp --help` and its messages still show
-  there. `packaging/windows/build.sh` refuses a console-subsystem `jcontrol.exe`.
+  logs. `jcontrol mcp` started from a terminal with nothing redirected borrows that
+  terminal's console (`jc_platform_windows::console`), so `jcontrol mcp --help` and its
+  messages still show there; the tray app never does, so closing a terminal it was started
+  from doesn't end it. `packaging/windows/build.sh` refuses a console-subsystem `jcontrol.exe`.
 - **Layout:**
   - `src/ui/theme/`: direction C, "Friendly", the look every page shares: the light and
     dark palettes, Figtree and Geist Mono, the rail's line icons, the widgets pages build

@@ -124,7 +124,7 @@ stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earl
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:53a1346be01afcb3", by = "agent:builder-installer-fix", note = "Components table for jcontrol and jc-platform-windows still holds: the console helper is a Win32 wrapper, no new responsibility; packaging/windows line updated for the wizard" }
+stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Components table unchanged by moving the console attach into the mcp branch; packaging line still matches the wizard" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -661,7 +661,7 @@ stamp = { hash = "b3:6a5a91f4e1840207", by = "agent:ops", note = "Re-read the ov
 stamp = { hash = "b3:6b8204a92f753c19", by = "agent:builder-M3-2", note = "Rewrote the code paragraph for the clipboard module (thread, listener, formats, text-over-image order, sequence-number echo guard) and the crate-root unsafe_code expectation; checked each claim against src/clipboard/mod.rs and win32.rs" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/console.rs"]
-stamp = { hash = "b3:301a938bc8adfaee", by = "agent:builder-installer-fix", note = "Added the Console bullet for src/console.rs; deps line still windows-sys, now with Win32_System_Console" }
+stamp = { hash = "b3:50afdb0807eb9f30", by = "agent:builder-installer-fix", note = "Console bullet still holds: attach_parent_console unchanged; only its module comment now says jcontrol mcp is its caller" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/displays.rs"]
 stamp = { hash = "b3:7385ecdd06495fc1", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
@@ -775,7 +775,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:53a1346be01afcb3", by = "agent:builder-installer-fix", note = "Added the Windows subsystem bullet (GUI-subsystem release build, console borrowed from a terminal, build.sh refuses a console exe) and the MCP pipes note; checked against main.rs and mcp_cmd.rs" }
+stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Windows subsystem bullet now says only jcontrol mcp borrows a terminal's console (review N1 on #162), and the tray app never does; checked against main.rs" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -811,7 +811,7 @@ stamp = { hash = "b3:5dac02629f3457ed", by = "agent:claude-m9-7", note = "agents
 stamp = { hash = "b3:8a68a3128261a0fd", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
-stamp = { hash = "b3:5d85dbc7e0116c46", by = "agent:builder-installer-fix", note = "Added the Windows subsystem bullet (GUI-subsystem release build, console borrowed from a terminal, build.sh refuses a console exe) and the MCP pipes note; checked against main.rs and mcp_cmd.rs" }
+stamp = { hash = "b3:fbb7337e05066109", by = "agent:builder-installer-fix", note = "Windows subsystem bullet now says only jcontrol mcp borrows a terminal's console (review N1 on #162), and the tray app never does; checked against main.rs" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/mcp_cmd.rs"]
 stamp = { hash = "b3:488c3412287ad8ef", by = "agent:m9-9-builder", note = "M9-9: agents.rs now finds each connection's launcher, shows it in the prompt, binds it on approval and refuses and logs other launchers; prompt line no longer 'when the core names one'; rest unchanged" }
@@ -1654,13 +1654,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:53a1346be01afcb3", by = "agent:builder-installer-fix", note = "Re-read: the Windows subsystem change alters no Ubuntu step or settings page described here" }
+stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Re-read: moving the Windows console attach to jcontrol mcp changes no step here" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:53a1346be01afcb3", by = "agent:builder-installer-fix", note = "Re-read: the Windows subsystem change alters no Ubuntu step or settings page described here" }
+stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Re-read: moving the Windows console attach to jcontrol mcp changes no step here" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:6ee36ebad2ed8ac3", by = "agent:builder", note = "Re-read against #119: added that jcontrol mcp talks only to a JControl under the same account; rest holds" }
@@ -1669,29 +1669,29 @@ stamp = { hash = "b3:6ee36ebad2ed8ac3", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:53a1346be01afcb3", by = "agent:builder-installer-fix", note = "Claude Desktop starts jcontrol mcp with pipes, which the GUI-subsystem build keeps; the config and pairing steps still hold" }
+stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Claude Desktop starts jcontrol mcp with pipes, which are kept; the config and pairing steps still hold" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:53a1346be01afcb3", by = "agent:builder-installer-fix", note = "Re-read: the Windows subsystem change alters no Ubuntu step or settings page described here" }
+stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Re-read: moving the Windows console attach to jcontrol mcp changes no step here" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:53a1346be01afcb3", by = "agent:builder-installer-fix", note = "Re-read: the Windows subsystem change alters no Ubuntu step or settings page described here" }
+stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Re-read: moving the Windows console attach to jcontrol mcp changes no step here" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:53a1346be01afcb3", by = "agent:builder-installer-fix", note = "Re-read: the Windows subsystem change alters no Ubuntu step or settings page described here" }
+stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Re-read: moving the Windows console attach to jcontrol mcp changes no step here" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:6f3dd7b0964c34fb", by = "agent:builder", note = "Re-read against #148: the 2 GiB line now says the tray menu and tooltip show it until the next copy" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:53a1346be01afcb3", by = "agent:builder-installer-fix", note = "Re-read: the Windows subsystem change alters no Ubuntu step or settings page described here" }
+stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Re-read: moving the Windows console attach to jcontrol mcp changes no step here" }
 
