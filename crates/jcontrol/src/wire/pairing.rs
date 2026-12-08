@@ -403,6 +403,11 @@ fn outcome(result: Result<(), AskError>, name: &str) -> AskOutcome {
     match result {
         Ok(()) => AskOutcome::Paired,
         Err(AskError::Declined) => AskOutcome::Declined,
+        // Nothing came back: on Windows that is most often its firewall dropping JControl's
+        // packets, while the advertisement it sends out still arrives here.
+        Err(AskError::Transport(e)) if e.is_unanswered() => AskOutcome::Failed(format!(
+            "{name} didn't answer. Its firewall may be blocking JControl."
+        )),
         Err(AskError::Transport(_)) => AskOutcome::Failed(format!(
             "{name} couldn't be reached, or stopped being discoverable."
         )),
@@ -1092,6 +1097,26 @@ mod tests {
         assert!(matches!(
             outcome(Err(AskError::Protocol), "Den"),
             AskOutcome::Failed(why) if why.contains("Den")
+        ));
+    }
+
+    /// A PC that never answers reads as a firewall, not as one that stopped being
+    /// discoverable: the two need different fixes on the other PC.
+    #[test]
+    fn a_pc_that_never_answers_points_at_its_firewall() {
+        let timed_out = AskError::Transport(TransportError::Connection(
+            jc_net::transport::ConnectionError::TimedOut,
+        ));
+        assert!(matches!(
+            outcome(Err(timed_out), "Den"),
+            AskOutcome::Failed(why) if why.contains("Den") && why.contains("firewall")
+        ));
+        let refused = AskError::Transport(TransportError::Connection(
+            jc_net::transport::ConnectionError::LocallyClosed,
+        ));
+        assert!(matches!(
+            outcome(Err(refused), "Den"),
+            AskOutcome::Failed(why) if why.contains("discoverable") && !why.contains("firewall")
         ));
     }
 
