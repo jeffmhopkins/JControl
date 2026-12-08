@@ -8,6 +8,7 @@
 
 pub(crate) mod find;
 pub(crate) mod keys;
+pub(crate) mod pins;
 
 use keys::{KeyDir, MachineKey};
 

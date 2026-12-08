@@ -352,7 +352,9 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0022"]
     the folder `0700` and each file `0600`, written to a temporary file and renamed, and
     refuses to start while the folder or any `*.key` file in it is open to another user or
     is a link, naming it and the mode it needs ([R-SEC-001](../RULES.md#R-SEC-001)'s one
-    exception). `find.rs` listens for `_jcontrol._udp` adverts with `jc-discovery`: `--list`
+    exception). `pins.rs` is the paired PC's record in that folder, a `*.key` file too since
+    it holds the pairing-tag secret (the maintainer's decision on #193): its name,
+    fingerprint, tag secret and last address. `find.rs` listens for `_jcontrol._udp` adverts with `jc-discovery`: `--list`
     prints each discoverable PC's name, short fingerprint, colour squares and addresses; a
     first pairing finds the PC by its name, and a paired PC by its hourly tags.
   - **The `desktop` feature**, on by default, is everything but `src/cli.rs`,

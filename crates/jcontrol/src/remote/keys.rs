@@ -196,7 +196,7 @@ impl KeyDir {
     }
 
     /// Reads `path`, after checking its mode; `None` when there is no such file.
-    fn read(&self, path: &Path) -> Result<Option<Zeroizing<Vec<u8>>>, KeyDirError> {
+    pub(crate) fn read(&self, path: &Path) -> Result<Option<Zeroizing<Vec<u8>>>, KeyDirError> {
         self.make()?;
         match fs::symlink_metadata(path) {
             Ok(_) => {}
@@ -211,7 +211,7 @@ impl KeyDir {
 
     /// Writes `secret` to `path` with mode `0600`: to a new temporary file beside it, then
     /// renamed over it, so a reader never sees half a key.
-    fn write(&self, path: &Path, secret: &[u8]) -> Result<(), KeyDirError> {
+    pub(crate) fn write(&self, path: &Path, secret: &[u8]) -> Result<(), KeyDirError> {
         self.make()?;
         let mut tmp = path.as_os_str().to_owned();
         tmp.push(".tmp");
@@ -237,7 +237,7 @@ impl KeyDir {
     }
 
     /// Deletes `path`; deleting one that isn't there succeeds.
-    fn remove(&self, path: &Path) -> Result<(), KeyDirError> {
+    pub(crate) fn remove(&self, path: &Path) -> Result<(), KeyDirError> {
         match fs::remove_file(path) {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
