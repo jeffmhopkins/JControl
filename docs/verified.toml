@@ -1726,7 +1726,7 @@ stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8:
 stamp = { hash = "b3:6ddfbf369bb7d49f", by = "agent:builder-tab-order", note = "Re-read: says nothing about the rail's order, only page names and that the window opens on Pairing once paired, which still holds; the rail reorder doesn't change it" }
 
 ["USER-GUIDE#update"."body"]
-stamp = { hash = "b3:db29feef3f5ba55e", by = "agent:about-page", note = "Edited: Check for updates is on This PC or About, and About shows the version, last check's result and GitHub links; still never checks by itself (ADR-0021). Merge brought nothing touching updates; holds." }
+stamp = { hash = "b3:0ae5296850ee0bc4", by = "agent:builder", note = "Re-read the Update section: the compatibility sentence now names the real rule, a matching protocol version (jc-net closes the connection on a mismatch, transport/mod.rs CLOSE_VERSION_MISMATCH; jc-proto PROTOCOL_VERSION), instead of saying any two releases don't connect. The rest of the section is unchanged." }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
 stamp = { hash = "b3:6ddfbf369bb7d49f", by = "agent:builder-tab-order", note = "Re-read: says nothing about the rail's order, only page names and that the window opens on Pairing once paired, which still holds; the rail reorder doesn't change it" }

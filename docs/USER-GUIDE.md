@@ -339,7 +339,8 @@ same. Press it and JControl:
    the system asks for your password once;
 3. closes and starts again on the new version, with your settings and pairings.
 
-Update every PC: PCs on different alpha releases don't connect to each other. On Ubuntu this
+Update every PC. Two PCs connect only while their releases speak the same protocol version,
+and an alpha release may change it, so a PC left behind may stop connecting. On Ubuntu this
 works only for JControl installed from the `.deb`; a copy built from source says so.
 
 <a id="uninstall"></a>
