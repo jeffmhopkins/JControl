@@ -62,7 +62,7 @@ pub(crate) enum PromptResult {
 /// A page of the window, one per rail item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Page {
-    /// Pairing: first in the rail.
+    /// Pairing: first in the rail until a PC is paired, then second, after Layout.
     Paired,
     /// This PC: name, fingerprint, Appearance, Start at sign-in.
     ThisPc,
@@ -77,7 +77,8 @@ pub(crate) enum Page {
 }
 
 impl Page {
-    /// The rail, top to bottom (design/gui-decisions.md, decision 8: Paired PCs, now Pairing, first).
+    /// The rail, top to bottom, while no PC is paired (design/gui-decisions.md, decision 8:
+    /// Paired PCs, now Pairing, first).
     pub(crate) const RAIL: [Page; 6] = [
         Page::Paired,
         Page::ThisPc,
@@ -86,6 +87,27 @@ impl Page {
         Page::Mcp,
         Page::About,
     ];
+
+    /// The rail, top to bottom, once a PC is paired: Layout, Pairing, This PC, then the rest
+    /// in their usual order (the maintainer's order, cmsg_01RuSWLNPy6CV1CUKTiLkjjfPpVxZyeCWmuVjJJfDoNAY3).
+    pub(crate) const RAIL_PAIRED: [Page; 6] = [
+        Page::Layout,
+        Page::Paired,
+        Page::ThisPc,
+        Page::Transfers,
+        Page::Mcp,
+        Page::About,
+    ];
+
+    /// The rail for this PC: [`Page::RAIL_PAIRED`] once a PC is paired, otherwise
+    /// [`Page::RAIL`].
+    pub(crate) fn rail(paired: bool) -> [Page; 6] {
+        if paired {
+            Page::RAIL_PAIRED
+        } else {
+            Page::RAIL
+        }
+    }
 
     /// The rail label.
     pub(crate) fn label(self) -> &'static str {
@@ -623,6 +645,22 @@ mod tests {
             labels,
             ["Pairing", "This PC", "Layout", "Transfers", "MCP", "About"]
         );
+        assert_eq!(Page::rail(false), Page::RAIL);
+    }
+
+    #[test]
+    fn once_paired_the_rail_starts_with_layout_then_pairing_then_this_pc() {
+        let labels: Vec<_> = Page::rail(true).iter().map(|p| p.label()).collect();
+        assert_eq!(
+            labels,
+            ["Layout", "Pairing", "This PC", "Transfers", "MCP", "About"]
+        );
+        // Both orders hold every page once.
+        let mut a = Page::RAIL.map(|p| p.label());
+        let mut b = Page::RAIL_PAIRED.map(|p| p.label());
+        a.sort_unstable();
+        b.sort_unstable();
+        assert_eq!(a, b);
     }
 
     #[test]
