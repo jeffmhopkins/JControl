@@ -126,7 +126,8 @@ One Rust workspace. Each crate owns one thing:
 - `docs/crates/<name>.md`: one package doc per crate, whose sections cover that crate's
   `src/`.
 - `packaging/windows/`: the Windows installer, an NSIS script (`jcontrol.nsi`) that
-  `build.sh` builds from a release `jcontrol.exe`: per-user, no admin prompt, to
+  `build.sh` builds from a release `jcontrol.exe`: a short wizard (welcome, progress, finish
+  with "Start JControl"), per-user, no admin prompt, to
   `%LOCALAPPDATA%\Programs\JControl`, with a Start menu entry and an uninstaller that also
   removes the `HKCU` Run value named `JControl`.
 - `tools/repo/`: the repo tool, from the template; not part of the product, and excluded from
