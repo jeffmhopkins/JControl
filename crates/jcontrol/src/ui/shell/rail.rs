@@ -12,12 +12,12 @@ use super::state::Page;
 pub(crate) const WIDTH: f32 = 92.0;
 const ITEM_HEIGHT: f32 = 64.0;
 
-/// Draws the rail; returns the page the user picked, if any.
-pub(crate) fn show(ui: &mut Ui, pal: &Palette, current: Page) -> Option<Page> {
+/// Draws the rail, in its paired order once `paired`; returns the page the user picked, if any.
+pub(crate) fn show(ui: &mut Ui, pal: &Palette, current: Page, paired: bool) -> Option<Page> {
     let mut picked = None;
     ui.add_space(10.0);
     ui.spacing_mut().item_spacing.y = 6.0;
-    for page in Page::RAIL {
+    for page in Page::rail(paired) {
         let selected = page == current;
         let (rect, response) =
             ui.allocate_exact_size(vec2(ui.available_width(), ITEM_HEIGHT), Sense::click());
