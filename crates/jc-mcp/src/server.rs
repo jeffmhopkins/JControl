@@ -315,7 +315,7 @@ impl McpServer {
                     args.monitor, shot.width, shot.height
                 ),
             ),
-            Some(region) => match crop(&shot.png, region) {
+            Some(region) => match crop(&shot.png, shot.width, shot.height, region) {
                 Ok((png, cut)) => (
                     png,
                     format!(

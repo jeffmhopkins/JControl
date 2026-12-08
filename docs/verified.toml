@@ -358,7 +358,7 @@ stamp = { hash = "b3:020fc83f010d40a0", by = "agent:builder-M9-3", note = "Re-re
 stamp = { hash = "b3:9b56dcc30281d1a8", by = "agent:builder", note = "Re-read against #119: the channel bullet and Unsafe line now name the pipe server's same-user check (NotThisUser)" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/crop.rs"]
-stamp = { hash = "b3:600f0f29790ad687", by = "agent:builder-mcp-region", note = "Re-read the overview against the region argument on screenshot and the new src/crop.rs: added both to Layout; the depends-on crates (jc-core, jc-proto) are unchanged, png is a workspace dependency, no listener." }
+stamp = { hash = "b3:fe165f88ab568121", by = "agent:builder-mcp-region", note = "Re-read after #177 round 1 B1: crop.rs refuses a reported size over MAX_PIXELS and a header of another size before allocating; the Layout's src/crop.rs bullet (decode, cut, encode; outside is an error) still holds." }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/keys.rs"]
 stamp = { hash = "b3:2678206e8626e6fa", by = "agent:builder-M9-3", note = "Re-read against the new crate: Owns, Never (no network listener: Unix socket or named pipe only) and Depends on (jc-core, jc-proto) hold; replaced 'no code yet' with the Layout of server, keys, relay, agent_key, channel and run, the Windows-only unsafe, and that the audit log is M9-1/M9-2's" }
@@ -373,7 +373,7 @@ stamp = { hash = "b3:25821cde94a7be26", by = "agent:m9-10-builder", note = "Elev
 stamp = { hash = "b3:af30b936498d23bc", by = "agent:builder", note = "Re-read overview against run.rs: rewrote the run.rs bullet; jcontrol mcp now keeps the start-up ask's outcome and adds it to a not-approved refusal; rest unchanged" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/server.rs"]
-stamp = { hash = "b3:5a4e4ea322f61c7f", by = "agent:builder-mcp-region", note = "This branch: the region argument on screenshot and src/crop.rs are in Layout. The merge brought #172's run.rs bullet and server.rs's start-on-first-request; re-read both: screenshot still goes through call_tool, so start_on runs before it, and the Layout text holds." }
+stamp = { hash = "b3:02711db30352bccf", by = "agent:builder-mcp-region", note = "Re-read after review N1: crop.rs now sizes png's decode limit from the screenshot's reported size and checks it; the Layout bullets (region argument, src/crop.rs decode-cut-encode) still hold, as does #172's run.rs and start-on-first-request text." }
 
 ["CRATE-JC-NET#overview"."body"]
 stamp = { hash = "b3:b6dd28d5303981d1", by = "agent:pairing-fix", note = "Added TransportError::is_unanswered (timeout vs refused) to the transport paragraph; rest unchanged by the diff" }
