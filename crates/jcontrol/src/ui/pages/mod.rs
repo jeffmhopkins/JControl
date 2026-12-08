@@ -3,6 +3,7 @@
 //!
 //! Shared-append: rows add lines here, never change or remove another row's.
 
+pub(crate) mod about;
 pub(crate) mod layout;
 pub(crate) mod mcp;
 pub(crate) mod onboarding;
@@ -32,6 +33,9 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
     if state.page == crate::ui::shell::state::Page::Mcp {
         return mcp::show(ui, pal);
     }
+    if state.page == crate::ui::shell::state::Page::About {
+        return about::show(ui, pal, state);
+    }
     // Page rows add their pages above this line, each as
     // `if state.page == Page::ThisPc { return this_pc::show(ui, pal, state); }`.
     false
@@ -52,7 +56,7 @@ mod tests {
                 shown = show(ui, &crate::ui::theme::palette::LIGHT, &mut state);
             });
             out.textures_delta.clear();
-            let filled = matches!(page, Page::ThisPc | Page::Paired);
+            let filled = matches!(page, Page::ThisPc | Page::Paired | Page::About);
             assert_eq!(shown, filled, "{page:?}");
         }
     }

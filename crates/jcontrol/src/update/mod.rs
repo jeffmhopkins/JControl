@@ -183,6 +183,40 @@ fn is_release_page(url: &str) -> bool {
         .is_some_and(|rest| rest.starts_with("/releases/") && !rest.contains(".."))
 }
 
+/// Whether `url` is this repo's page or a page under it: the only pages JControl opens.
+fn is_repo_page(url: &str) -> bool {
+    url.strip_prefix("https://github.com/")
+        .and_then(|rest| {
+            rest.get(..REPO.len())
+                .filter(|r| r.eq_ignore_ascii_case(REPO))
+                .map(|_| &rest[REPO.len()..])
+        })
+        .is_some_and(|rest| {
+            (rest.is_empty() || rest.starts_with('/'))
+                && !rest.contains("..")
+                && !rest.contains(char::is_whitespace)
+        })
+}
+
+/// Opens one of this repo's pages in the user's browser: What's new, and About's links.
+/// eframe is built without its `links` feature, so `Context::open_url` would do nothing;
+/// the OS's own opener does it instead (`explorer` on Windows, `xdg-open` on Linux). Refuses
+/// any other page. JControl itself connects to nothing here.
+pub(crate) fn open_page(url: &str) {
+    if !is_repo_page(url) {
+        eprintln!("jcontrol: refused to open {url}: not a page of {REPO}");
+        return;
+    }
+    let opener = if cfg!(windows) {
+        "explorer"
+    } else {
+        "xdg-open"
+    };
+    if let Err(e) = std::process::Command::new(opener).arg(url).spawn() {
+        eprintln!("jcontrol: {url} couldn't be opened: {e}");
+    }
+}
+
 /// Picks the release to offer from the releases API's answer: the highest published
 /// version above `current` that has this platform's file with a digest. A newer release
 /// without that file, such as one for another OS only, is passed over. `Ok(None)` when
@@ -451,6 +485,28 @@ mod tests {
         assert!(!is_release_page(
             "https://github.com/jeffmhopkins/JControl/issues/1"
         ));
+    }
+
+    #[test]
+    fn opens_only_this_repos_pages() {
+        for ok in [
+            "https://github.com/jeffmhopkins/JControl",
+            "https://github.com/jeffmhopkins/JControl/releases",
+            "https://github.com/jeffmhopkins/JControl/releases/tag/v0.1.4",
+        ] {
+            assert!(is_repo_page(ok), "{ok}");
+        }
+        for bad in [
+            "https://github.com/jeffmhopkins/JControlEvil",
+            "https://github.com/someone/JControl",
+            "http://github.com/jeffmhopkins/JControl",
+            "https://evil.example/jeffmhopkins/JControl",
+            "https://github.com/jeffmhopkins/JControl/../x",
+            "https://github.com/jeffmhopkins/JControl/ x",
+            "file:///etc/passwd",
+        ] {
+            assert!(!is_repo_page(bad), "{bad}");
+        }
     }
 
     #[test]

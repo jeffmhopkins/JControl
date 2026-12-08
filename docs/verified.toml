@@ -97,34 +97,31 @@ stamp = { hash = "b3:219c1665e82c6d61", by = "agent:reviewer-fix", note = "Revie
 stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewrote: ops/maintainer.md and heads/<role>.txt added, hw/ files dropped for the hardware issue, every file's format and day-0 content; roster tables match plan.rs (role table skipped, row table read, merged/ended finished) per TOOL#plans" }
 
 ["ARCH#components"."body"]
-stamp = { hash = "b3:ffafb21cfe5161a9", by = "agent:one-click-update", note = "jcontrol row names the updater and ADR-0021. Merge of main (#178, #181): ADR-0019 links now point at the proposed ADR-0022 and pairing countdowns keep one width; nothing touches the updater; the jc-mcp row now links ADR-0022" }
+stamp = { hash = "b3:8fc2e86111d6d23c", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:b3940d165fd1fd37", by = "agent:builder", note = "Re-read the components table: crate roles unchanged by making ScreenCapture::windows required and forwarding it in jcontrol's Shots" }
+stamp = { hash = "b3:ca6161ef86a12ad8", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
-
-["ARCH#components"."dep:CRATE-JC-MCP#overview"]
-stamp = { hash = "b3:81ba2e486c4dd761", by = "agent:m10-builder", note = "jc-mcp row still holds: the launcher change keeps it a local-channel MCP server that opens no network listener" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:a9b55c4388fa8cda", by = "agent:builder", note = "Re-read the components table after the jc-net overview gained the rustls 0.23.48 Initial-suite paragraph: jc-net's Owns/Never row is unchanged and still accurate." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:d382df44d7297eaf", by = "agent:builder", note = "Re-read the components table: crate roles unchanged by making ScreenCapture::windows required and forwarding it in jcontrol's Shots" }
+stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:46702b6bc641bea4", by = "agent:builder-outline", note = "Re-read the crate table: jc-platform-windows still owns the monitor list (now with per-monitor DPI) and jcontrol the agent banner; no ownership changed" }
+stamp = { hash = "b3:1e33771866978a34", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:3efe64bb4e643b4b", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
+stamp = { hash = "b3:8b19bf97b40ac750", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read the crate table: jc-platform-windows still owns the monitor list (now with per-monitor DPI) and jcontrol the agent banner; no ownership changed" }
+stamp = { hash = "b3:59960522e262211b", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -166,13 +163,13 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:b3940d165fd1fd37", by = "agent:builder", note = "ScreenCapture::windows lost its default; overview now says it has none and names NO_WINDOW_LIST for Wayland" }
+stamp = { hash = "b3:ca6161ef86a12ad8", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
-["CRATE-JC-CORE#overview"."dep:ADR-0022"]
-stamp = { hash = "b3:d267bab4ddb9ff48", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: the agent settings and switches it describes are unchanged by ADR-0022." }
+["CRATE-JC-CORE#overview"."dep:ADR-0024"]
+stamp = { hash = "b3:3b7e4c29a0c010d9", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/mod.rs"]
 stamp = { hash = "b3:0060625013ca42d0", by = "agent:builder-mcp-windows", note = "Re-read: added ScreenCapture::windows (default Unsupported), agents/windows.rs placement and limits, list_windows behind the screenshots switch without taking control, and the audit's list_windows:<n> entry with no titles." }
@@ -324,14 +321,11 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 ["CRATE-JC-DISCOVERY#overview"."file:crates/jc-discovery/src/window.rs"]
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
-["CRATE-JC-MCP#overview"."body"]
-stamp = { hash = "b3:81ba2e486c4dd761", by = "agent:m10-builder", note = "launcher/mod.rs: an OS other than Linux and Windows now walks a lookup whose every question fails and peer_pid returns Unsupported; added the line that such an OS (macOS until M10-15) refuses every agent" }
-
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
-["CRATE-JC-MCP#overview"."dep:ADR-0022"]
-stamp = { hash = "b3:d267bab4ddb9ff48", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: Layout already covers the screenshot region (src/crop.rs); list_windows isn't built yet." }
+["CRATE-JC-MCP#overview"."dep:ADR-0024"]
+stamp = { hash = "b3:3b7e4c29a0c010d9", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/agent_key.rs"]
 stamp = { hash = "b3:f4ad75b805d9041a", by = "agent:builder-M9-3", note = "Re-read against the new crate after relaying through jc-proto's AgentAction (#107): Owns now ends at agent pairing requests (the audit log is jc-core's, M9-1/M9-2), Never (no network listener) and Depends on hold; Layout of server, keys, relay, agent_key, channel and run; Windows-only unsafe" }
@@ -415,7 +409,7 @@ stamp = { hash = "b3:bc5bc9962d548fd3", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:6becf005102e261d", by = "agent:builder", note = "Re-read against the rustls 0.23.48 fix: AES-128-GCM now listed in the provider for QUIC Initial only; server ignores client order; verifiers refuse non-SHA-384 transcripts. Added that paragraph; rest (kx, signatures, pinning, pairing) unchanged." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:d382df44d7297eaf", by = "agent:builder", note = "PortalScreen now answers windows() itself with Unsupported(NO_WINDOW_LIST); x11::screen paragraph updated to say so" }
+stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -640,7 +634,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:46702b6bc641bea4", by = "agent:builder-outline", note = "Re-read the overview; the Monitors bullet now names monitor_dpi (GetDpiForMonitor, effective DPI); the other bullets are unaffected" }
+stamp = { hash = "b3:1e33771866978a34", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -721,7 +715,7 @@ stamp = { hash = "b3:81332e443e9a6acb", by = "agent:builder-mcp-windows", note =
 stamp = { hash = "b3:4eed1a0641136816", by = "agent:builder-mcp-windows", note = "Re-read after review N1: EnumWindows stopped by the 4096 cap now counts as success; the overview's window-list sentence still holds." }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:3efe64bb4e643b4b", by = "agent:builder-mcp-windows", note = "Re-read msg::agent against the diff: added ListWindows, AgentReply::Windows, AgentWindow (title/program hidden in Debug), MAX_AGENT_WINDOWS and MAX_WINDOW_TEXT_LEN; PROTOCOL_VERSION is left for the protocol lane slot." }
+stamp = { hash = "b3:8b19bf97b40ac750", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -790,7 +784,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read the overview; the banner bullet now says each monitor's border is turned into points at that monitor's own DPI on Windows, with the window's scale as fallback; the rest of the overview is untouched by this change" }
+stamp = { hash = "b3:59960522e262211b", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -798,8 +792,8 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 ["CRATE-JCONTROL#overview"."dep:ADR-0021"]
 stamp = { hash = "b3:5e48e941e9885a3c", by = "agent:one-click-update", note = "Round 1 N2-N4: src/update/ now says pick passes over a newer release without this platform's file, What's new opens only the repo's releases/ pages, and apt-get runs with --no-remove; re-read against update/mod.rs and install.rs" }
 
-["CRATE-JCONTROL#overview"."dep:ADR-0022"]
-stamp = { hash = "b3:d267bab4ddb9ff48", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: the jcontrol mcp wiring it describes is unchanged." }
+["CRATE-JCONTROL#overview"."dep:ADR-0024"]
+stamp = { hash = "b3:3b7e4c29a0c010d9", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/linux.rs"]
 stamp = { hash = "b3:c3aea566566a0bdb", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
@@ -861,6 +855,9 @@ stamp = { hash = "b3:0ce8ed5ba8f10892", by = "agent:one-click-update", note = "A
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/banner/mod.rs"]
 stamp = { hash = "b3:e459ae823038bc89", by = "agent:builder-outline", note = "Re-read the banner bullet after dropping the cast suppression: the DPI is now read through u16, behaviour unchanged, the bullet still holds" }
 
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/about.rs"]
+stamp = { hash = "b3:baaf6925d3ec0a64", by = "agent:about-page", note = "Edited: src/update/ now describes open_page; About and This PC text still match. Round 1 B1 fix: What's new and About's links now open through update::open_page (explorer / xdg-open, repo pages only) instead of the no-op open_url; only CRATE-JCONTROL#overview's src/update/ text changed." }
+
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/canvas.rs"]
 stamp = { hash = "b3:cfe5102fe273d8f5", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
 
@@ -877,7 +874,7 @@ stamp = { hash = "b3:1da0c076c5de8bbc", by = "agent:builder-M2-6", note = "Re-re
 stamp = { hash = "b3:254b1f921e7a35f2", by = "agent:builder", note = "Re-read the overview against the MCP page change (pairing box restyled: fixed-width time left, two steps, command field with Copy). Its line 'the Agent pairing switch with its two-minute countdown' still holds; nothing it states changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
-stamp = { hash = "b3:0960f013e118d0ed", by = "agent:builder-M9-5", note = "Re-read after adding MCP to the rail: the shell's rail list now names MCP, and the MCP page note says the rail item shows the placeholder until M9-6 wires the core; the module lines for mcp.rs, banner/ and tray/agent.rs match the diff (agent icon now in theme/icons.rs)" }
+stamp = { hash = "b3:9d01386b40da3497", by = "agent:about-page", note = "Edited: rail lists About; about.rs described (mark, shared Version row, repo/releases links, licence). Merge brought #186's per-monitor DPI text for the border; re-read, holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/onboarding.rs"]
 stamp = { hash = "b3:986553826a1ee187", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
@@ -886,7 +883,7 @@ stamp = { hash = "b3:986553826a1ee187", by = "agent:builder-nearby-pcs", note = 
 stamp = { hash = "b3:b761eaeb5fafdfa4", by = "agent:builder", note = "Re-read against both changes: the MCP pairing box restyle (fixed-width time left, two steps, command field with Copy) and the Discoverable note's countdown now in Geist Mono through a new rows helper in theme/widgets. The lines on the Agent pairing switch, the Discoverable switch with its countdown and the theme widgets still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/this_pc.rs"]
-stamp = { hash = "b3:6942df3e6713dee1", by = "agent:one-click-update", note = "Re-read after replacing the bar's float cast with thousandths in this_pc.rs; the Version row text in Layout still holds" }
+stamp = { hash = "b3:7c5dda985c06b018", by = "agent:about-page", note = "Edited: src/update/ now describes open_page; About and This PC text still match. Round 1 B1 fix: What's new and About's links now open through update::open_page (explorer / xdg-open, repo pages only) instead of the no-op open_url; only CRATE-JCONTROL#overview's src/update/ text changed." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/transfers.rs"]
 stamp = { hash = "b3:72ebbf7ad42403f1", by = "agent:builder-M7-11", note = "M7-11: the Transfers page bullet now says the shell turns Change folder into the OS picker parented to the window (FolderPick::over); transfer.rs's sentence says it awaits that picker, or its own without one, on a thread of its own. The shell bullet and the rest hold." }
@@ -901,19 +898,19 @@ stamp = { hash = "b3:63ef54324b9287be", by = "agent:builder", note = "Re-read th
 stamp = { hash = "b3:87e8d6f17586f576", by = "agent:builder", note = "Re-read the shell paragraph on top of main's Pairing page: added the other-sharing-app watch and card; main's page summary still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
-stamp = { hash = "b3:07946be550ccca11", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
+stamp = { hash = "b3:2650514a9a077cf7", by = "agent:about-page", note = "Edited: rail lists About; about.rs described (mark, shared Version row, repo/releases links, licence). Merge brought #186's per-monitor DPI text for the border; re-read, holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/paused.rs"]
 stamp = { hash = "b3:c7198ea90ad19606", by = "agent:builder-M7-12", note = "M7-12: re-read the shell bullet and the core's pause sentence against paused.rs, ShellState::resume (SetPaused(false) on the outbox) and the palette's warn/warn_ink; added the card to the shell bullet, the core sentence still holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/placeholder.rs"]
-stamp = { hash = "b3:020ea98d56a6c304", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
+stamp = { hash = "b3:4177d1e1a5f38308", by = "agent:about-page", note = "Edited: rail lists About; about.rs described (mark, shared Version row, repo/releases links, licence). Merge brought #186's per-monitor DPI text for the border; re-read, holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/rail.rs"]
 stamp = { hash = "b3:9736f88e69d3e71b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
-stamp = { hash = "b3:a1e7f7987a85636c", by = "agent:builder-outline", note = "Re-read the overview; the banner bullet now says each monitor's border is turned into points at that monitor's own DPI on Windows, with the window's scale as fallback; the rest of the overview is untouched by this change" }
+stamp = { hash = "b3:1ef86d01d03d4247", by = "agent:about-page", note = "Edited: rail lists About; about.rs described (mark, shared Version row, repo/releases links, licence). Merge brought #186's per-monitor DPI text for the border; re-read, holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
 stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
@@ -922,7 +919,7 @@ stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-re
 stamp = { hash = "b3:d38868be480f0859", by = "agent:builder-M1-8", note = "Re-read after fonts.rs's doc comment cites ADR-0016: the overview's assets line (Figtree and Geist Mono, OFL-1.1, each with its licence) still holds; Layout list, Owns, Never, Root unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/icons.rs"]
-stamp = { hash = "b3:7b2981f5bcda87ef", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
+stamp = { hash = "b3:5126322473940d32", by = "agent:about-page", note = "Edited: rail lists About; about.rs described (mark, shared Version row, repo/releases links, licence). Merge brought #186's per-monitor DPI text for the border; re-read, holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/mod.rs"]
 stamp = { hash = "b3:25cef97de359f76e", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
@@ -940,7 +937,7 @@ stamp = { hash = "b3:12dee4200a22c2c3", by = "agent:one-click-update", note = "R
 stamp = { hash = "b3:95d6673f7b6ca1fb", by = "agent:one-click-update", note = "Round 1 N2-N4: src/update/ now says pick passes over a newer release without this platform's file, What's new opens only the repo's releases/ pages, and apt-get runs with --no-remove; re-read against update/mod.rs and install.rs" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/update/mod.rs"]
-stamp = { hash = "b3:7ae34e4c4aa9f03c", by = "agent:one-click-update", note = "Round 1 N2-N4: src/update/ now says pick passes over a newer release without this platform's file, What's new opens only the repo's releases/ pages, and apt-get runs with --no-remove; re-read against update/mod.rs and install.rs" }
+stamp = { hash = "b3:c5b170a627d09ae6", by = "agent:about-page", note = "Edited: src/update/ now describes open_page; About and This PC text still match. Round 1 B1 fix: What's new and About's links now open through update::open_page (explorer / xdg-open, repo pages only) instead of the no-op open_url; only CRATE-JCONTROL#overview's src/update/ text changed." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
 stamp = { hash = "b3:52ea9b19762f8f0e", by = "agent:builder", note = "Shots now forwards windows() to the backend and wire/agents Unsupported answers it; no text names the forwarding. Merge brought #186's per-monitor DPI border text, unrelated to the window list; re-read, holds" }
@@ -1687,50 +1684,50 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read against the agent border fix (each monitor's border now placed at its own DPI): nothing in this section describes the border's placement or scale, so it still holds" }
+stamp = { hash = "b3:59960522e262211b", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read against the agent border fix (each monitor's border now placed at its own DPI): nothing in this section describes the border's placement or scale, so it still holds" }
+stamp = { hash = "b3:59960522e262211b", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:581d6b2a72087827", by = "agent:builder-mcp-windows", note = "Re-read and edited: screenshots of part of a PC and listing windows in the intro, the window count in the log, and under Screenshots that it also lists window titles, on Windows and Ubuntu on Xorg only." }
 
-["USER-GUIDE#mcp"."dep:ADR-0022"]
-stamp = { hash = "b3:d267bab4ddb9ff48", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the whole MCP section: switches, pairing, banner, log and caveats all match ADR-0022; list_windows isn't built yet, so the guide doesn't mention it." }
+["USER-GUIDE#mcp"."dep:ADR-0024"]
+stamp = { hash = "b3:3b7e4c29a0c010d9", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read: 'an accent border round every screen' is now true on mixed-scale Windows desktops too; no text names scale or placement, so it holds" }
+stamp = { hash = "b3:59960522e262211b", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read against the agent border fix (each monitor's border now placed at its own DPI): nothing in this section describes the border's placement or scale, so it still holds" }
+stamp = { hash = "b3:59960522e262211b", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:708d5650c7f593df", by = "agent:builder-nearby-pcs", note = "Step 1 turns on Discoverable on Pairing under Nearby PCs; step 2 goes to Pairing; the + Pair another PC paragraph now says Discoverable and Nearby PCs stay at the bottom of Pairing; Remove is on Pairing; page names match the renamed rail" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read against the agent border fix (each monitor's border now placed at its own DPI): nothing in this section describes the border's placement or scale, so it still holds" }
+stamp = { hash = "b3:59960522e262211b", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read against the agent border fix (each monitor's border now placed at its own DPI): nothing in this section describes the border's placement or scale, so it still holds" }
+stamp = { hash = "b3:59960522e262211b", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["USER-GUIDE#update"."body"]
-stamp = { hash = "b3:dab124248a3eb47d", by = "agent:one-click-update", note = "New section: check only on press, This PC row and tray line, SHA-256 check, Windows silent, Ubuntu password once, restart, update every PC, .deb only; matches src/update/" }
+stamp = { hash = "b3:db29feef3f5ba55e", by = "agent:about-page", note = "Edited: Check for updates is on This PC or About, and About shows the version, last check's result and GitHub links; still never checks by itself (ADR-0021). Merge brought nothing touching updates; holds." }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read against the agent border fix (each monitor's border now placed at its own DPI): nothing in this section describes the border's placement or scale, so it still holds" }
+stamp = { hash = "b3:59960522e262211b", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read against the agent border fix (each monitor's border now placed at its own DPI): nothing in this section describes the border's placement or scale, so it still holds" }
+stamp = { hash = "b3:59960522e262211b", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 

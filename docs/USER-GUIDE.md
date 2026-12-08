@@ -209,7 +209,7 @@ depends_on = ["CRATE-JCONTROL#overview"]
 <a id="mcp"></a>
 ## Let an AI agent use your PCs (MCP)
 <!-- @section
-depends_on = ["CRATE-JCONTROL#overview", "ADR-0022"]
+depends_on = ["CRATE-JCONTROL#overview", "ADR-0024"]
 -->
 
 JControl has a built-in [MCP](https://modelcontextprotocol.io/specification) server, so an AI
@@ -326,7 +326,9 @@ depends_on = ["CRATE-JCONTROL#overview"]
 -->
 
 JControl never checks for updates by itself. To check, press **Check for updates** on
-**This PC**, or **Check for updates…** in the tray menu. If a newer release is out, the
+**This PC** or **About**, or **Check for updates…** in the tray menu. **About** also shows
+the running version, whether the last check found it up to date, and links to the source
+code and release notes on GitHub. If a newer release is out, the
 button becomes **Update to <version>**, with **What's new** beside it; the tray line does the
 same. Press it and JControl:
 

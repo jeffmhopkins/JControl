@@ -2,14 +2,15 @@
 id = "ADR-0022"
 title = "Agent control over MCP: regions and windows"
 kind = "adr"
-status = "accepted"
+status = "superseded"
 tier = "maintainer"
+superseded_by = "ADR-0024"
 -->
 
 # ADR-0022: Agent control over MCP: regions and windows
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0024](0024-network-agents.md)
 <!-- @generated end adr-status -->
 
 > ADR-0019's decision, restated with one change: `screenshot` may return one rectangle of

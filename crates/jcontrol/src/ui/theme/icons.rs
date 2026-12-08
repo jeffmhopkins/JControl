@@ -20,6 +20,8 @@ pub(crate) enum Icon {
     Mark,
     /// A robot head: MCP, and an agent's avatar.
     Agent,
+    /// An "i" in a circle: About.
+    Info,
 }
 
 /// Draws `icon` to fill `rect` (square), in `colour`.
@@ -70,6 +72,11 @@ pub(crate) fn paint(painter: &Painter, rect: Rect, icon: Icon, colour: Color32) 
             painter.circle_filled(p(9.0, 13.0), 1.1 * k, colour);
             painter.circle_filled(p(15.0, 13.0), 1.1 * k, colour);
             painter.circle_stroke(p(12.0, 4.0), 1.0 * k, stroke);
+        }
+        Icon::Info => {
+            painter.circle_stroke(p(12.0, 12.0), 9.0 * k, stroke);
+            line(&[(12.0, 11.0), (12.0, 16.5)]);
+            painter.circle_filled(p(12.0, 7.8), 1.1 * k, colour);
         }
         Icon::Mark => {
             round_rect(2.0, 6.0, 8.0, 10.0, 1.5);

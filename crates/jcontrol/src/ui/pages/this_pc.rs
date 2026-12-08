@@ -5,8 +5,8 @@
 //! installs updates (ADR-0021), as the maintainer picked (design/one-click-update, option B).
 
 use eframe::egui::{
-    Align, CornerRadius, Frame, Id, Label, Layout, Margin, OpenUrl, Rect, RichText, Sense, Stroke,
-    TextEdit, Ui, vec2,
+    Align, CornerRadius, Frame, Id, Label, Layout, Margin, Rect, RichText, Sense, Stroke, TextEdit,
+    Ui, vec2,
 };
 
 use crate::autostart::{self, AutostartError};
@@ -141,8 +141,8 @@ fn megabytes(bytes: u64) -> String {
 }
 
 /// The Version row: the running version, and Check for updates, then Update to <version>,
-/// then the download's progress (ADR-0021).
-fn version_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState) {
+/// then the download's progress (ADR-0021). About shows the same row.
+pub(crate) fn version_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState) {
     let shown = VersionRow::of(&state.update);
     let mut pressed = false;
     ui.horizontal(|ui| {
@@ -169,7 +169,7 @@ fn version_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState) {
                         .sense(Sense::click()),
                     );
                     if link.clicked() {
-                        ui.ctx().open_url(OpenUrl::new_tab(page));
+                        crate::update::open_page(page);
                     }
                 }
             });

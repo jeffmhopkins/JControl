@@ -17,17 +17,17 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jc-mcp/src/**"]
-depends_on = ["ADR-0014", "ADR-0022"]
+depends_on = ["ADR-0014", "ADR-0024"]
 -->
 
-- **Owns:** the MCP server ([ADR-0022](../adr/0022-agent-regions-and-windows.md)): its tools, the user-only local channel `jcontrol mcp` connects to, and agent pairing requests.
+- **Owns:** the MCP server ([ADR-0024](../adr/0024-network-agents.md)): its tools, the user-only local channel `jcontrol mcp` connects to, and agent pairing requests.
 - **Never:** opens a network listener.
 - **Depends on:** `jc-core` and `jc-proto` only; an agent's request for another PC goes through `jc-core`'s session with that peer ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
 - **Layout:**
   - `src/server.rs`: the MCP server, on the official Rust SDK (`rmcp`, Apache-2.0). Twelve
-    tools: `list_pcs`, `list_monitors`, `list_windows` (ADR-0022: each window's title,
+    tools: `list_pcs`, `list_monitors`, `list_windows` (ADR-0024: each window's title,
     program, focus, monitor and rectangle in its pixels, as JSON), `screenshot`, `mouse_move`, `mouse_click`,
     `mouse_drag`, `scroll`, `key_press`, `type_text`, and (ADR-0019) `set_clipboard` (text, or
     a base64 PNG image) and `send_file` (a full path on the agent's PC). Each but `list_pcs`

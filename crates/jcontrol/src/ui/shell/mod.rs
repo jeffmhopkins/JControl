@@ -38,7 +38,8 @@ use state::{ShellState, WindowEffect};
 const TITLE: &str = "JControl";
 /// The window's inner size, as in the mockup.
 const SIZE: [f32; 2] = [780.0, 520.0];
-const MIN_SIZE: [f32; 2] = [620.0, 420.0];
+/// Tall enough for the rail's six items.
+const MIN_SIZE: [f32; 2] = [620.0, 440.0];
 /// How often the agent banner is redrawn while an agent is in control (M9-6).
 const AGENT_REDRAW: std::time::Duration = std::time::Duration::from_millis(250);
 
