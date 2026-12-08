@@ -20,7 +20,7 @@ zeroize = "1.8"
 # drives. rustls runs on the `aws-lc-rs` provider, the one with the hybrid post-quantum key
 # exchange X25519MLKEM768; `ring` has no ML-KEM.
 quinn = { version = "0.11", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
-rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std"] }
 tokio = { version = "1", default-features = false, features = ["sync"] }
 
 # M1-3 identity: the OS credential store (identity/store.rs says why Linux skips `keyring`).
