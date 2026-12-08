@@ -11,6 +11,12 @@
 //! PC shared by several signed-in users, another user could create the pipe's name before
 //! this user's JControl starts; the agent's calls, text it types included, then never reach
 //! that process ([`ChannelError::NotThisUser`], #119).
+//!
+//! A JControl running as administrator makes its pipe with an administrator's owner and a high
+//! integrity level, so a program at the user's normal level is refused it with access denied.
+//! [`connect`] reports that as [`ChannelError::Elevated`] when this program isn't elevated
+//! itself, rather than as a failed channel; an elevated program refused the pipe is
+//! [`ChannelError::NotThisUser`].
 
 use std::ffi::c_void;
 use std::io;
@@ -21,14 +27,14 @@ use tokio::net::windows::named_pipe::{
 };
 
 use windows_sys::Win32::Foundation::{
-    CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_PIPE_BUSY, HANDLE, LocalFree,
+    CloseHandle, ERROR_ACCESS_DENIED, ERROR_FILE_NOT_FOUND, ERROR_PIPE_BUSY, HANDLE, LocalFree,
 };
 use windows_sys::Win32::Security::Authorization::{
     ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
 };
 use windows_sys::Win32::Security::{
-    EqualSid, GetTokenInformation, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY,
-    TOKEN_USER, TokenUser,
+    EqualSid, GetTokenInformation, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_ELEVATION,
+    TOKEN_QUERY, TOKEN_USER, TokenElevation, TokenUser,
 };
 use windows_sys::Win32::System::Pipes::GetNamedPipeServerProcessId;
 use windows_sys::Win32::System::Threading::{
@@ -88,9 +94,9 @@ impl Endpoint {
 ///
 /// # Errors
 ///
-/// [`ChannelError::NotRunning`] when there is no pipe, [`ChannelError::NotThisUser`] when
-/// the pipe's server isn't this user's, or its user can't be read, otherwise
-/// [`ChannelError::Io`].
+/// [`ChannelError::NotRunning`] when there is no pipe, [`ChannelError::Elevated`] when it is
+/// refused to this program, which isn't elevated, [`ChannelError::NotThisUser`] when the
+/// pipe's server isn't this user's, or its user can't be read, otherwise [`ChannelError::Io`].
 pub async fn connect(endpoint: &Endpoint) -> Result<Stream, ChannelError> {
     for _ in 0..50 {
         match ClientOptions::new().open(&endpoint.0) {
@@ -106,10 +112,47 @@ pub async fn connect(endpoint: &Endpoint) -> Result<Stream, ChannelError> {
             Err(e) if e.raw_os_error() == Some(ERROR_FILE_NOT_FOUND as i32) => {
                 return Err(ChannelError::NotRunning);
             }
-            Err(e) => return Err(ChannelError::Io(e)),
+            Err(e) => return Err(open_failed(e, this_process_is_elevated())),
         }
     }
     Err(ChannelError::TimedOut)
+}
+
+/// What a failure to open the pipe means. Access denied is what a JControl running as
+/// administrator gives a program that isn't; to one that is, the pipe is another user's.
+fn open_failed(e: io::Error, elevated: bool) -> ChannelError {
+    if e.raw_os_error() != Some(ERROR_ACCESS_DENIED as i32) {
+        return ChannelError::Io(e);
+    }
+    if elevated {
+        ChannelError::NotThisUser
+    } else {
+        ChannelError::Elevated
+    }
+}
+
+/// Whether this process runs elevated, as administrator. `false` when it can't be read.
+fn this_process_is_elevated() -> bool {
+    let mut token: HANDLE = std::ptr::null_mut();
+    // SAFETY: the pseudo-handle for this process is always valid; `token` is a valid place
+    // for the out handle, which `Owned` closes.
+    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &raw mut token) } == 0 {
+        return false;
+    }
+    let token = Owned(token);
+    let mut elevation = TOKEN_ELEVATION { TokenIsElevated: 0 };
+    let mut size = 0_u32;
+    // SAFETY: `elevation` is a TOKEN_ELEVATION, whose size is passed, and outlives the call.
+    let ok = unsafe {
+        GetTokenInformation(
+            token.0,
+            TokenElevation,
+            (&raw mut elevation).cast(),
+            u32::try_from(std::mem::size_of::<TOKEN_ELEVATION>()).unwrap_or(u32::MAX),
+            &raw mut size,
+        )
+    };
+    ok != 0 && elevation.TokenIsElevated != 0
 }
 
 /// A handle this module opened, closed on drop.
@@ -303,6 +346,26 @@ mod tests {
         assert_eq!(
             Endpoint::for_user(r"a\b c").name(),
             r"\\.\pipe\jcontrol-mcp-a_b_c"
+        );
+    }
+
+    #[test]
+    fn access_denied_reads_as_an_elevated_jcontrol_unless_this_program_is_elevated() {
+        let denied = || io::Error::from_raw_os_error(ERROR_ACCESS_DENIED as i32);
+        assert!(matches!(
+            open_failed(denied(), false),
+            ChannelError::Elevated
+        ));
+        assert!(matches!(
+            open_failed(denied(), true),
+            ChannelError::NotThisUser
+        ));
+        let other = io::Error::from_raw_os_error(ERROR_PIPE_BUSY as i32 + 1000);
+        assert!(matches!(open_failed(other, false), ChannelError::Io(_)));
+        assert!(
+            ChannelError::Elevated
+                .to_string()
+                .contains("not as administrator")
         );
     }
 
