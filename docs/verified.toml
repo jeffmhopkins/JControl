@@ -105,6 +105,9 @@ stamp = { hash = "b3:ca6161ef86a12ad8", by = "agent:builder-network-agents", not
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
+["ARCH#components"."dep:CRATE-JC-MCP#overview"]
+stamp = { hash = "b3:a7fc1c883a3ffc03", by = "agent:m10-builder", note = "jc-mcp row still holds after my launcher change (no network listener); the merge only repointed the row's ADR link to ADR-0024" }
+
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:a9b55c4388fa8cda", by = "agent:builder", note = "Re-read the components table after the jc-net overview gained the rustls 0.23.48 Initial-suite paragraph: jc-net's Owns/Never row is unchanged and still accurate." }
 
@@ -320,6 +323,9 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 
 ["CRATE-JC-DISCOVERY#overview"."file:crates/jc-discovery/src/window.rs"]
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
+
+["CRATE-JC-MCP#overview"."body"]
+stamp = { hash = "b3:a7fc1c883a3ffc03", by = "agent:m10-builder", note = "my line that an OS other than Linux and Windows (macOS until M10-15) refuses every agent is still there and true; the merge repointed ADR links to ADR-0024, no launcher text changed" }
 
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
