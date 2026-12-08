@@ -123,6 +123,7 @@ impl KeyDir {
     }
 
     /// The folder's path.
+    #[cfg(test)]
     pub(crate) fn path(&self) -> &Path {
         &self.path
     }

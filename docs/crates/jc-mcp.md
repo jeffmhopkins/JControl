@@ -88,7 +88,9 @@ depends_on = ["ADR-0014", "ADR-0024"]
     call then opens its own connection, proves the key without asking to pair, and sends one
     call. The only state it keeps is how that ask went: a call refused as not approved adds
     it (not asked yet, still waiting, failed and why, or JControl's answer), so the agent
-    can tell its user why no prompt appeared without the MCP client's log.
+    can tell its user why no prompt appeared without the MCP client's log. `serve_stdio`
+    serves MCP on stdio over any `Relay`; `run` is it with the local channel's relay, and
+    `jcontrol mcp --remote` passes its own relay to a PC on the LAN (ADR-0024).
 - **Unsafe:** only on Windows: `src/channel/windows.rs`, which makes the pipe's security
   descriptor from SDDL and passes it to the pipe, and reads the pipe server's process token,
   and `src/channel/launcher/windows.rs`,

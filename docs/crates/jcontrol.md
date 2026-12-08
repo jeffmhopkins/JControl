@@ -362,7 +362,17 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0024"]
     is a link, naming it and the mode it needs ([R-SEC-001](../RULES.md#R-SEC-001)'s one
     exception). `pins.rs` is the paired PC's record in that folder, a `*.key` file too since
     it holds the pairing-tag secret (the maintainer's decision on #193): its name,
-    fingerprint, tag secret and last address. `find.rs` listens for `_jcontrol._udp` adverts with `jc-discovery`: `--list`
+    fingerprint, tag secret and last address. `relay.rs` is the `jc_mcp` `Relay` served on stdio
+    (`jc_mcp::run::serve_stdio`): like the local relay it asks to pair once the MCP client
+    starts, then opens one link per call. Each link is a `jc-net` `AgentEndpoint` connection
+    authenticated by the machine identity, accepting only the pinned PC fingerprint (at a
+    first pairing, the one the named PC advertises), over which `jc-mcp`'s
+    `AgentConnection` proves the agent key. It tries the address that worked last, then
+    listens for the PC's tags. On the link where the user approves it, it derives the tag
+    secret from that link (`TAG_SECRET_LABEL`, `AGENT_TAG_CONTEXT`) and pins the PC; a
+    `Removed` answer forgets the pin and asks again with a new key. A protocol mismatch is
+    reported with `LinkMismatch`'s text, naming both sides' releases and protocols and which
+    to update. Its log lines name the agent's and the PC's short fingerprints and squares. `find.rs` listens for `_jcontrol._udp` adverts with `jc-discovery`: `--list`
     prints each discoverable PC's name, short fingerprint, colour squares and addresses; a
     first pairing finds the PC by its name, and a paired PC by its hourly tags.
   - **The `desktop` feature**, on by default, is everything but `src/cli.rs`,

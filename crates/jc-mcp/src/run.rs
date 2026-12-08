@@ -367,6 +367,16 @@ pub enum RunError {
 ///
 /// [`RunError`] if the client never starts or the session fails.
 pub async fn run(relay: Arc<ChannelRelay>) -> Result<(), RunError> {
+    serve_stdio(relay).await
+}
+
+/// Serves MCP on stdin and stdout over any relay, until the client closes them:
+/// `jcontrol mcp --remote` passes its relay to a PC on the LAN (ADR-0024).
+///
+/// # Errors
+///
+/// [`RunError`] if the client never starts or the session fails.
+pub async fn serve_stdio(relay: Arc<dyn Relay>) -> Result<(), RunError> {
     let server = McpServer::new(relay);
     let service = server
         .serve(rmcp::transport::stdio())

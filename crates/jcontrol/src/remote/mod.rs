@@ -9,6 +9,7 @@
 pub(crate) mod find;
 pub(crate) mod keys;
 pub(crate) mod pins;
+pub(crate) mod relay;
 
 use keys::{KeyDir, MachineKey};
 
@@ -55,15 +56,42 @@ fn run(remote: Remote) -> Result<(), String> {
     }
 }
 
-/// Serves MCP for the PC named `pc`. The agent connection is ADR-0024 part 1's; until its
-/// messages land this says so rather than pretending to connect.
+/// Serves MCP on stdio for the PC named `pc`, relaying each call to it over the LAN.
 fn serve(
-    _keys: &KeyDir,
-    _machine: &jc_net::identity::Identity,
+    keys: &KeyDir,
+    machine: &jc_net::identity::Identity,
     pc: &str,
-    _name: Option<String>,
+    name: Option<String>,
 ) -> Result<(), String> {
-    Err(format!(
-        "can't connect to {pc}: this build has no agent connection yet (ADR-0024 part 1)"
-    ))
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .thread_name("jcontrol-mcp")
+        .enable_all()
+        .build()
+        .map_err(|e| format!("couldn't start: {e}"))?;
+    runtime.block_on(async {
+        let endpoint = jc_net::transport::AgentEndpoint::client(machine)
+            .map_err(|e| format!("couldn't open a network socket: {e}"))?;
+        let relay = std::sync::Arc::new(relay::RemoteRelay::new(
+            keys.clone(),
+            endpoint,
+            &machine_name(),
+            pc.to_owned(),
+            name,
+            std::sync::Arc::new(|line: String| eprintln!("jcontrol mcp: {line}")),
+        ));
+        jc_mcp::run::serve_stdio(relay)
+            .await
+            .map_err(|e| e.to_string())
+    })
+}
+
+/// This machine's name, which the PC's prompt, banner and audit log show beside its address.
+fn machine_name() -> String {
+    std::fs::read_to_string("/proc/sys/kernel/hostname")
+        .or_else(|_| std::fs::read_to_string("/etc/hostname"))
+        .map(|name| name.trim().to_owned())
+        .ok()
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| "Linux machine".to_owned())
 }
