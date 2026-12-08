@@ -225,9 +225,6 @@ impl ShellState {
                     self.pairings_known = true;
                     self.page = self.home();
                 }
-                if self.paired.is_empty() && self.page == Page::Paired {
-                    self.page = Page::ThisPc;
-                }
                 if let Some(id) = self.removing
                     && !self.paired.iter().any(|p| p.id == id)
                 {
@@ -632,7 +629,7 @@ mod tests {
     }
 
     #[test]
-    fn removing_the_last_pairing_leaves_paired_pcs() {
+    fn removing_the_last_pairing_stays_on_paired_pcs_for_its_nearby_pcs() {
         let mut s = ShellState::default();
         s.apply(ShellUpdate::Pairings(vec![pc(
             "Office-PC",
@@ -641,7 +638,7 @@ mod tests {
         )]));
         s.open();
         s.apply(ShellUpdate::Pairings(vec![]));
-        assert_eq!(s.page, Page::ThisPc);
+        assert_eq!(s.page, Page::Paired);
     }
 
     #[test]

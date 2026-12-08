@@ -127,10 +127,10 @@ Pairing needs no codes. One PC lets itself be found, the other asks, and you app
 1. On the first PC, go to **This PC** and turn on **Discoverable** (or choose **Make
    discoverable** in the tray menu). It stays discoverable for five minutes, or until a PC
    pairs.
-2. On the second PC, go to **This PC**. The first PC appears under **Nearby PCs**. Press
-   **Connect** next to it.
+2. On the second PC, go to **Paired PCs**. The first PC appears under **Nearby PCs**, below
+   any PCs already paired. Press **Connect** next to it.
 3. The first PC shows **"<name> wants to connect"**, with the second PC's fingerprint. Check
-   the second PC shows the same fingerprint on its **This PC** page, then press **Approve**.
+   the second PC shows the same fingerprint while it waits, then press **Approve**.
 
 Both PCs now list each other under **Paired PCs**, and once a PC is paired the window opens
 there. Pairings last through restarts: paired PCs find each other again by themselves.

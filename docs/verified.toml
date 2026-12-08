@@ -124,7 +124,7 @@ stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earl
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: the jcontrol row (tray icon, window, wiring) still holds with the #148 tray line" }
+stamp = { hash = "b3:baa96a26e64b2137", by = "agent:builder-nearby-pcs", note = "Re-read against moving Nearby PCs from This PC to Paired PCs: the components table names crates, not pages, so it still holds" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -772,7 +772,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
+stamp = { hash = "b3:baa96a26e64b2137", by = "agent:builder-nearby-pcs", note = "Moved the nearby-PCs list from this_pc.rs to paired.rs in the page summary, and noted Paired PCs no longer leaves for This PC when its last pairing goes; the shell's home rule is unchanged" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -859,10 +859,10 @@ stamp = { hash = "b3:0960f013e118d0ed", by = "agent:builder-M9-5", note = "Re-re
 stamp = { hash = "b3:2ae02ea409a7b938", by = "agent:builder-M5-6", note = "M5-6: added wire/linux.rs (GNOME Wayland portals, late backends, crossing edges held while away #61, Escape canceller M5-8, stage factor), platform.rs picks Wayland from XDG_SESSION_TYPE, the input wiring hands each layout to the backend, no Linux drag reader; rest of the section re-read and holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/paired.rs"]
-stamp = { hash = "b3:567c9ea56c431431", by = "agent:builder-M1-9", note = "Re-read after the look fixes (name field frame, fingerprint order in right-to-left rows, button rows, first pairings list picks the start page): Layout's page, shell and theme lines still hold" }
+stamp = { hash = "b3:86ce5b47f4b699b1", by = "agent:builder-nearby-pcs", note = "Moved the nearby-PCs list from this_pc.rs to paired.rs in the page summary, and noted Paired PCs no longer leaves for This PC when its last pairing goes; the shell's home rule is unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/this_pc.rs"]
-stamp = { hash = "b3:3e2bcce5a2da7d42", by = "agent:builder-M7-1", note = "Re-read Overview against M7-1: added the src/autostart/ bullet (Run key, XDG file, --autostart, default once via marker, Hidden=true and Task Manager off) and the Start at sign-in switch in this_pc.rs; main.rs only gains the default call" }
+stamp = { hash = "b3:fbdd9abcbb1c71d7", by = "agent:builder-nearby-pcs", note = "Moved the nearby-PCs list from this_pc.rs to paired.rs in the page summary, and noted Paired PCs no longer leaves for This PC when its last pairing goes; the shell's home rule is unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/transfers.rs"]
 stamp = { hash = "b3:72ebbf7ad42403f1", by = "agent:builder-M7-11", note = "M7-11: the Transfers page bullet now says the shell turns Change folder into the OS picker parented to the window (FolderPick::over); transfer.rs's sentence says it awaits that picker, or its own without one, on a thread of its own. The shell bullet and the rest hold." }
@@ -886,7 +886,7 @@ stamp = { hash = "b3:d425ebe3116e1219", by = "agent:builder-M9-5", note = "Re-re
 stamp = { hash = "b3:9736f88e69d3e71b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
-stamp = { hash = "b3:702645cb32404301", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
+stamp = { hash = "b3:7588fbefd92757ba", by = "agent:builder-nearby-pcs", note = "Moved the nearby-PCs list from this_pc.rs to paired.rs in the page summary, and noted Paired PCs no longer leaves for This PC when its last pairing goes; the shell's home rule is unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
 stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
@@ -1651,13 +1651,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: nothing in this section covers the tray's 2 GiB notice (#148); it still holds" }
+stamp = { hash = "b3:baa96a26e64b2137", by = "agent:builder-nearby-pcs", note = "Re-read against moving Nearby PCs from This PC to Paired PCs: this section names neither Nearby PCs nor leaving Paired PCs when the last pairing goes, so it still holds" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: nothing in this section covers the tray's 2 GiB notice (#148); it still holds" }
+stamp = { hash = "b3:baa96a26e64b2137", by = "agent:builder-nearby-pcs", note = "Re-read against moving Nearby PCs from This PC to Paired PCs: this section names neither Nearby PCs nor leaving Paired PCs when the last pairing goes, so it still holds" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:6ee36ebad2ed8ac3", by = "agent:builder", note = "Re-read against #119: added that jcontrol mcp talks only to a JControl under the same account; rest holds" }
@@ -1666,29 +1666,29 @@ stamp = { hash = "b3:6ee36ebad2ed8ac3", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: nothing in this section covers the tray's 2 GiB notice (#148); it still holds" }
+stamp = { hash = "b3:baa96a26e64b2137", by = "agent:builder-nearby-pcs", note = "Re-read against moving Nearby PCs from This PC to Paired PCs: this section names neither Nearby PCs nor leaving Paired PCs when the last pairing goes, so it still holds" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: nothing in this section covers the tray's 2 GiB notice (#148); it still holds" }
+stamp = { hash = "b3:baa96a26e64b2137", by = "agent:builder-nearby-pcs", note = "Re-read against moving Nearby PCs from This PC to Paired PCs: this section names neither Nearby PCs nor leaving Paired PCs when the last pairing goes, so it still holds" }
 
 ["USER-GUIDE#pair"."body"]
-stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
+stamp = { hash = "b3:5a8678127e7def54", by = "agent:builder-nearby-pcs", note = "Step 2 now sends the second PC to Paired PCs for Nearby PCs; step 3 no longer points at This PC for the asking PC's fingerprint, which shows in its wait note; + Pair another PC still goes to This PC" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: nothing in this section covers the tray's 2 GiB notice (#148); it still holds" }
+stamp = { hash = "b3:baa96a26e64b2137", by = "agent:builder-nearby-pcs", note = "Step 2 now sends the second PC to Paired PCs for Nearby PCs; step 3 no longer points at This PC for the asking PC's fingerprint, which shows in its wait note; + Pair another PC still goes to This PC" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read: nothing in this section covers the tray's 2 GiB notice (#148); it still holds" }
+stamp = { hash = "b3:baa96a26e64b2137", by = "agent:builder-nearby-pcs", note = "Re-read against moving Nearby PCs from This PC to Paired PCs: this section names neither Nearby PCs nor leaving Paired PCs when the last pairing goes, so it still holds" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:6f3dd7b0964c34fb", by = "agent:builder", note = "Re-read against #148: the 2 GiB line now says the tray menu and tooltip show it until the next copy" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6dcd28ead1117bbb", by = "agent:builder", note = "Re-read against #148: the 2 GiB line now says the tray menu and tooltip show it until the next copy" }
+stamp = { hash = "b3:baa96a26e64b2137", by = "agent:builder-nearby-pcs", note = "Re-read against moving Nearby PCs from This PC to Paired PCs: this section names neither Nearby PCs nor leaving Paired PCs when the last pairing goes, so it still holds" }
 

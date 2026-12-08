@@ -45,9 +45,10 @@ depends_on = ["ADR-0014", "ADR-0019"]
     `onboarding.rs` is the first-start page on a Wayland desktop, explaining GNOME's two
     portal prompts (input capture, then remote desktop) before the user asks for each.
     `this_pc.rs` holds the name, fingerprint, Appearance, the Start at sign-in switch and
-    the Discoverable switch with its countdown, then the discoverable PCs nearby with Connect and the wait for the other
-    PC's answer. `paired.rs` shows every pairing expanded, with its status, address and
-    fingerprint, "Arrange in layout", and Remove behind a confirm.
+    the Discoverable switch with its countdown. `paired.rs` shows every pairing expanded,
+    with its status, address and fingerprint, "Arrange in layout", and Remove behind a
+    confirm, then the discoverable PCs nearby with Connect and the wait for the other PC's
+    answer. Paired PCs stays open when its last pairing is removed, for those nearby PCs.
   - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
     colour, a drag that moves a whole PC and snaps on drop through `jc_core::layout`, the
     crossing edges drawn bold and listed with their pixels, and the simulated pointer. It

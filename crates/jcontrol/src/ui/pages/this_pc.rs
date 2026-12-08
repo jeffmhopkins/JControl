@@ -1,26 +1,21 @@
-//! This PC: how other PCs see this one (its name and fingerprint), the Appearance setting,
-//! the Discoverable switch, and the discoverable PCs nearby with Connect, as in the approved
-//! mockup's "Pair: discover and connect" screen (design/gui-decisions.md). M7-1 adds the
-//! Start at sign-in switch.
+//! This PC: how other PCs see this one (its name and fingerprint), the Appearance setting
+//! and the Discoverable switch, as in the approved mockup's "Pair: discover and connect"
+//! screen (design/gui-decisions.md). M7-1 adds the Start at sign-in switch. The discoverable
+//! PCs nearby, with Connect, are under Paired PCs, as the maintainer asked for 0.1.2.
 
 use std::time::{Duration, Instant};
 
-use eframe::egui::{
-    Align, CornerRadius, Frame, Id, Label, Layout, Margin, RichText, Spinner, Stroke, TextEdit, Ui,
-    vec2,
-};
+use eframe::egui::{Align, CornerRadius, Frame, Id, Layout, Margin, Stroke, TextEdit, Ui};
 
 use crate::autostart::{self, AutostartError};
 
 use crate::ui::pages::onboarding;
-use crate::ui::shell::link::ShownFingerprint;
-use crate::ui::shell::state::{AskStatus, Asking, ShellState};
+use crate::ui::shell::state::ShellState;
 use crate::ui::theme::fonts::{Weight, figtree};
 use crate::ui::theme::widgets::{
-    Pill, card, colour_squares, empty_note, fingerprint, key_value, page_header, pc_avatar,
-    pill_button, row, row_separator, switch,
+    Pill, card, fingerprint, key_value, page_header, pill_button, row, row_separator, switch,
 };
-use crate::ui::theme::{Appearance, Palette, colour::format_fingerprint, fonts::mono};
+use crate::ui::theme::{Appearance, Palette};
 
 /// The longest name the field takes, in characters; the core also refuses one longer than an
 /// advertisement carries.
@@ -56,20 +51,6 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
         }
         discoverable_row(ui, pal, state, now);
     });
-    ui.add_space(8.0);
-    ui.add(Label::new(
-        RichText::new("Nearby PCs")
-            .font(figtree(15.0, Weight::ExtraBold))
-            .color(pal.text),
-    ));
-    ui.add_space(4.0);
-    ui.add(Label::new(
-        RichText::new("Discoverable PCs on this network.")
-            .font(figtree(13.5, Weight::Regular))
-            .color(pal.text2),
-    ));
-    ui.add_space(16.0);
-    card(ui, pal, |ui| nearby(ui, pal, state, now));
     true
 }
 
@@ -206,138 +187,6 @@ fn discoverable_row(ui: &mut Ui, pal: &Palette, state: &mut ShellState, now: Ins
 pub(crate) fn countdown(left: Duration) -> String {
     let secs = left.as_secs() + u64::from(left.subsec_nanos() > 0);
     format!("{}:{:02}", secs / 60, secs % 60)
-}
-
-fn nearby(ui: &mut Ui, pal: &Palette, state: &mut ShellState, now: Instant) {
-    if state.discoverable_left(now).is_some() {
-        wait_note(ui, pal, |ui| {
-            note_text(ui, pal, "Waiting for a PC to ask. You'll approve it here.");
-        });
-        return;
-    }
-    if let Some(asking) = state.asking.clone() {
-        asking_rows(ui, pal, state, &asking);
-        return;
-    }
-    if state.nearby.is_empty() {
-        empty_note(
-            ui,
-            pal,
-            "No discoverable PCs yet. Turn on Discoverable on the other PC and it shows here.",
-        );
-        return;
-    }
-    let mut picked = None;
-    for (i, pc) in state.nearby.iter().enumerate() {
-        if i > 0 {
-            row_separator(ui, pal);
-        }
-        let colour = state.colour_of(&pc.id);
-        if pc_row(ui, pal, colour, &pc.name, "Discoverable", |ui| {
-            pill_button(ui, pal, "Connect", Pill::Primary).clicked()
-        }) {
-            picked = Some(pc.clone());
-        }
-    }
-    if let Some(pc) = picked {
-        state.connect(&pc);
-    }
-}
-
-fn asking_rows(ui: &mut Ui, pal: &Palette, state: &mut ShellState, asking: &Asking) {
-    let colour = state.colour_of(&asking.id);
-    let (sub, button) = match asking.status {
-        AskStatus::Waiting => ("Discoverable", "Cancel"),
-        AskStatus::Declined | AskStatus::Failed(_) => ("Not paired", "OK"),
-    };
-    if pc_row(ui, pal, colour, &asking.name, sub, |ui| {
-        pill_button(ui, pal, button, Pill::Plain).clicked()
-    }) {
-        state.cancel_connect();
-    }
-    ui.add_space(10.0);
-    match &asking.status {
-        AskStatus::Waiting => {
-            let own = state.own_fingerprint;
-            wait_note(ui, pal, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing.x = 0.0;
-                    note_text(ui, pal, &format!("Waiting for {} to approve.", asking.name));
-                    if let Some(own) = own {
-                        note_text(ui, pal, " It will show ");
-                        inline_fingerprint(ui, pal, own);
-                    }
-                });
-            });
-        }
-        AskStatus::Declined => note_text(
-            ui,
-            pal,
-            &format!(
-                "{} declined. It can be asked again while it is discoverable.",
-                asking.name
-            ),
-        ),
-        AskStatus::Failed(why) => note_text(ui, pal, &format!("Couldn't pair: {why}")),
-    }
-}
-
-/// A PC's avatar, name and a line under it, with `right` (its button) on the right. Returns
-/// what `right` returned.
-fn pc_row(
-    ui: &mut Ui,
-    pal: &Palette,
-    colour: eframe::egui::Color32,
-    name: &str,
-    sub: &str,
-    right: impl FnOnce(&mut Ui) -> bool,
-) -> bool {
-    let mut out = false;
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 12.0;
-        pc_avatar(ui, colour);
-        ui.vertical(|ui| key_value(ui, pal, name, sub));
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| out = right(ui));
-    });
-    out
-}
-
-/// The tinted note with a spinner: something is being waited for.
-pub(crate) fn wait_note(ui: &mut Ui, pal: &Palette, add: impl FnOnce(&mut Ui)) {
-    Frame::new()
-        .fill(pal.tint)
-        .corner_radius(CornerRadius::same(14))
-        .inner_margin(Margin::symmetric(14, 12))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 12.0;
-                ui.add(Spinner::new().size(18.0).color(pal.accent));
-                add(ui);
-            });
-        });
-}
-
-fn note_text(ui: &mut Ui, pal: &Palette, text: &str) {
-    ui.add(Label::new(
-        RichText::new(text)
-            .font(figtree(13.5, Weight::Regular))
-            .color(pal.text),
-    ));
-}
-
-/// A fingerprint inside a sentence: its 8 characters and its squares.
-fn inline_fingerprint(ui: &mut Ui, pal: &Palette, fp: ShownFingerprint) {
-    ui.add(Label::new(
-        RichText::new(format_fingerprint(fp.hex))
-            .font(mono(13.5))
-            .color(pal.text),
-    ));
-    ui.add_space(8.0);
-    ui.scope(|ui| {
-        ui.spacing_mut().interact_size = vec2(12.0, 12.0);
-        colour_squares(ui, pal, fp.squares);
-    });
 }
 
 #[cfg(test)]
