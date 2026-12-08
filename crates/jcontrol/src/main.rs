@@ -4,7 +4,8 @@
 //! Docs: CRATE-JCONTROL#overview
 
 // A GUI-subsystem program on Windows, so starting it opens no console window; a start from
-// a terminal borrows the terminal's console instead (`jc_platform_windows::console`).
+// a terminal opens none either, and only `jcontrol mcp` borrows the terminal's console
+// (`jc_platform_windows::console`).
 // Debug builds keep the console, for their logs.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
@@ -26,11 +27,13 @@ mod ui {
 }
 
 fn main() -> eframe::Result {
-    #[cfg(windows)]
-    jc_platform_windows::console::attach_parent_console();
     // `jcontrol mcp`: an agent's MCP server, with no window or tray (ADR-0017).
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some(mcp_cmd::SUBCOMMAND) {
+        // Only `jcontrol mcp` borrows a terminal's console: the tray app stays detached, so
+        // closing the terminal it was started from doesn't end it.
+        #[cfg(windows)]
+        jc_platform_windows::console::attach_parent_console();
         std::process::exit(mcp_cmd::main(&args[1..]));
     }
     // On by default: the first run adds the sign-in entry; later runs leave the user's choice.
