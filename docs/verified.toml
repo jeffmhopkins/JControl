@@ -105,6 +105,9 @@ stamp = { hash = "b3:d9b2b24cfb2cc51c", by = "agent:builder", note = "Re-read: t
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
+["ARCH#components"."dep:CRATE-JC-MCP#overview"]
+stamp = { hash = "b3:5b6dfeede57b6849", by = "agent:builder-mcp-region", note = "This branch: jc-mcp's row and dependency line hold with the screenshot region (png is external). The merge (#172) changed only jc-mcp's run.rs bullet, not its role or dependencies; the row still holds." }
+
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:b6dd28d5303981d1", by = "agent:pairing-fix", note = "Re-read the components table and data: a new TransportError method and error text change no crate's role" }
 
@@ -318,6 +321,9 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 ["CRATE-JC-DISCOVERY#overview"."file:crates/jc-discovery/src/window.rs"]
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
+["CRATE-JC-MCP#overview"."body"]
+stamp = { hash = "b3:5b6dfeede57b6849", by = "agent:builder-mcp-region", note = "This branch: the region argument on screenshot and src/crop.rs are in Layout. The merge brought #172's run.rs bullet and server.rs's start-on-first-request; re-read both: screenshot still goes through call_tool, so start_on runs before it, and the Layout text holds." }
+
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
@@ -365,6 +371,9 @@ stamp = { hash = "b3:25821cde94a7be26", by = "agent:m9-10-builder", note = "Elev
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/run.rs"]
 stamp = { hash = "b3:af30b936498d23bc", by = "agent:builder", note = "Re-read overview against run.rs: rewrote the run.rs bullet; jcontrol mcp now keeps the start-up ask's outcome and adds it to a not-approved refusal; rest unchanged" }
+
+["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/server.rs"]
+stamp = { hash = "b3:5a4e4ea322f61c7f", by = "agent:builder-mcp-region", note = "This branch: the region argument on screenshot and src/crop.rs are in Layout. The merge brought #172's run.rs bullet and server.rs's start-on-first-request; re-read both: screenshot still goes through call_tool, so start_on runs before it, and the Layout text holds." }
 
 ["CRATE-JC-NET#overview"."body"]
 stamp = { hash = "b3:b6dd28d5303981d1", by = "agent:pairing-fix", note = "Added TransportError::is_unanswered (timeout vs refused) to the transport paragraph; rest unchanged by the diff" }
