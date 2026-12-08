@@ -856,7 +856,7 @@ stamp = { hash = "b3:f181b99768c92412", by = "agent:builder-M2-6", note = "Re-re
 stamp = { hash = "b3:1da0c076c5de8bbc", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mcp.rs"]
-stamp = { hash = "b3:b23e8bffa45d258a", by = "agent:m9-10-builder", note = "MCP page lists Paste text and Receive files switches; clipboard.rs and transfer.rs for_agents handles; agents.rs set_clipboard/set_files, request_image and send_file flow; pairing.rs hands them over" }
+stamp = { hash = "b3:254b1f921e7a35f2", by = "agent:builder", note = "Re-read the overview against the MCP page change (pairing box restyled: fixed-width time left, two steps, command field with Copy). Its line 'the Agent pairing switch with its two-minute countdown' still holds; nothing it states changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
 stamp = { hash = "b3:0960f013e118d0ed", by = "agent:builder-M9-5", note = "Re-read after adding MCP to the rail: the shell's rail list now names MCP, and the MCP page note says the rail item shows the placeholder until M9-6 wires the core; the module lines for mcp.rs, banner/ and tray/agent.rs match the diff (agent icon now in theme/icons.rs)" }

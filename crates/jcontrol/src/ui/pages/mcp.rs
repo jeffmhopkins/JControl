@@ -16,8 +16,8 @@
 use std::time::{Duration, Instant};
 
 use eframe::egui::{
-    Align, Color32, Context, CornerRadius, Frame, Grid, Id, Label, Layout, Margin, Modal, Painter,
-    Rect, RichText, Sense, Stroke, Ui, vec2,
+    Align, Align2, Color32, Context, CornerRadius, FontId, Frame, Grid, Id, Label, Layout, Margin,
+    Modal, Painter, Rect, RichText, Sense, Stroke, Ui, vec2,
 };
 use jc_core::settings::Fingerprint;
 
@@ -480,14 +480,13 @@ fn draw(ui: &mut Ui, pal: &Palette, page: &McpPage, now: Instant) -> Option<Pres
             row_separator(ui, pal);
             let left = page.pairing_left(now);
             let mut on = left.is_some();
-            let note = match left {
-                Some(left) => format!(
-                    "An agent can ask to pair for {}. Turns off after one pairs.",
-                    countdown(left)
-                ),
-                None => String::from("Turn on, then start the agent so it can ask to pair"),
+            // The time left shows once, in the box below, so the note never changes width.
+            let note = if left.is_some() {
+                "On for two minutes, or until an agent pairs."
+            } else {
+                "Turn on, then start the agent so it can ask to pair"
             };
-            if switch_row(ui, pal, "Agent pairing", &note, &mut on) {
+            if switch_row(ui, pal, "Agent pairing", note, &mut on) {
                 pressed = Some(Pressed::Pairing(on));
             }
             if let Some(left) = left {
@@ -639,39 +638,117 @@ fn agents(ui: &mut Ui, pal: &Palette, page: &McpPage) -> Option<Pressed> {
     pressed
 }
 
-/// The tinted note while Agent pairing is on: how to start the agent, and the time left.
+/// The command an agent's MCP settings run.
+const MCP_COMMAND: &str = "jcontrol mcp";
+
+/// The countdown's font: Geist Mono, so every digit is as wide as the next and the time left
+/// keeps one width as it ticks.
+fn timer_font() -> FontId {
+    mono(12.5)
+}
+
+/// The tinted box while Agent pairing is on: the time left, then the two steps, with the
+/// command on a field of its own and a Copy button.
 fn waiting(ui: &mut Ui, pal: &Palette, left: Duration) {
     ui.add_space(10.0);
     Frame::new()
         .fill(pal.tint)
         .corner_radius(CornerRadius::same(14))
-        .inner_margin(Margin::symmetric(14, 12))
+        .inner_margin(Margin::symmetric(16, 14))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = 4.0;
-                let text = |t: &str| {
-                    RichText::new(t)
-                        .font(figtree(13.5, Weight::Regular))
-                        .color(pal.text)
-                };
-                ui.add(Label::new(text(&format!(
-                    "Waiting for an agent to ask, {} left. In your agent's MCP settings, add the \
-                     command",
-                    countdown(left)
-                ))));
-                Frame::new()
-                    .fill(pal.chip)
-                    .corner_radius(CornerRadius::same(8))
-                    .inner_margin(Margin::symmetric(10, 4))
-                    .show(ui, |ui| {
-                        ui.add(Label::new(
-                            RichText::new("jcontrol mcp")
-                                .font(mono(12.5))
-                                .color(pal.text),
-                        ));
-                    });
-                ui.add(Label::new(text(", then start it. You'll approve it here.")));
+            ui.horizontal(|ui| {
+                ui.add(Label::new(
+                    RichText::new("Waiting for an agent to ask")
+                        .font(figtree(14.0, Weight::SemiBold))
+                        .color(pal.text),
+                ));
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    time_left(ui, pal, left);
+                });
+            });
+            ui.add_space(10.0);
+            step(
+                ui,
+                pal,
+                "1",
+                "In your agent's MCP settings, add this command:",
+            );
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                // Under the step's text, past its number.
+                ui.add_space(26.0);
+                command_field(ui, pal);
+            });
+            ui.add_space(8.0);
+            step(ui, pal, "2", "Start the agent. You'll approve it here.");
+        });
+}
+
+/// "1:43 left" on a pill in the window colour, in fixed-width digits.
+fn time_left(ui: &mut Ui, pal: &Palette, left: Duration) {
+    let galley = ui.painter().layout_no_wrap(
+        format!("{} left", countdown(left)),
+        timer_font(),
+        pal.accent,
+    );
+    let size = galley.size() + vec2(20.0, 8.0);
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    ui.painter()
+        .rect_filled(rect, CornerRadius::same(radius(size.y / 2.0)), pal.bg);
+    ui.painter()
+        .galley(rect.center() - galley.size() / 2.0, galley, pal.accent);
+}
+
+/// One numbered step: the number on an accent dot, then the text.
+fn step(ui: &mut Ui, pal: &Palette, number: &str, text: &str) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
+        let (rect, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+        ui.painter().circle_filled(rect.center(), 9.0, pal.accent);
+        ui.painter().text(
+            rect.center(),
+            Align2::CENTER_CENTER,
+            number,
+            figtree(11.5, Weight::ExtraBold),
+            pal.on_accent,
+        );
+        ui.add(
+            Label::new(
+                RichText::new(text)
+                    .font(figtree(13.5, Weight::Regular))
+                    .color(pal.text),
+            )
+            .wrap(),
+        );
+    });
+}
+
+/// The command on a field of its own, never wrapped, with Copy on the right.
+fn command_field(ui: &mut Ui, pal: &Palette) {
+    Frame::new()
+        .fill(pal.bg)
+        .corner_radius(CornerRadius::same(10))
+        .inner_margin(Margin {
+            left: 12,
+            right: 6,
+            top: 6,
+            bottom: 6,
+        })
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                // As tall as the Copy pill, so the command sits centred beside it.
+                ui.set_min_height(33.0);
+                ui.add(
+                    Label::new(RichText::new(MCP_COMMAND).font(mono(13.5)).color(pal.text))
+                        .extend(),
+                );
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if pill_button(ui, pal, "Copy", Pill::Plain).clicked() {
+                        ui.ctx().copy_text(MCP_COMMAND.to_owned());
+                    }
+                });
             });
         });
 }
@@ -1228,6 +1305,35 @@ mod tests {
         assert_eq!(countdown(Duration::from_millis(119_001)), "2:00");
         assert_eq!(countdown(Duration::from_millis(59_500)), "1:00");
         assert_eq!(countdown(Duration::from_secs(5)), "0:05");
+    }
+
+    /// The countdown keeps one width as it ticks, so the box around it never reflows.
+    #[test]
+    fn the_countdown_keeps_one_width() {
+        let ctx = Context::default();
+        crate::ui::theme::install(&ctx);
+        // The fonts load at the start of the first frame.
+        ctx.run_ui(Default::default(), |_| {})
+            .textures_delta
+            .clear();
+        let mut widths = Vec::new();
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            for s in 0..=AGENT_PAIRING_FOR.as_secs() {
+                let text = format!("{} left", countdown(Duration::from_secs(s)));
+                let galley = ui.painter().layout_no_wrap(
+                    text,
+                    timer_font(),
+                    crate::ui::theme::palette::LIGHT.text,
+                );
+                widths.push(galley.size().x);
+            }
+        });
+        out.textures_delta.clear();
+        let first = widths[0];
+        assert!(
+            widths.iter().all(|&w| (w - first).abs() < 0.01),
+            "widths vary: {widths:?}"
+        );
     }
 
     /// Runs one frame of the page and the prompt in both themes, as the window does.
