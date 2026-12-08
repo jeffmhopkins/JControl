@@ -63,8 +63,8 @@ What data leaves the PC and when JControl asks for rights are maintainer tier
 - **Updates: only on the user's press, only from this repo, checked before they run.**
   - **Check for updates** on This PC asks
     `https://api.github.com/repos/jeffmhopkins/JControl/releases` for the published
-    releases, pre-releases included while every release is an alpha, and offers the highest
-    version above the running one. It never checks by itself, at start or on a timer.
+    releases, pre-releases included, and offers the highest version above the running one
+    that has this platform's file. It never checks by itself, at start or on a timer.
   - **Update** downloads that release's file for this platform, found by its exact name
     (`JControl-<version>-setup.exe`, `jcontrol_<version>-1_amd64.deb`), over HTTPS with the
     OS's trusted certificates, following redirects only to GitHub's own hosts. It refuses the
@@ -72,10 +72,14 @@ What data leaves the PC and when JControl asks for rights are maintainer tier
     whose file has no `digest`.
   - On Windows it runs the installer with `/S`, which closes JControl, installs over it and
     starts the new version: no prompt. On Ubuntu it installs the `.deb` with
-    `pkexec apt-get install` (one system password prompt), then starts the new version.
+    `pkexec apt-get install --no-remove` (one system password prompt), then starts the new
+    version. apt fetches any new dependency from the system's own package sources, as any
+    install does, and `--no-remove` stops it if the package would remove another one.
   - Downloads go to a folder only the user can write (`%LOCALAPPDATA%\JControl\updates`,
     `$XDG_CACHE_HOME/jcontrol/updates`), emptied before each download. A file that fails the
     check is deleted at once.
+  - What's new opens the release's page only when it is under this repo's
+    `https://github.com/jeffmhopkins/JControl/releases/`.
   - On Ubuntu only a JControl installed from the `.deb` (`/usr/bin/jcontrol`) updates itself;
     one built from source says so instead.
   - Each PC updates itself; a PC never updates another, and nothing an update fetches comes
@@ -98,7 +102,8 @@ What data leaves the PC and when JControl asks for rights are maintainer tier
 
 ### Positive
 - Updating a PC is two presses, with no prompt on Windows and one password on Ubuntu.
-- Nothing is sent anywhere until the user asks, and then only to GitHub.
+- Nothing is sent anywhere until the user asks, and then only to GitHub (and, on Ubuntu,
+  to the system's own package sources if a new version needs a new dependency).
 - A stranger on the same LAN can't inject input, read the clipboard or send files without
   the user's Approve.
 

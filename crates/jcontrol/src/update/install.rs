@@ -3,7 +3,7 @@
 //! - **Windows:** runs the per-user setup with `/S`. It closes this JControl, installs over it
 //!   and starts the new version, with no prompt: the firewall rule from the first install
 //!   stays. JControl quits as soon as setup has started.
-//! - **Ubuntu:** installs the `.deb` with `pkexec apt-get install`, which shows the system's
+//! - **Ubuntu:** installs the `.deb` with `pkexec apt-get install --no-remove`, which shows the system's
 //!   own password prompt, then starts the new version once this one has quit. Only an install
 //!   from the `.deb` (`/usr/bin/jcontrol`) updates this way.
 
@@ -38,7 +38,8 @@ pub(super) fn run(file: &Path) -> Result<(), UpdateError> {
         ));
     }
     let status = Command::new("pkexec")
-        .args(["/usr/bin/apt-get", "install", "-y", "--"])
+        // `--no-remove`: refuse rather than let `-y` remove another package.
+        .args(["/usr/bin/apt-get", "install", "-y", "--no-remove", "--"])
         .arg(file)
         .stdin(Stdio::null())
         .status()

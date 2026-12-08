@@ -172,9 +172,21 @@ fn parse_digest(digest: &str) -> Option<[u8; 32]> {
     Some(out)
 }
 
+/// Whether `url` is a release page of this repo, the only page What's new opens.
+fn is_release_page(url: &str) -> bool {
+    url.strip_prefix("https://github.com/")
+        .and_then(|rest| {
+            rest.get(..REPO.len())
+                .filter(|r| r.eq_ignore_ascii_case(REPO))
+                .map(|_| &rest[REPO.len()..])
+        })
+        .is_some_and(|rest| rest.starts_with("/releases/") && !rest.contains(".."))
+}
+
 /// Picks the release to offer from the releases API's answer: the highest published
-/// version above `current` that has this platform's file with a digest. `Ok(None)` when
-/// `current` is the newest.
+/// version above `current` that has this platform's file with a digest. A newer release
+/// without that file, such as one for another OS only, is passed over. `Ok(None)` when
+/// `current` is the newest; an error when newer releases exist but none has a usable file.
 pub(crate) fn pick(
     releases: &Value,
     current: &Version,
@@ -183,16 +195,33 @@ pub(crate) fn pick(
     let list = releases
         .as_array()
         .ok_or(UpdateError::Answer("not a list of releases"))?;
-    let newest = list
+    let mut newer: Vec<(Version, &Value)> = list
         .iter()
         .filter(|r| r["draft"] != Value::Bool(true))
         .filter_map(|r| Some((tag_version(r["tag_name"].as_str()?)?, r)))
         .filter(|(v, _)| v > current)
-        .max_by(|(a, _), (b, _)| a.cmp(b));
-    let Some((version, release)) = newest else {
-        return Ok(None);
-    };
-    let file = file_for(&version).ok_or(UpdateError::Answer("no file for this platform"))?;
+        .collect();
+    newer.sort_by(|(a, _), (b, _)| b.cmp(a));
+    let mut first_error = None;
+    for (version, release) in newer {
+        match offer(&version, release, &file_for) {
+            Ok(o) => return Ok(Some(o)),
+            Err(e) => {
+                first_error.get_or_insert(e);
+            }
+        }
+    }
+    first_error.map_or(Ok(None), Err)
+}
+
+/// The offer for `release`, if it has this platform's file, pinned to this repo, with a
+/// size and digest.
+fn offer(
+    version: &Version,
+    release: &Value,
+    file_for: &impl Fn(&Version) -> Option<String>,
+) -> Result<Offer, UpdateError> {
+    let file = file_for(version).ok_or(UpdateError::Answer("no file for this platform"))?;
     let asset = release["assets"]
         .as_array()
         .and_then(|assets| assets.iter().find(|a| a["name"].as_str() == Some(&file)))
@@ -213,14 +242,18 @@ pub(crate) fn pick(
         .as_u64()
         .filter(|s| *s > 0)
         .ok_or(UpdateError::Answer("the file has no size"))?;
-    Ok(Some(Offer {
+    Ok(Offer {
         version: version.to_string(),
-        page: release["html_url"].as_str().unwrap_or_default().to_owned(),
+        page: release["html_url"]
+            .as_str()
+            .filter(|p| is_release_page(p))
+            .unwrap_or_default()
+            .to_owned(),
         file,
         url: url.to_owned(),
         size,
         sha256,
-    }))
+    })
 }
 
 /// Runs checks and updates on a thread of their own, one at a time.
@@ -394,6 +427,30 @@ mod tests {
         let mut r = release("v0.1.3", false, "JControl-0.1.3-setup.exe");
         r["assets"][0]["digest"] = json!("sha512:00");
         assert!(pick(&json!([r]), &v("0.1.2"), exe).is_err());
+    }
+
+    #[test]
+    fn passes_over_a_newer_release_without_this_platforms_file() {
+        let list = json!([
+            release("v0.1.4", false, "jcontrol_0.1.4-1_amd64.deb"),
+            release("v0.1.3", false, "JControl-0.1.3-setup.exe"),
+        ]);
+        let offer = pick(&list, &v("0.1.2"), exe).unwrap().unwrap();
+        assert_eq!(offer.version, "0.1.3");
+    }
+
+    #[test]
+    fn whats_new_opens_only_this_repos_release_pages() {
+        let mut r = release("v0.1.3", false, "JControl-0.1.3-setup.exe");
+        r["html_url"] = json!("https://evil.example/jeffmhopkins/JControl/releases/tag/v0.1.3");
+        let offer = pick(&json!([r]), &v("0.1.2"), exe).unwrap().unwrap();
+        assert_eq!(offer.page, "");
+        assert!(is_release_page(
+            "https://github.com/jeffmhopkins/JControl/releases/tag/v0.1.3"
+        ));
+        assert!(!is_release_page(
+            "https://github.com/jeffmhopkins/JControl/issues/1"
+        ));
     }
 
     #[test]

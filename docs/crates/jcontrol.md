@@ -116,14 +116,17 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0022"]
     asks `api.github.com` for the releases of the compiled-in repo and `pick`s the highest
     published version above the running one that has this platform's file
     (`JControl-<x.y.z>-setup.exe`, `jcontrol_<x.y.z>-1_amd64.deb`) with a `sha256:` digest
-    and a download URL under the repo's `releases/download/`. `fetch.rs` speaks HTTPS only,
+    and a download URL under the repo's `releases/download/`, passing over a newer release
+    without one. What's new opens the release page only under the repo's `releases/`.
+    `fetch.rs` speaks HTTPS only,
     on rustls with aws-lc-rs and the OS's root certificates (`rustls-native-certs`),
     follows redirects by hand only to GitHub's file stores, and saves to
     `%LOCALAPPDATA%\JControl\updates` or `$XDG_CACHE_HOME/jcontrol/updates` (emptied first),
     refusing and deleting a file whose size or SHA-256 differs. `install.rs` runs the
     Windows setup with `/S`, which replaces and restarts JControl with no prompt, or on
-    Ubuntu, only for `/usr/bin/jcontrol`, `pkexec apt-get install` and a restart two seconds
-    after this process quits; the shell then quits.
+    Ubuntu, only for `/usr/bin/jcontrol`, `pkexec apt-get install --no-remove` (which
+    refuses to remove another package) and a restart two seconds after this process quits;
+    the shell then quits.
   - `src/wire/`: the core thread, one module per wiring row. `pairing.rs` loads the settings
     (named after the PC on first run), the identity and the credential store (an identity
     just replaced, which changed this PC's id, removes every pairing, since no peer accepts
