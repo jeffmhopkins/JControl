@@ -62,8 +62,8 @@ clipboard, a sent file's length, and how many windows were listed (`list_windows
 ADR-0022), never pixels, text, a file's name or content, or a window's title or program. `latest` reads
 the newest entries for the MCP page, and `prune` deletes those older than 30 days.
 `ScreenCapture::windows` lists the windows on screen on the virtual desktop
-(`DesktopWindow`), where a platform can (ADR-0022); its default, kept on Wayland, is
-`Unsupported`. For `list_windows`, behind the screenshots switch and taking no control,
+(`DesktopWindow`), where a platform can (ADR-0022); on Wayland it is `Unsupported`, with
+`NO_WINDOW_LIST`. It has no default, so a wrapper that boxes a backend must pass it through. For `list_windows`, behind the screenshots switch and taking no control,
 `src/agents/windows.rs` places each on the monitor it overlaps most, cut to it, in that
 monitor's pixels, keeps at most `MAX_AGENT_WINDOWS` with titles and program names cut to
 `MAX_WINDOW_TEXT_LEN` bytes, and refuses a peer's list over those limits.

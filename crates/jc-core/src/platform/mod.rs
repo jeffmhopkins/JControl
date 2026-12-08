@@ -32,7 +32,7 @@ pub use clipboard::{Clipboard, ClipboardChanged, ClipboardContent};
 pub use displays::{Displays, DisplaysChanged};
 pub use dragdrop::DragDrop;
 pub use inject::{HeldInput, InputInject};
-pub use screen::{DesktopWindow, ScreenCapture, Screenshot};
+pub use screen::{DesktopWindow, NO_WINDOW_LIST, ScreenCapture, Screenshot};
 pub use sink::{Sink, sink};
 
 /// Why a platform call failed.

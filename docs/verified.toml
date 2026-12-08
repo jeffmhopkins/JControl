@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:ffafb21cfe5161a9", by = "agent:one-click-update", note = "jcontrol row names the updater and ADR-0021. Merge of main (#178, #181): ADR-0019 links now point at the proposed ADR-0022 and pairing countdowns keep one width; nothing touches the updater; the jc-mcp row now links ADR-0022" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:6d05ff4593b40a97", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
+stamp = { hash = "b3:b3940d165fd1fd37", by = "agent:builder", note = "Re-read the components table: crate roles unchanged by making ScreenCapture::windows required and forwarding it in jcontrol's Shots" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -112,7 +112,7 @@ stamp = { hash = "b3:4f5d9db3c40daec4", by = "agent:builder-mcp-windows", note =
 stamp = { hash = "b3:a9b55c4388fa8cda", by = "agent:builder", note = "Re-read the components table after the jc-net overview gained the rustls 0.23.48 Initial-suite paragraph: jc-net's Owns/Never row is unchanged and still accurate." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:d894d886e7082edf", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
+stamp = { hash = "b3:d382df44d7297eaf", by = "agent:builder", note = "Re-read the components table: crate roles unchanged by making ScreenCapture::windows required and forwarding it in jcontrol's Shots" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:ff3b90c1caeba718", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:6d05ff4593b40a97", by = "agent:builder-mcp-windows", note = "Re-read: added ScreenCapture::windows (default Unsupported), agents/windows.rs placement and limits, list_windows behind the screenshots switch without taking control, and the audit's list_windows:<n> entry with no titles." }
+stamp = { hash = "b3:b3940d165fd1fd37", by = "agent:builder", note = "ScreenCapture::windows lost its default; overview now says it has none and names NO_WINDOW_LIST for Wayland" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -259,10 +259,10 @@ stamp = { hash = "b3:293a3ad5d3838aa6", by = "agent:builder-M9-2", note = "Repla
 stamp = { hash = "b3:0a847a7a0539dcb4", by = "agent:builder-M2-1", note = "Re-read against the platform module after adding pointer visibility (InputCapture::set_pointer_hidden, InputInject::set_pointer_shown, fakes record them); paragraph updated; earlier: traits, Sink, HeldInput and fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/mod.rs"]
-stamp = { hash = "b3:6e276c2390d8e88c", by = "agent:builder-mcp-windows", note = "Re-read: added ScreenCapture::windows (default Unsupported), agents/windows.rs placement and limits, list_windows behind the screenshots switch without taking control, and the audit's list_windows:<n> entry with no titles." }
+stamp = { hash = "b3:3746d0c3411bded4", by = "agent:builder", note = "ScreenCapture::windows lost its default; overview now says it has none and names NO_WINDOW_LIST for Wayland" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/screen.rs"]
-stamp = { hash = "b3:76e33cd8397ea2a5", by = "agent:builder-mcp-windows", note = "Re-read: added ScreenCapture::windows (default Unsupported), agents/windows.rs placement and limits, list_windows behind the screenshots switch without taking control, and the audit's list_windows:<n> entry with no titles." }
+stamp = { hash = "b3:d00238bb51bc9b3d", by = "agent:builder", note = "ScreenCapture::windows lost its default; overview now says it has none and names NO_WINDOW_LIST for Wayland" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/sink.rs"]
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
@@ -415,7 +415,7 @@ stamp = { hash = "b3:bc5bc9962d548fd3", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:6becf005102e261d", by = "agent:builder", note = "Re-read against the rustls 0.23.48 fix: AES-128-GCM now listed in the provider for QUIC Initial only; server ignores client order; verifiers refuse non-SHA-384 transcripts. Added that paragraph; rest (kx, signatures, pinning, pairing) unchanged." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:d894d886e7082edf", by = "agent:builder-mcp-windows", note = "Re-read: added x11::screen::windows (EWMH client list, filters, frame extents, focus) and that the Wayland screens stay Unsupported; Xvfb tests cover it." }
+stamp = { hash = "b3:d382df44d7297eaf", by = "agent:builder", note = "PortalScreen now answers windows() itself with Unsupported(NO_WINDOW_LIST); x11::screen paragraph updated to say so" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -508,7 +508,7 @@ stamp = { hash = "b3:e7ec0aa20d59982b", by = "agent:claude-m9-8", note = "Added 
 stamp = { hash = "b3:a0d64b1ff5dcc200", by = "agent:claude-m9-7", note = "Added wayland::screen (Screenshot portal, cut and resample to the monitor, file deleted) and wayland::idle (Mutter idle monitor) entries and png dependency; rest unchanged by this diff" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/screen/mod.rs"]
-stamp = { hash = "b3:f00fb7284dc90baa", by = "agent:claude-m9-7", note = "Added wayland::screen (Screenshot portal, cut and resample to the monitor, file deleted) and wayland::idle (Mutter idle monitor) entries and png dependency; rest unchanged by this diff" }
+stamp = { hash = "b3:a927c34745158ea9", by = "agent:builder", note = "PortalScreen now answers windows() itself with Unsupported(NO_WINDOW_LIST); x11::screen paragraph updated to say so" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/files.rs"]
 stamp = { hash = "b3:b6c9ef20d8b4b813", by = "agent:m3-7-builder", note = "Owns line still covers the clipboard on Linux; module list's wayland::clipboard entry still accurate with files added (detail in its own section); new x11/clipboard/files.rs is within the crate" }
@@ -838,7 +838,7 @@ stamp = { hash = "b3:e71533e6b2c0f1ee", by = "agent:one-click-update", note = "U
 stamp = { hash = "b3:79774bbc45a259fa", by = "agent:builder", note = "Re-read the agent wiring bullet: added agent-connections.log for launcher-lookup refusals and connection errors; mcp_cmd prints the new Asking notice, CLI text otherwise unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
-stamp = { hash = "b3:ce35ac1b84947fd5", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
+stamp = { hash = "b3:84b44d692efe1f41", by = "agent:builder", note = "Shots now forwards windows() to the backend and wire/agents Unsupported answers it; overview's platform::agents description still holds, no text names the forwarding" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/agent.rs"]
 stamp = { hash = "b3:afcb9849cf15ac3c", by = "agent:claude-m9-7", note = "Re-read the tray/agent.rs bullet: dropping the dead-code expectations changes no behaviour; both trays draw the dot as written" }
@@ -943,7 +943,7 @@ stamp = { hash = "b3:95d6673f7b6ca1fb", by = "agent:one-click-update", note = "R
 stamp = { hash = "b3:7ae34e4c4aa9f03c", by = "agent:one-click-update", note = "Round 1 N2-N4: src/update/ now says pick passes over a newer release without this platform's file, What's new opens only the repo's releases/ pages, and apt-get runs with --no-remove; re-read against update/mod.rs and install.rs" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
-stamp = { hash = "b3:3714832ea8f9567e", by = "agent:builder-mcp-windows", note = "Re-read: wiring maps AgentResult::Windows to the MCP reply and the MCP page's log says Listed <n> windows on <PC>, never titles; added that line." }
+stamp = { hash = "b3:d07c54f0189bd356", by = "agent:builder", note = "Shots now forwards windows() to the backend and wire/agents Unsupported answers it; overview's platform::agents description still holds, no text names the forwarding" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
 stamp = { hash = "b3:84865fe725997d46", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }

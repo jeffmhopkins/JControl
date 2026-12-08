@@ -92,14 +92,18 @@ pub trait ScreenCapture: Send {
     ///
     /// # Errors
     /// - [`PlatformError::Unsupported`] when this desktop gives no program the other
-    ///   programs' windows, as on Wayland. That is the default.
+    ///   programs' windows, as on Wayland: [`NO_WINDOW_LIST`].
     /// - [`PlatformError::Os`] when listing them failed.
-    fn windows(&mut self) -> Result<Vec<DesktopWindow>, PlatformError> {
-        Err(PlatformError::Unsupported(
-            "listing windows: this desktop doesn't let a program see other programs' windows",
-        ))
-    }
+    ///
+    /// Every implementation answers this itself, with no default, so a wrapper that boxes a
+    /// backend can't forget to pass it through and fall back to `Unsupported`.
+    fn windows(&mut self) -> Result<Vec<DesktopWindow>, PlatformError>;
 }
+
+/// Why [`ScreenCapture::windows`] is unsupported on a desktop, such as Wayland, that gives
+/// no program the other programs' windows.
+pub const NO_WINDOW_LIST: &str =
+    "listing windows: this desktop doesn't let a program see other programs' windows";
 
 /// A fake [`ScreenCapture`] for tests: it answers every capture with the next result it
 /// was given, or a 1×1 image when none is left, and records the monitors it was asked for.
@@ -158,9 +162,7 @@ impl ScreenCapture for FakeScreen {
         self.state()
             .windows
             .clone()
-            .unwrap_or(Err(PlatformError::Unsupported(
-                "listing windows: this desktop doesn't let a program see other programs' windows",
-            )))
+            .unwrap_or(Err(PlatformError::Unsupported(NO_WINDOW_LIST)))
     }
 }
 
