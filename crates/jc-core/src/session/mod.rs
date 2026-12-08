@@ -25,6 +25,11 @@
 //! - **Unpair.** [`Peers::unpair`] deletes the pairing and tells the other PC, which deletes
 //!   it too ([`Event::Unpaired`]) and refuses this PC from then on.
 //!
+//! - **Network agents** (ADR-0024). Once [`Peers::take_agent_links`] is called, the accept
+//!   loop also takes network agents' connections and hands each one on; the agent wiring
+//!   serves it. [`Peers::set_agent_pairing`] lets an unknown machine connect, and makes the
+//!   advertisement name this PC, as Discoverable does, so the agent can find it.
+//!
 //! Every connection the transport takes from an unpinned PC carries pairing messages only.
 //! On top of that, the only one that counts from it is a request, on a connection it opened to
 //! this PC while this PC is discoverable; an Approve or Decline counts only on a connection
@@ -41,8 +46,8 @@ use std::time::{Duration, Instant};
 use jc_discovery::advert::{Advert, Found, MAX_NAME_LEN};
 use jc_discovery::tag::Hour;
 use jc_discovery::window::{DEFAULT_DISCOVERABLE_FOR, DiscoverableWindow};
-use jc_net::transport::{Connection, Endpoint, Opened, TransportError};
-use jc_proto::msg::{Message, PairRequest, Pairing};
+use jc_net::transport::{Accepted, AgentLink, Connection, Endpoint, Opened, TransportError};
+use jc_proto::msg::{AgentLinkHello, LinkMismatch, Message, PairRequest, Pairing};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::pairing::{PairingStore, Prompt, PromptId, StoreError, tag_secret_of};
@@ -86,6 +91,8 @@ pub enum Event {
     Disconnected(Fingerprint),
     /// The discoverable window opened or shut.
     Discoverable(bool),
+    /// Network agent pairing turned on or off (ADR-0024): the advert names this PC while on.
+    AgentPairing(bool),
     /// A paired PC sent a message other than a pairing one.
     Received {
         /// The paired PC.
@@ -125,6 +132,22 @@ pub enum ReconnectError {
     NotFound,
 }
 
+/// A network agent's connection the accept loop took (ADR-0024).
+#[derive(Debug)]
+pub enum AgentIncoming {
+    /// A machine connected and the hellos agreed: serve the agent on it.
+    Link(AgentLink),
+    /// A machine that speaks another protocol version was refused: log it.
+    Refused {
+        /// The machine's fingerprint.
+        machine: Fingerprint,
+        /// Where it connected from.
+        address: SocketAddr,
+        /// Both sides' versions.
+        mismatch: LinkMismatch,
+    },
+}
+
 /// Why the GUI's answer wasn't delivered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("no open prompt has this id; the PC may have gone away")]
@@ -146,6 +169,8 @@ struct Shared {
     connect_timeout: Duration,
     next_id: AtomicU64,
     state: Mutex<State>,
+    /// This PC's agent link hello and where network agents' connections go, once taken.
+    agents: Mutex<Option<(AgentLinkHello, mpsc::UnboundedSender<AgentIncoming>)>>,
 }
 
 #[derive(Debug, Default)]
@@ -197,6 +222,7 @@ impl Peers {
                 connect_timeout,
                 next_id: AtomicU64::new(0),
                 state: Mutex::new(State::default()),
+                agents: Mutex::new(None),
             }),
         };
         let accepting = peers.clone();
@@ -295,12 +321,43 @@ impl Peers {
         self.state().window.remaining(now)
     }
 
-    /// What to advertise for `hour`, on this PC's `port`.
+    /// What to advertise for `hour`, on this PC's `port`: the name and fingerprint while
+    /// this PC is discoverable or takes network agents' pairing requests, otherwise tags.
     #[must_use]
     pub fn advert(&self, port: u16, hour: Hour) -> Advert {
+        let named = self.is_discoverable() || self.shared.endpoint.is_accepting_agent_pairing();
         self.shared
             .store
-            .advert(self.fingerprint(), port, self.is_discoverable(), hour)
+            .advert(self.fingerprint(), port, named, hour)
+    }
+
+    // ---- Network agents (ADR-0024) --------------------------------------------------------
+
+    /// From now on, takes network agents' connections, answering each with `hello`, and
+    /// hands each one to the receiver this returns. Before this is called, or after the
+    /// receiver is dropped, an agent's connection is closed.
+    pub fn take_agent_links(
+        &self,
+        hello: AgentLinkHello,
+    ) -> mpsc::UnboundedReceiver<AgentIncoming> {
+        let (sender, receiver) = mpsc::unbounded_channel();
+        *self
+            .shared
+            .agents
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some((hello, sender));
+        receiver
+    }
+
+    /// Lets a machine that isn't pinned open an agent connection, so its agent can ask to
+    /// pair, and names this PC in the advertisement while on. The agent wiring turns it on
+    /// while Agent pairing is on and the network agents switch is on, and emits
+    /// [`Event::AgentPairing`] on a change, for the advert to be renewed.
+    pub fn set_agent_pairing(&self, on: bool) {
+        if self.shared.endpoint.is_accepting_agent_pairing() != on {
+            self.shared.endpoint.set_accepting_agent_pairing(on);
+            self.emit(Event::AgentPairing(on));
+        }
     }
 
     /// A PC paired: the window has served its purpose and shuts.
@@ -376,10 +433,32 @@ impl Peers {
     async fn accept_loop(self) {
         while let Some(incoming) = self.shared.endpoint.accept().await {
             let peers = self.clone();
+            let agents = self
+                .shared
+                .agents
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone();
             tokio::spawn(async move {
-                // A failed handshake is the other PC's problem: refused, or gone.
-                if let Ok(connection) = incoming.handshake().await {
-                    peers.on_connection(connection).await;
+                let hello = agents.as_ref().map(|(hello, _)| hello);
+                // A failed handshake is the other side's problem: refused, or gone.
+                let agent = match incoming.handshake_any(hello).await {
+                    Ok(Accepted::Pc(connection)) => return peers.on_connection(connection).await,
+                    Ok(Accepted::Agent(link)) => AgentIncoming::Link(link),
+                    Ok(Accepted::AgentRefused {
+                        machine,
+                        address,
+                        mismatch,
+                    }) => AgentIncoming::Refused {
+                        machine,
+                        address,
+                        mismatch,
+                    },
+                    Err(_) => return,
+                };
+                if let Some((_, sender)) = agents {
+                    // Nobody taking it closes it, as dropping does.
+                    let _ = sender.send(agent);
                 }
             });
         }

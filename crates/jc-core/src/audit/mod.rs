@@ -108,6 +108,22 @@ pub enum AuditOutcome {
     /// Refused because the program that started the agent isn't the one it was paired from,
     /// or couldn't be identified (ADR-0018).
     WrongLauncher,
+    /// Refused because a network agent's key came from another machine than the one it was
+    /// paired from (ADR-0024).
+    WrongMachine,
+    /// A network agent's connection refused because it speaks another protocol version
+    /// (ADR-0024). Its `agent` is the machine's fingerprint, since the agent's key never
+    /// arrived.
+    WrongVersion,
+}
+
+/// The machine a network agent's request came from (ADR-0024).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuditMachine {
+    /// Its name, as it gave it.
+    pub name: String,
+    /// The address it connected from, as last seen by the PC it paired with.
+    pub address: String,
 }
 
 /// One logged agent request.
@@ -127,6 +143,8 @@ pub struct AuditEntry {
     pub target: AuditTarget,
     /// What came of it.
     pub outcome: AuditOutcome,
+    /// For a network agent, the machine it runs on (ADR-0024).
+    pub machine: Option<AuditMachine>,
 }
 
 /// An audit log failure.

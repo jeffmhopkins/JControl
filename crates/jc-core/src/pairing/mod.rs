@@ -17,7 +17,7 @@ use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use jc_discovery::advert::{Advert, Found, MAX_NAME_LEN};
 use jc_discovery::tag::Hour;
-use jc_net::transport::{Connection, Pins, TransportError};
+use jc_net::transport::{AgentLink, Connection, Pins, TransportError};
 use jc_proto::{TAG_SECRET_LEN, TagSecret};
 
 use crate::layout::Layout;
@@ -35,6 +35,23 @@ pub const TAG_SECRET_LABEL: &[u8] = b"EXPORTER-jcontrol-pairing-tag-secret";
 pub fn tag_secret_of(connection: &Connection) -> Result<TagSecret, TransportError> {
     let mut bytes = [0; TAG_SECRET_LEN];
     connection.export_keying_material(&mut bytes, TAG_SECRET_LABEL, b"")?;
+    Ok(TagSecret::from_bytes(bytes))
+}
+
+/// The TLS exporter context of a network agent's tag secret (ADR-0024), so it never equals
+/// a PC pairing's even from the same session keys.
+pub const AGENT_TAG_CONTEXT: &[u8] = b"agent";
+
+/// The tag secret a PC and a network agent's machine agree when the agent is approved
+/// (ADR-0024): keying material exported from their link's TLS session. The PC advertises an
+/// hourly tag from it, so the agent finds the PC again without the PC's name on the wire.
+///
+/// # Errors
+///
+/// [`TransportError::KeyingMaterial`] if TLS can't export it.
+pub fn agent_tag_secret_of(link: &AgentLink) -> Result<TagSecret, TransportError> {
+    let mut bytes = [0; TAG_SECRET_LEN];
+    link.export_keying_material(&mut bytes, TAG_SECRET_LABEL, AGENT_TAG_CONTEXT)?;
     Ok(TagSecret::from_bytes(bytes))
 }
 
@@ -314,18 +331,84 @@ impl PairingStore {
                 port,
             };
         }
-        let secrets: Vec<TagSecret> = self
+        let mut secrets: Vec<TagSecret> = self
             .paired()
             .iter()
             .filter_map(|pc| self.tag_secret(&pc.fingerprint).ok())
             .collect();
+        secrets.extend(
+            self.agent_machines_here(&fingerprint)
+                .iter()
+                .filter_map(|machine| self.agent_machine_secret(machine)),
+        );
         Advert::private(port, &secrets, hour)
+    }
+
+    /// The machines of the network agents approved on this PC, `me`, each once.
+    fn agent_machines_here(&self, me: &Fingerprint) -> Vec<Fingerprint> {
+        let mut machines: Vec<Fingerprint> = self
+            .read()
+            .agents
+            .paired()
+            .iter()
+            .filter(|a| &a.pc == me)
+            .filter_map(|a| a.machine.as_ref().map(|m| m.fingerprint))
+            .collect();
+        machines.sort_by_key(|m| m.0);
+        machines.dedup();
+        machines
+    }
+
+    /// Keeps the tag secret agreed with a network agent's `machine` in the credential
+    /// store (ADR-0024).
+    ///
+    /// # Errors
+    ///
+    /// [`StoreError::Pairing`] if the credential store fails.
+    pub fn set_agent_machine_secret(
+        &self,
+        machine: &Fingerprint,
+        secret: &TagSecret,
+    ) -> Result<(), StoreError> {
+        self.secrets
+            .set(
+                &crate::settings::tag_secret_account(machine),
+                secret.as_bytes(),
+            )
+            .map_err(|e| StoreError::Pairing(e.into()))
+    }
+
+    fn agent_machine_secret(&self, machine: &Fingerprint) -> Option<TagSecret> {
+        let bytes = self
+            .secrets
+            .get(&crate::settings::tag_secret_account(machine))
+            .ok()??;
+        let bytes: [u8; TAG_SECRET_LEN] = bytes.try_into().ok()?;
+        Some(TagSecret::from_bytes(bytes))
     }
 }
 
 impl Pins for PairingStore {
     fn is_pinned(&self, fingerprint: &Fingerprint) -> bool {
         self.read().paired_pc(fingerprint).is_some()
+    }
+
+    /// A machine that a network agent approved on this PC, `here`, runs on, while this PC
+    /// allows agents and network agents (ADR-0024). A network agent connects only to the PC
+    /// it paired with, so another PC's agents' machines are never taken, and with either
+    /// switch off no agent machine gets past the handshake. The agent's own key is then
+    /// checked against the machine it was approved with before anything is acted on.
+    fn is_agent_machine(&self, fingerprint: &Fingerprint, here: &Fingerprint) -> bool {
+        let settings = self.read();
+        let switches = settings.agents.switches;
+        switches.allow
+            && switches.network
+            && settings.agents.paired().iter().any(|a| {
+                &a.pc == here
+                    && a.machine
+                        .as_ref()
+                        .is_some_and(|m| &m.fingerprint == fingerprint)
+            })
     }
 }
 
@@ -396,6 +479,20 @@ impl PairingStore {
         if let Err(e) = self.save(&settings) {
             settings.agents = old;
             return Err(e);
+        }
+        // A machine no paired agent runs on any more has no tag to advertise. Best effort:
+        // a secret left behind is never advertised, since only paired agents' are.
+        if let Some(machine) = removed.as_ref().and_then(|a| a.machine.as_ref()) {
+            let still_used = settings.agents.paired().iter().any(|a| {
+                a.machine
+                    .as_ref()
+                    .is_some_and(|m| m.fingerprint == machine.fingerprint)
+            });
+            if !still_used {
+                let _ = self
+                    .secrets
+                    .delete(&crate::settings::tag_secret_account(&machine.fingerprint));
+            }
         }
         Ok(removed)
     }

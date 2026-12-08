@@ -222,8 +222,24 @@ alpha an agent can act on Windows PCs and on Ubuntu PCs, on Ubuntu's default des
 
 **Turn it on.** On each PC an agent may use, open **MCP** in the rail and turn on **Allow
 agents to control this PC**, then the switches for what agents may do there: **Screenshots**,
-**Mouse**, **Keyboard**, **Paste text** and **Receive files**. **Agents on my other PCs** lets an agent that runs on another of
-your PCs reach this one too; leave it off and only an agent running on this PC can.
+**Mouse**, **Keyboard**, **Paste text** and **Receive files**. Under **Where agents may
+connect from**, **Agents on my other PCs** lets an agent that runs on another of your PCs
+reach this one too, and **Agents from other machines on my network** lets an agent on a
+machine that isn't one of your PCs, such as a home server, connect. Leave both off and only
+an agent running on this PC can.
+
+**An agent on another machine.** An agent on a machine without JControl's window, such as a
+headless Linux server, runs JControl's agent side there and connects to one PC over your
+network, over the same encrypted link your PCs use. On that PC turn on **Agents from other
+machines on my network** and **Agent pairing**, then start the agent. The prompt names the
+agent and its machine with the machine's address, says "Another machine on your network, not
+one of your PCs", and shows the agent's fingerprint to check, as above. From then on the agent
+can connect only from that machine; a change of address needs nothing from you. It reaches
+your other PCs through the one it paired with, and only those whose own **Agents from other
+machines on my network** is on. Turning that switch off refuses its next call at once. The
+banner names the agent with its machine, and the log records the machine's name and address.
+If the agent and the PC run different JControl versions, both refuse, naming the two
+versions.
 
 **Add JControl to the agent.** The agent starts JControl's MCP server itself, with the
 command `jcontrol mcp`. For Claude Desktop on Windows, open **Settings › Developer › Edit
@@ -307,6 +323,10 @@ PCs, and its key is never accepted again; to use the agent again, pair it again.
   the boundary: approving an agent keeps out other people and other PCs, and binding it to
   the program that started it keeps out casual reuse by other programs, but a program that
   already runs under your account could still start or imitate the approved program.
+- An agent on another machine connects over the encrypted link your PCs already use, so
+  JControl opens no new port for it either. Its boundary is that machine: anyone who can read
+  its key files there, or is root on it, can act as the agent from anywhere on your network
+  until you remove it.
 
 <a id="sign-in"></a>
 ## Start at sign-in

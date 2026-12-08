@@ -420,6 +420,7 @@ fn paired_agent(digit: char, name: &str) -> PairedAgent {
         pc: fp('e'),
         pc_name: "Desk".to_owned(),
         launcher: None,
+        machine: None,
     }
 }
 
@@ -442,6 +443,7 @@ fn agent_settings_round_trip() {
         other_pcs: false,
         clipboard: true,
         files: false,
+        network: false,
     };
     settings.agents.pair(paired_agent('a', "Claude Desktop"));
     settings.agents.pair(paired_agent('b', "Claude Code"));
@@ -493,6 +495,7 @@ fn a_hand_written_agents_table_fills_missing_switches_with_off() {
             pc: fp('b'),
             pc_name: "Laptop".to_owned(),
             launcher: None,
+            machine: None,
         }]
     );
 }
