@@ -365,7 +365,8 @@ same. Press it and JControl:
    Windows the new version runs as your normal account, even if the old one ran as
    administrator.
 
-Update every PC: PCs on different alpha releases don't connect to each other. On Ubuntu this
+Update every PC. Two PCs connect only while their releases speak the same protocol version,
+and an alpha release may change it, so a PC left behind may stop connecting. On Ubuntu this
 works only for JControl installed from the `.deb`; a copy built from source says so.
 
 <a id="uninstall"></a>

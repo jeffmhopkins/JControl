@@ -1735,7 +1735,7 @@ stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8:
 stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "untouched by this PR's updater launch change; re-read after the merge of #195 (network agents, ADR-0024), which changed only the MCP section: still holds" }
 
 ["USER-GUIDE#update"."body"]
-stamp = { hash = "b3:6a79e655b9baa4e9", by = "agent:builder", note = "Re-read against install.rs: step 3 now says the Windows update restarts as the normal account even from an elevated JControl" }
+stamp = { hash = "b3:945c61df85163a8e", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #203, which adds that PCs connect while their protocol versions match: both hold" }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
 stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #195 (network agents, ADR-0024), which doesn't touch updates: still holds" }
