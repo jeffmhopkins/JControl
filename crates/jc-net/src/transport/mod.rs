@@ -126,6 +126,21 @@ pub enum TransportError {
     KeyingMaterial,
 }
 
+impl TransportError {
+    /// Whether the other PC never answered, so the connection timed out: nothing came back
+    /// from its address, which is what a firewall dropping the packets looks like. A PC that
+    /// answered and refused, such as one no longer taking pairing requests, is not this.
+    #[must_use]
+    pub const fn is_unanswered(&self) -> bool {
+        matches!(
+            self,
+            Self::Connection(ConnectionError::TimedOut)
+                | Self::Write(quinn::WriteError::ConnectionLost(ConnectionError::TimedOut))
+                | Self::Read(quinn::ReadError::ConnectionLost(ConnectionError::TimedOut))
+        )
+    }
+}
+
 /// Who opened a [`Connection`], and how.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Opened {

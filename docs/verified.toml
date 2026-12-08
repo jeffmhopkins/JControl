@@ -109,7 +109,7 @@ stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:1d946ddfc7bedcdc", by = "agent:builder", note = "Re-read: the crate table's owns/never lines are unchanged by the 0.1.1 fixes (#48, #91, #95, #119, #149)" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
-stamp = { hash = "b3:fdea24665227f8ca", by = "agent:builder", note = "Re-read: the crate table's owns/never lines are unchanged by the 0.1.1 fixes (#48, #91, #95, #119, #149)" }
+stamp = { hash = "b3:b6dd28d5303981d1", by = "agent:pairing-fix", note = "Re-read the components table and data: a new TransportError method and error text change no crate's role" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:7df99f6e1b95c2d1", by = "agent:builder", note = "Re-read: the crate table's owns/never lines are unchanged by the 0.1.1 fixes (#48, #91, #95, #119, #149)" }
@@ -124,7 +124,7 @@ stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earl
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Components table unchanged by moving the console attach into the mcp branch; packaging line still matches the wizard" }
+stamp = { hash = "b3:779237511d99184e", by = "agent:pairing-fix", note = "Re-read the components table: the TransportError method, error text and #162/#165's console change alter no crate's role" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -373,7 +373,7 @@ stamp = { hash = "b3:67ec1c3ede7d4cb0", by = "agent:m9-9-builder", note = "M9-9:
 stamp = { hash = "b3:e41da2ede6e66cf6", by = "agent:m9-10-builder", note = "Eleven tools incl. set_clipboard (text or base64 PNG) and send_file; Call::SetClipboardImage/SendFile, Reply::FileSent, LOCAL_VERSION 2, 16 MiB frames towards the process, host check refuses image/file actions inside Act" }
 
 ["CRATE-JC-NET#overview"."body"]
-stamp = { hash = "b3:fdea24665227f8ca", by = "agent:builder", note = "Re-read against #95: Identity::open reports Origin::Replaced for a replaced P-256 identity; rest unchanged" }
+stamp = { hash = "b3:b6dd28d5303981d1", by = "agent:pairing-fix", note = "Added TransportError::is_unanswered (timeout vs refused) to the transport paragraph; rest unchanged by the diff" }
 
 ["CRATE-JC-NET#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-net: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -397,13 +397,13 @@ stamp = { hash = "b3:9bb92f33e582aa82", by = "agent:builder-M1-4", note = "Re-re
 stamp = { hash = "b3:3dbbf00bf4661896", by = "agent:builder-M1-7", note = "Re-read against transport/mod.rs and lan.rs: added the /0 refusal, Connection::opened (Opened) and export_keying_material; the rest of the transport description still holds" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/mod.rs"]
-stamp = { hash = "b3:2d0d43b2929007f1", by = "agent:builder-pqc", note = "Re-read against the switch to aws-lc-rs: identity is now ECDSA P-384 and a stored P-256 (version 1) identity is replaced; transport narrowed in suite.rs to X25519MLKEM768, AES-256-GCM (AES-128-GCM for QUIC Initial only) and ECDSA P-384 signatures; fingerprint now via sha2. Edited the identity and transport bullets to match." }
+stamp = { hash = "b3:5eb06ba420917e31", by = "agent:pairing-fix", note = "Added TransportError::is_unanswered (timeout vs refused) to the transport paragraph; rest unchanged by the diff" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/suite.rs"]
 stamp = { hash = "b3:d1703a65989e1e6a", by = "agent:builder-pqc", note = "Re-read against the switch to aws-lc-rs: identity is now ECDSA P-384 and a stored P-256 (version 1) identity is replaced; transport narrowed in suite.rs to X25519MLKEM768, AES-256-GCM (AES-128-GCM for QUIC Initial only) and ECDSA P-384 signatures; fingerprint now via sha2. Edited the identity and transport bullets to match." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/tests.rs"]
-stamp = { hash = "b3:c3b823b96e8e7ba9", by = "agent:builder-pqc", note = "Re-read against the switch to aws-lc-rs: identity is now ECDSA P-384 and a stored P-256 (version 1) identity is replaced; transport narrowed in suite.rs to X25519MLKEM768, AES-256-GCM (AES-128-GCM for QUIC Initial only) and ECDSA P-384 signatures; fingerprint now via sha2. Edited the identity and transport bullets to match." }
+stamp = { hash = "b3:c8dfd0d4461fb236", by = "agent:pairing-fix", note = "Added TransportError::is_unanswered (timeout vs refused) to the transport paragraph; rest unchanged by the diff" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/verify.rs"]
 stamp = { hash = "b3:72f84de73864fc79", by = "agent:builder-pqc", note = "Re-read against the switch to aws-lc-rs: identity is now ECDSA P-384 and a stored P-256 (version 1) identity is replaced; transport narrowed in suite.rs to X25519MLKEM768, AES-256-GCM (AES-128-GCM for QUIC Initial only) and ECDSA P-384 signatures; fingerprint now via sha2. Edited the identity and transport bullets to match." }
@@ -775,7 +775,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Windows subsystem bullet now says only jcontrol mcp borrows a terminal's console (review N1 on #162), and the tray app never does; checked against main.rs" }
+stamp = { hash = "b3:779237511d99184e", by = "agent:pairing-fix", note = "pairing.rs Connect reports an unanswered peer (firewall) apart from a refusal (still in the wire paragraph); #165's merge only narrowed the console-borrowing line to jcontrol mcp" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -928,7 +928,7 @@ stamp = { hash = "b3:d04bced9ab4a8b3c", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
-stamp = { hash = "b3:fbe4e7dd5e046174", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
+stamp = { hash = "b3:6c94bd6a4c155360", by = "agent:pairing-fix", note = "pairing.rs Connect now reports an unanswered peer (firewall) apart from a refusal; wire paragraph updated" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
 stamp = { hash = "b3:ab9f70d8e20d2439", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
@@ -1654,13 +1654,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Re-read: moving the Windows console attach to jcontrol mcp changes no step here" }
+stamp = { hash = "b3:779237511d99184e", by = "agent:pairing-fix", note = "Re-read: only the pairing error text changed in CRATE-JCONTROL; #162 and #165 changed console behaviour, which nothing in this section mentions" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Re-read: moving the Windows console attach to jcontrol mcp changes no step here" }
+stamp = { hash = "b3:779237511d99184e", by = "agent:pairing-fix", note = "Re-read: only the pairing error text changed in CRATE-JCONTROL; #162 and #165 changed console behaviour, which nothing in this section mentions" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:6ee36ebad2ed8ac3", by = "agent:builder", note = "Re-read against #119: added that jcontrol mcp talks only to a JControl under the same account; rest holds" }
@@ -1669,29 +1669,29 @@ stamp = { hash = "b3:6ee36ebad2ed8ac3", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Claude Desktop starts jcontrol mcp with pipes, which are kept; the config and pairing steps still hold" }
+stamp = { hash = "b3:779237511d99184e", by = "agent:pairing-fix", note = "Re-read: only the pairing error text changed in CRATE-JCONTROL; #162 and #165 changed console behaviour, which nothing in this section mentions" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Re-read: moving the Windows console attach to jcontrol mcp changes no step here" }
+stamp = { hash = "b3:779237511d99184e", by = "agent:pairing-fix", note = "Re-read: only the pairing error text changed in CRATE-JCONTROL; #162 and #165 changed console behaviour, which nothing in this section mentions" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:8c1e3540f2be55c6", by = "agent:builder-M7-5", note = "Checked against this_pc.rs (Discoverable, 5-minute window from jc-discovery DEFAULT_DISCOVERABLE_FOR, Nearby PCs, Connect), prompt/mod.rs ('<name> wants to connect', Approve), paired.rs (+ Pair another PC goes to This PC; Remove ends it on both) and tray Make discoverable" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Re-read: moving the Windows console attach to jcontrol mcp changes no step here" }
+stamp = { hash = "b3:779237511d99184e", by = "agent:pairing-fix", note = "Re-read the pairing steps: unchanged; failure messages in #trouble, firewall rule in #install and #first-start-windows; #165's merge only narrowed the console-borrowing line to jcontrol mcp" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Re-read: moving the Windows console attach to jcontrol mcp changes no step here" }
+stamp = { hash = "b3:779237511d99184e", by = "agent:pairing-fix", note = "Re-read: only the pairing error text changed in CRATE-JCONTROL; #162 and #165 changed console behaviour, which nothing in this section mentions" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:6f3dd7b0964c34fb", by = "agent:builder", note = "Re-read against #148: the 2 GiB line now says the tray menu and tooltip show it until the next copy" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:b395a401b58f4c15", by = "agent:builder-installer-fix", note = "Re-read: moving the Windows console attach to jcontrol mcp changes no step here" }
+stamp = { hash = "b3:779237511d99184e", by = "agent:pairing-fix", note = "Re-read: only the pairing error text changed in CRATE-JCONTROL; #162 and #165 changed console behaviour, which nothing in this section mentions" }
 

@@ -34,8 +34,10 @@ on every PC you want to share, and keep them all on the same release: alpha rele
 promise to work with each other.
 
 **Windows 10 or 11.** Run `JControl-<version>-setup.exe` and press **Install**. It installs
-for your Windows account only, so it doesn't ask for admin rights. On the last page, leave
-**Start JControl** ticked to start it when you press **Finish**.
+for your Windows account only. Windows then asks once for admin permission, for **Windows
+PowerShell**, to let your other PCs reach JControl through the firewall: press **Yes**. An
+upgrade doesn't ask again. On the last page, leave **Start JControl** ticked to start it when
+you press **Finish**.
 
 - The installer isn't signed, so Windows may show **"Windows protected your PC"**. Press
   **More info**, then **Run anyway**.
@@ -55,7 +57,9 @@ Then start JControl from the app grid. It also starts by itself at your next sig
 <!-- @section
 -->
 
-The first time JControl runs, Windows shows a **Windows Security Alert** saying the firewall
+If you pressed **Yes** to the installer's admin prompt, Windows already lets your other PCs
+reach JControl on private networks and shows no alert. Otherwise, the first time JControl
+runs, Windows shows a **Windows Security Alert** saying the firewall
 has blocked some features of the app.
 
 1. Tick **Private networks**. Leave **Public networks** unticked unless your home or office
@@ -320,6 +324,10 @@ To start completely fresh, remove each pairing on **Paired PCs** first.
 - **The other PC isn't under Nearby PCs.** Check that both PCs are on the same network and
   that the other PC is still discoverable (it turns itself off after five minutes). On
   Windows, check the [firewall](#first-start-windows).
+- **Pairing says the other PC didn't answer.** The other PC can be seen but its firewall
+  drops the connection. Check the [firewall](#first-start-windows) on that PC, not this one.
+- **Pairing says the other PC stopped being discoverable.** Its five minutes ran out. Turn
+  **Discoverable** on there again and press it here once more.
 - **A paired PC says Offline.** It reconnects by itself once it's on and JControl is
   running there. Check its firewall as above.
 - **On Ubuntu the pointer won't leave, or won't arrive.** One of the
