@@ -16,6 +16,7 @@ mod linux;
 mod mcp_cmd;
 mod platform;
 mod tray;
+mod update;
 mod wire;
 
 /// The settings window and its look.

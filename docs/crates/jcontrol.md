@@ -17,10 +17,10 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jcontrol/src/**"]
-depends_on = ["ADR-0014", "ADR-0022"]
+depends_on = ["ADR-0014", "ADR-0021", "ADR-0022"]
 -->
 
-- **Owns:** the binary: the tray icon, the settings window, the agent banner, wiring the crates together, and the `jcontrol mcp` subcommand.
+- **Owns:** the binary: the tray icon, the settings window, the agent banner, wiring the crates together, the updater, and the `jcontrol mcp` subcommand.
 - **Never:** holds logic a test needs.
 - **Depends on:** every other crate; each platform crate only on its own OS ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/main.rs`, whose `//! Docs:` line names this section.
@@ -56,7 +56,9 @@ depends_on = ["ADR-0014", "ADR-0022"]
   - `src/ui/pages/`: one module per page; `pages/mod.rs` sends each page to its module.
     `onboarding.rs` is the first-start page on a Wayland desktop, explaining GNOME's two
     portal prompts (input capture, then remote desktop) before the user asks for each.
-    `this_pc.rs` holds the name, fingerprint, Appearance and the Start at sign-in switch.
+    `this_pc.rs` holds the name, fingerprint, Appearance, the Start at sign-in switch and the
+    Version row: Check for updates, then Update to <version> with What's new, then the
+    download's bar, or why it failed with Try again (`src/update/`).
     `paired.rs` shows every pairing expanded, with its status, address and fingerprint,
     "Arrange in layout", and Remove behind a confirm, then Nearby PCs: the Discoverable
     switch with its countdown, the discoverable PCs nearby with Connect, and the wait for the
@@ -107,6 +109,24 @@ depends_on = ["ADR-0014", "ADR-0022"]
   - `src/ui/prompt/`: the approve prompt over the window, "<name> wants to connect" with
     the asking PC's fingerprint and Approve or Decline, then its result. Only a button
     answers it. A request brings the window up from the tray.
+  - `src/update/`: one-click updates from this repo's GitHub Releases (ADR-0021), only when
+    the user presses This PC's Version row or the tray's update line ("Check for updates…",
+    then "Update to <version>"). `Updater` runs one check or update at a time on a thread of
+    its own and the shell copies its status into `ShellState::update` every frame. A check
+    asks `api.github.com` for the releases of the compiled-in repo and `pick`s the highest
+    published version above the running one that has this platform's file
+    (`JControl-<x.y.z>-setup.exe`, `jcontrol_<x.y.z>-1_amd64.deb`) with a `sha256:` digest
+    and a download URL under the repo's `releases/download/`, passing over a newer release
+    without one. What's new opens the release page only under the repo's `releases/`.
+    `fetch.rs` speaks HTTPS only,
+    on rustls with aws-lc-rs and the OS's root certificates (`rustls-native-certs`),
+    follows redirects by hand only to GitHub's file stores, and saves to
+    `%LOCALAPPDATA%\JControl\updates` or `$XDG_CACHE_HOME/jcontrol/updates` (emptied first),
+    refusing and deleting a file whose size or SHA-256 differs. `install.rs` runs the
+    Windows setup with `/S`, which replaces and restarts JControl with no prompt, or on
+    Ubuntu, only for `/usr/bin/jcontrol`, `pkexec apt-get install --no-remove` (which
+    refuses to remove another package) and a restart two seconds after this process quits;
+    the shell then quits.
   - `src/wire/`: the core thread, one module per wiring row. `pairing.rs` loads the settings
     (named after the PC on first run), the identity and the credential store (an identity
     just replaced, which changed this PC's id, removes every pairing, since no peer accepts

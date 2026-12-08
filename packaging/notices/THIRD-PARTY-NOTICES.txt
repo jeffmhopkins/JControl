@@ -106,6 +106,8 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   hex v0.4.3
   hkdf v0.13.0
   hmac v0.13.0
+  http v1.6.0
+  httparse v1.10.1
   hybrid-array v0.4.15
   ident_case v1.0.1
   if-addrs v0.15.0
@@ -148,6 +150,7 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   num-rational v0.4.2
   num-traits v0.2.19
   once_cell v1.21.4
+  openssl-probe v0.2.2
   ordered-stream v0.2.0
   parking_lot v0.12.5
   parking_lot_core v0.9.12
@@ -188,14 +191,17 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   rustix v0.38.44
   rustix v1.1.6
   rustls v0.23.48
+  rustls-native-certs v0.8.5
   rustls-pki-types v1.16.0
   rustls-webpki v0.103.17
+  schannel v0.1.31
   schemars v1.2.3
   schemars_derive v1.2.3
   scoped-tls v1.0.1
   scopeguard v1.2.0
   secret-service v6.0.0
   self_cell v1.3.0
+  semver v1.0.28
   serde v1.0.229
   serde_core v1.0.229
   serde_derive v1.0.229
@@ -245,6 +251,9 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   unicode-properties v0.1.5
   unicode-segmentation v1.13.3
   untrusted v0.9.0
+  ureq v3.6.0
+  ureq-proto v0.7.2
+  utf8-zero v0.8.1
   uuid v1.29.3
   vello_common v0.4.0
   vello_cpu v0.4.0
@@ -1945,6 +1954,7 @@ MIT License
 
 Used by:
   cfg-if 1.0.5 (https://github.com/rust-lang/cfg-if)
+  openssl-probe 0.2.2 (https://github.com/rustls/openssl-probe)
   scoped-tls 1.0.1 (https://github.com/alexcrichton/scoped-tls)
   socket2 0.6.5 (https://github.com/rust-lang/socket2)
 
@@ -2392,6 +2402,21 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
+  schannel 0.1.31 (https://github.com/steffengy/schannel-rs)
+
+Copyright (c) 2015 steffengy
+Portions of `src/link.rs` copyright (c) Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+================================================================================
+MIT License
+
+Used by:
   hkdf 0.13.0 (https://github.com/RustCrypto/KDFs/)
 
 Copyright (c) 2015-2018 Vlad Filippov
@@ -2420,6 +2445,33 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+================================================================================
+MIT License
+
+Used by:
+  httparse 1.10.1 (https://github.com/seanmonstar/httparse)
+
+Copyright (c) 2015-2025 Sean McArthur
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
 
 ================================================================================
 MIT License
@@ -2498,6 +2550,7 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
+  rustls-native-certs 0.8.5 (https://github.com/rustls/rustls-native-certs)
   rustls 0.23.48 (https://github.com/rustls/rustls)
 
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
@@ -2946,6 +2999,38 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+================================================================================
+MIT License
+
+Used by:
+  http 1.6.0 (https://github.com/hyperium/http)
+
+Copyright (c) 2017 http-rs authors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
 ================================================================================
 MIT License
 
@@ -4601,6 +4686,20 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
+  ureq-proto 0.7.2 (https://github.com/algesten/ureq-proto)
+
+Copyright 2022 Martin Algesten
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+================================================================================
+MIT License
+
+Used by:
   zerocopy 0.8.66 (https://github.com/google/zerocopy)
 
 Copyright 2023 The Fuchsia Authors
@@ -4809,6 +4908,34 @@ Used by:
 MIT License
 
 Copyright (c) 2019 Graham Esau
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+MIT License
+
+Used by:
+  ureq 3.6.0 (https://github.com/algesten/ureq)
+
+MIT License
+
+Copyright (c) 2019 Martin Algesten
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -5391,6 +5518,7 @@ Used by:
   reis 0.7.1 (https://github.com/ids1024/reis)
   rustix 0.38.44 (https://github.com/bytecodealliance/rustix)
   rustix 1.1.6 (https://github.com/bytecodealliance/rustix)
+  semver 1.0.28 (https://github.com/dtolnay/semver)
   serde 1.0.229 (https://github.com/serde-rs/serde)
   serde_core 1.0.229 (https://github.com/serde-rs/serde)
   serde_derive 1.0.229 (https://github.com/serde-rs/serde)
@@ -5405,6 +5533,7 @@ Used by:
   thiserror 1.0.69 (https://github.com/dtolnay/thiserror)
   thiserror 2.0.21 (https://github.com/dtolnay/thiserror)
   unicode-ident 1.0.27 (https://github.com/dtolnay/unicode-ident)
+  utf8-zero 0.8.1 (https://github.com/algesten/utf8-zero)
   x11-dl 2.21.0 (https://github.com/AltF02/x11-rs.git)
   zmij 1.0.23 (https://github.com/dtolnay/zmij)
 
