@@ -1,5 +1,5 @@
 //! The pages until their rows fill them in: each page's header from the mockup. The page rows
-//! (M2-6, M4-3) replace these through `ui::pages::show`; This PC and Paired PCs are M1-9's.
+//! (M2-6, M4-3) replace these through `ui::pages::show`; This PC and Pairing are M1-9's.
 
 use eframe::egui::Ui;
 
@@ -8,7 +8,7 @@ use crate::ui::theme::widgets::page_header;
 
 use super::state::{Page, ShellState};
 
-/// Draws the placeholder for `state.page`. This PC and Paired PCs have their pages, so
+/// Draws the placeholder for `state.page`. This PC and Pairing have their pages, so
 /// draw nothing here.
 pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &ShellState) {
     match state.page {

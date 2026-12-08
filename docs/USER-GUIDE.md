@@ -34,8 +34,10 @@ on every PC you want to share, and keep them all on the same release: alpha rele
 promise to work with each other.
 
 **Windows 10 or 11.** Run `JControl-<version>-setup.exe` and press **Install**. It installs
-for your Windows account only, so it doesn't ask for admin rights. On the last page, leave
-**Start JControl** ticked to start it when you press **Finish**.
+for your Windows account only. Windows then asks once for admin permission, for **Windows
+PowerShell**, to let your other PCs reach JControl through the firewall: press **Yes**. An
+upgrade doesn't ask again. On the last page, leave **Start JControl** ticked to start it when
+you press **Finish**.
 
 - The installer isn't signed, so Windows may show **"Windows protected your PC"**. Press
   **More info**, then **Run anyway**.
@@ -55,7 +57,9 @@ Then start JControl from the app grid. It also starts by itself at your next sig
 <!-- @section
 -->
 
-The first time JControl runs, Windows shows a **Windows Security Alert** saying the firewall
+If you pressed **Yes** to the installer's admin prompt, Windows already lets your other PCs
+reach JControl on private networks and shows no alert. Otherwise, the first time JControl
+runs, Windows shows a **Windows Security Alert** saying the firewall
 has blocked some features of the app.
 
 1. Tick **Private networks**. Leave **Public networks** unticked unless your home or office
@@ -125,21 +129,21 @@ depends_on = ["CRATE-JCONTROL#overview"]
 
 Pairing needs no codes. One PC lets itself be found, the other asks, and you approve.
 
-1. On the first PC, go to **This PC** and turn on **Discoverable** (or choose **Make
-   discoverable** in the tray menu). It stays discoverable for five minutes, or until a PC
-   pairs.
-2. On the second PC, go to **This PC**. The first PC appears under **Nearby PCs**. Press
-   **Connect** next to it.
+1. On the first PC, go to **Pairing** and turn on **Discoverable**, under **Nearby
+   PCs** (or choose **Make discoverable** in the tray menu). It stays discoverable for five
+   minutes, or until a PC pairs.
+2. On the second PC, go to **Pairing**. The first PC appears under **Nearby PCs**, below
+   any PCs already paired. Press **Connect** next to it.
 3. The first PC shows **"<name> wants to connect"**, with the second PC's fingerprint. Check
-   the second PC shows the same fingerprint on its **This PC** page, then press **Approve**.
+   the second PC shows the same fingerprint while it waits, then press **Approve**.
 
-Both PCs now list each other under **Paired PCs**, and once a PC is paired the window opens
+Both PCs now list each other under **Pairing**, and once a PC is paired the window opens
 there. Pairings last through restarts: paired PCs find each other again by themselves.
 
-To pair another PC, press **+ Pair another PC** on **Paired PCs**, which goes back to **This
-PC**, and pair it the same way.
+To pair another PC, pair it the same way: **Discoverable** and **Nearby PCs** stay at the
+bottom of **Pairing**.
 
-**Removing a pairing.** On **Paired PCs**, press **Remove** next to the PC and confirm. This
+**Removing a pairing.** On **Pairing**, press **Remove** next to the PC and confirm. This
 ends the pairing on both PCs; to use them together again, pair them again.
 
 <a id="layout"></a>
@@ -312,7 +316,7 @@ the next time it starts, sign-in starts that copy instead of the old one.
 - **Ubuntu:** `sudo apt remove jcontrol`.
 
 Uninstalling keeps your settings and pairings, so reinstalling picks up where you left off.
-To start completely fresh, remove each pairing on **Paired PCs** first.
+To start completely fresh, remove each pairing on **Pairing** first.
 
 <a id="trouble"></a>
 ## If something doesn't work
@@ -322,6 +326,10 @@ To start completely fresh, remove each pairing on **Paired PCs** first.
 - **The other PC isn't under Nearby PCs.** Check that both PCs are on the same network and
   that the other PC is still discoverable (it turns itself off after five minutes). On
   Windows, check the [firewall](#first-start-windows).
+- **Pairing says the other PC didn't answer.** The other PC can be seen but its firewall
+  drops the connection. Check the [firewall](#first-start-windows) on that PC, not this one.
+- **Pairing says the other PC stopped being discoverable.** Its five minutes ran out. Turn
+  **Discoverable** on there again and press it here once more.
 - **A paired PC says Offline.** It reconnects by itself once it's on and JControl is
   running there. Check its firewall as above.
 - **On Ubuntu the pointer won't leave, or won't arrive.** One of the

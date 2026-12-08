@@ -127,8 +127,10 @@ One Rust workspace. Each crate owns one thing:
   `src/`.
 - `packaging/windows/`: the Windows installer, an NSIS script (`jcontrol.nsi`) that
   `build.sh` builds from a release `jcontrol.exe`: a short wizard (welcome, progress, finish
-  with "Start JControl"), per-user, no admin prompt, to
+  with "Start JControl"), per-user, to
   `%LOCALAPPDATA%\Programs\JControl`, with a Start menu entry and an uninstaller that also
-  removes the `HKCU` Run value named `JControl`.
+  removes the `HKCU` Run value named `JControl`. Its one admin prompt, skipped once a rule
+  named `JControl` exists, adds an inbound UDP Windows Firewall rule for `jcontrol.exe` on
+  private and domain networks and removes any Block rules for it.
 - `tools/repo/`: the repo tool, from the template; not part of the product, and excluded from
   the workspace.

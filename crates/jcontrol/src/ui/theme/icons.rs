@@ -10,7 +10,7 @@ use eframe::egui::{
 pub(crate) enum Icon {
     /// A monitor: This PC, and a PC's avatar.
     Pc,
-    /// Two chain links: Paired PCs.
+    /// Two chain links: Pairing.
     Link,
     /// Three monitors: Layout.
     Layout,

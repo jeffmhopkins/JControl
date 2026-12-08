@@ -163,7 +163,7 @@ pub(crate) enum ShellCommand {
     SetPaused(bool),
     /// Make this PC discoverable.
     MakeDiscoverable,
-    /// Open or shut the discoverable window: This PC's switch.
+    /// Open or shut the discoverable window: the Discoverable switch on Pairing.
     SetDiscoverable(bool),
     /// Rename this PC.
     SetName(String),

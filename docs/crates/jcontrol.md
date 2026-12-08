@@ -27,17 +27,18 @@ depends_on = ["ADR-0014", "ADR-0019"]
 - **Windows subsystem:** a release build is a GUI-subsystem program
   (`windows_subsystem = "windows"`), so starting it from Explorer, the Start menu, the
   installer or at sign-in opens no console window; a debug build keeps its console, for its
-  logs. Started from a terminal with nothing redirected, it borrows that terminal's console
-  (`jc_platform_windows::console`), so `jcontrol mcp --help` and its messages still show
-  there. `packaging/windows/build.sh` refuses a console-subsystem `jcontrol.exe`.
+  logs. `jcontrol mcp` started from a terminal with nothing redirected borrows that
+  terminal's console (`jc_platform_windows::console`), so `jcontrol mcp --help` and its
+  messages still show there; the tray app never does, so closing a terminal it was started
+  from doesn't end it. `packaging/windows/build.sh` refuses a console-subsystem `jcontrol.exe`.
 - **Layout:**
   - `src/ui/theme/`: direction C, "Friendly", the look every page shares: the light and
     dark palettes, Figtree and Geist Mono, the rail's line icons, the widgets pages build
     from (cards, rows, pill buttons, switches, PC avatars, fingerprints), and the per-PC
     colours. The Appearance setting (System, Light, Dark) picks the theme; System follows
     the OS.
-  - `src/ui/shell/`: the settings window: the icon rail (Paired PCs, This PC, Layout,
-    Transfers, MCP), the page beside it, and the rule that it opens on Paired PCs once a PC is
+  - `src/ui/shell/`: the settings window: the icon rail (Pairing, This PC, Layout,
+    Transfers, MCP), the page beside it, and the rule that it opens on Pairing once a PC is
     paired, otherwise on This PC. It talks to the core only through the channels in
     `link.rs`: the core sends `ShellUpdate`s and the window answers with `ShellCommand`s,
     which pages queue on the state's outbox for the shell to send. A page not built yet
@@ -50,10 +51,13 @@ depends_on = ["ADR-0014", "ADR-0019"]
   - `src/ui/pages/`: one module per page; `pages/mod.rs` sends each page to its module.
     `onboarding.rs` is the first-start page on a Wayland desktop, explaining GNOME's two
     portal prompts (input capture, then remote desktop) before the user asks for each.
-    `this_pc.rs` holds the name, fingerprint, Appearance, the Start at sign-in switch and
-    the Discoverable switch with its countdown, then the discoverable PCs nearby with Connect and the wait for the other
-    PC's answer. `paired.rs` shows every pairing expanded, with its status, address and
-    fingerprint, "Arrange in layout", and Remove behind a confirm.
+    `this_pc.rs` holds the name, fingerprint, Appearance and the Start at sign-in switch.
+    `paired.rs` shows every pairing expanded, with its status, address and fingerprint,
+    "Arrange in layout", and Remove behind a confirm, then Nearby PCs: the Discoverable
+    switch with its countdown, the discoverable PCs nearby with Connect, and the wait for the
+    other PC's answer. Pairing stays open when its last pairing is removed, for those
+    nearby PCs, and the tray's Make discoverable and the first-start page's Pair a PC open
+    it.
   - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
     colour, a drag that moves a whole PC and snaps on drop through `jc_core::layout`, the
     crossing edges drawn bold and listed with their pixels, and the simulated pointer. It
@@ -105,7 +109,8 @@ depends_on = ["ADR-0014", "ADR-0019"]
     endpoint, runs `jc-core`'s `Peers`, advertises and browses with `jc-discovery`, and
     reconnects to paired PCs; it turns the window's commands into `Peers` calls and its
     events into updates. Connect uses only a local IPv4 address the PC was heard on
-    (R-NET-001). On Windows the pairings' tag secrets go to Credential Manager through
+    (R-NET-001). A failed Connect says whether the other PC never answered, which points at
+    its firewall, or answered and refused, as one no longer discoverable does. On Windows the pairings' tag secrets go to Credential Manager through
     `keyring-core`, as `jc-net` keeps the identity. The identity is read before the runtime
     starts, and every credential store call runs on a thread of its own with no tokio
     runtime current, since zbus would otherwise build the Secret Service connection on the

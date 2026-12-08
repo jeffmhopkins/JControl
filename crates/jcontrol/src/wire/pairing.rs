@@ -6,12 +6,14 @@
 //! reconnects to every paired PC. Then it turns the window's commands into calls on
 //! [`Peers`] and [`Peers`]' events into [`ShellUpdate`]s:
 //!
-//! - **This PC:** the name (saved through the pairing store), the Discoverable switch and its
-//!   countdown, and the discoverable PCs nearby. Connect asks one to pair
-//!   ([`Peers::ask_to_pair`]) at a local address it was heard on (R-NET-001).
+//! - **This PC:** the name, saved through the pairing store.
+//! - **Pairing:** the Discoverable switch and its countdown, and the discoverable PCs nearby.
+//!   Connect asks one to pair ([`Peers::ask_to_pair`]) at a local address it was heard on
+//!   (R-NET-001).
 //! - **The prompt:** a PC asking to pair becomes a [`PairPrompt`]; the user's answer goes back
 //!   through [`Peers::answer`]. Only an Approve pins it (R-NET-003).
-//! - **Paired PCs:** the list with each PC's connection, and Remove ([`Peers::unpair`]).
+//! - **Pairing** also lists the paired PCs, each with its connection, and Remove
+//!   ([`Peers::unpair`]).
 //! - **Pause sharing** (M7-9): the tray's switch pauses input and clipboard sharing, or
 //!   resumes them ([`InputWire::set_paused`], [`ClipboardWire::set_paused`]), and the window
 //!   is told what holds now. Pairing, discovery and file transfers carry on.
@@ -403,6 +405,11 @@ fn outcome(result: Result<(), AskError>, name: &str) -> AskOutcome {
     match result {
         Ok(()) => AskOutcome::Paired,
         Err(AskError::Declined) => AskOutcome::Declined,
+        // Nothing came back: on Windows that is most often its firewall dropping JControl's
+        // packets, while the advertisement it sends out still arrives here.
+        Err(AskError::Transport(e)) if e.is_unanswered() => AskOutcome::Failed(format!(
+            "{name} didn't answer. Its firewall may be blocking JControl."
+        )),
         Err(AskError::Transport(_)) => AskOutcome::Failed(format!(
             "{name} couldn't be reached, or stopped being discoverable."
         )),
@@ -1092,6 +1099,26 @@ mod tests {
         assert!(matches!(
             outcome(Err(AskError::Protocol), "Den"),
             AskOutcome::Failed(why) if why.contains("Den")
+        ));
+    }
+
+    /// A PC that never answers reads as a firewall, not as one that stopped being
+    /// discoverable: the two need different fixes on the other PC.
+    #[test]
+    fn a_pc_that_never_answers_points_at_its_firewall() {
+        let timed_out = AskError::Transport(TransportError::Connection(
+            jc_net::transport::ConnectionError::TimedOut,
+        ));
+        assert!(matches!(
+            outcome(Err(timed_out), "Den"),
+            AskOutcome::Failed(why) if why.contains("Den") && why.contains("firewall")
+        ));
+        let refused = AskError::Transport(TransportError::Connection(
+            jc_net::transport::ConnectionError::LocallyClosed,
+        ));
+        assert!(matches!(
+            outcome(Err(refused), "Den"),
+            AskOutcome::Failed(why) if why.contains("discoverable") && !why.contains("firewall")
         ));
     }
 
