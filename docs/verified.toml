@@ -105,9 +105,6 @@ stamp = { hash = "b3:d9b2b24cfb2cc51c", by = "agent:builder", note = "Re-read: t
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
-["ARCH#components"."dep:CRATE-JC-MCP#overview"]
-stamp = { hash = "b3:26349fd4603ebb31", by = "agent:builder-mcp-region", note = "Re-read components and boundaries against the screenshot region change in jc-mcp: its row and its dependency line (jc-core and jc-proto only) still hold; png is an external crate the platform crates already use." }
-
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:b6dd28d5303981d1", by = "agent:pairing-fix", note = "Re-read the components table and data: a new TransportError method and error text change no crate's role" }
 
@@ -124,7 +121,7 @@ stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earl
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "jcontrol row still holds: top-level --help handling is part of the binary, no new crate or boundary" }
+stamp = { hash = "b3:463f219d677e18c9", by = "agent:builder", note = "Re-read the crate table: this branch changes no ownership (jc-mcp pairing requests, jcontrol binary). Merge of main brought #171 (jcontrol --help/--version answered without the tray app), which touches no agent behaviour." }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -321,9 +318,6 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 ["CRATE-JC-DISCOVERY#overview"."file:crates/jc-discovery/src/window.rs"]
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
-["CRATE-JC-MCP#overview"."body"]
-stamp = { hash = "b3:26349fd4603ebb31", by = "agent:builder-mcp-region", note = "Re-read the overview against the region argument on screenshot and the new src/crop.rs: added both to Layout; the depends-on crates (jc-core, jc-proto) are unchanged, png is a workspace dependency, no listener." }
-
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
@@ -370,10 +364,7 @@ stamp = { hash = "b3:155dad2d3a000ed3", by = "agent:builder-mcp-region", note = 
 stamp = { hash = "b3:25821cde94a7be26", by = "agent:m9-10-builder", note = "Eleven tools incl. set_clipboard (text or base64 PNG) and send_file; Call::SetClipboardImage/SendFile, Reply::FileSent, LOCAL_VERSION 2, 16 MiB frames towards the process, host check refuses image/file actions inside Act" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/run.rs"]
-stamp = { hash = "b3:67ec1c3ede7d4cb0", by = "agent:m9-9-builder", note = "M9-9: added channel/launcher (peer pid, jcontrol check, parent walk past shells, Linux /proc, Windows snapshot + WinTrust publisher), host refusing unknown/other launchers, the two new statuses, and launcher/windows.rs under Unsafe" }
-
-["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/server.rs"]
-stamp = { hash = "b3:c256461e3b8e19e9", by = "agent:builder-mcp-region", note = "Re-read the overview against the region argument on screenshot and the new src/crop.rs: added both to Layout; the depends-on crates (jc-core, jc-proto) are unchanged, png is a workspace dependency, no listener." }
+stamp = { hash = "b3:af30b936498d23bc", by = "agent:builder", note = "Re-read overview against run.rs: rewrote the run.rs bullet; jcontrol mcp now keeps the start-up ask's outcome and adds it to a not-approved refusal; rest unchanged" }
 
 ["CRATE-JC-NET#overview"."body"]
 stamp = { hash = "b3:b6dd28d5303981d1", by = "agent:pairing-fix", note = "Added TransportError::is_unanswered (timeout vs refused) to the transport paragraph; rest unchanged by the diff" }
@@ -781,7 +772,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "Windows subsystem bullet now says jcontrol --help/--version/unknown args borrow the terminal console via src/cli.rs and exit without starting the tray app; rest unchanged" }
+stamp = { hash = "b3:463f219d677e18c9", by = "agent:builder", note = "Re-read the whole overview: this branch's agent-connections.log paragraph and the Asking notice still hold. Merge of main brought #171 (jcontrol --help/--version answered without the tray app), which touches no agent behaviour. The merged CLI paragraph reads correctly beside ours." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -823,7 +814,7 @@ stamp = { hash = "b3:8a68a3128261a0fd", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:485692c19e788162", by = "agent:builder-help", note = "Windows subsystem bullet now says jcontrol --help/--version/unknown args borrow the terminal console via src/cli.rs and exit without starting the tray app; rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/mcp_cmd.rs"]
-stamp = { hash = "b3:488c3412287ad8ef", by = "agent:m9-9-builder", note = "M9-9: agents.rs now finds each connection's launcher, shows it in the prompt, binds it on approval and refuses and logs other launchers; prompt line no longer 'when the core names one'; rest unchanged" }
+stamp = { hash = "b3:79774bbc45a259fa", by = "agent:builder", note = "Re-read the agent wiring bullet: added agent-connections.log for launcher-lookup refusals and connection errors; mcp_cmd prints the new Asking notice, CLI text otherwise unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
 stamp = { hash = "b3:ce35ac1b84947fd5", by = "agent:builder-M3-6", note = "Re-read against M3-6: clipboard.rs gains connect_files (files after their list, landed files to the clipboard, pause cancels), transfer.rs gains for_clipboard/ClipboardFiles and received-file reports; OsClipboard and LateClipboard forward read_files/write_files; pairing.rs connects them. Rest unchanged." }
@@ -922,7 +913,7 @@ stamp = { hash = "b3:492c2e92fcb16db8", by = "agent:builder-M7-12", note = "M7-1
 stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs: colour_squares now lays the squares out last first in a right-to-left layout so they read left to right everywhere, and returns their rects; the theme bullet's list of widgets still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
-stamp = { hash = "b3:ae11f137960786ad", by = "agent:m9-10-builder", note = "Earlier notes hold (MCP page Paste text and Receive files, for_agents handles, send_file flow, write_unshared, pairing.rs hand-over). Merge of #140 (agent control on X11 and KDE Plasma): agents.rs bullet keeps ADR-0019 with main's X11 and Plasma backends; pairing.rs sentences still present" }
+stamp = { hash = "b3:0337a3b651fe75d7", by = "agent:builder", note = "Re-read the agent wiring bullet: added agent-connections.log for launcher-lookup refusals and connection errors; mcp_cmd prints the new Asking notice, CLI text otherwise unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
 stamp = { hash = "b3:84865fe725997d46", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
@@ -1666,44 +1657,44 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "re-read: no top-level jcontrol command-line usage described; --help change doesn't touch this section" }
+stamp = { hash = "b3:463f219d677e18c9", by = "agent:builder", note = "Re-read (first-start-ubuntu): covers no agent or MCP behaviour, so this branch's changes leave it true. Merge of main brought #171 (jcontrol --help/--version answered without the tray app), which touches no agent behaviour. Section still holds." }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "re-read: no top-level jcontrol command-line usage described; --help change doesn't touch this section" }
+stamp = { hash = "b3:463f219d677e18c9", by = "agent:builder", note = "Re-read (layout): covers no agent or MCP behaviour, so this branch's changes leave it true. Merge of main brought #171 (jcontrol --help/--version answered without the tray app), which touches no agent behaviour. Section still holds." }
 
 ["USER-GUIDE#mcp"."body"]
-stamp = { hash = "b3:6ee36ebad2ed8ac3", by = "agent:builder", note = "Re-read against #119: added that jcontrol mcp talks only to a JControl under the same account; rest holds" }
+stamp = { hash = "b3:bac1cdcdaa046c45", by = "agent:builder", note = "Re-read the MCP section; added a 'no prompt appears' paragraph: refusals now say how the pairing ask went, and agent-connections.log in the log folder" }
 
 ["USER-GUIDE#mcp"."dep:ADR-0019"]
 stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "re-read: no top-level jcontrol command-line usage described; --help change doesn't touch this section" }
+stamp = { hash = "b3:463f219d677e18c9", by = "agent:builder", note = "Re-read: this branch's 'no prompt appears' paragraph (refusals say how the pairing ask went; agent-connections.log) still holds. Merge of main brought #171 (jcontrol --help/--version answered without the tray app), which touches no agent behaviour." }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "re-read: no top-level jcontrol command-line usage described; --help change doesn't touch this section" }
+stamp = { hash = "b3:463f219d677e18c9", by = "agent:builder", note = "Re-read (name): covers no agent or MCP behaviour, so this branch's changes leave it true. Merge of main brought #171 (jcontrol --help/--version answered without the tray app), which touches no agent behaviour. Section still holds." }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:708d5650c7f593df", by = "agent:builder-nearby-pcs", note = "Step 1 turns on Discoverable on Pairing under Nearby PCs; step 2 goes to Pairing; the + Pair another PC paragraph now says Discoverable and Nearby PCs stay at the bottom of Pairing; Remove is on Pairing; page names match the renamed rail" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "re-read: no top-level jcontrol command-line usage described; --help change doesn't touch this section" }
+stamp = { hash = "b3:463f219d677e18c9", by = "agent:builder", note = "Re-read (pair): covers no agent or MCP behaviour, so this branch's changes leave it true. Merge of main brought #171 (jcontrol --help/--version answered without the tray app), which touches no agent behaviour. Section still holds." }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "re-read: no top-level jcontrol command-line usage described; --help change doesn't touch this section" }
+stamp = { hash = "b3:463f219d677e18c9", by = "agent:builder", note = "Re-read (sign-in): covers no agent or MCP behaviour, so this branch's changes leave it true. Merge of main brought #171 (jcontrol --help/--version answered without the tray app), which touches no agent behaviour. Section still holds." }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:2c561213a34395a7", by = "agent:builder", note = "Re-read: added Ctrl+Alt+Esc to bring a stuck pointer home, matching Crossing::forward's HOME_KEY check" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:3bf3b53c77c68bc4", by = "agent:builder-help", note = "re-read: no top-level jcontrol command-line usage described; --help change doesn't touch this section" }
+stamp = { hash = "b3:463f219d677e18c9", by = "agent:builder", note = "Re-read (use): covers no agent or MCP behaviour, so this branch's changes leave it true. Merge of main brought #171 (jcontrol --help/--version answered without the tray app), which touches no agent behaviour. Section still holds." }
 

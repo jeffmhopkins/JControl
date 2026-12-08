@@ -582,6 +582,7 @@ pub(crate) fn start_os(peers: &Peers, updates: Updates) -> Option<AgentWire> {
             return None;
         }
     };
+    let connections_log = connections_log(audit.path());
     let backend = crate::platform::agents().unwrap_or_else(|e| {
         eprintln!("jcontrol: agents can't act on this PC: {e}");
         let refused = Unsupported(e);
@@ -616,11 +617,12 @@ pub(crate) fn start_os(peers: &Peers, updates: Updates) -> Option<AgentWire> {
             match listener.accept().await {
                 Ok(stream) => {
                     let host = Arc::clone(&host);
+                    let log = connections_log.clone();
                     let peer = launcher::peer_pid(&stream);
                     tokio::spawn(async move {
-                        let launcher = find_launcher(peer).await;
+                        let launcher = find_launcher(peer, &log).await;
                         if let Err(e) = serve(stream, launcher, &*host).await {
-                            eprintln!("jcontrol: an agent's connection ended: {e}");
+                            note_connection(&log, &format!("an agent's connection ended: {e}"));
                         }
                     });
                 }
@@ -634,9 +636,12 @@ pub(crate) fn start_os(peers: &Peers, updates: Updates) -> Option<AgentWire> {
     Some(wire)
 }
 
-/// The program that started the `jcontrol mcp` whose process id is `peer`, or `None`, saying
-/// why, when it can't be found: then the agent is refused, never trusted.
-async fn find_launcher(peer: std::io::Result<u32>) -> Option<launcher::AgentLauncher> {
+/// The program that started the `jcontrol mcp` whose process id is `peer`, or `None`, noting
+/// why in `log`, when it can't be found: then the agent is refused, never trusted.
+async fn find_launcher(
+    peer: std::io::Result<u32>,
+    log: &std::path::Path,
+) -> Option<launcher::AgentLauncher> {
     let found = match peer {
         // Reading the process table, and on Windows checking a signature, blocks.
         Ok(pid) => tokio::task::spawn_blocking(move || launcher::find(pid))
@@ -645,8 +650,48 @@ async fn find_launcher(peer: std::io::Result<u32>) -> Option<launcher::AgentLaun
         Err(e) => Err(launcher::LauncherError::Peer(e)),
     };
     found
-        .inspect_err(|e| eprintln!("jcontrol: an agent was refused: {e}"))
+        .inspect_err(|e| note_connection(log, &format!("an agent was refused: {e}")))
         .ok()
+}
+
+/// The file, beside the agent log, where JControl notes each agent connection it refused or
+/// lost, and why. On Windows the window has no console, so stderr is lost: without this file
+/// an agent refused before it could ask to pair left no trace on this PC.
+const CONNECTIONS_LOG: &str = "agent-connections.log";
+
+/// The size [`CONNECTIONS_LOG`] is started over at.
+const MAX_CONNECTIONS_LOG: u64 = 256 * 1024;
+
+/// Where [`CONNECTIONS_LOG`] is, beside the agent log at `audit`.
+fn connections_log(audit: &std::path::Path) -> std::path::PathBuf {
+    audit
+        .parent()
+        .unwrap_or_else(|| std::path::Path::new("."))
+        .join(CONNECTIONS_LOG)
+}
+
+/// Notes `what` on stderr and, with the time, in the connections log at `log`, starting it
+/// over once it reaches [`MAX_CONNECTIONS_LOG`].
+fn note_connection(log: &std::path::Path, what: &str) {
+    use std::io::Write as _;
+    eprintln!("jcontrol: {what}");
+    let full = std::fs::metadata(log).is_ok_and(|m| m.len() >= MAX_CONNECTIONS_LOG);
+    let line = format!("{} {what}\n", jiff::Timestamp::now());
+    let written = log
+        .parent()
+        .map_or(Ok(()), std::fs::create_dir_all)
+        .and_then(|()| {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .write(true)
+                .append(!full)
+                .truncate(full)
+                .open(log)
+        })
+        .and_then(|mut file| file.write_all(line.as_bytes()));
+    if let Err(e) = written {
+        eprintln!("jcontrol: the agent connections log wasn't written: {e}");
+    }
 }
 
 /// Sends each peer message, in the order the service gave them.
@@ -1533,6 +1578,30 @@ impl Displays for Unsupported {
 
 #[cfg(test)]
 mod tests {
+    /// A refusal before an agent could ask to pair left no trace on Windows, whose window
+    /// has no stderr: it is now noted, with its reason, in a file beside the agent log.
+    #[test]
+    fn a_refused_connection_is_noted_beside_the_agent_log() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let log = connections_log(&dir.path().join("logs").join("agent-log.txt"));
+        assert_eq!(log, dir.path().join("logs").join(CONNECTIONS_LOG));
+        note_connection(&log, "an agent was refused: it has exited");
+        note_connection(&log, "an agent's connection ended: timed out");
+        let noted = std::fs::read_to_string(&log).expect("written");
+        let lines: Vec<&str> = noted.lines().collect();
+        assert_eq!(lines.len(), 2, "{noted}");
+        assert!(lines[0].ends_with(" an agent was refused: it has exited"));
+        // A full log starts over rather than growing without end.
+        std::fs::write(
+            &log,
+            vec![b'x'; usize::try_from(MAX_CONNECTIONS_LOG).expect("fits")],
+        )
+        .expect("filled");
+        note_connection(&log, "an agent was refused: again");
+        let noted = std::fs::read_to_string(&log).expect("written");
+        assert_eq!(noted.lines().count(), 1, "{noted}");
+    }
+
     use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
     use jc_core::agents::MemoryAgentStore;
