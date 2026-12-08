@@ -307,7 +307,7 @@ fn why_not(e: &ChannelError) -> String {
 }
 
 /// What the agent is told when it isn't approved.
-fn not_approved(status: AgentStatus) -> String {
+pub fn not_approved(status: AgentStatus) -> String {
     match status {
         AgentStatus::Approved => String::new(),
         AgentStatus::NotPaired | AgentStatus::PairingOff | AgentStatus::Declined => {
@@ -338,6 +338,16 @@ fn not_approved(status: AgentStatus) -> String {
         AgentStatus::UnknownLauncher => {
             "JControl refused this agent: it couldn't tell which program started this MCP \
              server. Start it from the MCP client, with the jcontrol that is running"
+                .to_owned()
+        }
+        AgentStatus::NetworkOff => {
+            "that PC doesn't take agents from other machines on the network: ask the user to \
+             turn on \"Agents from other machines on my network\" on JControl's MCP page there"
+                .to_owned()
+        }
+        AgentStatus::WrongMachine => {
+            "that PC refused this agent: it was approved from another machine. Remove it on \
+             JControl's MCP page and pair it again from this one"
                 .to_owned()
         }
     }

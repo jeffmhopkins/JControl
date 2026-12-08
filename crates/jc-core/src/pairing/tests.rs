@@ -198,3 +198,50 @@ fn a_rename_that_cant_be_saved_keeps_the_old_name() {
     assert!(matches!(store.set_name("Laptop"), Err(StoreError::Save(_))));
     assert_eq!(store.name(), "Desk");
 }
+
+/// Only machines of network agents approved on this PC pass the handshake, and only while
+/// this PC allows agents and network agents (ADR-0024).
+#[test]
+fn agent_machines_are_pins_only_for_agents_here_while_the_network_switch_is_on() {
+    use crate::settings::{AgentMachine, AgentSwitches, PairedAgent};
+    use jc_net::transport::Pins as _;
+
+    let store = store();
+    let (me, other_pc, mine, theirs) = (fp(1), fp(2), fp(0x33), fp(0x55));
+    for (agent, pc, machine) in [(fp(0x44), me, mine), (fp(0x66), other_pc, theirs)] {
+        store
+            .pair_agent(PairedAgent {
+                fingerprint: agent,
+                name: String::from("JBrain"),
+                pc,
+                pc_name: String::from("Desk"),
+                launcher: None,
+                machine: Some(AgentMachine {
+                    fingerprint: machine,
+                    name: String::from("jbrain"),
+                    address: String::from("192.168.1.40"),
+                }),
+            })
+            .expect("paired");
+    }
+    assert!(!store.is_agent_machine(&mine, &me), "switches off");
+    let on = AgentSwitches {
+        allow: true,
+        network: true,
+        ..AgentSwitches::default()
+    };
+    store.set_agent_switches(on).expect("saved");
+    assert!(store.is_agent_machine(&mine, &me));
+    assert!(
+        !store.is_agent_machine(&theirs, &me),
+        "an agent approved on another PC connects only to that PC"
+    );
+    assert!(!store.is_pinned(&mine), "a machine is not a PC");
+    store
+        .set_agent_switches(AgentSwitches {
+            network: false,
+            ..on
+        })
+        .expect("saved");
+    assert!(!store.is_agent_machine(&mine, &me), "network switch off");
+}

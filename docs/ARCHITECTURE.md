@@ -30,8 +30,8 @@ One Rust workspace. Each crate owns one thing:
 | Crate | Owns | Never |
 |---|---|---|
 | `jc-proto` | the wire messages, their encoding and `PROTOCOL_VERSION` | does I/O |
-| `jc-net` | QUIC connections, this PC's identity certificate, fingerprint pinning | trusts a peer it wasn't told to trust |
-| `jc-discovery` | mDNS-SD advertising and browsing (`_jcontrol._udp`): name and fingerprint only while discoverable, hourly pairing tags otherwise | connects to anything |
+| `jc-net` | QUIC connections, with PCs and with agents on other machines ([ADR-0024](adr/0024-network-agents.md)), this PC's identity certificate, fingerprint pinning | trusts a peer it wasn't told to trust |
+| `jc-discovery` | mDNS-SD advertising and browsing (`_jcontrol._udp`): name and fingerprint only while discoverable or pairing a network agent, hourly pairing tags otherwise | connects to anything |
 | `jc-transfer` | chunked file streams, progress, cancel, the landing folder | touches input or the clipboard |
 | `jc-core` | the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, the agent audit log, and the platform traits | calls an OS API |
 | `jc-mcp` | the MCP server ([ADR-0024](adr/0024-network-agents.md)): its tools, the user-only local channel `jcontrol mcp` connects to, and agent pairing requests | opens a network listener |
