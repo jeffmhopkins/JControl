@@ -97,7 +97,7 @@ One Rust workspace. Each crate owns one thing:
   events to the runtime through a bounded channel; nothing on that thread blocks on the
   network ([R-INPUT-002](RULES.md#R-INPUT-002)).
 - Between two paired PCs: one QUIC connection, with mutual TLS 1.3 on pinned certificates,
-  narrowed to one suite: the hybrid post-quantum X25519MLKEM768 key exchange, AES-256-GCM
+  narrowed to one traffic suite: the hybrid post-quantum X25519MLKEM768 key exchange, AES-256-GCM
   and ECDSA P-384 signatures, on `rustls` with the `aws-lc-rs` provider
   ([jc-net](crates/jc-net.md#overview)). One
   ordered stream carries control and input; each file transfer has its own stream, so a big

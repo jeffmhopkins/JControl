@@ -29,8 +29,10 @@ depends_on = ["ADR-0014", "ADR-0019"]
   installer or at sign-in opens no console window; a debug build keeps its console, for its
   logs. `jcontrol mcp` started from a terminal with nothing redirected borrows that
   terminal's console (`jc_platform_windows::console`), so `jcontrol mcp --help` and its
-  messages still show there; the tray app never does, so closing a terminal it was started
-  from doesn't end it. `packaging/windows/build.sh` refuses a console-subsystem `jcontrol.exe`.
+  messages still show there. So does `jcontrol --help`, `--version` or an argument it
+  doesn't know (`src/cli.rs`), which answer and exit without starting the tray app; the
+  tray app itself never borrows it, so closing a terminal it was started from doesn't end
+  it. `packaging/windows/build.sh` refuses a console-subsystem `jcontrol.exe`.
 - **Layout:**
   - `src/ui/theme/`: direction C, "Friendly", the look every page shares: the light and
     dark palettes, Figtree and Geist Mono, the rail's line icons, the widgets pages build
@@ -225,6 +227,9 @@ depends_on = ["ADR-0014", "ADR-0019"]
     (`jc_mcp::channel::launcher`, off the runtime since it blocks): the prompt shows it as
     "Started by …", approving binds the agent to it, and a later connection from that agent
     whose launcher differs or can't be found is refused and logged as a refused connection.
+    A connection refused because its launcher couldn't be found, or one that ended in an
+    error, is also noted with its reason and time in `agent-connections.log` beside the
+    audit log (started over at 256 KiB), since the Windows window has no stderr.
     An agent paired here before launchers were recorded counts as not paired, so it pairs
     again. A tool call names
     its PC by name or by the id `list_pcs` gives; `list_pcs` lists this PC, the connected

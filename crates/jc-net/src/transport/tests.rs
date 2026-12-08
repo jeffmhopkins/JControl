@@ -222,11 +222,21 @@ async fn connect_offering(
         pins: Arc::clone(&client.pins),
         provider: Arc::clone(&provider),
     };
+    connect_with_tls(client, server, provider, Arc::new(verifier)).await
+}
+
+/// Connects from `client`'s socket and certificate with `provider` and `verifier`.
+async fn connect_with_tls(
+    client: &Endpoint,
+    server: &Endpoint,
+    provider: Arc<rustls::crypto::CryptoProvider>,
+    verifier: Arc<dyn rustls::client::danger::ServerCertVerifier>,
+) -> Result<quinn::Connection, quinn::ConnectionError> {
     let mut tls = rustls::ClientConfig::builder_with_provider(provider)
         .with_protocol_versions(&[&rustls::version::TLS13])
         .unwrap()
         .dangerous()
-        .with_custom_certificate_verifier(Arc::new(verifier))
+        .with_custom_certificate_verifier(verifier)
         .with_client_auth_cert(vec![client.cert.clone()], client.key.clone_key())
         .unwrap();
     tls.alpn_protocols = vec![ALPN.to_vec()];
@@ -237,6 +247,147 @@ async fn connect_offering(
         .connect_with(config, server.local_addr().unwrap(), CERT_NAME)
         .unwrap()
         .await
+}
+
+/// A provider like ours whose only cipher suite is AES-128-GCM, the Initial packets' suite.
+fn aes_128_only() -> Arc<rustls::crypto::CryptoProvider> {
+    Arc::new(rustls::crypto::CryptoProvider {
+        cipher_suites: vec![rustls::crypto::aws_lc_rs::cipher_suite::TLS13_AES_128_GCM_SHA256],
+        ..suite::provider()
+    })
+}
+
+/// A server verifier that checks the signature but not the transcript's hash, so the test
+/// shows the server's own check.
+#[derive(Debug)]
+struct AnyHash(Arc<rustls::crypto::CryptoProvider>);
+
+impl rustls::client::danger::ServerCertVerifier for AnyHash {
+    fn verify_server_cert(
+        &self,
+        _end_entity: &CertificateDer<'_>,
+        _intermediates: &[CertificateDer<'_>],
+        _server_name: &rustls::pki_types::ServerName<'_>,
+        _ocsp_response: &[u8],
+        _now: rustls::pki_types::UnixTime,
+    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+        Ok(rustls::client::danger::ServerCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        _message: &[u8],
+        _cert: &CertificateDer<'_>,
+        _dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        Err(rustls::Error::General("TLS 1.2".into()))
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls13_signature(
+            message,
+            cert,
+            dss,
+            &self.0.signature_verification_algorithms,
+        )
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        vec![suite::SIGNATURE_SCHEME]
+    }
+}
+
+/// `future`'s output, or a panic if it takes over 10 s: a handshake that should have been
+/// refused but wasn't would otherwise wait on its peer's `Hello` until the idle timeout.
+async fn within_a_while<T>(future: impl std::future::Future<Output = T>) -> T {
+    tokio::time::timeout(std::time::Duration::from_secs(10), future)
+        .await
+        .expect("refused within 10 s")
+}
+
+#[tokio::test]
+async fn a_client_offering_only_aes_128_is_refused_by_the_server() {
+    let (client, server) = paired();
+    let accepted = accept_speaking(&server, Hello::ours());
+    let provider = aes_128_only();
+    let verifier = Arc::new(AnyHash(Arc::clone(&provider)));
+    // The client's side of the handshake ends with its own CertificateVerify, which the
+    // server checks after the client has finished, so the server's refusal comes as a close.
+    let at_client = within_a_while(async {
+        match connect_with_tls(&client, &server, provider, verifier).await {
+            Ok(conn) => conn.closed().await,
+            Err(e) => e,
+        }
+    })
+    .await;
+    assert!(
+        matches!(
+            &at_client,
+            quinn::ConnectionError::ConnectionClosed(close)
+                if close.reason.as_ref() == b"peer is incompatible: NoCipherSuitesInCommon"
+        ),
+        "{at_client:?}"
+    );
+    assert!(matches!(
+        accepted.await.unwrap(),
+        Err(TransportError::Connection(_))
+    ));
+    // The same client with our suites connects, so the suite is what was refused.
+    let accepted = accept_speaking(&server, Hello::ours());
+    let ours = suite::shared_provider();
+    let verifier = Arc::new(AnyHash(Arc::clone(&ours)));
+    assert!(
+        connect_with_tls(&client, &server, ours, verifier)
+            .await
+            .is_ok()
+    );
+    accepted.abort();
+}
+
+#[tokio::test]
+async fn a_server_choosing_aes_128_is_refused_by_the_client() {
+    let pins = PinSet::new();
+    let client = endpoint(&pins);
+    let identity = Identity::generate().unwrap();
+    pins.pin(identity.fingerprint());
+    let mut tls = rustls::ServerConfig::builder_with_provider(aes_128_only())
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(
+            vec![CertificateDer::from(identity.cert_der().to_vec())],
+            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(
+                identity.private_key_der().to_vec(),
+            )),
+        )
+        .unwrap();
+    tls.alpn_protocols = vec![ALPN.to_vec()];
+    let quic = QuicServerConfig::with_initial(Arc::new(tls), initial_suite().unwrap()).unwrap();
+    let server = quinn::Endpoint::server(
+        quinn::ServerConfig::with_crypto(Arc::new(quic)),
+        "127.0.0.1:0".parse().unwrap(),
+    )
+    .unwrap();
+    let accepting = {
+        let server = server.clone();
+        tokio::spawn(async move { server.accept().await.unwrap().await })
+    };
+    let refused =
+        within_a_while(client.connect(server.local_addr().unwrap(), identity.fingerprint())).await;
+    assert!(
+        matches!(
+            &refused,
+            Err(TransportError::Connection(ConnectionError::TransportError(e)))
+                if e.to_string().contains("NoCipherSuitesInCommon")
+        ),
+        "{refused:?}"
+    );
+    accepting.abort();
 }
 
 #[tokio::test]
