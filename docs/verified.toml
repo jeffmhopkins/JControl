@@ -886,7 +886,7 @@ stamp = { hash = "b3:f181b99768c92412", by = "agent:builder-M2-6", note = "Re-re
 stamp = { hash = "b3:1da0c076c5de8bbc", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mcp.rs"]
-stamp = { hash = "b3:51678235191b0b9e", by = "agent:builder-activity-overflow", note = "Re-read after merging main. This branch: the activity log lays out time, agent and a wrapping action per row instead of a Grid, and the footer wraps before its button; 'the latest log entries' still holds. The merge brought PR 195's 'Where agents may connect from' card and network-agent lines and PR 198's rail order; the section already describes both, and neither touches the log, which the overview's wording still matches." }
+stamp = { hash = "b3:ea942ab0c9dc6c83", by = "agent:builder-activity-overflow", note = "Re-read against removing a stray doc comment line above LOG_GAP in ui/pages/mcp.rs (review N1 on #202); comment-only change, the overview's 'the latest log entries' still holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
 stamp = { hash = "b3:9d01386b40da3497", by = "agent:about-page", note = "Edited: rail lists About; about.rs described (mark, shared Version row, repo/releases links, licence). Merge brought #186's per-monitor DPI text for the border; re-read, holds." }
