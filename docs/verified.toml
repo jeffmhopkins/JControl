@@ -97,7 +97,7 @@ stamp = { hash = "b3:219c1665e82c6d61", by = "agent:reviewer-fix", note = "Revie
 stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewrote: ops/maintainer.md and heads/<role>.txt added, hw/ files dropped for the hardware issue, every file's format and day-0 content; roster tables match plan.rs (role table skipped, row table read, merged/ended finished) per TOOL#plans" }
 
 ["ARCH#components"."body"]
-stamp = { hash = "b3:e5cec0baf4061561", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the components table and boundaries: jc-mcp's row and every crate's line still hold; list_windows isn't built yet." }
+stamp = { hash = "b3:ffafb21cfe5161a9", by = "agent:one-click-update", note = "jcontrol row names the updater and ADR-0021. Merge of main (#178, #181): ADR-0019 links now point at the proposed ADR-0022 and pairing countdowns keep one width; nothing touches the updater; the jc-mcp row now links ADR-0022" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
 stamp = { hash = "b3:6d05ff4593b40a97", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
@@ -124,7 +124,7 @@ stamp = { hash = "b3:3efe64bb4e643b4b", by = "agent:builder-mcp-windows", note =
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
+stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: crate rows and boundaries hold with list_windows. The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the components table; jcontrol's row still holds." }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -790,10 +790,13 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read: wiring maps AgentResult::Windows to the MCP reply and the MCP page's log says Listed <n> windows on <PC>, never titles; added that line." }
+stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: the MCP page's log says Listed <n> windows on <PC>, never titles, still in place. The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the merged overview; both hold together." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
+
+["CRATE-JCONTROL#overview"."dep:ADR-0021"]
+stamp = { hash = "b3:5e48e941e9885a3c", by = "agent:one-click-update", note = "Round 1 N2-N4: src/update/ now says pick passes over a newer release without this platform's file, What's new opens only the repo's releases/ pages, and apt-get runs with --no-remove; re-read against update/mod.rs and install.rs" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0022"]
 stamp = { hash = "b3:d267bab4ddb9ff48", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: the jcontrol mcp wiring it describes is unchanged." }
@@ -811,7 +814,7 @@ stamp = { hash = "b3:72fee0a8683c76d1", by = "agent:builder-M7-8", note = "M7-8:
 stamp = { hash = "b3:cd22d07a7f87c032", by = "agent:builder-help", note = "Windows subsystem bullet now says jcontrol --help/--version/unknown args borrow the terminal console via src/cli.rs and exit without starting the tray app; rest unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/dbusmenu.rs"]
-stamp = { hash = "b3:afe718b3623118e2", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
+stamp = { hash = "b3:77e651d4b59a7770", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/mod.rs"]
 stamp = { hash = "b3:c1ca0312ee68fa21", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
@@ -826,10 +829,10 @@ stamp = { hash = "b3:710e0ab349fcc5c8", by = "agent:builder-M5-5", note = "Re-re
 stamp = { hash = "b3:5dac02629f3457ed", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/tray.rs"]
-stamp = { hash = "b3:8a68a3128261a0fd", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
+stamp = { hash = "b3:0e4ba9baf8beb009", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
-stamp = { hash = "b3:485692c19e788162", by = "agent:builder-help", note = "Windows subsystem bullet now says jcontrol --help/--version/unknown args borrow the terminal console via src/cli.rs and exit without starting the tray app; rest unchanged" }
+stamp = { hash = "b3:e71533e6b2c0f1ee", by = "agent:one-click-update", note = "Updater in Owns and src/update/ in Layout, Version row in this_pc.rs, tray line. Merge of main (#171-#177) adds jcontrol --help/--version (cli.rs) and agent-connections.log; nothing in it touches the updater; re-read the merged Windows-subsystem and MCP lines, which hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/mcp_cmd.rs"]
 stamp = { hash = "b3:79774bbc45a259fa", by = "agent:builder", note = "Re-read the agent wiring bullet: added agent-connections.log for launcher-lookup refusals and connection errors; mcp_cmd prints the new Asking notice, CLI text otherwise unchanged" }
@@ -844,7 +847,7 @@ stamp = { hash = "b3:afcb9849cf15ac3c", by = "agent:claude-m9-7", note = "Re-rea
 stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/menu.rs"]
-stamp = { hash = "b3:7b22adc5234173c7", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
+stamp = { hash = "b3:781f7402ba782f9a", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/mod.rs"]
 stamp = { hash = "b3:501e6d86fca0e5c1", by = "agent:builder-M9-5", note = "Re-read the overview against M9-5: added the MCP page and prompt (ui/pages/mcp.rs), the agent banner (ui/banner/) and the tray dot (tray/agent.rs), and noted they stay unshown until M9-6 wires them; the rest of the section is unchanged by this diff" }
@@ -853,7 +856,7 @@ stamp = { hash = "b3:501e6d86fca0e5c1", by = "agent:builder-M9-5", note = "Re-re
 stamp = { hash = "b3:de2c951fa73aa4cb", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/windows.rs"]
-stamp = { hash = "b3:c6468e290ae02ecb", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
+stamp = { hash = "b3:0ce8ed5ba8f10892", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/banner/mod.rs"]
 stamp = { hash = "b3:8d8fe3b0c5435092", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
@@ -883,7 +886,7 @@ stamp = { hash = "b3:986553826a1ee187", by = "agent:builder-nearby-pcs", note = 
 stamp = { hash = "b3:b761eaeb5fafdfa4", by = "agent:builder", note = "Re-read against both changes: the MCP pairing box restyle (fixed-width time left, two steps, command field with Copy) and the Discoverable note's countdown now in Geist Mono through a new rows helper in theme/widgets. The lines on the Agent pairing switch, the Discoverable switch with its countdown and the theme widgets still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/this_pc.rs"]
-stamp = { hash = "b3:a9e26f5f9c56aaf5", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
+stamp = { hash = "b3:6942df3e6713dee1", by = "agent:one-click-update", note = "Re-read after replacing the bar's float cast with thousandths in this_pc.rs; the Version row text in Layout still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/transfers.rs"]
 stamp = { hash = "b3:72ebbf7ad42403f1", by = "agent:builder-M7-11", note = "M7-11: the Transfers page bullet now says the shell turns Change folder into the OS picker parented to the window (FolderPick::over); transfer.rs's sentence says it awaits that picker, or its own without one, on a thread of its own. The shell bullet and the rest hold." }
@@ -898,7 +901,7 @@ stamp = { hash = "b3:63ef54324b9287be", by = "agent:builder", note = "Re-read th
 stamp = { hash = "b3:87e8d6f17586f576", by = "agent:builder", note = "Re-read the shell paragraph on top of main's Pairing page: added the other-sharing-app watch and card; main's page summary still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
-stamp = { hash = "b3:f639046465b3f8c6", by = "agent:builder", note = "Re-read the shell paragraph on top of main's Pairing page: added the other-sharing-app watch and card; main's page summary still holds" }
+stamp = { hash = "b3:07946be550ccca11", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/paused.rs"]
 stamp = { hash = "b3:c7198ea90ad19606", by = "agent:builder-M7-12", note = "M7-12: re-read the shell bullet and the core's pause sentence against paused.rs, ShellState::resume (SetPaused(false) on the outbox) and the palette's warn/warn_ink; added the card to the shell bullet, the core sentence still holds." }
@@ -910,7 +913,7 @@ stamp = { hash = "b3:020ea98d56a6c304", by = "agent:builder-nearby-pcs", note = 
 stamp = { hash = "b3:9736f88e69d3e71b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
-stamp = { hash = "b3:353f37d9a3932b4c", by = "agent:builder", note = "Re-read the shell paragraph on top of main's Pairing page: added the other-sharing-app watch and card; main's page summary still holds" }
+stamp = { hash = "b3:0960b38b690513f1", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
 stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
@@ -929,6 +932,15 @@ stamp = { hash = "b3:492c2e92fcb16db8", by = "agent:builder-M7-12", note = "M7-1
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/widgets.rs"]
 stamp = { hash = "b3:ed4f1ffc38d8e306", by = "agent:builder", note = "Re-read against both changes: the MCP pairing box restyle (fixed-width time left, two steps, command field with Copy) and the Discoverable note's countdown now in Geist Mono through a new rows helper in theme/widgets. The lines on the Agent pairing switch, the Discoverable switch with its countdown and the theme widgets still hold" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/update/fetch.rs"]
+stamp = { hash = "b3:12dee4200a22c2c3", by = "agent:one-click-update", note = "Re-read: src/update/ now says fetch.rs trusts the OS's root certificates through rustls-native-certs (platform-verifier dropped for its CDLA root list); rest of the updater text and the merged lines still hold" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/update/install.rs"]
+stamp = { hash = "b3:95d6673f7b6ca1fb", by = "agent:one-click-update", note = "Round 1 N2-N4: src/update/ now says pick passes over a newer release without this platform's file, What's new opens only the repo's releases/ pages, and apt-get runs with --no-remove; re-read against update/mod.rs and install.rs" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/update/mod.rs"]
+stamp = { hash = "b3:7ae34e4c4aa9f03c", by = "agent:one-click-update", note = "Round 1 N2-N4: src/update/ now says pick passes over a newer release without this platform's file, What's new opens only the repo's releases/ pages, and apt-get runs with --no-remove; re-read against update/mod.rs and install.rs" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
 stamp = { hash = "b3:3714832ea8f9567e", by = "agent:builder-mcp-windows", note = "Re-read: wiring maps AgentResult::Windows to the MCP reply and the MCP page's log says Listed <n> windows on <PC>, never titles; added that line." }
@@ -1675,13 +1687,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, which gained the MCP page's window-list log line. Nothing in this section is about agents; it still holds." }
+stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: only CRATE-JCONTROL#overview changed under it (MCP log line). The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the section, including the use section's tray line that now names Check for updates; it still holds." }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, which gained the MCP page's window-list log line. Nothing in this section is about agents; it still holds." }
+stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: only CRATE-JCONTROL#overview changed under it (MCP log line). The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the section, including the use section's tray line that now names Check for updates; it still holds." }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:581d6b2a72087827", by = "agent:builder-mcp-windows", note = "Re-read and edited: screenshots of part of a PC and listing windows in the intro, the window count in the log, and under Screenshots that it also lists window titles, on Windows and Ubuntu on Xorg only." }
@@ -1690,29 +1702,35 @@ stamp = { hash = "b3:581d6b2a72087827", by = "agent:builder-mcp-windows", note =
 stamp = { hash = "b3:d267bab4ddb9ff48", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the whole MCP section: switches, pairing, banner, log and caveats all match ADR-0022; list_windows isn't built yet, so the guide doesn't mention it." }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read and edited: screenshots of part of a PC and listing windows in the intro, the window count in the log, and under Screenshots that it also lists window titles, on Windows and Ubuntu on Xorg only." }
+stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: region screenshots, list_windows, the window count in the log and the Screenshots note on titles. The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the MCP section; it still holds." }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, which gained the MCP page's window-list log line. Nothing in this section is about agents; it still holds." }
+stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: only CRATE-JCONTROL#overview changed under it (MCP log line). The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the section, including the use section's tray line that now names Check for updates; it still holds." }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:708d5650c7f593df", by = "agent:builder-nearby-pcs", note = "Step 1 turns on Discoverable on Pairing under Nearby PCs; step 2 goes to Pairing; the + Pair another PC paragraph now says Discoverable and Nearby PCs stay at the bottom of Pairing; Remove is on Pairing; page names match the renamed rail" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, which gained the MCP page's window-list log line. Nothing in this section is about agents; it still holds." }
+stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: only CRATE-JCONTROL#overview changed under it (MCP log line). The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the section, including the use section's tray line that now names Check for updates; it still holds." }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, which gained the MCP page's window-list log line. Nothing in this section is about agents; it still holds." }
+stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: only CRATE-JCONTROL#overview changed under it (MCP log line). The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the section, including the use section's tray line that now names Check for updates; it still holds." }
+
+["USER-GUIDE#update"."body"]
+stamp = { hash = "b3:dab124248a3eb47d", by = "agent:one-click-update", note = "New section: check only on press, This PC row and tray line, SHA-256 check, Windows silent, Ubuntu password once, restart, update every PC, .deb only; matches src/update/" }
+
+["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "New from #175, stale here only because this branch changed CRATE-JCONTROL#overview (the MCP page's window-list log line). Re-read the Update section; nothing in it depends on that line, and it holds." }
 
 ["USER-GUIDE#use"."body"]
-stamp = { hash = "b3:2c561213a34395a7", by = "agent:builder", note = "Re-read: added Ctrl+Alt+Esc to bring a stuck pointer home, matching Crossing::forward's HOME_KEY check" }
+stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:7d72f9cd5825059b", by = "agent:builder-mcp-windows", note = "Re-read; its only changed dependency is CRATE-JCONTROL#overview, which gained the MCP page's window-list log line. Nothing in this section is about agents; it still holds." }
+stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: only CRATE-JCONTROL#overview changed under it (MCP log line). The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the section, including the use section's tray line that now names Check for updates; it still holds." }
 

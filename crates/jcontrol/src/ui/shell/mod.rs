@@ -28,6 +28,7 @@ use crate::ui::pages::transfers::TransferAction;
 use crate::ui::pages::{self, onboarding};
 use crate::ui::prompt;
 use crate::ui::theme::{self, Palette, palette::LIGHT};
+use crate::update::{UpdateStatus, Updater};
 use crate::wire::transfer::FolderPick;
 
 use link::{ShellCommand, ShellLink, ShellUpdate};
@@ -74,6 +75,8 @@ struct Shell {
     tray: Option<Box<dyn Tray>>,
     tray_actions: Receiver<TrayAction>,
     dark: bool,
+    /// Checks for and installs updates, off the window's thread (ADR-0021).
+    updater: Updater,
 }
 
 impl Shell {
@@ -95,6 +98,7 @@ impl Shell {
             tray,
             tray_actions: rx,
             dark,
+            updater: Updater::default(),
         }
     }
 
@@ -102,6 +106,20 @@ impl Shell {
         if let Some(c) = command {
             // The core may not be listening yet; the window works without it.
             let _ = self.link.commands.send(c);
+        }
+    }
+
+    /// Starts the check or update the user asked for, and quits once an installer has taken
+    /// over, so the new version can start.
+    fn update(&mut self, ctx: &Context) {
+        if let Some(request) = self.state.update_request.take() {
+            self.updater.start(ctx, request);
+        }
+        self.state.update = self.updater.status();
+        if self.state.update == UpdateStatus::Restarting && !self.state.quitting {
+            let (effect, command) = self.state.on_tray(TrayAction::Quit);
+            self.send(command);
+            self.act(ctx, effect);
         }
     }
 
@@ -182,6 +200,7 @@ impl eframe::App for Shell {
             self.send(command);
             self.act(ctx, effect);
         }
+        self.update(ctx);
         if ctx.input(|i| i.viewport().close_requested()) {
             let (effect, command) = self.state.on_close(self.tray.is_some());
             self.send(command);

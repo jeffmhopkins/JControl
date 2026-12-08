@@ -12,8 +12,8 @@ use super::png;
 use super::sni::Shared;
 use crate::tray::icon::square;
 use crate::tray::menu::{
-    ID_DISCOVERABLE, ID_PAUSE, ID_QUIT, ID_SETTINGS, ID_STOP_AGENT, TITLE, TrayAction, TrayMenu,
-    action_for,
+    ID_DISCOVERABLE, ID_PAUSE, ID_QUIT, ID_SETTINGS, ID_STOP_AGENT, ID_UPDATE, TITLE, TrayAction,
+    TrayMenu, action_for,
 };
 
 /// The object path the menu is served at.
@@ -39,6 +39,7 @@ const QUIT_ID: i32 = 9;
 const STOP_AGENT_ID: i32 = 10;
 const SEP_AGENT: i32 = 11;
 const NOTICE_ID: i32 = 12;
+const UPDATE_ID: i32 = 13;
 const PC_BASE: i32 = 100;
 
 /// One line of the menu.
@@ -148,6 +149,7 @@ pub(crate) fn items(menu: &TrayMenu) -> Vec<Item> {
         pause,
         Item::text(DISCOVERABLE_ID, "Make discoverable", true),
         Item::text(SETTINGS_ID, "Settings…", true),
+        Item::text(UPDATE_ID, menu.update.label(), menu.update.enabled()),
         Item::separator(SEP_QUIT),
         Item::text(QUIT_ID, "Quit JControl", true),
     ]);
@@ -162,6 +164,7 @@ pub(crate) fn action_of(id: i32) -> Option<TrayAction> {
         SETTINGS_ID => ID_SETTINGS,
         QUIT_ID => ID_QUIT,
         STOP_AGENT_ID => ID_STOP_AGENT,
+        UPDATE_ID => ID_UPDATE,
         _ => return None,
     };
     action_for(key)
@@ -350,6 +353,7 @@ mod tests {
                 .collect(),
             paused,
             files_too_large: false,
+            update: crate::tray::menu::UpdateLine::Check,
             agent: false,
         }
     }
@@ -383,6 +387,7 @@ mod tests {
                 "Pause sharing",
                 "Make discoverable",
                 "Settings…",
+                "Check for updates…",
                 "-",
                 "Quit JControl"
             ]
@@ -429,6 +434,7 @@ mod tests {
             Some(TrayAction::MakeDiscoverable)
         );
         assert_eq!(action_of(QUIT_ID), Some(TrayAction::Quit));
+        assert_eq!(action_of(UPDATE_ID), Some(TrayAction::Update));
         for id in [
             ROOT, TITLE_ID, STATUS_ID, SEP_TOP, SEP_PCS, SEP_QUIT, PC_BASE,
         ] {
