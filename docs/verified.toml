@@ -942,6 +942,9 @@ stamp = { hash = "b3:95d6673f7b6ca1fb", by = "agent:one-click-update", note = "R
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/update/mod.rs"]
 stamp = { hash = "b3:7ae34e4c4aa9f03c", by = "agent:one-click-update", note = "Round 1 N2-N4: src/update/ now says pick passes over a newer release without this platform's file, What's new opens only the repo's releases/ pages, and apt-get runs with --no-remove; re-read against update/mod.rs and install.rs" }
 
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
+stamp = { hash = "b3:52ea9b19762f8f0e", by = "agent:builder", note = "Shots now forwards windows() to the backend and wire/agents Unsupported answers it; no text names the forwarding. Merge brought #186's per-monitor DPI border text, unrelated to the window list; re-read, holds" }
+
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
 stamp = { hash = "b3:84865fe725997d46", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
 
