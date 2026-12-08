@@ -17,6 +17,7 @@ const ALL_ON: AgentSwitches = AgentSwitches {
     other_pcs: true,
     clipboard: true,
     files: true,
+    network: false,
 };
 
 fn agent_on(pc: Fingerprint) -> PairedAgent {
@@ -26,6 +27,7 @@ fn agent_on(pc: Fingerprint) -> PairedAgent {
         pc,
         pc_name: String::from("pc"),
         launcher: None,
+        machine: None,
     }
 }
 
@@ -735,6 +737,7 @@ fn a_removal_reaches_every_pc_once_and_does_not_loop() {
         Agent::Approved(ApprovedAgent {
             agent: AGENT,
             name: String::from("again"),
+            machine: None,
         }),
         now,
         &mut out,
@@ -849,6 +852,7 @@ fn a_removal_made_while_the_host_is_away_survives_a_restart() {
         Agent::Approved(ApprovedAgent {
             agent: AGENT,
             name: String::from("Claude Desktop"),
+            machine: None,
         }),
         now,
         &mut out,
@@ -894,6 +898,7 @@ fn a_peer_cannot_take_over_an_agent_hosted_here() {
         Agent::Approved(ApprovedAgent {
             agent: AGENT,
             name: String::from("impostor"),
+            machine: None,
         }),
         Instant::now(),
         &mut out,
@@ -1519,4 +1524,135 @@ fn a_peers_window_list_over_the_limits_fails() {
             "the other PC sent a bad window list"
         ))]
     );
+}
+
+// ---- network agents (ADR-0024) ----
+
+const MACHINE: Fingerprint = Fingerprint([0x33; 32]);
+
+fn machine(address: &str) -> AgentMachine {
+    AgentMachine {
+        fingerprint: MACHINE,
+        name: String::from("jbrain"),
+        address: address.to_owned(),
+    }
+}
+
+/// A host and a target, connected, with the network agent approved on the host's prompt.
+fn network_pair(host_switches: AgentSwitches, target_switches: AgentSwitches) -> (Pc, Pc) {
+    let mut host = pc(HOST, &[TARGET], host_switches, None);
+    let mut target = pc(TARGET, &[HOST], target_switches, None);
+    let mut out = Vec::new();
+    host.service.connected(TARGET, &mut out);
+    target.service.connected(HOST, &mut out);
+    host.service
+        .approve_network(AGENT, "JBrain", machine("192.168.1.40"), &mut out)
+        .expect("approves");
+    let now = Instant::now();
+    let mut seen = Vec::new();
+    for (_, message) in sent(&out) {
+        target.service.received(HOST, message, now, &mut seen);
+    }
+    (host, target)
+}
+
+#[test]
+fn a_network_agent_reaches_its_pc_only_through_the_network_switch() {
+    let (mut host, _) = network_pair(ALL_ON, ALL_ON);
+    let now = Instant::now();
+    let (result, _) = local(&mut host, AgentAction::ListMonitors, now);
+    assert_eq!(result, AgentResult::Refused(AgentRefusal::NetworkOff));
+    let logged = host.audit.entries().expect("reads");
+    assert_eq!(
+        logged[0].outcome,
+        AuditOutcome::Refused(AgentSwitch::Network)
+    );
+    assert_eq!(
+        logged[0].machine,
+        Some(AuditMachine {
+            name: String::from("jbrain"),
+            address: String::from("192.168.1.40"),
+        })
+    );
+
+    let on = AgentSwitches {
+        network: true,
+        other_pcs: false,
+        ..ALL_ON
+    };
+    host.store.set_switches(on);
+    let (result, _) = local(&mut host, AgentAction::ListMonitors, now);
+    assert!(matches!(result, AgentResult::Monitors(_)), "{result:?}");
+}
+
+#[test]
+fn a_relayed_network_agent_needs_the_targets_network_switch_not_other_pcs() {
+    let host_on = AgentSwitches {
+        network: true,
+        ..ALL_ON
+    };
+    // The target allows agents on the user's other PCs, but not network agents.
+    let (mut host, mut target) = network_pair(host_on, ALL_ON);
+    let now = Instant::now();
+    assert_eq!(
+        relayed(&mut host, &mut target, AgentAction::ListMonitors, now),
+        AgentResult::Refused(AgentRefusal::NetworkOff)
+    );
+    target.store.set_switches(AgentSwitches {
+        network: true,
+        other_pcs: false,
+        ..ALL_ON
+    });
+    let result = relayed(&mut host, &mut target, AgentAction::ListMonitors, now);
+    assert!(matches!(result, AgentResult::Monitors(_)), "{result:?}");
+    let entry = target
+        .store
+        .agent_settings()
+        .paired_agent(&AGENT)
+        .cloned()
+        .expect("announced");
+    assert_eq!(entry.pc, HOST);
+    assert_eq!(entry.machine, Some(machine("192.168.1.40")));
+    assert_eq!(entry.launcher, None);
+}
+
+#[test]
+fn a_new_address_is_recorded_and_announced_but_never_needed() {
+    let on = AgentSwitches {
+        network: true,
+        ..ALL_ON
+    };
+    let (mut host, mut target) = network_pair(on, on);
+    let mut out = Vec::new();
+    host.service
+        .network_agent_seen(AGENT, "192.168.1.41", &mut out);
+    let now = Instant::now();
+    let mut seen = Vec::new();
+    for (_, message) in sent(&out) {
+        target.service.received(HOST, message, now, &mut seen);
+    }
+    for store in [&host.store, &target.store] {
+        let entry = store.agent_settings().paired_agent(&AGENT).cloned();
+        assert_eq!(
+            entry.and_then(|a| a.machine).map(|m| m.address),
+            Some(String::from("192.168.1.41"))
+        );
+    }
+    // The same address again changes nothing and sends nothing.
+    let mut again = Vec::new();
+    host.service
+        .network_agent_seen(AGENT, "192.168.1.41", &mut again);
+    assert!(again.is_empty(), "{again:?}");
+}
+
+#[test]
+fn a_removed_network_agent_is_never_approved_again() {
+    let (mut host, _) = network_pair(ALL_ON, ALL_ON);
+    let mut out = Vec::new();
+    host.service.remove(AGENT, &mut out);
+    assert!(matches!(
+        host.service
+            .approve_network(AGENT, "JBrain", machine("192.168.1.40"), &mut out),
+        Err(ApproveError::Removed)
+    ));
 }

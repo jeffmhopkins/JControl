@@ -280,6 +280,8 @@ pub enum AgentRefusal {
     ClipboardOff,
     /// The target's files switch is off (ADR-0019).
     FilesOff,
+    /// The target's "Agents from other machines on my network" switch is off (ADR-0024).
+    NetworkOff,
 }
 
 impl AgentRefusal {
@@ -295,6 +297,7 @@ impl AgentRefusal {
             Self::OtherPcsOff => Some("Agents on my other PCs"),
             Self::ClipboardOff => Some("Clipboard"),
             Self::FilesOff => Some("Files"),
+            Self::NetworkOff => Some("Agents from other machines on my network"),
             Self::NotApproved | Self::StoppedByUser | Self::NoSuchMonitor | Self::TooLarge => None,
         }
     }
@@ -406,6 +409,20 @@ pub struct ApprovedAgent {
     pub agent: Fingerprint,
     /// The agent's name, as it gave it when it asked to pair. Untrusted text.
     pub name: String,
+    /// For a network agent (ADR-0024), the machine it runs on; `None` for an agent running
+    /// on the sender itself.
+    pub machine: Option<ApprovedMachine>,
+}
+
+/// The machine a network agent runs on (ADR-0024): not one of the user's PCs.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct ApprovedMachine {
+    /// The fingerprint of the machine's identity, pinned when the agent was approved.
+    pub fingerprint: Fingerprint,
+    /// The machine's name, as it gave it. Untrusted text.
+    pub name: String,
+    /// The address it last connected from, as text, such as `192.168.1.40`.
+    pub address: String,
 }
 
 /// The agent messages.
@@ -503,6 +520,7 @@ mod tests {
             AgentRefusal::TooLarge,
             AgentRefusal::ClipboardOff,
             AgentRefusal::FilesOff,
+            AgentRefusal::NetworkOff,
         ];
         for refusal in refusals {
             round_trip(&Agent::Reply(AgentReply::Refused { id: 9, refusal }));
@@ -583,6 +601,16 @@ mod tests {
         round_trip(&Agent::Approved(ApprovedAgent {
             agent,
             name: String::from("Claude Desktop"),
+            machine: None,
+        }));
+        round_trip(&Agent::Approved(ApprovedAgent {
+            agent,
+            name: String::from("JBrain"),
+            machine: Some(ApprovedMachine {
+                fingerprint: Fingerprint([9; 32]),
+                name: String::from("jbrain"),
+                address: String::from("192.168.1.40"),
+            }),
         }));
         round_trip(&Agent::Removed(agent));
     }

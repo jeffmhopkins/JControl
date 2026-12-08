@@ -9,7 +9,10 @@
 //! ([`crate::agent_key`]). The process then says where the agent stands with
 //! [`FromMain::Status`]. Only an [`AgentStatus::Approved`] agent's calls are acted on.
 //!
-//! These types never leave the PC: the messages a PC relays to a peer are `jc-proto`'s.
+//! For a local agent these types never leave the PC: the messages a PC relays to a peer are
+//! `jc-proto`'s. A network agent (ADR-0024) sends the same frames over its QUIC link, after
+//! the link's hellos agree on `PROTOCOL_VERSION`; so a change here that alters their
+//! encoding bumps both [`LOCAL_VERSION`] and `PROTOCOL_VERSION` (R-NET-002).
 
 use jc_proto::msg::{AgentAction, AgentRefusal, AgentWindow, Monitors};
 use serde::{Deserialize, Serialize};
@@ -93,6 +96,12 @@ pub enum AgentStatus {
     /// The program that started this `jcontrol mcp` couldn't be identified, or the channel's
     /// other end isn't this JControl's own `jcontrol`: the agent is never paired or served.
     UnknownLauncher,
+    /// A network agent (ADR-0024), but this PC's "Agents from other machines on my network"
+    /// switch is off: it is neither paired nor served.
+    NetworkOff,
+    /// A network agent whose key was approved with another machine's identity, or a key
+    /// approved on this PC's own channel arriving over the network: refused, and logged.
+    WrongMachine,
 }
 
 /// A PC, as named in a tool call: its name or its id from `list_pcs`. The process resolves

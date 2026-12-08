@@ -59,22 +59,28 @@ use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
 use jc_proto::msg::{
-    Agent, AgentAction, AgentRefusal, AgentReply, AgentRequest, AgentWindow, ApprovedAgent, Button,
-    ButtonEvent, KeyEvent, MAX_AGENT_CLIPBOARD_LEN, MAX_AGENT_FILE_NAME_LEN, MAX_CHORD_KEYS,
-    MAX_CLIPBOARD_LEN, MAX_SCREENSHOT_LEN, MAX_TYPED_TEXT_LEN, Message, Monitor, MonitorPoint,
-    Monitors, Position, Press, SCREENSHOT_CHUNK_LEN, ScreenshotChunk, ScreenshotStart,
+    Agent, AgentAction, AgentRefusal, AgentReply, AgentRequest, AgentWindow, ApprovedAgent,
+    ApprovedMachine, Button, ButtonEvent, KeyEvent, MAX_AGENT_CLIPBOARD_LEN,
+    MAX_AGENT_FILE_NAME_LEN, MAX_CHORD_KEYS, MAX_CLIPBOARD_LEN, MAX_SCREENSHOT_LEN,
+    MAX_TYPED_TEXT_LEN, Message, Monitor, MonitorPoint, Monitors, Position, Press,
+    SCREENSHOT_CHUNK_LEN, ScreenshotChunk, ScreenshotStart,
 };
 
-use crate::audit::{AuditAction, AuditEntry, AuditLog, AuditOutcome, AuditTarget, ImageSize};
+use crate::audit::{
+    AuditAction, AuditEntry, AuditLog, AuditMachine, AuditOutcome, AuditTarget, ImageSize,
+};
 use crate::pairing::StoreError;
 use crate::platform::{HeldInput, InputInject, PlatformError, ScreenCapture, Screenshot};
 use crate::settings::{
-    AgentAbility, AgentLauncher, AgentSettings, AgentSwitch, Fingerprint, PairedAgent,
+    AgentAbility, AgentLauncher, AgentMachine, AgentSettings, AgentSwitch, Fingerprint, PairedAgent,
 };
 
 /// The longest agent name kept, in bytes. A longer one from a peer or from `jcontrol mcp`
 /// is cut at a character boundary before it is stored, shown or logged.
 pub const MAX_AGENT_NAME_LEN: usize = 64;
+
+/// The longest network agent address kept, in bytes: an IPv6 address with a zone fits.
+pub const MAX_ADDRESS_LEN: usize = 64;
 
 /// The longest failure reason passed on to an agent, in bytes; a longer one is cut.
 pub const MAX_REASON_LEN: usize = 200;
@@ -617,10 +623,66 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             pc: self.me,
             pc_name: self.store.name(),
             launcher: Some(launcher),
+            machine: None,
         };
+        self.pair_here(entry, out)
+    }
+
+    /// The user approved the network agent `agent` (ADR-0024), named `name`, running on
+    /// `machine`, on this PC's prompt: pin it to that machine, with this PC as the one it
+    /// connects to, and announce it to every connected peer.
+    ///
+    /// # Errors
+    ///
+    /// As [`AgentService::approve_here`].
+    pub fn approve_network(
+        &mut self,
+        agent: Fingerprint,
+        name: &str,
+        machine: AgentMachine,
+        out: &mut Vec<Output>,
+    ) -> Result<(), ApproveError> {
+        if self.is_removed(&agent) {
+            return Err(ApproveError::Removed);
+        }
+        let entry = PairedAgent {
+            fingerprint: agent,
+            name: cap(name, MAX_AGENT_NAME_LEN),
+            pc: self.me,
+            pc_name: self.store.name(),
+            launcher: None,
+            machine: Some(AgentMachine {
+                fingerprint: machine.fingerprint,
+                name: cap(&machine.name, MAX_AGENT_NAME_LEN),
+                address: cap(&machine.address, MAX_ADDRESS_LEN),
+            }),
+        };
+        self.pair_here(entry, out)
+    }
+
+    /// A network agent approved here connected again from `address`: record it, so the
+    /// MCP page and the audit log show where it is now, and tell the peers.
+    pub fn network_agent_seen(&mut self, agent: Fingerprint, address: &str, out: &mut Vec<Output>) {
+        let Some(mut entry) = self.hosted(&agent) else {
+            return;
+        };
+        let Some(machine) = entry.machine.as_mut() else {
+            return;
+        };
+        let address = cap(address, MAX_ADDRESS_LEN);
+        if machine.address == address {
+            return;
+        }
+        machine.address = address;
+        if let Err(e) = self.pair_here(entry, out) {
+            out.push(Output::WriteFailed(e.to_string()));
+        }
+    }
+
+    fn pair_here(&mut self, entry: PairedAgent, out: &mut Vec<Output>) -> Result<(), ApproveError> {
+        let approved = announced(&entry);
         self.store.pair_agent(entry).map_err(ApproveError::Save)?;
         out.push(Output::AgentsChanged);
-        let approved = ApprovedAgent { agent, name };
         for peer in self.peers() {
             out.push(Output::Send {
                 to: peer,
@@ -654,10 +716,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             if agent.pc == self.me {
                 out.push(Output::Send {
                     to: peer,
-                    message: Message::Agent(Agent::Approved(ApprovedAgent {
-                        agent: agent.fingerprint,
-                        name: agent.name.clone(),
-                    })),
+                    message: Message::Agent(Agent::Approved(announced(agent))),
                 });
             }
         }
@@ -824,6 +883,11 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             pc: from,
             pc_name: self.store.paired_pc_name(&from).unwrap_or_default(),
             launcher: None,
+            machine: approved.machine.map(|m| AgentMachine {
+                fingerprint: m.fingerprint,
+                name: cap(&m.name, MAX_AGENT_NAME_LEN),
+                address: cap(&m.address, MAX_ADDRESS_LEN),
+            }),
         };
         if settings.paired_agent(&approved.agent) == Some(&entry) {
             return;
@@ -1083,9 +1147,9 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             .cloned();
         let (refused, outcome) = match &entry {
             None => (Some(AgentRefusal::NotApproved), AuditOutcome::NotApproved),
-            Some(_) => match settings
+            Some(entry) => match settings
                 .switches
-                .refusing(ability(&action), from != self.me)
+                .refusing(ability(&action), entry.origin(&self.me))
             {
                 Some(switch) => (Some(refusal(switch)), AuditOutcome::Refused(switch)),
                 None if self.quiet_until.is_some_and(|q| now < q) => {
@@ -1468,10 +1532,20 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         outcome: AuditOutcome,
         out: &mut Vec<Output>,
     ) {
+        let machine = self
+            .store
+            .agent_settings()
+            .paired_agent(&agent)
+            .and_then(|a| a.machine.clone())
+            .map(|m| AuditMachine {
+                name: m.name,
+                address: m.address,
+            });
         let entry = AuditEntry {
             time: SystemTime::now(),
             agent,
             agent_name: name.unwrap_or_default(),
+            machine,
             source_pc,
             action,
             target: AuditTarget {
@@ -1483,6 +1557,19 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         if let Err(e) = self.audit.append(&entry) {
             out.push(Output::WriteFailed(e.to_string()));
         }
+    }
+}
+
+/// The announcement of `agent`, approved on this PC, to a peer.
+fn announced(agent: &PairedAgent) -> ApprovedAgent {
+    ApprovedAgent {
+        agent: agent.fingerprint,
+        name: agent.name.clone(),
+        machine: agent.machine.as_ref().map(|m| ApprovedMachine {
+            fingerprint: m.fingerprint,
+            name: m.name.clone(),
+            address: m.address.clone(),
+        }),
     }
 }
 
@@ -1561,6 +1648,7 @@ const fn refusal(switch: AgentSwitch) -> AgentRefusal {
         AgentSwitch::OtherPcs => AgentRefusal::OtherPcsOff,
         AgentSwitch::Clipboard => AgentRefusal::ClipboardOff,
         AgentSwitch::Files => AgentRefusal::FilesOff,
+        AgentSwitch::Network => AgentRefusal::NetworkOff,
     }
 }
 

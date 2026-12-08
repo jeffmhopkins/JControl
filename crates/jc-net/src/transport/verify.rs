@@ -27,7 +27,8 @@ use rustls::{CertificateError, DigitallySignedStruct, DistinguishedName, Error, 
 use super::suite::{SIGNATURE_SCHEME, TRANSCRIPT_HASH_LEN};
 use crate::identity::{Fingerprint, fingerprint_of};
 
-/// The fingerprints this PC trusts: its paired PCs.
+/// The fingerprints this PC trusts: its paired PCs, and the machines its network agents run
+/// on (ADR-0024).
 ///
 /// jc-core implements it over its pairing store. The transport asks at every handshake and
 /// again before acting on anything a connection carries, so a pin removed by Unpair takes
@@ -35,12 +36,20 @@ use crate::identity::{Fingerprint, fingerprint_of};
 pub trait Pins: Send + Sync + fmt::Debug {
     /// Whether `fingerprint` belongs to a paired PC.
     fn is_pinned(&self, fingerprint: &Fingerprint) -> bool;
+
+    /// Whether `fingerprint` belongs to a machine a network agent approved here runs on
+    /// (ADR-0024). Such a machine may open an agent connection, and nothing else.
+    fn is_agent_machine(&self, fingerprint: &Fingerprint) -> bool {
+        let _ = fingerprint;
+        false
+    }
 }
 
 /// A [`Pins`] held in memory. Clones share the same set.
 #[derive(Debug, Clone, Default)]
 pub struct PinSet {
     inner: Arc<RwLock<HashSet<Fingerprint>>>,
+    machines: Arc<RwLock<HashSet<Fingerprint>>>,
 }
 
 impl PinSet {
@@ -65,11 +74,26 @@ impl PinSet {
             .unwrap_or_else(PoisonError::into_inner)
             .remove(fingerprint)
     }
+
+    /// Sets the machines network agents approved here run on, replacing the last set.
+    pub fn set_agent_machines(&self, machines: impl IntoIterator<Item = Fingerprint>) {
+        *self
+            .machines
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = machines.into_iter().collect();
+    }
 }
 
 impl Pins for PinSet {
     fn is_pinned(&self, fingerprint: &Fingerprint) -> bool {
         self.inner
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .contains(fingerprint)
+    }
+
+    fn is_agent_machine(&self, fingerprint: &Fingerprint) -> bool {
+        self.machines
             .read()
             .unwrap_or_else(PoisonError::into_inner)
             .contains(fingerprint)
@@ -85,6 +109,7 @@ fn not_accepted() -> Error {
 pub(crate) struct PinnedClients {
     pub(crate) pins: Arc<dyn Pins>,
     pub(crate) accepting_pairing: Arc<AtomicBool>,
+    pub(crate) accepting_agent_pairing: Arc<AtomicBool>,
     pub(crate) provider: Arc<CryptoProvider>,
 }
 
@@ -108,7 +133,14 @@ impl ClientCertVerifier for PinnedClients {
         _now: UnixTime,
     ) -> Result<ClientCertVerified, Error> {
         let fingerprint = fingerprint_of(end_entity);
-        if self.pins.is_pinned(&fingerprint) || self.accepting_pairing.load(Ordering::SeqCst) {
+        // Which kind of peer it may be is checked again after the handshake, by ALPN
+        // (`Incoming::handshake_any`): a PC's pin never opens an agent connection, nor a
+        // machine's a PC connection.
+        if self.pins.is_pinned(&fingerprint)
+            || self.pins.is_agent_machine(&fingerprint)
+            || self.accepting_pairing.load(Ordering::SeqCst)
+            || self.accepting_agent_pairing.load(Ordering::SeqCst)
+        {
             Ok(ClientCertVerified::assertion())
         } else {
             Err(not_accepted())
@@ -284,6 +316,7 @@ mod tests {
         let verifier = PinnedClients {
             pins: Arc::new(pins),
             accepting_pairing: Arc::new(AtomicBool::new(false)),
+            accepting_agent_pairing: Arc::new(AtomicBool::new(false)),
             provider: provider(),
         };
         let now = UnixTime::now();
@@ -291,6 +324,30 @@ mod tests {
         assert!(verifier.verify_client_cert(&cert(2), &[], now).is_err());
         verifier.accepting_pairing.store(true, Ordering::SeqCst);
         assert!(verifier.verify_client_cert(&cert(2), &[], now).is_ok());
+    }
+
+    #[test]
+    fn the_server_accepts_pinned_agent_machines_and_others_only_while_agent_pairing() {
+        let pins = PinSet::new();
+        pins.set_agent_machines([fingerprint_of(&cert(3))]);
+        let verifier = PinnedClients {
+            pins: Arc::new(pins.clone()),
+            accepting_pairing: Arc::new(AtomicBool::new(false)),
+            accepting_agent_pairing: Arc::new(AtomicBool::new(false)),
+            provider: provider(),
+        };
+        let now = UnixTime::now();
+        assert!(verifier.verify_client_cert(&cert(3), &[], now).is_ok());
+        assert!(verifier.verify_client_cert(&cert(4), &[], now).is_err());
+        verifier
+            .accepting_agent_pairing
+            .store(true, Ordering::SeqCst);
+        assert!(verifier.verify_client_cert(&cert(4), &[], now).is_ok());
+        // A machine is not a PC.
+        assert!(pins.is_agent_machine(&fingerprint_of(&cert(3))));
+        assert!(!pins.is_pinned(&fingerprint_of(&cert(3))));
+        pins.set_agent_machines([]);
+        assert!(!pins.is_agent_machine(&fingerprint_of(&cert(3))));
     }
 
     #[test]
