@@ -17,7 +17,7 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jc-core/src/**"]
-depends_on = ["ADR-0014", "ADR-0022"]
+depends_on = ["ADR-0014", "ADR-0024"]
 -->
 
 - **Owns:** the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, the agent audit log, and the platform traits `InputCapture`, `InputInject`, `ScreenCapture`, `Clipboard`, `DragDrop` and `Displays`.
@@ -42,27 +42,32 @@ secrets are `jc_proto::Fingerprint` and `jc_proto::TagSecret`; the file keeps a 
 as 64 lowercase hex digits (`settings::fingerprint_hex`) and the credential store files a
 secret under `pairing-tag:<hex>`.
 
-The agent settings ([ADR-0022](../adr/0022-agent-regions-and-windows.md)) are `Settings::agents`,
+The agent settings ([ADR-0024](../adr/0024-network-agents.md)) are `Settings::agents`,
 in `src/settings/agents.rs`: this PC's `AgentSwitches` (allow agents, screenshots, mouse,
-keyboard, clipboard, files and agents on other PCs, all off on install, and the whole `[agents]` table left out
+keyboard, clipboard, files, agents on other PCs and agents from other machines on the
+network, all off on install, and the whole `[agents]` table left out
 of the file while they are) and one `PairedAgent` per agent (its fingerprint, name, the
 PC it runs on, and for an agent approved on this PC its `AgentLauncher`: the program that
-started it, by name and Authenticode publisher on Windows, or by path), each fingerprint at most once, and the fingerprints of removed agents (the newest
+started it, by name and Authenticode publisher on Windows, or by path; for a network agent
+its `AgentMachine` instead: the machine's certificate fingerprint, name and last address),
+each fingerprint at most once, and the fingerprints of removed agents (the newest
 `MAX_REMOVED_AGENTS`), so a removal outlives a restart. A removed key is never paired again. `AgentSwitches::refusing` names the switch
-that refuses an ability, checking allow first, then other PCs for an agent running
-elsewhere, then the ability's own switch. The pairing store reads them with
+that refuses an ability, checking allow first, then where the agent runs (`AgentOrigin`:
+other PCs for an agent on another PC, the network switch for a network agent, which other
+PCs never stands in for), then the ability's own switch. The pairing store reads them with
 `agent_settings` and saves them with `pair_agent`, `remove_agent` and `set_agent_switches`
 (the MCP page's switches). The audit log is in `src/audit/`: `AuditLog`
 appends one tab-separated line per agent request acted on or refused (time, agent, source
-PC, action, target, outcome), and one per connection refused for its launcher (`connect`,
-`wrong_launcher`) to `agent-audit.log` in the user's data folder
+PC, action, target, outcome, and for a network agent its machine's name and address in two
+trailing fields), and one per connection refused (`connect`, `wrong_launcher`,
+`wrong_machine`, or `wrong_version` for a network link whose protocol differs) to `agent-audit.log` in the user's data folder
 (`%LOCALAPPDATA%\JControl`, or `~/.local/share/jcontrol`), `0600` on Unix. An entry holds a
 screenshot's or pasted image's size, the number of characters typed or put on the
 clipboard, a sent file's length, and how many windows were listed (`list_windows:<n>`,
-ADR-0022), never pixels, text, a file's name or content, or a window's title or program. `latest` reads
+ADR-0024), never pixels, text, a file's name or content, or a window's title or program. `latest` reads
 the newest entries for the MCP page, and `prune` deletes those older than 30 days.
 `ScreenCapture::windows` lists the windows on screen on the virtual desktop
-(`DesktopWindow`), where a platform can (ADR-0022); on Wayland it is `Unsupported`, with
+(`DesktopWindow`), where a platform can (ADR-0024); on Wayland it is `Unsupported`, with
 `NO_WINDOW_LIST`. It has no default, so a wrapper that boxes a backend must pass it through. For `list_windows`, behind the screenshots switch and taking no control,
 `src/agents/windows.rs` places each on the monitor it overlaps most, cut to it, in that
 monitor's pixels, keeps at most `MAX_AGENT_WINDOWS` with titles and program names cut to
@@ -86,7 +91,8 @@ and agents are refused with `StoppedByUser` until the user has been idle for `US
 `approve_here` records an agent approved on this PC, bound to its launcher, and announces it
 (without the launcher) to every connected PC,
 again on each connect; it refuses a removed key (`ApproveError::Removed`, also readable as
-`is_removed`), so `jcontrol mcp` pairs again with a fresh key and no older removal held by a
+`is_removed`), and `approve_network` does the same for a network agent, pinned to its
+machine (`network_agent_seen` keeps its latest address), so `jcontrol mcp` pairs again with a fresh key and no older removal held by a
 PC that was away can undo the new approval. A peer's announcement never replaces an agent
 hosted here, and is ignored for a removed agent. A removal is saved in the settings and
 repeated to every PC that connects; a peer's removal is recorded and passed on only for an
@@ -125,7 +131,14 @@ paired PC at its last address, then at any advertised address whose tag is its, 
 transport checking the pin either way; when two PCs reach each other at once, both keep the
 connection opened by the greater fingerprint, and a closed session is always replaced. `unpair` deletes the pairing and sends
 `Unpair`, and the other PC deletes it too and refuses this one from then on. Sessions pass
-every other message on as `Event::Received`. The platform traits are in `src/platform/`, and the platform crates implement them:
+every other message on as `Event::Received`. Network agents (ADR-0024) reach the same
+endpoint: `take_agent_links` hands the agent wiring each agent link accepted, or each one
+refused for its version (`AgentIncoming`), and `set_agent_pairing` lets an unknown machine
+connect to ask to pair and names this PC in the advert while on (`Event::AgentPairing`).
+An approved agent machine is the transport's pin for agent links (`is_agent_machine`), and
+its tag secret (`agent_tag_secret_of`, from the link's keying material with
+`AGENT_TAG_CONTEXT`) goes into the advert's tags, kept until no paired agent uses that
+machine. The platform traits are in `src/platform/`, and the platform crates implement them:
 `InputCapture` reports the local mouse and keyboard, and swallows them and hides the local
 pointer while the pointer is on another PC, reporting `CaptureLost` when the system ends the
 swallowing by itself; `InputInject` plays a peer's input and keeps the

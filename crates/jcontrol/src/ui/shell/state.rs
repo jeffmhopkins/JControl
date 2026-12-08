@@ -1072,6 +1072,7 @@ mod tests {
             host_colour: eframe::egui::Color32::TRANSPARENT,
             fingerprint: shown([1, 2, 3, 4]),
             launcher: None,
+            address: None,
         });
         s.colour_mcp(&mut prompt);
         let McpUpdate::Prompt(prompt) = prompt else {

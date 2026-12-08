@@ -1,21 +1,24 @@
 //! One audit entry as one line of tab-separated fields:
 //!
 //! ```text
-//! <ms since 1970> <agent hex> <agent name> <source PC hex> <action> <target PC hex> <monitor> <outcome>
+//! <ms since 1970> <agent hex> <agent name> <source PC hex> <action> <target PC hex> <monitor> <outcome> [<machine name> <machine address>]
 //! ```
 //!
 //! The action is the MCP tool's name, followed by `:<width>x<height>` for a screenshot that
 //! was taken or `:<n>` for the characters of `type_text`, or `connect` for a refused
 //! connection. The monitor is its index, or `-`. The outcome is `done`, `refused:<switch>`,
-//! `not_approved`, `failed` or `wrong_launcher`. The agent's name is
-//! the only free text; a backslash, tab, carriage return or newline in it is escaped.
+//! `not_approved`, `failed`, `wrong_launcher`, `wrong_machine` or
+//! `wrong_version`. A network agent's entry (ADR-0024) ends with two more fields: its
+//! machine's name and address; a line without them is a local agent's. The agent's and the
+//! machine's names and the address are the free text; a backslash, tab, carriage return or
+//! newline in them is escaped.
 
 use std::fmt::Write as _;
 use std::time::{Duration, UNIX_EPOCH};
 
 use jc_net::identity::parse_fingerprint;
 
-use super::{AuditAction, AuditEntry, AuditOutcome, AuditTarget, ImageSize};
+use super::{AuditAction, AuditEntry, AuditMachine, AuditOutcome, AuditTarget, ImageSize};
 use crate::settings::AgentSwitch;
 
 /// The entry as one line, ending in a newline.
@@ -40,6 +43,15 @@ pub(super) fn encode(entry: &AuditEntry) -> String {
         crate::settings::hex(&entry.target.pc),
         outcome(entry.outcome),
     );
+    if let Some(machine) = &entry.machine {
+        line.pop();
+        let _ = writeln!(
+            line,
+            "\t{}\t{}",
+            escape(&machine.name),
+            escape(&machine.address)
+        );
+    }
     line
 }
 
@@ -57,6 +69,13 @@ pub(super) fn decode(line: &str) -> Option<AuditEntry> {
         n => Some(n.parse().ok()?),
     };
     let outcome = parse_outcome(fields.next()?)?;
+    let machine = match fields.next() {
+        None => None,
+        Some(name) => Some(AuditMachine {
+            name: unescape(name)?,
+            address: unescape(fields.next()?)?,
+        }),
+    };
     if fields.next().is_some() {
         return None;
     }
@@ -68,6 +87,7 @@ pub(super) fn decode(line: &str) -> Option<AuditEntry> {
         action,
         target: AuditTarget { pc, monitor },
         outcome,
+        machine,
     })
 }
 
@@ -156,6 +176,8 @@ fn outcome(outcome: AuditOutcome) -> String {
         AuditOutcome::NotApproved => "not_approved".to_owned(),
         AuditOutcome::Failed => "failed".to_owned(),
         AuditOutcome::WrongLauncher => "wrong_launcher".to_owned(),
+        AuditOutcome::WrongMachine => "wrong_machine".to_owned(),
+        AuditOutcome::WrongVersion => "wrong_version".to_owned(),
     }
 }
 
@@ -165,6 +187,8 @@ fn parse_outcome(text: &str) -> Option<AuditOutcome> {
         "not_approved" => Some(AuditOutcome::NotApproved),
         "failed" => Some(AuditOutcome::Failed),
         "wrong_launcher" => Some(AuditOutcome::WrongLauncher),
+        "wrong_machine" => Some(AuditOutcome::WrongMachine),
+        "wrong_version" => Some(AuditOutcome::WrongVersion),
         _ => text
             .strip_prefix("refused:")
             .and_then(AgentSwitch::from_key)

@@ -450,3 +450,149 @@ fn only_a_timeout_counts_as_unanswered() {
     assert!(!TransportError::Connection(ConnectionError::LocallyClosed).is_unanswered());
     assert!(!TransportError::ControlStreamEnded.is_unanswered());
 }
+
+// ---- network agents (ADR-0024) ----
+
+fn agent_machine() -> (Identity, AgentEndpoint) {
+    let identity = Identity::generate().unwrap();
+    let endpoint = AgentEndpoint::client_on("127.0.0.1:0".parse().unwrap(), &identity).unwrap();
+    (identity, endpoint)
+}
+
+fn pc_hello() -> AgentLinkHello {
+    AgentLinkHello::ours("0.1.5", "Desk-PC")
+}
+
+fn machine_hello() -> AgentLinkHello {
+    AgentLinkHello::ours("0.1.5", "jbrain")
+}
+
+/// Accepts one connection, taking agents.
+fn accept_any(server: &Endpoint) -> tokio::task::JoinHandle<Result<Accepted, TransportError>> {
+    let server = server.clone();
+    tokio::spawn(async move {
+        let incoming = server.accept().await.unwrap();
+        incoming.handshake_any(Some(&pc_hello())).await
+    })
+}
+
+#[tokio::test]
+async fn an_unknown_machine_connects_only_while_agent_pairing_is_on() {
+    let server = endpoint(&PinSet::new());
+    let (_, machine) = agent_machine();
+    let addr = server.local_addr().unwrap();
+
+    let accepted = accept_any(&server);
+    let refused = machine
+        .connect(addr, server.fingerprint(), &machine_hello())
+        .await;
+    assert!(refused.is_err(), "{refused:?}");
+    assert!(accepted.await.unwrap().is_err());
+
+    server.set_accepting_agent_pairing(true);
+    let accepted = accept_any(&server);
+    let link = machine
+        .connect(addr, server.fingerprint(), &machine_hello())
+        .await
+        .expect("connects");
+    assert_eq!(link.peer(), server.fingerprint());
+    assert_eq!(link.hello().name, "Desk-PC");
+    match accepted.await.unwrap().expect("accepted") {
+        Accepted::Agent(at_pc) => {
+            assert_eq!(at_pc.hello().name, "jbrain");
+            assert_eq!(at_pc.hello().release, "0.1.5");
+        }
+        _ => panic!("an agent connection came back as something else"),
+    }
+    // Agent pairing doesn't let an unknown PC in on the PC protocol.
+    let (stranger, _) = paired();
+    let accepted = accept_any(&server);
+    let _ = stranger
+        .connect(server.local_addr().unwrap(), server.fingerprint())
+        .await;
+    assert!(matches!(
+        accepted.await.unwrap(),
+        Err(TransportError::Unpaired(_) | TransportError::Connection(_))
+    ));
+}
+
+#[tokio::test]
+async fn a_pinned_machine_connects_with_agent_pairing_off_but_not_as_a_pc() {
+    let pins = PinSet::new();
+    let server = endpoint(&pins);
+    let (identity, machine) = agent_machine();
+    pins.set_agent_machines([identity.fingerprint()]);
+    let accepted = accept_any(&server);
+    machine
+        .connect(
+            server.local_addr().unwrap(),
+            server.fingerprint(),
+            &machine_hello(),
+        )
+        .await
+        .expect("connects");
+    match accepted.await.unwrap().expect("accepted") {
+        Accepted::Agent(link) => assert_eq!(link.peer(), identity.fingerprint()),
+        _ => panic!("came back as something else"),
+    }
+    // A PC that doesn't take agents closes an agent connection.
+    let server2 = server.clone();
+    let plain = tokio::spawn(async move { server2.accept().await.unwrap().handshake().await });
+    let _ = machine
+        .connect(
+            server.local_addr().unwrap(),
+            server.fingerprint(),
+            &machine_hello(),
+        )
+        .await;
+    assert!(plain.await.unwrap().is_err());
+}
+
+#[tokio::test]
+async fn the_agent_checks_the_pcs_certificate() {
+    let server = endpoint(&PinSet::new());
+    server.set_accepting_agent_pairing(true);
+    let (_, machine) = agent_machine();
+    let _accepted = accept_any(&server);
+    let wrong = machine
+        .connect(
+            server.local_addr().unwrap(),
+            Fingerprint([7; 32]),
+            &machine_hello(),
+        )
+        .await;
+    assert!(
+        matches!(wrong, Err(TransportError::Connection(_))),
+        "{wrong:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_protocol_mismatch_names_both_releases_on_both_sides() {
+    let server = endpoint(&PinSet::new());
+    server.set_accepting_agent_pairing(true);
+    let (_, machine) = agent_machine();
+    let accepted = accept_any(&server);
+    let older = AgentLinkHello {
+        protocol_version: PROTOCOL_VERSION - 1,
+        release: "0.1.3".into(),
+        name: "jbrain".into(),
+    };
+    let at_machine = machine
+        .connect(server.local_addr().unwrap(), server.fingerprint(), &older)
+        .await;
+    let Err(TransportError::LinkMismatch(mismatch)) = at_machine else {
+        panic!("{at_machine:?}");
+    };
+    assert_eq!(mismatch.ours.release, "0.1.3");
+    assert_eq!(mismatch.theirs.release, "0.1.5");
+    assert_eq!(mismatch.theirs.name, "Desk-PC");
+    let Ok(Accepted::AgentRefused {
+        mismatch: at_pc, ..
+    }) = accepted.await.unwrap()
+    else {
+        panic!("the PC accepted another version");
+    };
+    assert_eq!(at_pc.theirs.release, "0.1.3");
+    assert!(at_pc.to_string().contains("update the other side"));
+}

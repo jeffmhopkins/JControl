@@ -17,7 +17,7 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jcontrol/src/**"]
-depends_on = ["ADR-0014", "ADR-0021", "ADR-0022"]
+depends_on = ["ADR-0014", "ADR-0021", "ADR-0024"]
 -->
 
 - **Owns:** the binary: the tray icon, the settings window, the agent banner, wiring the crates together, the updater, and the `jcontrol mcp` subcommand, with its headless `--remote` build.
@@ -85,14 +85,17 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0022"]
     open behind it, and sends that to the core.
   - `src/ui/pages/mcp.rs`: the MCP page (ADR-0019): "Allow agents to control this PC",
     then, dimmed until it is on, the screenshot, mouse, keyboard, "Paste text", "Receive
-    files" (ADR-0019) and "Agents on my other PCs" switches, the paired agents with Remove behind a confirm, the Agent pairing switch
+    files" (ADR-0019) switches, then the "Where agents may connect from" card with "Agents on
+    my other PCs" and "Agents from other machines on my network" (ADR-0024), the paired
+    agents (a network agent "on <machine> · <address>") with Remove behind a confirm, the Agent pairing switch
     with its two-minute countdown (off once an agent pairs), and the latest log entries.
     The paired agents' line says approval keeps out other people and other PCs, not
     programs already running as the user, who can start `jcontrol mcp` as an approved
     agent.
     The screenshot switch and the agent pairing prompt both say a screenshot may leave the
     LAN through the agent's AI provider. The same module draws that prompt over the window:
-    the agent's name, the PC it runs on, the program that started it, the abilities this PC allows, and its fingerprint
+    the agent's name, the PC it runs on, the program that started it (for a network agent,
+    its machine and address and "Another machine on your network, not one of your PCs"), the abilities this PC allows, and its fingerprint
     with Approve or Decline, then its result. Like the Transfers page it keeps its state in
     the window's memory (`apply` and `take_actions`) and shows the shell's placeholder until
     the core sends the switches. The core names each agent's PC by fingerprint, and the
@@ -259,7 +262,12 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0022"]
     error, is also noted with its reason and time in `agent-connections.log` beside the
     audit log (started over at 256 KiB), since the Windows window has no stderr.
     An agent paired here before launchers were recorded counts as not paired, so it pairs
-    again. A tool call names
+    again. Network agents (ADR-0024) come over `Peers::take_agent_links` instead and are
+    served by `serve_network`: they need "Agents from other machines on my network" (else
+    `NetworkOff`, and turning it off closes every open link), must connect from the machine
+    they were approved from (else refused and logged as `wrong_machine`), and are named
+    "<agent> on <machine>" on the banner. Approving one keeps the link's tag secret for the
+    advert, and Agent pairing lets unknown machines in only while that switch is on. A tool call names
     its PC by name or by the id `list_pcs` gives; `list_pcs` lists this PC, the connected
     paired PCs, and the others as offline. Calls for this PC are acted on at once; others go
     over that PC's session, every peer message from one sending task so a screenshot's
@@ -335,7 +343,7 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0022"]
     Service store behind `jc-core`'s `SecretStore`, on `secret-service` 6 as in `jc-net`
     (issue #24); the pairing wiring hands it to the pairing store.
   - `src/mcp_cmd.rs`: `jcontrol mcp [--name <agent name>]`, the MCP server an agent's MCP
-    client starts ([ADR-0022](../adr/0022-agent-regions-and-windows.md)). `main.rs` runs it
+    client starts ([ADR-0024](../adr/0024-network-agents.md)). `main.rs` runs it
     before anything else, with no window, tray or autostart. It runs `jc-mcp`'s server on
     stdio with the OS credential store for the agent's key (the Secret Service store behind
     `OffRuntime` on Linux, Credential Manager on Windows), and writes to stderr only, since

@@ -7,6 +7,10 @@
 //! (ADR-0018 › Decision). This side checks only what the channel can: the proof, the
 //! agent's standing, that an agent whose launcher is unknown is never paired, and that a
 //! call is well formed.
+//!
+//! A network agent (ADR-0024) is served the same way over its QUIC link
+//! ([`serve_network`]): it has no launcher, and is bound instead to the [`AgentMachine`] it
+//! connects from, which the host checks.
 
 use std::future::Future;
 use std::time::Duration;
@@ -45,8 +49,27 @@ pub struct Agent {
     /// The name it gave, checked to be short and printable.
     pub name: String,
     /// The program that started its `jcontrol mcp` ([`super::launcher::find`]), or `None`
-    /// when it couldn't be found, in which case the agent is never trusted.
+    /// when it couldn't be found, in which case a local agent is never trusted. Always
+    /// `None` for a network agent.
     pub launcher: Option<AgentLauncher>,
+    /// For a network agent (ADR-0024), the machine it connects from; `None` for an agent
+    /// on this PC's local channel.
+    pub machine: Option<AgentMachine>,
+}
+
+/// The machine a network agent connects from (ADR-0024), as its link showed it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentMachine {
+    /// The fingerprint of the machine's identity, which authenticated the link.
+    pub fingerprint: Fingerprint,
+    /// The name its hello gave. Untrusted text, checked like an agent's name.
+    pub name: String,
+    /// The address it connected from, such as `192.168.1.40`.
+    pub address: String,
+    /// The tag secret this link's TLS session exports for the agent's pairing. Kept only
+    /// when the user approves the agent here: both ends derive it, so the PC can advertise
+    /// a tag the agent finds it by (ADR-0024). Its `Debug` never shows the bytes.
+    pub tag_secret: jc_proto::TagSecret,
 }
 
 /// What the JControl process does for the channel.
@@ -76,7 +99,7 @@ pub trait AgentHost: Send + Sync {
 /// breaks the protocol. A refused agent is not an error: it is told why, and the connection
 /// ends.
 pub async fn serve<S, H>(
-    mut stream: S,
+    stream: S,
     launcher: Option<AgentLauncher>,
     host: &H,
 ) -> Result<(), ChannelError>
@@ -84,7 +107,39 @@ where
     S: AsyncRead + AsyncWrite + Unpin,
     H: AgentHost,
 {
-    let handshake = tokio::time::timeout(HANDSHAKE_TIMEOUT, handshake(&mut stream, launcher));
+    serve_from(stream, launcher, None, host).await
+}
+
+/// Serves one network agent's link (ADR-0024) until the agent closes it: as [`serve`], with
+/// no launcher, the agent bound instead to `machine`, which [`AgentHost::status`] checks.
+///
+/// # Errors
+///
+/// As [`serve`].
+pub async fn serve_network<S, H>(
+    stream: S,
+    machine: AgentMachine,
+    host: &H,
+) -> Result<(), ChannelError>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+    H: AgentHost,
+{
+    serve_from(stream, None, Some(machine), host).await
+}
+
+async fn serve_from<S, H>(
+    mut stream: S,
+    launcher: Option<AgentLauncher>,
+    machine: Option<AgentMachine>,
+    host: &H,
+) -> Result<(), ChannelError>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+    H: AgentHost,
+{
+    let handshake =
+        tokio::time::timeout(HANDSHAKE_TIMEOUT, handshake(&mut stream, launcher, machine));
     let (agent, ask_to_pair) = match handshake.await.map_err(|_| ChannelError::TimedOut)?? {
         Ok(found) => found,
         Err(refused) => return send_status(&mut stream, refused).await,
@@ -93,12 +148,16 @@ where
         AgentStatus::Approved => send_status(&mut stream, AgentStatus::Approved).await?,
         // A removed key never raises a prompt: the agent makes a new key and asks with it.
         // Nor does a paired agent started by another program: it is refused (ADR-0018).
+        // Nor does a network agent from another machine, or one whose PC refuses network
+        // agents (ADR-0024).
         refused @ (AgentStatus::Removed
         | AgentStatus::WrongLauncher
-        | AgentStatus::UnknownLauncher) => return send_status(&mut stream, refused).await,
+        | AgentStatus::UnknownLauncher
+        | AgentStatus::WrongMachine
+        | AgentStatus::NetworkOff) => return send_status(&mut stream, refused).await,
         _ if !ask_to_pair => return send_status(&mut stream, AgentStatus::NotPaired).await,
-        // An agent whose launcher is unknown is never offered to the user to pair.
-        _ if agent.launcher.is_none() => {
+        // A local agent whose launcher is unknown is never offered to the user to pair.
+        _ if agent.launcher.is_none() && agent.machine.is_none() => {
             return send_status(&mut stream, AgentStatus::UnknownLauncher).await;
         }
         _ => {
@@ -132,6 +191,7 @@ where
 async fn handshake<S>(
     stream: &mut S,
     launcher: Option<AgentLauncher>,
+    machine: Option<AgentMachine>,
 ) -> Result<Result<(Agent, bool), AgentStatus>, ChannelError>
 where
     S: AsyncRead + AsyncWrite + Unpin,
@@ -158,6 +218,7 @@ where
         fingerprint: fingerprint_of(&hello.public_key),
         name,
         launcher,
+        machine,
     };
     Ok(Ok((agent, hello.ask_to_pair)))
 }
@@ -260,6 +321,13 @@ mod tests {
 
     impl AgentHost for FakeHost {
         fn status(&self, agent: &Agent) -> AgentStatus {
+            if agent
+                .machine
+                .as_ref()
+                .is_some_and(|m| m.fingerprint != MACHINE)
+            {
+                return AgentStatus::WrongMachine;
+            }
             if !self
                 .approved
                 .lock()
@@ -267,6 +335,9 @@ mod tests {
                 .contains(&agent.fingerprint)
             {
                 return AgentStatus::NotPaired;
+            }
+            if agent.machine.is_some() {
+                return AgentStatus::Approved;
             }
             match &agent.launcher {
                 Some(launcher) if claude().matches(launcher) => AgentStatus::Approved,
@@ -287,6 +358,147 @@ mod tests {
             self.calls.lock().expect("lock").push(call);
             Reply::Done
         }
+    }
+
+    /// The machine [`FakeHost`] approved network agents from.
+    const MACHINE: Fingerprint = Fingerprint([0x33; 32]);
+
+    fn machine(fingerprint: Fingerprint) -> AgentMachine {
+        AgentMachine {
+            fingerprint,
+            name: "jbrain".into(),
+            address: "192.168.1.40".into(),
+            tag_secret: jc_proto::TagSecret::from_bytes([5; 32]),
+        }
+    }
+
+    /// Opens a network agent's link to `host` over a duplex pipe, as from `from`.
+    async fn connect_network(
+        host: &FakeHost,
+        key: &AgentKey,
+        ask: bool,
+        from: Fingerprint,
+    ) -> AgentStatus {
+        let (agent_side, host_side) = tokio::io::duplex(64 * 1024);
+        let serving = serve_network(host_side, machine(from), host);
+        let opening = async {
+            let (mut connection, status) = AgentConnection::open(agent_side, key, "JBrain", ask)
+                .await
+                .expect("opened");
+            let status = if status == AgentStatus::PairingAsked {
+                connection.next_status().await.expect("answered")
+            } else {
+                status
+            };
+            drop(connection);
+            status
+        };
+        let (served, status) = tokio::join!(serving, opening);
+        served.expect("served");
+        status
+    }
+
+    #[tokio::test]
+    async fn a_network_agent_with_no_launcher_may_ask_to_pair_and_names_its_machine() {
+        let key = AgentKey::generate().expect("key");
+        let host = FakeHost {
+            pairing: Some(true),
+            ..FakeHost::default()
+        };
+        let status = connect_network(&host, &key, true, Fingerprint([0x44; 32])).await;
+        // The fake host refuses any machine but MACHINE before asking.
+        assert_eq!(status, AgentStatus::WrongMachine);
+        assert!(host.asked.lock().expect("lock").is_empty());
+
+        let status = connect_network(&host, &key, false, MACHINE).await;
+        assert_eq!(status, AgentStatus::NotPaired);
+        let status = connect_network(&host, &key, true, MACHINE).await;
+        assert_eq!(status, AgentStatus::Approved);
+        let asked = host.asked.lock().expect("lock").clone();
+        assert_eq!(asked.len(), 1);
+        assert_eq!(asked[0].launcher, None);
+        assert_eq!(asked[0].machine, Some(machine(MACHINE)));
+    }
+
+    #[tokio::test]
+    async fn a_network_agent_is_served_over_its_quic_link() {
+        use jc_net::identity::Identity;
+        use jc_net::transport::{Accepted, AgentEndpoint, Endpoint, PinSet};
+        use jc_proto::msg::AgentLinkHello;
+
+        let pc = Identity::generate().expect("identity");
+        let pins = PinSet::new();
+        let server = Endpoint::bind(
+            "127.0.0.1:0".parse().expect("addr"),
+            &pc,
+            std::sync::Arc::new(pins),
+        )
+        .expect("binds");
+        server.set_accepting_agent_pairing(true);
+        let machine_id = Identity::generate().expect("identity");
+        let client = AgentEndpoint::client_on("127.0.0.1:0".parse().expect("addr"), &machine_id)
+            .expect("binds");
+        let key = AgentKey::generate().expect("key");
+        let host = FakeHost::default();
+        host.approved.lock().expect("lock").push(key.fingerprint());
+
+        let accepting = {
+            let server = server.clone();
+            async move {
+                let incoming = server.accept().await.expect("incoming");
+                let hello = AgentLinkHello::ours("0.1.5", "Desk-PC");
+                match incoming
+                    .handshake_any(Some(&hello))
+                    .await
+                    .expect("accepted")
+                {
+                    Accepted::Agent(link) => link,
+                    _ => panic!("not an agent link"),
+                }
+            }
+        };
+        let ours = AgentLinkHello::ours("0.1.5", "jbrain");
+        let connecting =
+            client.connect(server.local_addr().expect("addr"), pc.fingerprint(), &ours);
+        let (at_pc, at_agent) = tokio::join!(accepting, connecting);
+        let at_agent = at_agent.expect("connected");
+        let from = AgentMachine {
+            fingerprint: at_pc.peer(),
+            name: at_pc.hello().name.clone(),
+            address: at_pc.remote_address().ip().to_string(),
+            tag_secret: jc_proto::TagSecret::from_bytes([0; 32]),
+        };
+        assert_eq!(from.fingerprint, machine_id.fingerprint());
+        // The fake host approves only MACHINE's agents; pin this machine for it.
+        let (pc_stream, _pc_handle) = at_pc.into_parts();
+        let (agent_stream, _agent_handle) = at_agent.into_parts();
+        let host = FakeHost {
+            approved: std::sync::Mutex::new(vec![key.fingerprint()]),
+            ..FakeHost::default()
+        };
+        let serving = serve_network(
+            pc_stream,
+            AgentMachine {
+                fingerprint: MACHINE,
+                ..from
+            },
+            &host,
+        );
+        let opening = async {
+            let (mut connection, status) =
+                AgentConnection::open(agent_stream, &key, "JBrain", false)
+                    .await
+                    .expect("opened");
+            assert_eq!(status, AgentStatus::Approved);
+            assert_eq!(
+                connection.call(Call::ListPcs).await.expect("replied"),
+                Reply::Done
+            );
+            drop(connection);
+        };
+        let (served, ()) = tokio::join!(serving, opening);
+        served.expect("served");
+        assert_eq!(*host.calls.lock().expect("lock"), [Call::ListPcs]);
     }
 
     async fn connect(host: &FakeHost, key: &AgentKey, name: &str, ask: bool) -> AgentStatus {
@@ -372,6 +584,7 @@ mod tests {
                 fingerprint: key.fingerprint(),
                 name: "Claude".into(),
                 launcher: Some(claude()),
+                machine: None,
             }]
         );
         let host = FakeHost {
