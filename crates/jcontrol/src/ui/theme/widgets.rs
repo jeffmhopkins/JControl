@@ -1,9 +1,10 @@
 //! The widgets of direction C: page headers, rounded cards, rows, pill buttons, switches,
 //! PC avatars and fingerprints. Pages build from these so every page has the same look.
 
+use eframe::egui::text::{LayoutJob, TextFormat};
 use eframe::egui::{
     self, Align, Color32, CornerRadius, CursorIcon, Frame, Label, Layout, Margin, Rect, Response,
-    RichText, Sense, Stroke, StrokeKind, Ui, vec2,
+    RichText, Sense, Stroke, StrokeKind, Ui, WidgetText, vec2,
 };
 
 use super::Palette;
@@ -52,9 +53,20 @@ pub(crate) fn row_separator(ui: &mut Ui, pal: &Palette) {
 
 /// A row: a key with its explanation on the left, and `right` (a control) on the right.
 pub(crate) fn row(ui: &mut Ui, pal: &Palette, key: &str, value: &str, right: impl FnOnce(&mut Ui)) {
+    row_with(ui, pal, key, value_text(pal, value), right);
+}
+
+/// A [`row`] whose explanation is laid out already, such as a [`timed_note`].
+pub(crate) fn row_with(
+    ui: &mut Ui,
+    pal: &Palette,
+    key: &str,
+    value: impl Into<WidgetText>,
+    right: impl FnOnce(&mut Ui),
+) {
     ui.horizontal(|ui| {
         ui.vertical(|ui| {
-            key_value(ui, pal, key, value);
+            key_value_with(ui, pal, key, value);
         });
         ui.with_layout(Layout::right_to_left(Align::Center), right);
     });
@@ -62,17 +74,36 @@ pub(crate) fn row(ui: &mut Ui, pal: &Palette, key: &str, value: &str, right: imp
 
 /// A key in medium weight over its value in secondary text.
 pub(crate) fn key_value(ui: &mut Ui, pal: &Palette, key: &str, value: &str) {
+    key_value_with(ui, pal, key, value_text(pal, value));
+}
+
+fn key_value_with(ui: &mut Ui, pal: &Palette, key: &str, value: impl Into<WidgetText>) {
     ui.add(Label::new(
         RichText::new(key)
             .font(figtree(14.0, Weight::Medium))
             .color(pal.text),
     ));
     ui.add_space(2.0);
-    ui.add(Label::new(
-        RichText::new(value)
-            .font(figtree(12.5, Weight::Regular))
-            .color(pal.text2),
-    ));
+    ui.add(Label::new(value));
+}
+
+/// A row's explanation: secondary text.
+fn value_text(pal: &Palette, value: &str) -> RichText {
+    RichText::new(value)
+        .font(figtree(12.5, Weight::Regular))
+        .color(pal.text2)
+}
+
+/// A row's explanation with a countdown in it: `before`, the time in Geist Mono, then
+/// `after`. Every digit of Geist Mono is as wide as the next, so the line keeps one width as
+/// the time ticks.
+pub(crate) fn timed_note(pal: &Palette, before: &str, time: &str, after: &str) -> LayoutJob {
+    let text = TextFormat::simple(figtree(12.5, Weight::Regular), pal.text2);
+    let mut job = LayoutJob::default();
+    job.append(before, 0.0, text.clone());
+    job.append(time, 0.0, TextFormat::simple(mono(12.0), pal.text2));
+    job.append(after, 0.0, text);
+    job
 }
 
 /// Secondary text for an empty list.
