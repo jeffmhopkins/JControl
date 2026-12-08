@@ -274,6 +274,10 @@ recognising the program that started it. **Open log folder** on the **MCP** page
 `agent-connections.log`, which notes each agent connection JControl refused before it could
 ask, and why.
 
+On Windows, if the refusal says JControl is running as administrator, quit JControl from its
+tray menu and start it again from the Start menu. The agent starts `jcontrol mcp` as your
+normal account, and Windows doesn't let that reach a JControl running as administrator.
+
 The agent stays bound to the program that started it when you approved it. If another
 program starts `jcontrol mcp` under that agent's name, JControl refuses it and the log says
 so. An update of that program, signed by the same publisher (or, on Ubuntu, at the same
@@ -357,7 +361,9 @@ same. Press it and JControl:
    unless it matches the SHA-256 checksum GitHub lists for it;
 2. installs it: on **Windows** with no questions, keeping your firewall rule; on **Ubuntu**
    the system asks for your password once;
-3. closes and starts again on the new version, with your settings and pairings.
+3. closes and starts again on the new version, with your settings and pairings. On
+   Windows the new version runs as your normal account, even if the old one ran as
+   administrator.
 
 Update every PC. Two PCs connect only while their releases speak the same protocol version,
 and an alpha release may change it, so a PC left behind may stop connecting. On Ubuntu this

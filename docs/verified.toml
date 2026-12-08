@@ -106,7 +106,7 @@ stamp = { hash = "b3:aa49163b57a54597", by = "agent:builder-network-agents", not
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
 ["ARCH#components"."dep:CRATE-JC-MCP#overview"]
-stamp = { hash = "b3:5490eaec771faa10", by = "agent:builder-network-agents", note = "Re-read the crate table against ADR-0024: jc-net now also carries agent links; jc-discovery's name-and-fingerprint advert also while pairing a network agent. Boundaries unchanged (jc-mcp's jc-net is a dev-dependency)." }
+stamp = { hash = "b3:6fa0dd8db9cc869d", by = "agent:builder", note = "jc-mcp and jc-platform-windows rows still hold with this PR's elevation helper; re-read after the merge of #195 (network agents, ADR-0024), which rewrote the jc-net and jc-discovery rows: the table still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:02506579db40c986", by = "agent:builder-network-agents", note = "Re-read after the #195 review fixes to the jc-core, jc-net and jc-proto overviews: the crate table rows (jc-net agent links, jc-discovery advert) still hold." }
@@ -115,7 +115,7 @@ stamp = { hash = "b3:02506579db40c986", by = "agent:builder-network-agents", not
 stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:91c78e94f40e5ed5", by = "agent:builder", note = "Re-read the components table: jc-platform-windows' row (input hooks and injection) still holds after the capture release-reporting change." }
+stamp = { hash = "b3:afc086fac199ae77", by = "agent:builder", note = "jc-mcp and jc-platform-windows rows still hold with this PR's elevation helper; re-read after the merge of #201 (a key pressed as the pointer crosses is released on the peer too, Capture bullet): the table still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:5a92a8ef4cd1f2ba", by = "agent:builder-network-agents", note = "Re-read after the #195 review fixes to the jc-core, jc-net and jc-proto overviews: the crate table rows (jc-net agent links, jc-discovery advert) still hold." }
@@ -124,7 +124,7 @@ stamp = { hash = "b3:5a92a8ef4cd1f2ba", by = "agent:builder-network-agents", not
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:eccb410e9eb5cf10", by = "agent:builder-network-agents", note = "Earlier: re-read the crate table against ADR-0024 (jc-net agent links, jc-discovery advert while pairing a network agent). Merge of main: #198's rail order changes no crate's role; the table still holds." }
+stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "jc-mcp and jc-platform-windows rows still hold with this PR's elevation helper; re-read after the merge of #195 (network agents, ADR-0024), which rewrote the jc-net and jc-discovery rows: the table still holds" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -325,7 +325,7 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
 ["CRATE-JC-MCP#overview"."body"]
-stamp = { hash = "b3:5490eaec771faa10", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the NetworkOff and WrongMachine statuses, that relay frames cross the wire for network agents so they bump PROTOCOL_VERSION, and serve_network with AgentMachine." }
+stamp = { hash = "b3:6fa0dd8db9cc869d", by = "agent:builder", note = "this PR: access denied on the pipe from a non-elevated jcontrol mcp reads as ChannelError::Elevated (NotThisUser when elevated), TokenElevation on the Unsafe line; re-read after the merge of #195 (network agents, ADR-0024), which added serve_network and AgentMachine: a network agent's link isn't the pipe, so the Elevated text still holds" }
 
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -352,13 +352,13 @@ stamp = { hash = "b3:8293d8ec94d1eb9a", by = "agent:m9-9-builder", note = "M9-9:
 stamp = { hash = "b3:d6c99435f36fe1e4", by = "agent:m9-9-builder", note = "M9-9: added channel/launcher (peer pid, jcontrol check, parent walk past shells, Linux /proc, Windows snapshot + WinTrust publisher), host refusing unknown/other launchers, the two new statuses, and launcher/windows.rs under Unsafe" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/channel/mod.rs"]
-stamp = { hash = "b3:c6cec1241f8c1da0", by = "agent:builder", note = "Re-read against #119: the channel bullet and Unsafe line now name the pipe server's same-user check (NotThisUser)" }
+stamp = { hash = "b3:dad6adceca7f01b0", by = "agent:builder", note = "Re-read against ChannelError::Elevated: access denied on the pipe from a non-elevated jcontrol mcp now reads as Elevated (NotThisUser when elevated); added that and the TokenElevation read to the Unsafe line" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/channel/unix.rs"]
 stamp = { hash = "b3:020fc83f010d40a0", by = "agent:builder-M9-3", note = "Re-read against the new crate: Owns, Never (no network listener: Unix socket or named pipe only) and Depends on (jc-core, jc-proto) hold; replaced 'no code yet' with the Layout of server, keys, relay, agent_key, channel and run, the Windows-only unsafe, and that the audit log is M9-1/M9-2's" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/channel/windows.rs"]
-stamp = { hash = "b3:9b56dcc30281d1a8", by = "agent:builder", note = "Re-read against #119: the channel bullet and Unsafe line now name the pipe server's same-user check (NotThisUser)" }
+stamp = { hash = "b3:746b9b21c710773d", by = "agent:builder", note = "Re-read against ChannelError::Elevated: access denied on the pipe from a non-elevated jcontrol mcp now reads as Elevated (NotThisUser when elevated); added that and the TokenElevation read to the Unsafe line" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/crop.rs"]
 stamp = { hash = "b3:fe165f88ab568121", by = "agent:builder-mcp-region", note = "Re-read after #177 round 1 B1: crop.rs refuses a reported size over MAX_PIXELS and a header of another size before allocating; the Layout's src/crop.rs bullet (decode, cut, encode; outside is an error) still holds." }
@@ -373,7 +373,7 @@ stamp = { hash = "b3:155dad2d3a000ed3", by = "agent:builder-mcp-region", note = 
 stamp = { hash = "b3:a63bc91dff59d048", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the NetworkOff and WrongMachine statuses, that relay frames cross the wire for network agents so they bump PROTOCOL_VERSION, and serve_network with AgentMachine." }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/run.rs"]
-stamp = { hash = "b3:9a972f633ade0a30", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the NetworkOff and WrongMachine statuses, that relay frames cross the wire for network agents so they bump PROTOCOL_VERSION, and serve_network with AgentMachine." }
+stamp = { hash = "b3:19ad0bcce1d2d421", by = "agent:builder", note = "this PR: access denied on the pipe from a non-elevated jcontrol mcp reads as ChannelError::Elevated (NotThisUser when elevated), TokenElevation on the Unsafe line; re-read after the merge of #195 (network agents, ADR-0024), which added serve_network and AgentMachine: a network agent's link isn't the pipe, so the Elevated text still holds" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/server.rs"]
 stamp = { hash = "b3:8e2ba076f83b330b", by = "agent:builder-mcp-windows", note = "Re-read: twelve tools with list_windows (JSON per window), Reply::Windows, LOCAL_VERSION 3; the region and #172 text still hold." }
@@ -643,7 +643,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:91c78e94f40e5ed5", by = "agent:builder", note = "Capture bullet: local key releases while swallowing are now reported too (not just buttons), so a press that reached the peer during the crossing race is released there; edited the bullet to say so." }
+stamp = { hash = "b3:afc086fac199ae77", by = "agent:builder", note = "this PR added the Elevation bullet (is_elevated, spawn_as_user under the same-user shell) and the Owns line; re-read after the merge of #201 (a key pressed as the pointer crosses is released on the peer too, Capture bullet), which edited only the Capture bullet: both still hold" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -693,6 +693,9 @@ stamp = { hash = "b3:ac771ff26863f314", by = "agent:builder-M4-2", note = "Re-re
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/drag/win32.rs"]
 stamp = { hash = "b3:72223727c0181273", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
 
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/elevation.rs"]
+stamp = { hash = "b3:f01768b9830ffc79", by = "agent:builder", note = "Re-read against new src/elevation.rs: added the Elevation bullet (is_elevated, spawn_as_user under the same-user shell via PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, elevated fallback) and the Owns line" }
+
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/desktop.rs"]
 stamp = { hash = "b3:80e8319e49a8c1a4", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
@@ -712,7 +715,7 @@ stamp = { hash = "b3:f1c15c00a6bca8c6", by = "agent:builder-M2-8", note = "Re-re
 stamp = { hash = "b3:c5d3b933fdb4b4a9", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/lib.rs"]
-stamp = { hash = "b3:c358367f61acb561", by = "agent:builder-outline", note = "Re-read the overview; the Monitors bullet now names monitor_dpi (GetDpiForMonitor, effective DPI); the other bullets are unaffected" }
+stamp = { hash = "b3:7242e95ea84b45d0", by = "agent:builder", note = "Re-read against new src/elevation.rs: added the Elevation bullet (is_elevated, spawn_as_user under the same-user shell via PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, elevated fallback) and the Owns line" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/gdi.rs"]
 stamp = { hash = "b3:7385c7ef044eb728", by = "agent:builder-M9-4", note = "Earlier: added the Screenshots bullet for src/screen/. Now: rewrote it for WindowsScreen implementing jc-core's ScreenCapture (from #107, merged in), the MonitorFromRect check that the monitor still exists, error kinds matching the trait's docs, and cited ADR-0017 since ADR-0015 is superseded; lib.rs exports WindowsScreen" }
@@ -796,7 +799,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:eccb410e9eb5cf10", by = "agent:builder-network-agents", note = "Earlier: ADR-0024 parts 1-2 (Where agents may connect from card, network prompt and paired list, network link wiring). Merge of main: re-read the shell line, now with #198's rail order once paired; my MCP and wiring text is untouched and still holds." }
+stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "this PR: Windows setup starts through spawn_as_user, never elevated; re-read after the merge of #195 (network agents, ADR-0024), which added network agents to the MCP page and wiring bullets: the update bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -946,7 +949,7 @@ stamp = { hash = "b3:ed4f1ffc38d8e306", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:12dee4200a22c2c3", by = "agent:one-click-update", note = "Re-read: src/update/ now says fetch.rs trusts the OS's root certificates through rustls-native-certs (platform-verifier dropped for its CDLA root list); rest of the updater text and the merged lines still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/update/install.rs"]
-stamp = { hash = "b3:95d6673f7b6ca1fb", by = "agent:one-click-update", note = "Round 1 N2-N4: src/update/ now says pick passes over a newer release without this platform's file, What's new opens only the repo's releases/ pages, and apt-get runs with --no-remove; re-read against update/mod.rs and install.rs" }
+stamp = { hash = "b3:469ecc9be7ea58ac", by = "agent:builder", note = "Re-read the src/update/ bullet against install.rs: Windows setup now starts through spawn_as_user, never elevated; edited that sentence" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/update/mod.rs"]
 stamp = { hash = "b3:c5b170a627d09ae6", by = "agent:about-page", note = "Edited: src/update/ now describes open_page; About and This PC text still match. Round 1 B1 fix: What's new and About's links now open through update::open_page (explorer / xdg-open, repo pages only) instead of the no-op open_url; only CRATE-JCONTROL#overview's src/update/ text changed." }
@@ -1696,50 +1699,50 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:eccb410e9eb5cf10", by = "agent:builder-network-agents", note = "Earlier: untouched by ADR-0024. The merge of main (#198) only reorders the rail once a PC is paired (Layout, Pairing, This PC first); this section names pages by name, not rail position, so it still holds." }
+stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "untouched by this PR's updater launch change; re-read after the merge of #195 (network agents, ADR-0024), which changed only the MCP section: still holds" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:eccb410e9eb5cf10", by = "agent:builder-network-agents", note = "Earlier: untouched by ADR-0024. The merge of main (#198) only reorders the rail once a PC is paired (Layout, Pairing, This PC first); this section names pages by name, not rail position, so it still holds." }
+stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "untouched by this PR's updater launch change; re-read after the merge of #195 (network agents, ADR-0024), which changed only the MCP section: still holds" }
 
 ["USER-GUIDE#mcp"."body"]
-stamp = { hash = "b3:8e31b8fbbe72d542", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 parts 1-2: added the Where agents may connect from switches, the An agent on another machine paragraph (prompt, machine pinning, mesh reach, switch off refuses, banner, log, version mismatch) and its trust boundary." }
+stamp = { hash = "b3:199399430309f88b", by = "agent:builder", note = "this PR added what to do when the refusal says JControl runs as administrator; re-read after the merge of #195 (network agents, ADR-0024), which added agents from other machines: that note concerns the local channel on Windows and still holds beside it" }
 
 ["USER-GUIDE#mcp"."dep:ADR-0024"]
 stamp = { hash = "b3:3b7e4c29a0c010d9", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:eccb410e9eb5cf10", by = "agent:builder-network-agents", note = "Earlier: ADR-0024 parts 1-2 (where agents may connect from, an agent on another machine, its trust boundary). Merge of main: re-read; 'open MCP in the rail' holds with #198's order, MCP is still in the rail." }
+stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "this PR added what to do when the refusal says JControl runs as administrator; re-read after the merge of #195 (network agents, ADR-0024), which added agents from other machines: that note concerns the local channel on Windows and still holds beside it" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:eccb410e9eb5cf10", by = "agent:builder-network-agents", note = "Earlier: untouched by ADR-0024. The merge of main (#198) only reorders the rail once a PC is paired (Layout, Pairing, This PC first); this section names pages by name, not rail position, so it still holds." }
+stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "untouched by this PR's updater launch change; re-read after the merge of #195 (network agents, ADR-0024), which changed only the MCP section: still holds" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:708d5650c7f593df", by = "agent:builder-nearby-pcs", note = "Step 1 turns on Discoverable on Pairing under Nearby PCs; step 2 goes to Pairing; the + Pair another PC paragraph now says Discoverable and Nearby PCs stay at the bottom of Pairing; Remove is on Pairing; page names match the renamed rail" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:eccb410e9eb5cf10", by = "agent:builder-network-agents", note = "Earlier: untouched by ADR-0024. The merge of main (#198) only reorders the rail once a PC is paired (Layout, Pairing, This PC first); this section names pages by name, not rail position, so it still holds." }
+stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "untouched by this PR's updater launch change; re-read after the merge of #195 (network agents, ADR-0024), which changed only the MCP section: still holds" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:eccb410e9eb5cf10", by = "agent:builder-network-agents", note = "Earlier: untouched by ADR-0024. The merge of main (#198) only reorders the rail once a PC is paired (Layout, Pairing, This PC first); this section names pages by name, not rail position, so it still holds." }
+stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "untouched by this PR's updater launch change; re-read after the merge of #195 (network agents, ADR-0024), which changed only the MCP section: still holds" }
 
 ["USER-GUIDE#update"."body"]
-stamp = { hash = "b3:0ae5296850ee0bc4", by = "agent:builder", note = "Re-read the Update section: the compatibility sentence now names the real rule, a matching protocol version (jc-net closes the connection on a mismatch, transport/mod.rs CLOSE_VERSION_MISMATCH; jc-proto PROTOCOL_VERSION), instead of saying any two releases don't connect. The rest of the section is unchanged." }
+stamp = { hash = "b3:945c61df85163a8e", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #203, which adds that PCs connect while their protocol versions match: both hold" }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:eccb410e9eb5cf10", by = "agent:builder-network-agents", note = "Earlier: untouched by ADR-0024. The merge of main (#198) only reorders the rail once a PC is paired (Layout, Pairing, This PC first); this section names pages by name, not rail position, so it still holds." }
+stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #195 (network agents, ADR-0024), which doesn't touch updates: still holds" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:eccb410e9eb5cf10", by = "agent:builder-network-agents", note = "Earlier: untouched by ADR-0024. The merge of main (#198) only reorders the rail once a PC is paired (Layout, Pairing, This PC first); this section names pages by name, not rail position, so it still holds." }
+stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "untouched by this PR's updater launch change; re-read after the merge of #195 (network agents, ADR-0024), which changed only the MCP section: still holds" }
 
