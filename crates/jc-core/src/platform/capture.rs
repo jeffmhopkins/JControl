@@ -51,9 +51,12 @@ pub trait InputCapture: Send {
     /// [`PlatformError::Os`].
     fn set_swallow(&mut self, swallow: bool) -> Result<(), PlatformError>;
 
-    /// Hides the local pointer while `hidden` is true, while the pointer is away on another
-    /// PC, and shows it again when false. A pointer is hidden only on a PC it is not on; the
-    /// PC it is on always shows it ([`InputInject::set_pointer_shown`](super::InputInject)).
+    /// Hides the local pointer while `hidden` is true, and shows it again when false: while
+    /// the pointer is away on another PC, and where it stands when a peer's pointer has just
+    /// left this PC, until this PC's own mouse moves it. A pointer is hidden only on a PC it
+    /// is not on; the PC it is on always shows it
+    /// ([`InputInject::set_pointer_shown`](super::InputInject)). A backend that can hide the
+    /// pointer only while swallowing may leave a pointer left behind shown.
     ///
     /// # Errors
     /// [`PlatformError::NotRunning`] before [`InputCapture::start`], or

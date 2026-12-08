@@ -587,7 +587,10 @@ mod tests {
         /// while not hidden there, any other PC while it is kept shown there.
         fn shows_pointer_of(&self, owner: Fingerprint) -> bool {
             if self.me == owner {
+                // A pointer left behind at home is hidden only until its own mouse moves it,
+                // so it is in reach there: it counts as shown.
                 !self.capture.is_pointer_hidden()
+                    || matches!(self.forwarding.holder(), Holder::Here)
             } else {
                 self.shown
                     && matches!(self.forwarding.holder(), Holder::Controlled { by, .. } if by == owner)

@@ -44,7 +44,10 @@ depends_on = ["ADR-0014", "ADR-0019"]
     which pages queue on the state's outbox for the shell to send. A page not built yet
     shows a placeholder from the shell. While sharing is paused, every page opens with the
     "Sharing is paused" card (`paused.rs`, the palette's amber `warn` tokens), whose Resume
-    sends `SetPaused(false)` as the tray's Resume does. On a Wayland
+    sends `SetPaused(false)` as the tray's Resume does. On Windows a `jc-other-apps` thread
+    reads the process list every 5 seconds and sends `ShellUpdate::OtherSharingApp` when
+    another mouse-sharing app (Mouse Without Borders) starts or stops; while one runs, every
+    page opens with a card naming it (`conflict.rs`, same `warn` tokens, no button). On a Wayland
     session, once the core reports the portal prompts, the first-start page takes the
     whole window, without the rail, while a prompt is not yet allowed; "Set up later"
     leaves a banner on This PC that reopens it.

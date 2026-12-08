@@ -183,6 +183,10 @@ fn run(link: CoreLink) -> Result<(), StartError> {
                 let _ = shown.send(ShellUpdate::FilesTooLarge(too_large));
             });
         }
+        // Another mouse-sharing app hooking the mouse beside JControl fights it over the
+        // pointer: the window warns while one runs.
+        #[cfg(windows)]
+        watch_other_sharing_apps(updates.clone());
         let mut core = Core::new(peers, updates, discovery, input);
         core.clipboard = clipboard;
         core.transfers = Some(transfers);
@@ -190,6 +194,34 @@ fn run(link: CoreLink) -> Result<(), StartError> {
         core.run(events, commands).await;
         Ok(())
     })
+}
+
+/// How often the process list is read for another mouse-sharing app.
+#[cfg(windows)]
+const OTHER_APPS_EVERY: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Tells the window, on a thread of its own, whenever another mouse-sharing app starts or
+/// stops running on this PC, and once at the start if one runs. Ends with the window's link.
+#[cfg(windows)]
+fn watch_other_sharing_apps(updates: Updates) {
+    let spawned = std::thread::Builder::new()
+        .name(String::from("jc-other-apps"))
+        .spawn(move || {
+            let mut last = None;
+            loop {
+                let now = jc_platform_windows::conflicts::other_sharing_app();
+                if now != last {
+                    last = now;
+                    if updates.send(ShellUpdate::OtherSharingApp(now)).is_err() {
+                        return;
+                    }
+                }
+                std::thread::sleep(OTHER_APPS_EVERY);
+            }
+        });
+    if let Err(e) = spawned {
+        eprintln!("jcontrol: not watching for other mouse-sharing apps: {e}");
+    }
 }
 
 /// This PC's identity was just replaced, so its id changed: every PC paired with it pinned

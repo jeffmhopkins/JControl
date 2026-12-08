@@ -171,7 +171,9 @@ depends_on = ["CRATE-JCONTROL#overview"]
 -->
 
 - **Mouse and keyboard.** Push the pointer off a crossing edge. The keyboard follows the
-  pointer. Push it back across the same edge to return.
+  pointer. Push it back across the same edge to return. If the pointer is ever stuck on
+  another PC, press `Ctrl+Alt+Esc` on the keyboard it left from: the pointer comes straight
+  home.
 - **Clipboard.** Copy text or an image on one PC and paste it on the PC you move to.
   Copied files work too: copy them in Explorer, move to the other PC and paste with
   `Ctrl+V`. They are sent into that PC's landing folder as soon as you move there (they show
@@ -332,5 +334,10 @@ To start completely fresh, remove each pairing on **Pairing** first.
   running there. Check its firewall as above.
 - **On Ubuntu the pointer won't leave, or won't arrive.** One of the
   [two questions](#first-start-ubuntu) wasn't allowed. Press **Set up now** on **This PC**.
+- **The pointer disappears when it leaves the screen, and never shows up on the other PC.**
+  Another mouse-sharing app, such as Mouse Without Borders (in PowerToys), is probably
+  running too, and the two fight over the pointer. On Windows, JControl's window says so at
+  the top of every page while Mouse Without Borders runs. Press `Ctrl+Alt+Esc` to bring the
+  pointer home, then turn the other app off on every PC.
 - **Typing doesn't reach a Windows sign-in screen or an admin prompt.** Windows doesn't let
   apps without admin rights type there, so JControl can't. Use that PC's own keyboard.
