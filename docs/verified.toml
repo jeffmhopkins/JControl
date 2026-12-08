@@ -106,7 +106,7 @@ stamp = { hash = "b3:d9b2b24cfb2cc51c", by = "agent:builder", note = "Re-read: t
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
 ["ARCH#components"."dep:CRATE-JC-MCP#overview"]
-stamp = { hash = "b3:8c0a8e69a717e326", by = "agent:builder", note = "Re-read the crate table: jc-mcp still owns the local channel and pairing requests, jcontrol the binary and jcontrol mcp; the new ask-outcome state and connections log change no ownership" }
+stamp = { hash = "b3:5dbdcbcd1d4445c2", by = "agent:builder", note = "Re-read the crate table after the jc-mcp start-up change: ownership unchanged, jc-mcp still owns pairing requests" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:b6dd28d5303981d1", by = "agent:pairing-fix", note = "Re-read the components table and data: a new TransportError method and error text change no crate's role" }
@@ -322,7 +322,7 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
 ["CRATE-JC-MCP#overview"."body"]
-stamp = { hash = "b3:8c0a8e69a717e326", by = "agent:builder", note = "Re-read overview against run.rs: rewrote the run.rs bullet; jcontrol mcp now keeps the start-up ask's outcome and adds it to a not-approved refusal; rest unchanged" }
+stamp = { hash = "b3:5dbdcbcd1d4445c2", by = "agent:builder", note = "Re-read against server.rs: the server now tells the relay the client started on notifications/initialized or, for a stateless-lifecycle client that never initializes (Claude Code), on its first tools/list or tools/call, once; run.rs bullet says so; tool list unchanged" }
 
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -370,7 +370,7 @@ stamp = { hash = "b3:25821cde94a7be26", by = "agent:m9-10-builder", note = "Elev
 stamp = { hash = "b3:af30b936498d23bc", by = "agent:builder", note = "Re-read overview against run.rs: rewrote the run.rs bullet; jcontrol mcp now keeps the start-up ask's outcome and adds it to a not-approved refusal; rest unchanged" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/server.rs"]
-stamp = { hash = "b3:e41da2ede6e66cf6", by = "agent:m9-10-builder", note = "Eleven tools incl. set_clipboard (text or base64 PNG) and send_file; Call::SetClipboardImage/SendFile, Reply::FileSent, LOCAL_VERSION 2, 16 MiB frames towards the process, host check refuses image/file actions inside Act" }
+stamp = { hash = "b3:02ef2e08da19fe2f", by = "agent:builder", note = "Re-read against server.rs: the server now tells the relay the client started on notifications/initialized or, for a stateless-lifecycle client that never initializes (Claude Code), on its first tools/list or tools/call, once; run.rs bullet says so; tool list unchanged" }
 
 ["CRATE-JC-NET#overview"."body"]
 stamp = { hash = "b3:b6dd28d5303981d1", by = "agent:pairing-fix", note = "Added TransportError::is_unanswered (timeout vs refused) to the transport paragraph; rest unchanged by the diff" }

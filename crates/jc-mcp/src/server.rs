@@ -8,14 +8,20 @@
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use jc_proto::msg::{AgentAction, AgentText, Button, Monitor, MonitorPoint, WHEEL_NOTCH, Wheel};
 use rmcp::handler::server::router::tool::ToolRouter;
+use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::handler::server::wrapper::Parameters;
-use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
-use rmcp::service::{NotificationContext, RoleServer};
+use rmcp::model::{
+    CacheScope, CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock,
+    Implementation, ListToolsResult, PaginatedRequestParams, ProtocolVersion, ResultType,
+    ServerCapabilities, ServerConfig,
+};
+use rmcp::service::{NotificationContext, RequestContext, RoleServer};
 use rmcp::{ErrorData, ServerHandler, schemars, tool, tool_handler, tool_router};
 use serde::{Deserialize, Serialize};
 
@@ -50,6 +56,8 @@ call names the switch that refused it, which only the user can turn on, on that 
 pub struct McpServer {
     relay: Arc<dyn Relay>,
     tool_router: ToolRouter<Self>,
+    /// The relay was told the client started: once, on whichever comes first.
+    started: Arc<AtomicBool>,
 }
 
 impl std::fmt::Debug for McpServer {
@@ -238,6 +246,7 @@ impl McpServer {
         Self {
             relay,
             tool_router: Self::tool_router(),
+            started: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -409,6 +418,31 @@ impl McpServer {
 }
 
 impl McpServer {
+    /// Tells the relay the client started, the first time only. A client on MCP's
+    /// initialize lifecycle says so with `notifications/initialized`; one on the stateless
+    /// lifecycle (2026-07-28 and later, as Claude Code now uses) never initializes, and
+    /// names itself in each request's `_meta` instead, so its first request counts.
+    fn start(&self, client_name: &str) {
+        if !self.started.swap(true, Ordering::SeqCst) {
+            Arc::clone(&self.relay).started(client_name);
+        }
+    }
+
+    /// [`Self::start`] for a request: the client's name from the initialize handshake, or
+    /// from the request's own `_meta`.
+    fn start_on(&self, context: &RequestContext<RoleServer>) {
+        if self.started.load(Ordering::SeqCst) {
+            return;
+        }
+        let name = context
+            .peer
+            .peer_info()
+            .map(|info| info.client_info.name.clone())
+            .or_else(|| context.meta.client_info().map(|info| info.name))
+            .unwrap_or_default();
+        self.start(&name);
+    }
+
     /// Sends one action for `pc`.
     async fn act(&self, pc: String, action: AgentAction) -> Result<CallToolResult, ErrorData> {
         self.send(Call::Act { pc, action }).await
@@ -505,7 +539,38 @@ impl ServerHandler for McpServer {
             .peer_info()
             .map(|info| info.client_info.name.clone())
             .unwrap_or_default();
-        Arc::clone(&self.relay).started(&name);
+        self.start(&name);
+    }
+
+    // `list_tools` and `call_tool` are `tool_handler`'s own, but first tell the relay the
+    // client started, for a client that never sends `notifications/initialized`.
+    async fn list_tools(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<ListToolsResult, ErrorData> {
+        self.start_on(&context);
+        let cache_hints = context
+            .protocol_version()
+            .is_some_and(|version| version >= ProtocolVersion::V_2026_07_28);
+        Ok(ListToolsResult {
+            result_type: Some(ResultType::COMPLETE),
+            tools: self.tool_router.list_all(),
+            meta: None,
+            next_cursor: None,
+            ttl_ms: cache_hints.then_some(0),
+            cache_scope: cache_hints.then_some(CacheScope::Public),
+        })
+    }
+
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        self.start_on(&context);
+        let call = ToolCallContext::new(self, request, context);
+        self.tool_router.call(call).await
     }
 }
 
@@ -639,6 +704,80 @@ mod tests {
             relay.started.lock().expect("lock").as_deref(),
             Some("claude-test")
         );
+    }
+
+    /// The bug where no pairing prompt ever appeared from Claude Code: a client on MCP's
+    /// stateless lifecycle never initializes, so the relay was never told it started and
+    /// never asked to pair. Its first request now counts, with the name from its `_meta`.
+    #[tokio::test]
+    async fn a_client_that_never_initializes_starts_the_relay_on_its_first_request() {
+        use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader};
+
+        let relay = Arc::new(FakeRelay {
+            started: Mutex::new(None),
+            calls: Mutex::new(Vec::new()),
+            reply: Box::new(|_| Ok(Reply::Done)),
+        });
+        let (client_side, server_side) = tokio::io::duplex(1 << 20);
+        let server = McpServer::new(Arc::clone(&relay) as Arc<dyn Relay>);
+        tokio::spawn(async move {
+            let running = server.serve(server_side).await.expect("server started");
+            let _ = running.waiting().await;
+        });
+        let (read, mut write) = tokio::io::split(client_side);
+        let mut lines = BufReader::new(read).lines();
+        let meta = json!({
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/clientInfo": {"name": "claude-code", "version": "2.1"},
+        });
+        for (id, method, params) in [
+            (1, "tools/list", json!({"_meta": meta})),
+            (
+                2,
+                "tools/call",
+                json!({"_meta": meta, "name": "list_pcs", "arguments": {}}),
+            ),
+        ] {
+            let request = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params});
+            write
+                .write_all(format!("{request}\n").as_bytes())
+                .await
+                .expect("sent");
+            let answer = lines.next_line().await.expect("read").expect("an answer");
+            let answer: Value = serde_json::from_str(&answer).expect("JSON");
+            assert_eq!(answer["id"], id, "{answer}");
+            assert!(answer.get("result").is_some(), "{answer}");
+        }
+        assert_eq!(
+            relay.started.lock().expect("lock").as_deref(),
+            Some("claude-code")
+        );
+        assert_eq!(*relay.calls.lock().expect("lock"), [Call::ListPcs]);
+    }
+
+    #[tokio::test]
+    async fn the_relay_is_told_the_client_started_once() {
+        let starts = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        struct Counting(Arc<std::sync::atomic::AtomicUsize>);
+        impl Relay for Counting {
+            fn started(self: Arc<Self>, _: &str) {
+                self.0.fetch_add(1, Ordering::SeqCst);
+            }
+            fn call(&self, _: Call) -> BoxFuture<'_, Result<Reply, String>> {
+                Box::pin(async { Ok(Reply::Done) })
+            }
+        }
+        let (client_side, server_side) = tokio::io::duplex(1 << 20);
+        let server = McpServer::new(Arc::new(Counting(Arc::clone(&starts))) as Arc<dyn Relay>);
+        tokio::spawn(async move {
+            let running = server.serve(server_side).await.expect("server started");
+            let _ = running.waiting().await;
+        });
+        let client = Client.serve(client_side).await.expect("client started");
+        client.list_all_tools().await.expect("listed");
+        call(&client, "list_pcs", json!({})).await;
+        assert_eq!(starts.load(Ordering::SeqCst), 1);
     }
 
     #[tokio::test]

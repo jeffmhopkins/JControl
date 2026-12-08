@@ -68,7 +68,10 @@ depends_on = ["ADR-0014", "ADR-0019"]
     and records the executable's name and path; Windows reads the process snapshot and
     records the name and the publisher of a verified Authenticode signature (WinTrust with
     cached revocation data only, so nothing leaves the PC), or the path when it is unsigned.
-  - `src/run.rs`: `jcontrol mcp` itself. Once the MCP client has started, it loads or makes
+  - `src/run.rs`: `jcontrol mcp` itself. Once the MCP client has started (its
+    `notifications/initialized`, or, for a client on MCP's stateless lifecycle that never
+    initializes, such as Claude Code, its first `tools/list` or `tools/call`, which names
+    the client in its `_meta`; `server.rs` tells the relay once), it loads or makes
     the key for the agent's name (`--name`, else the name the client gives) and asks to pair
     once, reporting each step for the binary to print, the ask's start included; each tool
     call then opens its own connection, proves the key without asking to pair, and sends one
