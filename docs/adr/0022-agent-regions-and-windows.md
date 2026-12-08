@@ -1,12 +1,12 @@
 <!-- @doc
-id = "ADR-0021"
+id = "ADR-0022"
 title = "Agent control over MCP: regions and windows"
 kind = "adr"
 status = "proposed"
 tier = "maintainer"
 -->
 
-# ADR-0021: Agent control over MCP: regions and windows
+# ADR-0022: Agent control over MCP: regions and windows
 
 <!-- @generated begin adr-status -->
 > **Status:** proposed
