@@ -66,7 +66,7 @@ pub(crate) enum OnboardingAction {
     Ask(Prompt),
     /// Leave the page for now; This PC carries a banner until both are answered.
     SetUpLater,
-    /// Done here: go on to pairing, on Paired PCs.
+    /// Done here: go on to pairing, on Pairing.
     PairPc,
 }
 

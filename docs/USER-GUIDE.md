@@ -129,21 +129,21 @@ depends_on = ["CRATE-JCONTROL#overview"]
 
 Pairing needs no codes. One PC lets itself be found, the other asks, and you approve.
 
-1. On the first PC, go to **Paired PCs** and turn on **Discoverable**, under **Nearby
+1. On the first PC, go to **Pairing** and turn on **Discoverable**, under **Nearby
    PCs** (or choose **Make discoverable** in the tray menu). It stays discoverable for five
    minutes, or until a PC pairs.
-2. On the second PC, go to **Paired PCs**. The first PC appears under **Nearby PCs**, below
+2. On the second PC, go to **Pairing**. The first PC appears under **Nearby PCs**, below
    any PCs already paired. Press **Connect** next to it.
 3. The first PC shows **"<name> wants to connect"**, with the second PC's fingerprint. Check
    the second PC shows the same fingerprint while it waits, then press **Approve**.
 
-Both PCs now list each other under **Paired PCs**, and once a PC is paired the window opens
+Both PCs now list each other under **Pairing**, and once a PC is paired the window opens
 there. Pairings last through restarts: paired PCs find each other again by themselves.
 
 To pair another PC, pair it the same way: **Discoverable** and **Nearby PCs** stay at the
-bottom of **Paired PCs**.
+bottom of **Pairing**.
 
-**Removing a pairing.** On **Paired PCs**, press **Remove** next to the PC and confirm. This
+**Removing a pairing.** On **Pairing**, press **Remove** next to the PC and confirm. This
 ends the pairing on both PCs; to use them together again, pair them again.
 
 <a id="layout"></a>
@@ -314,7 +314,7 @@ the next time it starts, sign-in starts that copy instead of the old one.
 - **Ubuntu:** `sudo apt remove jcontrol`.
 
 Uninstalling keeps your settings and pairings, so reinstalling picks up where you left off.
-To start completely fresh, remove each pairing on **Paired PCs** first.
+To start completely fresh, remove each pairing on **Pairing** first.
 
 <a id="trouble"></a>
 ## If something doesn't work

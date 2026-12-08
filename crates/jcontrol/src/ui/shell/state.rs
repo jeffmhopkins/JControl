@@ -61,7 +61,7 @@ pub(crate) enum PromptResult {
 /// A page of the window, one per rail item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Page {
-    /// Paired PCs: first in the rail.
+    /// Pairing: first in the rail.
     Paired,
     /// This PC: name, fingerprint, Appearance, Start at sign-in.
     ThisPc,
@@ -74,7 +74,7 @@ pub(crate) enum Page {
 }
 
 impl Page {
-    /// The rail, top to bottom (design/gui-decisions.md, decision 8: Paired PCs first).
+    /// The rail, top to bottom (design/gui-decisions.md, decision 8: Paired PCs, now Pairing, first).
     pub(crate) const RAIL: [Page; 5] = [
         Page::Paired,
         Page::ThisPc,
@@ -86,7 +86,7 @@ impl Page {
     /// The rail label.
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Page::Paired => "Paired PCs",
+            Page::Paired => "Pairing",
             Page::ThisPc => "This PC",
             Page::Layout => "Layout",
             Page::Transfers => "Transfers",
@@ -194,7 +194,7 @@ impl Default for ShellState {
 }
 
 impl ShellState {
-    /// The page the window opens on: Paired PCs once a PC is paired, otherwise This PC
+    /// The page the window opens on: Pairing once a PC is paired, otherwise This PC
     /// (design/gui-decisions.md, decision 8).
     pub(crate) fn home(&self) -> Page {
         if self.paired.is_empty() {
@@ -281,7 +281,7 @@ impl ShellState {
             .filter(|left| !left.is_zero())
     }
 
-    /// The Discoverable switch, on Paired PCs.
+    /// The Discoverable switch, on Pairing.
     pub(crate) fn set_discoverable(&mut self, on: bool, now: Instant) {
         self.discoverable_until = if on {
             now.checked_add(DISCOVERABLE_FOR)
@@ -587,10 +587,7 @@ mod tests {
     fn the_rail_starts_with_paired_pcs() {
         assert_eq!(Page::RAIL[0], Page::Paired);
         let labels: Vec<_> = Page::RAIL.iter().map(|p| p.label()).collect();
-        assert_eq!(
-            labels,
-            ["Paired PCs", "This PC", "Layout", "Transfers", "MCP"]
-        );
+        assert_eq!(labels, ["Pairing", "This PC", "Layout", "Transfers", "MCP"]);
     }
 
     #[test]

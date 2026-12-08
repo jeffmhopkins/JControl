@@ -1,6 +1,6 @@
-//! Paired PCs: every pairing, already expanded, with its status, address and fingerprint,
-//! "Arrange in layout" and "Remove" with its confirm (design/gui-decisions.md, decision 8,
-//! and the mockup's "Paired PCs" screen). Under them, the discoverable PCs nearby with
+//! Pairing, which the maintainer renamed from Paired PCs for 0.1.2: every pairing, already
+//! expanded, with its status, address and fingerprint, "Arrange in layout" and "Remove" with
+//! its confirm (design/gui-decisions.md, decision 8, and the mockup's "Paired PCs" screen). Under them, the discoverable PCs nearby with
 //! Connect, styled as in the mockup's "Pair: discover and connect" screen; the maintainer
 //! moved them here from This PC for 0.1.2, with the Discoverable switch above them, so
 //! pairing is all on this page.
@@ -39,7 +39,7 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
     page_header(
         ui,
         pal,
-        "Paired PCs",
+        "Pairing",
         "These PCs stay paired until you remove them here or on the other PC.",
     );
     if state.paired.is_empty() {

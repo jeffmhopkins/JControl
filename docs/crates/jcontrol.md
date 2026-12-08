@@ -37,8 +37,8 @@ depends_on = ["ADR-0014", "ADR-0019"]
     from (cards, rows, pill buttons, switches, PC avatars, fingerprints), and the per-PC
     colours. The Appearance setting (System, Light, Dark) picks the theme; System follows
     the OS.
-  - `src/ui/shell/`: the settings window: the icon rail (Paired PCs, This PC, Layout,
-    Transfers, MCP), the page beside it, and the rule that it opens on Paired PCs once a PC is
+  - `src/ui/shell/`: the settings window: the icon rail (Pairing, This PC, Layout,
+    Transfers, MCP), the page beside it, and the rule that it opens on Pairing once a PC is
     paired, otherwise on This PC. It talks to the core only through the channels in
     `link.rs`: the core sends `ShellUpdate`s and the window answers with `ShellCommand`s,
     which pages queue on the state's outbox for the shell to send. A page not built yet
@@ -55,7 +55,7 @@ depends_on = ["ADR-0014", "ADR-0019"]
     `paired.rs` shows every pairing expanded, with its status, address and fingerprint,
     "Arrange in layout", and Remove behind a confirm, then Nearby PCs: the Discoverable
     switch with its countdown, the discoverable PCs nearby with Connect, and the wait for the
-    other PC's answer. Paired PCs stays open when its last pairing is removed, for those
+    other PC's answer. Pairing stays open when its last pairing is removed, for those
     nearby PCs, and the tray's Make discoverable and the first-start page's Pair a PC open
     it.
   - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
