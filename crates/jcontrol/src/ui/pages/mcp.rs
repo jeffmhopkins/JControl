@@ -3,7 +3,8 @@
 //!
 //! The page has the "Allow agents to control this PC" switch; under it, dimmed until it is
 //! on, what agents may do here (screenshots, mouse, keyboard, pasting text and receiving
-//! files (ADR-0019), and "Agents on my other PCs"),
+//! files (ADR-0019)), then where agents may connect from ("Agents on my other PCs" and
+//! "Agents from other machines on my network", ADR-0024),
 //! the paired agents with Remove and its confirm, the Agent pairing switch, which turns
 //! itself off after two minutes or once an agent pairs, and the latest activity log entries.
 //! The screenshot switch says that a screenshot may leave the LAN through the agent's own
@@ -59,6 +60,8 @@ pub(crate) struct Switches {
     pub clipboard: bool,
     /// Agents may send files into the landing folder (ADR-0019).
     pub files: bool,
+    /// Agents on another machine on the LAN, not one of the user's PCs, may connect (ADR-0024).
+    pub network: bool,
 }
 
 /// A paired agent, as the page lists it.
@@ -78,6 +81,8 @@ pub(crate) struct AgentView {
     pub fingerprint: ShownFingerprint,
     /// How long ago it last acted on this PC; `None` if it never has.
     pub last_used: Option<Duration>,
+    /// A network agent's machine address (ADR-0024); `None` for an agent on one of the PCs.
+    pub address: Option<String>,
 }
 
 /// One activity log entry, as the page lists it.
@@ -111,6 +116,9 @@ pub(crate) struct AgentPrompt {
     /// The program that started the agent and who signed it, such as "Claude.exe, signed by
     /// Anthropic, PBC" (M9-9); `None` leaves the line out.
     pub launcher: Option<String>,
+    /// A network agent's machine address (ADR-0024): the prompt then says the machine isn't
+    /// one of the user's PCs. `None` for an agent on one of the PCs.
+    pub address: Option<String>,
 }
 
 /// What the core tells the page.
@@ -380,6 +388,22 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette) -> bool {
     true
 }
 
+/// Switch rows with separators between them; true if one changed.
+fn switch_rows<const N: usize>(
+    ui: &mut Ui,
+    pal: &Palette,
+    rows: [(&str, &str, &mut bool); N],
+) -> bool {
+    let mut changed = false;
+    for (i, (key, value, on)) in rows.into_iter().enumerate() {
+        if i > 0 {
+            row_separator(ui, pal);
+        }
+        changed |= switch_row(ui, pal, key, value, on);
+    }
+    changed
+}
+
 fn draw(ui: &mut Ui, pal: &Palette, page: &McpPage, now: Instant) -> Option<Pressed> {
     let mut pressed = None;
     let mut s = page.switches;
@@ -387,11 +411,13 @@ fn draw(ui: &mut Ui, pal: &Palette, page: &McpPage, now: Instant) -> Option<Pres
         ui,
         pal,
         "MCP",
-        "Let AI agents on your PCs take screenshots, use the mouse and keyboard, paste and send \
-         files, through the Model Context Protocol. Off unless you turn it on.",
+        "Let AI agents on your PCs or your network take screenshots, use the mouse and keyboard, \
+         paste and send files, through the Model Context Protocol. Off unless you turn it on.",
     );
     card(ui, pal, |ui| {
-        let note = if s.allowed {
+        let note = if s.allowed && s.network {
+            "On. Only agents you approved can connect, from your own PCs or your network."
+        } else if s.allowed {
             "On. Only agents you approved can connect, and only from your own PCs."
         } else {
             "Off. No agent can see or touch this PC."
@@ -419,7 +445,7 @@ fn draw(ui: &mut Ui, pal: &Palette, page: &McpPage, now: Instant) -> Option<Pres
             "Applies to every paired agent. Each one is off until you turn it on.",
         );
         card(ui, pal, |ui| {
-            let rows: [(&str, &str, &mut bool); 6] = [
+            let rows: [(&str, &str, &mut bool); 5] = [
                 (
                     "Take screenshots",
                     "A still image of one monitor, only when the agent asks. Never a live \
@@ -448,21 +474,33 @@ fn draw(ui: &mut Ui, pal: &Palette, page: &McpPage, now: Instant) -> Option<Pres
                      there, and show on Transfers.",
                     &mut s.files,
                 ),
+            ];
+            if switch_rows(ui, pal, rows) {
+                pressed = Some(Pressed::Switches(s));
+            }
+        });
+        section(
+            ui,
+            pal,
+            "Where agents may connect from",
+            "An agent on this PC can always connect. Each one asks to pair first.",
+        );
+        card(ui, pal, |ui| {
+            let rows = [
                 (
                     "Agents on my other PCs",
                     "Agents paired on a paired PC can reach this one too, over the encrypted \
                      link",
                     &mut s.other_pcs,
                 ),
+                (
+                    "Agents from other machines on my network",
+                    "A machine that isn't one of your PCs, such as a home server, over the same \
+                     encrypted link",
+                    &mut s.network,
+                ),
             ];
-            let mut changed = false;
-            for (i, (key, value, on)) in rows.into_iter().enumerate() {
-                if i > 0 {
-                    row_separator(ui, pal);
-                }
-                changed |= switch_row(ui, pal, key, value, on);
-            }
-            if changed {
+            if switch_rows(ui, pal, rows) {
                 pressed = Some(Pressed::Switches(s));
             }
         });
@@ -621,7 +659,11 @@ fn agents(ui: &mut Ui, pal: &Palette, page: &McpPage) -> Option<Pressed> {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
                     host_square(ui, agent.host_colour);
-                    small(ui, pal, &format!("on {}", agent.host));
+                    let on = match &agent.address {
+                        Some(address) => format!("on {} · {address}", agent.host),
+                        None => format!("on {}", agent.host),
+                    };
+                    small(ui, pal, &on);
                     ui.add_space(6.0);
                     fingerprint(ui, pal, agent.fingerprint, 12.5);
                     ui.add_space(6.0);
@@ -866,7 +908,11 @@ fn prompt_body(
     );
     ui.horizontal(|ui| {
         // Centred: the line's width is known only once laid out, so measure it first.
-        let text = format!("An MCP agent running on {}", prompt.host);
+        let host = match &prompt.address {
+            Some(address) => format!("{} · {address}", prompt.host),
+            None => prompt.host.clone(),
+        };
+        let text = format!("An MCP agent running on {host}");
         let galley =
             ui.painter()
                 .layout_no_wrap(text.clone(), figtree(13.5, Weight::Regular), pal.text2);
@@ -880,12 +926,19 @@ fn prompt_body(
         ));
         host_square(ui, prompt.host_colour);
         ui.add(Label::new(
-            RichText::new(&prompt.host)
+            RichText::new(&host)
                 .font(figtree(13.5, Weight::Regular))
                 .color(pal.text2),
         ));
     });
-    if let Some(launcher) = &prompt.launcher {
+    if prompt.address.is_some() {
+        ui.add_space(2.0);
+        sub(
+            ui,
+            pal,
+            "Another machine on your network, not one of your PCs",
+        );
+    } else if let Some(launcher) = &prompt.launcher {
         ui.add_space(2.0);
         sub(ui, pal, &format!("Started by {launcher}"));
     }
@@ -1099,6 +1152,7 @@ mod tests {
             host_colour: Color32::from_rgb(0x0a, 0x5c, 0xff),
             fingerprint: shown([0xc7, 0xa2, 0x19, 0xe4]),
             last_used: Some(Duration::from_secs(4 * 60)),
+            address: None,
         }
     }
 
@@ -1112,6 +1166,7 @@ mod tests {
             host_colour: Color32::from_rgb(0x0a, 0x5c, 0xff),
             fingerprint: shown([0xe2, 0x18, 0x7c, 0x5b]),
             launcher: None,
+            address: None,
         }
     }
 

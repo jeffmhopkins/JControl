@@ -88,8 +88,15 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   title and program of at most `MAX_WINDOW_TEXT_LEN` bytes, focus, and a rectangle on one
   monitor in its pixels), failed, or refused with an `AgentRefusal`, which names the switch that
   refused when one did. `Approved` tells paired PCs about an agent approved on the sender,
-  and `Removed` that one was removed. Typed text, screenshot chunks and a window's title and
+  and `Removed` that one was removed; an approved network agent carries its machine
+  (`ApprovedMachine`), and `AgentRefusal::NetworkOff` names the switch for agents from other
+  machines on the network (ADR-0024). Typed text, screenshot chunks and a window's title and
   program show only their size in a `Debug` form.
+- `msg::agent_link`: an agent link's opening (ADR-0024), frozen like `Hello`:
+  `AgentLinkOpen` is `Hello` or `Refused`, each with an `AgentLinkHello` (protocol version,
+  release, and the machine's name, at most `MAX_LINK_NAME_LEN` bytes, neither with a control
+  character). `check` gives a
+  `LinkMismatch` that names both machines, releases and protocols and which side to update.
 - `ids`: the canonical ids every crate shares, re-exported at the crate root.
   `Fingerprint` is the 32-byte SHA-256 certificate digest (defined in `msg::pairing`, which
   carries it); `jc-net` computes it and owns its display form. `TagSecret` is a pairing's

@@ -6,6 +6,7 @@
 //! [`PROTOCOL_VERSION`](crate::PROTOCOL_VERSION) (R-NET-002).
 
 mod agent;
+mod agent_link;
 mod clipboard;
 mod hello;
 mod input;
@@ -17,9 +18,12 @@ use serde::{Deserialize, Serialize};
 
 pub use agent::{
     Agent, AgentAction, AgentRefusal, AgentReply, AgentRequest, AgentText, AgentWindow,
-    ApprovedAgent, MAX_AGENT_CLIPBOARD_LEN, MAX_AGENT_FILE_NAME_LEN, MAX_AGENT_WINDOWS,
-    MAX_CHORD_KEYS, MAX_SCREENSHOT_LEN, MAX_TYPED_TEXT_LEN, MAX_WINDOW_TEXT_LEN, MonitorPoint,
-    SCREENSHOT_CHUNK_LEN, ScreenshotChunk, ScreenshotStart,
+    ApprovedAgent, ApprovedMachine, MAX_AGENT_CLIPBOARD_LEN, MAX_AGENT_FILE_NAME_LEN,
+    MAX_AGENT_WINDOWS, MAX_CHORD_KEYS, MAX_SCREENSHOT_LEN, MAX_TYPED_TEXT_LEN, MAX_WINDOW_TEXT_LEN,
+    MonitorPoint, SCREENSHOT_CHUNK_LEN, ScreenshotChunk, ScreenshotStart,
+};
+pub use agent_link::{
+    AgentLinkHello, AgentLinkOpen, LinkMismatch, MAX_LINK_NAME_LEN, MAX_RELEASE_LEN,
 };
 pub use clipboard::{
     CLIPBOARD_CHUNK_LEN, Clipboard, ClipboardChunk, ClipboardFormat, ClipboardStart,

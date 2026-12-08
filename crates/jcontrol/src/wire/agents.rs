@@ -44,6 +44,16 @@
 //!   service, and once it accepts hands the path to the transfer wiring
 //!   ([`AgentWire::set_files`]), which sends it as a dragged file goes, or copies it into
 //!   this PC's landing folder; the agent's reply waits until the file has arrived.
+//! - **Network agents** (ADR-0024). An agent on another machine on the LAN connects over this
+//!   PC's QUIC endpoint ([`Peers::take_agent_links`]) instead of the local channel, and is
+//!   served by [`serve_network`] the same way. It has no launcher: approving it pins its key
+//!   to the machine identity its link authenticated with, and a connection with that key from
+//!   any other machine is refused and logged. It is served only while this PC's "Agents
+//!   from other machines on my network" switch is on; turning it off closes every network
+//!   agent's link at once. While Agent pairing is on with that switch on, a machine this PC
+//!   doesn't know may connect to ask, and the advertisement names this PC so the agent can
+//!   find it ([`Peers::set_agent_pairing`]). Approving keeps the tag secret the link
+//!   exported, so this PC's advertisement carries a tag that agent recognises.
 //! - **Platforms.** [`crate::platform::agents`] picks the injector, screenshots and monitor
 //!   list: `jc-platform-windows`' on Windows, the RemoteDesktop session and the Screenshot
 //!   portal on Wayland, XTest and `GetImage` on X11. Without a desktop session this PC can
@@ -59,16 +69,19 @@ use eframe::egui::Color32;
 use jc_core::agents::{
     AgentClipboard, AgentPc, AgentResult, AgentService, AgentStore, Output, Ticket,
 };
-use jc_core::audit::{AuditAction, AuditEntry, AuditLog, AuditOutcome};
+use jc_core::audit::{AuditAction, AuditEntry, AuditLog, AuditMachine, AuditOutcome};
 use jc_core::msg::{Agent as AgentMessage, Input, Message, Monitors, Position, Press};
 use jc_core::pairing::{PairingStore, StoreError};
 use jc_core::platform::{CapturedEvent, Displays, InputInject, PlatformError, ScreenCapture};
-use jc_core::session::{Event, Peers};
-use jc_core::settings::{AgentSwitches, Fingerprint};
-use jc_mcp::channel::host::{Agent, AgentHost, serve};
+use jc_core::session::{AgentIncoming, Event, Peers};
+use jc_core::settings::{AgentMachine as PairedMachine, AgentSwitches, Fingerprint};
+use jc_mcp::channel::host::{Agent, AgentHost, AgentMachine, serve, serve_network};
 use jc_mcp::channel::launcher;
 use jc_mcp::relay::{AgentStatus, Call, FileSent, PcInfo, Reply, Screenshot};
 use jc_net::identity::FingerprintExt as _;
+use jc_net::transport::AgentLinkHandle;
+use jc_proto::TagSecret;
+use jc_proto::msg::AgentLinkHello;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
@@ -117,11 +130,28 @@ pub(crate) trait WireStore: AgentStore {
     /// # Errors
     /// When the settings couldn't be saved.
     fn set_switches(&self, switches: AgentSwitches) -> Result<(), StoreError>;
+    /// Keeps the tag secret agreed with a network agent's machine (ADR-0024).
+    ///
+    /// # Errors
+    /// When the credential store fails.
+    fn set_agent_machine_secret(
+        &self,
+        machine: &Fingerprint,
+        secret: &TagSecret,
+    ) -> Result<(), StoreError>;
     /// Every paired PC: its fingerprint and name.
     fn paired_pcs(&self) -> Vec<(Fingerprint, String)>;
 }
 
 impl WireStore for PairingStore {
+    fn set_agent_machine_secret(
+        &self,
+        machine: &Fingerprint,
+        secret: &TagSecret,
+    ) -> Result<(), StoreError> {
+        Self::set_agent_machine_secret(self, machine, secret)
+    }
+
     fn set_switches(&self, switches: AgentSwitches) -> Result<(), StoreError> {
         self.set_agent_switches(switches)
     }
@@ -144,6 +174,17 @@ enum Note {
     },
     /// A paired agent's connection was refused for its launcher (ADR-0018): log it.
     WrongLauncher(Agent),
+    /// A network agent's key arrived from another machine than the one it was approved
+    /// with, or a local agent's key over the network (ADR-0024): log it.
+    WrongMachine(Agent),
+    /// A network agent approved here connected again, maybe from a new address.
+    Seen(Agent),
+    /// A network agent's machine speaks another protocol version: log it.
+    LinkRefused {
+        machine: Fingerprint,
+        name: String,
+        address: String,
+    },
     /// An agent asks to pair while Agent pairing is on.
     Ask {
         agent: Agent,
@@ -504,10 +545,59 @@ struct Host {
     store: Arc<dyn WireStore>,
     notes: std_mpsc::Sender<Note>,
     pairing: Arc<AtomicBool>,
+    links: Links,
+}
+
+/// The open network agents' links, closed together when the network switch turns off or an
+/// agent is removed.
+type Links = Arc<std::sync::Mutex<Vec<AgentLinkHandle>>>;
+
+/// Closes every open network agent link. Each agent reconnects, and is checked again.
+fn close_links(links: &Links) {
+    let mut links = links
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    for link in links.drain(..) {
+        link.close();
+    }
+}
+
+impl Host {
+    /// Where a network agent stands (ADR-0024): approved here from the same machine, and
+    /// only while the network switch is on.
+    fn network_status(&self, agent: &Agent, machine: &AgentMachine) -> AgentStatus {
+        let settings = self.store.agent_settings();
+        if !(settings.switches.allow && settings.switches.network) {
+            return AgentStatus::NetworkOff;
+        }
+        if settings.is_removed(&agent.fingerprint) {
+            return AgentStatus::Removed;
+        }
+        let Some(hosted) = settings
+            .paired_agent(&agent.fingerprint)
+            .filter(|a| a.pc == self.me)
+        else {
+            return AgentStatus::NotPaired;
+        };
+        if hosted
+            .machine
+            .as_ref()
+            .is_some_and(|m| m.fingerprint == machine.fingerprint)
+        {
+            let _ = self.notes.send(Note::Seen(agent.clone()));
+            return AgentStatus::Approved;
+        }
+        // Approved from another machine, or on this PC's own channel.
+        let _ = self.notes.send(Note::WrongMachine(agent.clone()));
+        AgentStatus::WrongMachine
+    }
 }
 
 impl AgentHost for Host {
     fn status(&self, agent: &Agent) -> AgentStatus {
+        if let Some(machine) = &agent.machine {
+            return self.network_status(agent, machine);
+        }
         let settings = self.store.agent_settings();
         let hosted = settings
             .paired_agent(&agent.fingerprint)
@@ -596,6 +686,10 @@ pub(crate) fn start_os(peers: &Peers, updates: Updates) -> Option<AgentWire> {
         (backend.inject, backend.screen, backend.displays),
         backend.idle,
         updates,
+        {
+            let peers = peers.clone();
+            Box::new(move |on| peers.set_agent_pairing(on))
+        },
     ) {
         Ok(started) => started,
         Err(e) => {
@@ -608,6 +702,15 @@ pub(crate) fn start_os(peers: &Peers, updates: Updates) -> Option<AgentWire> {
         sends,
         host,
     } = started;
+    let links = peers.take_agent_links(AgentLinkHello::ours(
+        env!("CARGO_PKG_VERSION"),
+        &peers.store().name(),
+    ));
+    wire.tasks.push(tokio::spawn(serve_links(
+        links,
+        Arc::clone(&host),
+        connections_log.clone(),
+    )));
     // The capture's relay reports the user's input here from now on.
     let _ = TAP.set((Arc::clone(&wire.tap), wire.notes.clone()));
     wire.tasks
@@ -634,6 +737,75 @@ pub(crate) fn start_os(peers: &Peers, updates: Updates) -> Option<AgentWire> {
         }
     }));
     Some(wire)
+}
+
+/// Serves each network agent's link the accept loop hands on (ADR-0024), each on a task of
+/// its own, and logs each one refused for its protocol version.
+async fn serve_links(
+    mut links: mpsc::UnboundedReceiver<AgentIncoming>,
+    host: Arc<Host>,
+    log: std::path::PathBuf,
+) {
+    while let Some(incoming) = links.recv().await {
+        let link = match incoming {
+            AgentIncoming::Link(link) => link,
+            AgentIncoming::Refused {
+                machine,
+                address,
+                mismatch,
+            } => {
+                note_connection(&log, &format!("a network agent was refused: {mismatch}"));
+                let _ = host.notes.send(Note::LinkRefused {
+                    machine,
+                    name: machine_name(&mismatch.theirs.name),
+                    address: address.ip().to_string(),
+                });
+                continue;
+            }
+        };
+        let tag_secret = match jc_core::pairing::agent_tag_secret_of(&link) {
+            Ok(secret) => secret,
+            Err(e) => {
+                note_connection(&log, &format!("a network agent's link failed: {e}"));
+                continue;
+            }
+        };
+        let machine = AgentMachine {
+            fingerprint: link.peer(),
+            name: machine_name(&link.hello().name),
+            address: link.remote_address().ip().to_string(),
+            tag_secret,
+        };
+        let (stream, handle) = link.into_parts();
+        host.links
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(handle.clone());
+        let host = Arc::clone(&host);
+        let log = log.clone();
+        tokio::spawn(async move {
+            if let Err(e) = serve_network(stream, machine, &*host).await {
+                note_connection(&log, &format!("a network agent's connection ended: {e}"));
+            }
+            handle.close();
+            host.links
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .retain(|open| !open.same(&handle));
+        });
+    }
+}
+
+/// A network agent's machine name as its hello gave it, made safe to show and log: control
+/// characters dropped, trimmed, and something in its place when nothing is left.
+fn machine_name(raw: &str) -> String {
+    let name: String = raw.chars().filter(|c| !c.is_control()).collect();
+    let name = name.trim();
+    if name.is_empty() {
+        String::from("an unnamed machine")
+    } else {
+        name.to_owned()
+    }
 }
 
 /// The program that started the `jcontrol mcp` whose process id is `peer`, or `None`, noting
@@ -721,6 +893,7 @@ fn start<I, S, D>(
     platform: (I, S, D),
     idle: Option<Box<dyn IdleClock>>,
     updates: Updates,
+    net_pairing: NetPairing,
 ) -> std::io::Result<Started>
 where
     I: InputInject + 'static,
@@ -731,6 +904,7 @@ where
     let (notes, received) = std_mpsc::channel();
     let (sends, sent) = mpsc::unbounded_channel();
     let pairing = Arc::new(AtomicBool::new(false));
+    let links = Links::default();
     let tap = Arc::new(Tap::default());
     let echoes = Echoes::default();
     let acted = LastAct::default();
@@ -770,6 +944,8 @@ where
         pruned: None,
         files: None,
         sending: HashMap::new(),
+        net_pairing,
+        links: Arc::clone(&links),
     };
     std::thread::Builder::new()
         .name(String::from("jcontrol-agents"))
@@ -791,6 +967,7 @@ where
         store,
         notes: notes.clone(),
         pairing,
+        links,
     });
     Ok(Started {
         wire: AgentWire {
@@ -837,7 +1014,14 @@ struct Agents<I: InputInject, S: ScreenCapture, D> {
     files: Option<AgentFiles>,
     /// `send_file` calls waiting on their target's answer: the file, its length and target.
     sending: HashMap<Ticket, (std::path::PathBuf, u64, Fingerprint)>,
+    /// Lets unknown machines connect to ask to pair, and names this PC in the advert.
+    net_pairing: NetPairing,
+    /// The open network agents' links.
+    links: Links,
 }
+
+/// Turns network agent pairing on or off on the sessions ([`Peers::set_agent_pairing`]).
+type NetPairing = Box<dyn Fn(bool) + Send>;
 
 impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
     fn run(&mut self, notes: &std_mpsc::Receiver<Note>) {
@@ -885,7 +1069,24 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
         match note {
             Note::Call { agent, call, reply } => self.call(&agent, call, reply, now, &mut out),
             Note::Ask { agent, answer } => self.ask(agent, answer),
-            Note::WrongLauncher(agent) => self.wrong_launcher(&agent),
+            Note::WrongLauncher(agent) => self.refused(&agent, AuditOutcome::WrongLauncher),
+            Note::WrongMachine(agent) => self.refused(&agent, AuditOutcome::WrongMachine),
+            Note::Seen(agent) => {
+                if let Some(machine) = &agent.machine {
+                    self.service
+                        .network_agent_seen(agent.fingerprint, &machine.address, &mut out);
+                }
+            }
+            Note::LinkRefused {
+                machine,
+                name,
+                address,
+            } => self.log_connect(
+                machine,
+                String::new(),
+                Some(AuditMachine { name, address }),
+                AuditOutcome::WrongVersion,
+            ),
             Note::Action(action) => self.action(action, now, &mut out),
             Note::Stop => self.service.stop(now, &mut out),
             Note::Connected(peer) => self.service.connected(peer, &mut out),
@@ -1112,15 +1313,29 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
         }
         let n = self.next_prompt;
         self.next_prompt += 1;
-        let prompt = AgentPrompt {
-            prompt: n,
-            id: agent.fingerprint,
-            name: agent.name.clone(),
-            host: self.store.name(),
-            host_id: self.me,
-            host_colour: Color32::TRANSPARENT,
-            fingerprint: shown(&agent.fingerprint),
-            launcher: agent.launcher.as_ref().map(ToString::to_string),
+        let prompt = match &agent.machine {
+            Some(machine) => AgentPrompt {
+                prompt: n,
+                id: agent.fingerprint,
+                name: agent.name.clone(),
+                host: machine.name.clone(),
+                host_id: machine.fingerprint,
+                host_colour: Color32::TRANSPARENT,
+                fingerprint: shown(&agent.fingerprint),
+                launcher: None,
+                address: Some(machine.address.clone()),
+            },
+            None => AgentPrompt {
+                prompt: n,
+                id: agent.fingerprint,
+                name: agent.name.clone(),
+                host: self.store.name(),
+                host_id: self.me,
+                host_colour: Color32::TRANSPARENT,
+                fingerprint: shown(&agent.fingerprint),
+                launcher: agent.launcher.as_ref().map(ToString::to_string),
+                address: None,
+            },
         };
         self.prompts.insert(n, (agent, answer));
         self.show(McpUpdate::Prompt(prompt));
@@ -1132,23 +1347,44 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
                 if let Err(e) = self.store.set_switches(to_core(switches)) {
                     eprintln!("jcontrol: the agent switches weren't saved: {e}");
                 }
+                let saved = self.store.agent_settings().switches;
+                if !(saved.allow && saved.network) {
+                    // Network agents are refused from now on, mid-call included.
+                    close_links(&self.links);
+                }
+                (self.net_pairing)(self.pairing_until.is_some() && saved.allow && saved.network);
                 self.send_switches();
             }
             McpAction::SetAgentPairing(on) => self.set_pairing(on, now),
-            McpAction::Remove(agent) => self.service.remove(agent, out),
+            McpAction::Remove(agent) => {
+                let network = self
+                    .store
+                    .agent_settings()
+                    .paired_agent(&agent)
+                    .is_some_and(|a| a.machine.is_some());
+                self.service.remove(agent, out);
+                if network {
+                    close_links(&self.links);
+                }
+            }
             McpAction::Answer { prompt, approve } => {
                 let Some((agent, answer)) = self.prompts.remove(&prompt) else {
                     return;
                 };
-                // The channel never asks for an agent whose launcher is unknown.
-                let Some(launcher) = agent.launcher.clone().filter(|_| approve) else {
+                if !approve {
                     let _ = answer.send(false);
                     return;
+                }
+                let approved = match (&agent.machine, &agent.launcher) {
+                    (Some(machine), _) => self.approve_network(&agent, machine, out),
+                    (None, Some(launcher)) => self
+                        .service
+                        .approve_here(agent.fingerprint, &agent.name, launcher.clone(), out)
+                        .map_err(|e| e.to_string()),
+                    // The channel never asks for a local agent whose launcher is unknown.
+                    (None, None) => Err(String::from("its launcher is unknown")),
                 };
-                match self
-                    .service
-                    .approve_here(agent.fingerprint, &agent.name, launcher, out)
-                {
+                match approved {
                     Ok(()) => {
                         let _ = answer.send(true);
                         // One approval ends Agent pairing, as the page shows.
@@ -1168,15 +1404,55 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
         }
     }
 
-    /// Logs a paired agent's connection refused for its launcher, under its paired name.
-    fn wrong_launcher(&mut self, agent: &Agent) {
+    /// Approves a network agent (ADR-0024): pins its key to `machine` and keeps the tag
+    /// secret its link exported, so this PC's advertisement carries a tag it recognises.
+    fn approve_network(
+        &mut self,
+        agent: &Agent,
+        machine: &AgentMachine,
+        out: &mut Vec<Output>,
+    ) -> Result<(), String> {
+        self.store
+            .set_agent_machine_secret(&machine.fingerprint, &machine.tag_secret)
+            .map_err(|e| e.to_string())?;
+        self.service
+            .approve_network(
+                agent.fingerprint,
+                &agent.name,
+                PairedMachine {
+                    fingerprint: machine.fingerprint,
+                    name: machine.name.clone(),
+                    address: machine.address.clone(),
+                },
+                out,
+            )
+            .map_err(|e| e.to_string())
+    }
+
+    /// Logs a paired agent's connection refused with `outcome`, under its paired name.
+    fn refused(&mut self, agent: &Agent, outcome: AuditOutcome) {
         let settings = self.store.agent_settings();
         let name = settings
             .paired_agent(&agent.fingerprint)
             .map_or_else(|| agent.name.clone(), |a| a.name.clone());
+        let machine = agent.machine.as_ref().map(|m| AuditMachine {
+            name: m.name.clone(),
+            address: m.address.clone(),
+        });
+        self.log_connect(agent.fingerprint, name, machine, outcome);
+    }
+
+    /// Logs a refused connection from `agent`, named `name`.
+    fn log_connect(
+        &mut self,
+        agent: Fingerprint,
+        name: String,
+        machine: Option<AuditMachine>,
+        outcome: AuditOutcome,
+    ) {
         let entry = AuditEntry {
             time: SystemTime::now(),
-            agent: agent.fingerprint,
+            agent,
             agent_name: name,
             source_pc: self.me,
             action: AuditAction::Connect,
@@ -1184,7 +1460,8 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
                 pc: self.me,
                 monitor: None,
             },
-            outcome: AuditOutcome::WrongLauncher,
+            outcome,
+            machine,
         };
         if let Err(e) = self.audit.append(&entry) {
             eprintln!("jcontrol: the agent log wasn't written: {e}");
@@ -1196,6 +1473,8 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
     fn set_pairing(&mut self, on: bool, now: Instant) {
         self.pairing_until = on.then(|| now + AGENT_PAIRING_FOR);
         self.pairing.store(on, Ordering::SeqCst);
+        let switches = self.store.agent_settings().switches;
+        (self.net_pairing)(on && switches.allow && switches.network);
         if !on {
             for (n, (_, answer)) in std::mem::take(&mut self.prompts) {
                 let _ = answer.send(false);
@@ -1252,7 +1531,17 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
                         let _ = reply.send(to_reply(result, pc));
                     }
                 }
-                Output::ControlStarted { name, .. } => {
+                Output::ControlStarted { agent, name, .. } => {
+                    // A network agent is named with its machine (ADR-0024).
+                    let name = match self
+                        .store
+                        .agent_settings()
+                        .paired_agent(&agent)
+                        .and_then(|a| a.machine.clone())
+                    {
+                        Some(machine) => format!("{name} on {}", machine.name),
+                        None => name,
+                    };
                     stamp(&self.control, Some(Instant::now()));
                     crate::tray::agent::publish(true);
                     self.send(ShellUpdate::AgentControl(Some(Controlling {
@@ -1305,13 +1594,18 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
             .map(|a| AgentView {
                 id: a.fingerprint,
                 name: a.name.clone(),
-                host: self.pc_name(&a.pc, &a.pc_name),
-                host_id: a.pc,
+                // A network agent runs on its machine, not on the PC it paired with.
+                host: a
+                    .machine
+                    .as_ref()
+                    .map_or_else(|| self.pc_name(&a.pc, &a.pc_name), |m| m.name.clone()),
+                host_id: a.machine.as_ref().map_or(a.pc, |m| m.fingerprint),
                 host_colour: Color32::TRANSPARENT,
                 fingerprint: shown(&a.fingerprint),
                 last_used: used
                     .get(&a.fingerprint)
                     .map(|at| now.duration_since(*at).unwrap_or_default()),
+                address: a.machine.as_ref().map(|m| m.address.clone()),
             })
             .collect();
         self.show(McpUpdate::Agents(agents));
@@ -1328,7 +1622,11 @@ impl<I: InputInject, S: ScreenCapture, D: Displays> Agents<I, S, D> {
             .iter()
             .map(|entry| LogLine {
                 time: clock(entry.time),
-                agent: entry.agent_name.clone(),
+                agent: match &entry.machine {
+                    Some(m) if entry.agent_name.is_empty() => format!("{} ({})", m.name, m.address),
+                    Some(m) => format!("{} ({}, {})", entry.agent_name, m.name, m.address),
+                    None => entry.agent_name.clone(),
+                },
                 action: describe(entry, &self.pc_name(&entry.target.pc, "")),
             })
             .collect();
@@ -1411,6 +1709,7 @@ fn to_core(s: Switches) -> AgentSwitches {
         other_pcs: s.other_pcs,
         clipboard: s.clipboard,
         files: s.files,
+        network: s.network,
     }
 }
 
@@ -1424,6 +1723,7 @@ fn from_core(s: AgentSwitches) -> Switches {
         other_pcs: s.other_pcs,
         clipboard: s.clipboard,
         files: s.files,
+        network: s.network,
     }
 }
 
@@ -1527,6 +1827,12 @@ fn describe(entry: &AuditEntry, pc: &str) -> String {
         AuditOutcome::WrongLauncher => {
             format!("{what} (refused: not started by the program it was paired from)")
         }
+        AuditOutcome::WrongMachine => {
+            format!("{what} (refused: not from the machine it was paired from)")
+        }
+        AuditOutcome::WrongVersion => {
+            format!("{what} (refused: another JControl version)")
+        }
     }
 }
 
@@ -1629,6 +1935,7 @@ mod tests {
     }
 
     use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+    use std::sync::Mutex;
 
     use jc_core::agents::MemoryAgentStore;
     use jc_core::audit::AuditTarget;
@@ -1649,7 +1956,12 @@ mod tests {
     struct FakeStore {
         inner: MemoryAgentStore,
         pcs: Vec<(Fingerprint, String)>,
+        /// The agent machines' tag secrets kept, in order.
+        secrets: Arc<Mutex<Vec<Kept>>>,
     }
+
+    /// An agent machine and the tag secret kept for it.
+    type Kept = (Fingerprint, [u8; 32]);
 
     impl AgentStore for FakeStore {
         fn agent_settings(&self) -> AgentSettings {
@@ -1686,6 +1998,18 @@ mod tests {
         fn paired_pcs(&self) -> Vec<(Fingerprint, String)> {
             self.pcs.clone()
         }
+
+        fn set_agent_machine_secret(
+            &self,
+            machine: &Fingerprint,
+            secret: &TagSecret,
+        ) -> Result<(), StoreError> {
+            self.secrets
+                .lock()
+                .expect("secrets")
+                .push((*machine, *secret.as_bytes()));
+            Ok(())
+        }
     }
 
     const ME: u8 = 1;
@@ -1698,6 +2022,9 @@ mod tests {
         host: Arc<Host>,
         sends: mpsc::UnboundedReceiver<(Fingerprint, Message)>,
         inject: FakeInject,
+        store: Arc<FakeStore>,
+        /// What network agent pairing was turned to, in order.
+        net_pairing: Arc<Mutex<Vec<bool>>>,
         _dir: tempfile::TempDir,
     }
 
@@ -1717,13 +2044,20 @@ mod tests {
                     pc: fp(ME),
                     pc_name: String::from("Desk"),
                     launcher: agent.launcher.clone(),
+                    machine: agent.machine.as_ref().map(|m| PairedMachine {
+                        fingerprint: m.fingerprint,
+                        name: m.name.clone(),
+                        address: m.address.clone(),
+                    }),
                 });
             }
             let office = (fp(OFFICE), String::from("Office-PC"));
             let store = Arc::new(FakeStore {
                 inner: MemoryAgentStore::new("Desk", &[(office.0, office.1.as_str())], agents),
                 pcs: vec![office],
+                secrets: Arc::default(),
             });
+            let net_pairing = Arc::new(Mutex::new(Vec::new()));
             let dir = tempfile::tempdir().expect("scratch folder");
             store
                 .inner
@@ -1740,6 +2074,7 @@ mod tests {
                 primary: true,
             }]));
             let (shell, core) = pair();
+            let keep = Arc::clone(&store);
             let started = start(
                 fp(ME),
                 store,
@@ -1747,6 +2082,10 @@ mod tests {
                 (inject.clone(), FakeScreen::default(), displays),
                 idle,
                 core.updates,
+                {
+                    let net_pairing = Arc::clone(&net_pairing);
+                    Box::new(move |on| net_pairing.lock().expect("net pairing").push(on))
+                },
             )
             .expect("started");
             started
@@ -1760,6 +2099,8 @@ mod tests {
                 host: started.host,
                 sends: started.sends,
                 inject,
+                store: keep,
+                net_pairing,
                 _dir: dir,
             }
         }
@@ -1835,6 +2176,7 @@ mod tests {
             fingerprint: fp(9),
             name: String::from("Claude"),
             launcher: Some(claude_desktop()),
+            machine: None,
         }
     }
 
@@ -1859,6 +2201,7 @@ mod tests {
             other_pcs: false,
             clipboard: true,
             files: true,
+            network: false,
         }
     }
 
@@ -2296,6 +2639,133 @@ mod tests {
         assert_eq!(pc.host.store.agent_settings().paired().len(), 1);
     }
 
+    /// JBrain, an agent on the home server "jbrain", which isn't one of the PCs (ADR-0024).
+    fn jbrain(address: &str) -> Agent {
+        Agent {
+            fingerprint: fp(0x44),
+            name: String::from("JBrain"),
+            launcher: None,
+            machine: Some(AgentMachine {
+                fingerprint: fp(0x33),
+                name: String::from("jbrain"),
+                address: address.to_owned(),
+                tag_secret: TagSecret::from_bytes([7; 32]),
+            }),
+        }
+    }
+
+    #[test]
+    fn a_network_agent_pairs_only_with_its_switch_on_and_is_named_with_its_machine() {
+        let pc = Pc::start(&[]);
+        let agent = jbrain("192.168.1.40");
+        pc.switches(Switches {
+            network: false,
+            ..everything()
+        });
+        assert_eq!(pc.host.status(&agent), AgentStatus::NetworkOff);
+        pc.wire.action(McpAction::SetAgentPairing(true));
+        pc.page(|u| matches!(u, McpUpdate::AgentPairing(Some(_))).then_some(()));
+        assert_eq!(
+            pc.net_pairing.lock().expect("net pairing").last(),
+            Some(&false),
+            "unknown machines stay out while the network switch is off"
+        );
+        pc.switches(Switches {
+            network: true,
+            ..everything()
+        });
+        assert_eq!(
+            pc.net_pairing.lock().expect("net pairing").last(),
+            Some(&true)
+        );
+        assert_eq!(pc.host.status(&agent), AgentStatus::NotPaired);
+        let asked = pc.host.ask_to_pair(&agent).expect("Agent pairing is on");
+        let prompt = pc.page(|u| match u {
+            McpUpdate::Prompt(p) => Some(p),
+            _ => None,
+        });
+        assert_eq!(
+            (
+                prompt.name.as_str(),
+                prompt.host.as_str(),
+                prompt.address.as_deref(),
+                prompt.launcher.as_deref()
+            ),
+            ("JBrain", "jbrain", Some("192.168.1.40"), None)
+        );
+        assert_eq!(prompt.host_id, fp(0x33));
+        pc.wire.action(McpAction::Answer {
+            prompt: prompt.prompt,
+            approve: true,
+        });
+        assert_eq!(futures_lite(asked), Ok(true));
+        pc.page(|u| matches!(u, McpUpdate::AgentPairing(None)).then_some(()));
+        assert_eq!(
+            pc.net_pairing.lock().expect("net pairing").last(),
+            Some(&false)
+        );
+        assert_eq!(
+            *pc.store.secrets.lock().expect("secrets"),
+            [(fp(0x33), [7; 32])],
+            "the machine's tag secret is kept, for this PC's advert"
+        );
+        assert_eq!(pc.host.status(&agent), AgentStatus::Approved);
+        let views = pc.page(|u| match u {
+            McpUpdate::Agents(views) if !views.is_empty() => Some(views),
+            _ => None,
+        });
+        assert_eq!(
+            (views[0].host.as_str(), views[0].address.as_deref()),
+            ("jbrain", Some("192.168.1.40"))
+        );
+
+        assert_eq!(pc.act(&agent, "desk", click()), Reply::Done);
+        let control = pc.update(|u| match u {
+            ShellUpdate::AgentControl(Some(c)) => Some(c),
+            _ => None,
+        });
+        assert_eq!(control.agent, "JBrain on jbrain");
+        pc.wire.stop_agent();
+        pc.update(|u| matches!(u, ShellUpdate::AgentControl(None)).then_some(()));
+
+        // The switch off refuses the next call.
+        pc.switches(Switches {
+            network: false,
+            ..everything()
+        });
+        assert_eq!(pc.host.status(&agent), AgentStatus::NetworkOff);
+    }
+
+    #[test]
+    fn a_network_agent_from_another_machine_is_refused_and_logged_with_it() {
+        let agent = jbrain("192.168.1.40");
+        let pc = Pc::start(&[&agent]);
+        pc.switches(Switches {
+            network: true,
+            ..everything()
+        });
+        assert_eq!(pc.host.status(&agent), AgentStatus::Approved);
+        let elsewhere = Agent {
+            machine: Some(AgentMachine {
+                fingerprint: fp(0x55),
+                name: String::from("laptop"),
+                address: String::from("192.168.1.77"),
+                tag_secret: TagSecret::from_bytes([8; 32]),
+            }),
+            ..jbrain("192.168.1.77")
+        };
+        assert_eq!(pc.host.status(&elsewhere), AgentStatus::WrongMachine);
+        let line = pc.page(|u| match u {
+            McpUpdate::Log(lines) if !lines.is_empty() => Some(lines[0].clone()),
+            _ => None,
+        });
+        assert_eq!(line.agent, "JBrain (laptop, 192.168.1.77)");
+        assert_eq!(
+            line.action,
+            "Connection to Desk (refused: not from the machine it was paired from)"
+        );
+    }
+
     #[test]
     fn agent_pairing_declines_open_asks_when_it_ends() {
         let pc = Pc::start(&[]);
@@ -2342,6 +2812,7 @@ mod tests {
             action,
             target: AuditTarget { pc: fp(1), monitor },
             outcome,
+            machine: None,
         };
         assert_eq!(
             describe(

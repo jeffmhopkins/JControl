@@ -29,8 +29,14 @@
 //! [`Endpoint::connect_to_pair`]. The transport passes every pairing message on, and core
 //! applies that rule.
 //!
+//! The same endpoint also takes **network agents** (ADR-0024): an agent on another machine on
+//! the LAN, connecting with [`AGENT_ALPN`] instead of [`ALPN`]. [`Incoming::handshake_any`]
+//! tells the two apart and hands an agent's connection back as an [`AgentLink`]; see
+//! [`agent`] for what it carries.
+//!
 //! [`HelloRefused`]: jc_proto::msg::HelloRefused
 
+mod agent;
 mod control;
 mod lan;
 mod suite;
@@ -42,12 +48,13 @@ use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
 use jc_proto::codec::CodecError;
-use jc_proto::msg::{Hello, Message, VersionMismatch};
+use jc_proto::msg::{AgentLinkHello, Hello, LinkMismatch, Message, VersionMismatch};
 use quinn::crypto::rustls::{QuicClientConfig, QuicServerConfig};
 use rustls::crypto::CryptoProvider;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use tokio::sync::Mutex;
 
+pub use agent::{AGENT_ALPN, AgentEndpoint, AgentLink, AgentLinkHandle, AgentStream};
 pub use lan::{Network, is_local};
 pub use quinn::{ConnectionError, RecvStream, SendStream, VarInt};
 pub use verify::{PinSet, Pins};
@@ -112,6 +119,10 @@ pub enum TransportError {
     /// The two PCs speak different protocol versions.
     #[error(transparent)]
     VersionMismatch(VersionMismatch),
+    /// A network agent and a PC speak different protocol versions (ADR-0024); the error
+    /// names both sides' releases.
+    #[error(transparent)]
+    LinkMismatch(LinkMismatch),
     /// The peer isn't pinned, and the message or transfer needs a paired PC (R-NET-003).
     #[error("{0:?} is not paired with this PC")]
     Unpaired(Fingerprint),
@@ -164,6 +175,7 @@ pub struct Endpoint {
     key: Arc<PrivateKeyDer<'static>>,
     pins: Arc<dyn Pins>,
     accepting_pairing: Arc<AtomicBool>,
+    accepting_agent_pairing: Arc<AtomicBool>,
     interfaces: Arc<RwLock<Vec<Network>>>,
     provider: Arc<CryptoProvider>,
 }
@@ -197,17 +209,20 @@ impl Endpoint {
             identity.private_key_der().to_vec(),
         ));
         let accepting_pairing = Arc::new(AtomicBool::new(false));
+        let accepting_agent_pairing = Arc::new(AtomicBool::new(false));
 
         let verifier = PinnedClients {
             pins: Arc::clone(&pins),
             accepting_pairing: Arc::clone(&accepting_pairing),
+            accepting_agent_pairing: Arc::clone(&accepting_agent_pairing),
+            here: identity.fingerprint(),
             provider: Arc::clone(&provider),
         };
         let mut tls = rustls::ServerConfig::builder_with_provider(Arc::clone(&provider))
             .with_protocol_versions(&[&rustls::version::TLS13])?
             .with_client_cert_verifier(Arc::new(verifier))
             .with_single_cert(vec![cert.clone()], key.clone_key())?;
-        tls.alpn_protocols = vec![ALPN.to_vec()];
+        tls.alpn_protocols = vec![ALPN.to_vec(), AGENT_ALPN.to_vec()];
         // Pick by our own order, AES-256-GCM first, never the client's (see `suite`).
         tls.ignore_client_order = true;
         let quic = QuicServerConfig::with_initial(Arc::new(tls), initial_suite()?)
@@ -223,6 +238,7 @@ impl Endpoint {
             key: Arc::new(key),
             pins,
             accepting_pairing,
+            accepting_agent_pairing,
             interfaces: Arc::default(),
             provider,
         })
@@ -254,6 +270,20 @@ impl Endpoint {
     #[must_use]
     pub fn is_accepting_pairing(&self) -> bool {
         self.accepting_pairing.load(Ordering::SeqCst)
+    }
+
+    /// Turns network agent pairing on or off (ADR-0024): while on, a machine whose identity
+    /// isn't pinned may open an agent connection, so its agent can ask to pair. Core turns it
+    /// on while Agent pairing is on and the network agents switch allows them. A PC
+    /// connection from an unpinned PC still needs [`Endpoint::set_accepting_pairing`].
+    pub fn set_accepting_agent_pairing(&self, on: bool) {
+        self.accepting_agent_pairing.store(on, Ordering::SeqCst);
+    }
+
+    /// Whether network agent pairing is on.
+    #[must_use]
+    pub fn is_accepting_agent_pairing(&self) -> bool {
+        self.accepting_agent_pairing.load(Ordering::SeqCst)
     }
 
     /// Sets the subnets of this PC's network interfaces, which count as local besides
@@ -398,6 +428,28 @@ impl Incoming {
     /// PC that isn't pinned while pairing requests are off; and
     /// [`TransportError::VersionMismatch`] if the two speak different protocol versions.
     pub async fn handshake(self) -> Result<Connection, TransportError> {
+        match self.handshake_any(None).await? {
+            Accepted::Pc(connection) => Ok(connection),
+            Accepted::Agent(_) | Accepted::AgentRefused { .. } => {
+                Err(TransportError::Protocol("an agent connection"))
+            }
+        }
+    }
+
+    /// As [`Incoming::handshake`], but also takes a network agent's connection (ADR-0024)
+    /// when `agents` gives this PC's [`AgentLinkHello`]; with `None`, an agent connection is
+    /// closed.
+    ///
+    /// # Errors
+    ///
+    /// As [`Incoming::handshake`]; for an agent connection, also
+    /// [`TransportError::Unpaired`] for a machine that isn't pinned while network agent
+    /// pairing is off. An agent that speaks another protocol version is refused and closed,
+    /// and comes back as [`Accepted::AgentRefused`], so the PC can log who it was.
+    pub async fn handshake_any(
+        self,
+        agents: Option<&AgentLinkHello>,
+    ) -> Result<Accepted, TransportError> {
         let Self {
             incoming,
             endpoint,
@@ -410,6 +462,38 @@ impl Incoming {
         }
         let conn = incoming.await?;
         let peer = peer_fingerprint(&conn)?;
+        let is_agent = conn
+            .handshake_data()
+            .and_then(|data| data.downcast::<quinn::crypto::rustls::HandshakeData>().ok())
+            .and_then(|data| data.protocol)
+            .is_some_and(|alpn| alpn == AGENT_ALPN);
+        // The TLS verifier takes a client that is a pinned PC, a pinned agent machine, or
+        // anyone while either kind of pairing is on; each ALPN takes only its own kind.
+        if is_agent {
+            let Some(hello) = agents else {
+                conn.close(CLOSE_UNPAIRED, b"");
+                return Err(TransportError::Protocol("an agent connection"));
+            };
+            if !endpoint.pins.is_agent_machine(&peer, &endpoint.fingerprint)
+                && !endpoint.is_accepting_agent_pairing()
+            {
+                conn.close(CLOSE_UNPAIRED, b"");
+                return Err(TransportError::Unpaired(peer));
+            }
+            return match agent::accept_link(conn, peer, hello).await {
+                Ok(link) => Ok(Accepted::Agent(link)),
+                Err(TransportError::LinkMismatch(mismatch)) => Ok(Accepted::AgentRefused {
+                    machine: peer,
+                    address: addr,
+                    mismatch,
+                }),
+                Err(e) => Err(e),
+            };
+        }
+        if !endpoint.pins.is_pinned(&peer) && !endpoint.is_accepting_pairing() {
+            conn.close(CLOSE_UNPAIRED, b"");
+            return Err(TransportError::Unpaired(peer));
+        }
         let (send, recv) = conn.accept_bi().await?;
         let (mut send, mut recv) = (ControlSend::new(send), ControlRecv::new(recv));
         let handshake = async {
@@ -423,7 +507,27 @@ impl Incoming {
         let outcome = handshake.await;
         let control = (send, recv);
         Connection::finish_handshake(conn, peer, Opened::ByPeer, endpoint.pins, control, outcome)
+            .map(Accepted::Pc)
     }
+}
+
+/// What [`Incoming::handshake_any`] accepted.
+#[derive(Debug)]
+pub enum Accepted {
+    /// A PC: paired, or asking to pair.
+    Pc(Connection),
+    /// A network agent's machine (ADR-0024).
+    Agent(AgentLink),
+    /// A network agent's machine that speaks another protocol version: it was told so, with
+    /// this PC's versions, and the connection is closed.
+    AgentRefused {
+        /// The machine's fingerprint.
+        machine: Fingerprint,
+        /// Where it connected from.
+        address: SocketAddr,
+        /// Both sides' versions.
+        mismatch: LinkMismatch,
+    },
 }
 
 /// QUIC's Initial-packet suite ([`suite::initial_suite`]).

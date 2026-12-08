@@ -18,6 +18,7 @@ fn entry(time: SystemTime, action: AuditAction, outcome: AuditOutcome) -> AuditE
             monitor: Some(1),
         },
         outcome,
+        machine: None,
     }
 }
 
@@ -65,6 +66,9 @@ fn every_kind() -> Vec<AuditEntry> {
         AuditOutcome::NotApproved,
         AuditOutcome::Failed,
         AuditOutcome::WrongLauncher,
+        AuditOutcome::Refused(AgentSwitch::Network),
+        AuditOutcome::WrongMachine,
+        AuditOutcome::WrongVersion,
     ];
     let mut entries = Vec::new();
     let mut millis = 1_765_000_000_000;
@@ -85,6 +89,24 @@ fn every_kind_of_entry_round_trips_through_one_line() {
         assert_eq!(text.matches('\n').count(), 1, "{text}");
         assert_eq!(line::decode(text.trim_end_matches('\n')), Some(e), "{text}");
     }
+}
+
+#[test]
+fn a_network_agents_entry_names_its_machine_and_address_and_old_lines_still_read() {
+    let mut e = entry(at(6), AuditAction::MouseMove, AuditOutcome::Done);
+    let local = line::encode(&e);
+    e.machine = Some(AuditMachine {
+        name: "jb\train\t".to_owned(),
+        address: "fe80::1%eth0".to_owned(),
+    });
+    let text = line::encode(&e);
+    assert_eq!(text.matches('\n').count(), 1, "{text}");
+    assert_eq!(text.matches('\t').count(), 9, "{text}");
+    assert!(text.starts_with(local.trim_end_matches('\n')), "{text}");
+    assert_eq!(line::decode(text.trim_end_matches('\n')), Some(e));
+    // A machine name without its address is not a whole line.
+    let torn = format!("{}\tjbrain", local.trim_end_matches('\n'));
+    assert_eq!(line::decode(&torn), None);
 }
 
 #[test]
