@@ -21,8 +21,8 @@
 use std::time::{Duration, Instant};
 
 use eframe::egui::{
-    Align, Align2, Color32, Context, CornerRadius, FontId, Frame, Grid, Id, Label, Layout, Margin,
-    Modal, Painter, Rect, RichText, Sense, Stroke, Ui, vec2,
+    Align, Align2, Color32, Context, CornerRadius, FontId, Frame, Id, Label, Layout, Margin, Modal,
+    Painter, Rect, RichText, Sense, Stroke, Ui, vec2,
 };
 use jc_core::settings::Fingerprint;
 
@@ -569,18 +569,9 @@ fn draw(ui: &mut Ui, pal: &Palette, page: &McpPage, now: Instant) -> Option<Pres
         card(ui, pal, |ui| {
             log(ui, pal, &page.log);
             row_separator(ui, pal);
-            ui.horizontal(|ui| {
-                small(
-                    ui,
-                    pal,
-                    "Older entries are in the log file, kept for 30 days",
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if pill_button(ui, pal, "Open log folder", Pill::Plain).clicked() {
-                        pressed = Some(Pressed::OpenLog);
-                    }
-                });
-            });
+            if log_footer(ui, pal) {
+                pressed = Some(Pressed::OpenLog);
+            }
         });
     });
     pressed
@@ -824,32 +815,107 @@ fn command_field(ui: &mut Ui, pal: &Palette) {
 }
 
 /// The latest log entries: time, agent, action.
+/// The gap between the log's columns.
+const LOG_GAP: f32 = 14.0;
+/// The widest share of the card the agent column takes; a longer name is cut short.
+const LOG_AGENT_SHARE: f32 = 0.3;
+
+/// The latest log entries: the time, the agent, and what it did. The time and agent keep one
+/// line each, with a long agent name cut short (the full name shows on hover), and the action
+/// takes the rest of the width, wrapping under itself, so no row runs past the card.
 fn log(ui: &mut Ui, pal: &Palette, lines: &[LogLine]) {
     if lines.is_empty() {
         empty_note(ui, pal, "No agent has acted on this PC yet.");
         return;
     }
-    Grid::new("mcp-log")
-        .num_columns(3)
-        .spacing([14.0, 6.0])
-        .show(ui, |ui| {
-            for line in lines {
+    let width = ui.available_width();
+    let widest = |text: fn(&LogLine) -> &str, font: FontId| {
+        lines
+            .iter()
+            .map(|l| {
+                ui.painter()
+                    .layout_no_wrap(text(l).to_owned(), font.clone(), pal.text)
+                    .size()
+                    .x
+            })
+            .fold(0.0_f32, f32::max)
+            .ceil()
+    };
+    let time_w = widest(|l| &l.time, mono(12.0));
+    let agent_w = widest(|l| &l.agent, figtree(13.0, Weight::SemiBold))
+        .min((width * LOG_AGENT_SHARE).floor());
+    let action_w = (width - time_w - agent_w - 2.0 * LOG_GAP).max(0.0);
+    for (i, line) in lines.iter().enumerate() {
+        if i > 0 {
+            ui.add_space(6.0);
+        }
+        ui.horizontal_top(|ui| {
+            ui.spacing_mut().item_spacing.x = LOG_GAP;
+            log_cell(ui, time_w, |ui| {
+                // The mono digits sit a little lower, on the same baseline as the text.
+                ui.add_space(1.0);
                 ui.add(Label::new(
                     RichText::new(&line.time).font(mono(12.0)).color(pal.text2),
                 ));
-                ui.add(Label::new(
-                    RichText::new(&line.agent)
-                        .font(figtree(13.0, Weight::SemiBold))
-                        .color(pal.text),
-                ));
-                ui.add(Label::new(
+            });
+            log_cell(ui, agent_w, |ui| {
+                ui.add(
+                    Label::new(
+                        RichText::new(&line.agent)
+                            .font(figtree(13.0, Weight::SemiBold))
+                            .color(pal.text),
+                    )
+                    .truncate(),
+                );
+            });
+            log_cell(ui, action_w, |ui| {
+                let label = Label::new(
                     RichText::new(&line.action)
                         .font(figtree(13.0, Weight::Regular))
                         .color(pal.text2),
-                ));
-                ui.end_row();
-            }
+                );
+                ui.add(label.wrap());
+            });
         });
+    }
+}
+
+/// One column of a log row, exactly `width` wide.
+fn log_cell(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
+    ui.allocate_ui_with_layout(vec2(width, 0.0), Layout::top_down(Align::Min), |ui| {
+        ui.set_width(width);
+        add(ui);
+    });
+}
+
+/// The line under the log, with Open log folder on the right; the line wraps before it
+/// pushes the button out of the card. `true` when the button was pressed.
+fn log_footer(ui: &mut Ui, pal: &Palette) -> bool {
+    const BUTTON: &str = "Open log folder";
+    let button_w = ui
+        .painter()
+        .layout_no_wrap(BUTTON.to_owned(), figtree(13.5, Weight::SemiBold), pal.text)
+        .size()
+        .x
+        + 32.0;
+    let mut pressed = false;
+    ui.horizontal(|ui| {
+        let text_w = (ui.available_width() - button_w - 16.0).max(0.0);
+        log_cell(ui, text_w, |ui| {
+            ui.add(
+                Label::new(
+                    RichText::new("Older entries are in the log file, kept for 30 days")
+                        .font(figtree(12.5, Weight::Regular))
+                        .color(pal.text2),
+                )
+                .wrap(),
+            );
+        });
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            pressed = pill_button(ui, pal, BUTTON, Pill::Plain).clicked();
+        });
+    });
+    pressed
 }
 
 fn small(ui: &mut Ui, pal: &Palette, text: &str) {
@@ -1417,6 +1483,47 @@ mod tests {
             widths.iter().all(|&w| (w - first).abs() < 0.01),
             "widths vary: {widths:?}"
         );
+    }
+
+    /// A long agent name or action, and the footer, never draw wider than the card.
+    #[test]
+    fn long_log_lines_stay_inside_the_card() {
+        let ctx = Context::default();
+        crate::ui::theme::install(&ctx);
+        ctx.run_ui(Default::default(), |_| {})
+            .textures_delta
+            .clear();
+        let lines = vec![
+            LogLine {
+                time: String::from("16:41:44"),
+                agent: String::from("Claude Desktop on a machine with a very long name"),
+                action: String::from(
+                    "Listed the monitors of DESKTOP-EH3BKSF (refused: Allow agents to control \
+                     this PC)",
+                ),
+            },
+            LogLine {
+                time: String::from("16:41:40"),
+                agent: String::from("claude-code"),
+                action: "x".repeat(400),
+            },
+        ];
+        let pal = &crate::ui::theme::palette::LIGHT;
+        let width = 360.0;
+        let mut drawn = None;
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            ui.allocate_ui_with_layout(vec2(width, 2000.0), Layout::top_down(Align::Min), |ui| {
+                ui.set_max_width(width);
+                let left = ui.min_rect().left();
+                log(ui, pal, &lines);
+                row_separator(ui, pal);
+                log_footer(ui, pal);
+                drawn = Some(ui.min_rect().right() - left);
+            });
+        });
+        out.textures_delta.clear();
+        let drawn = drawn.expect("the frame ran");
+        assert!(drawn <= width + 0.5, "drew {drawn} wide in {width}");
     }
 
     /// Runs one frame of the page and the prompt in both themes, as the window does.
