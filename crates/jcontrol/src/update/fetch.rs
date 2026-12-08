@@ -11,7 +11,7 @@ use std::time::Duration;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use ureq::Agent;
-use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
+use ureq::tls::{Certificate, RootCerts, TlsConfig, TlsProvider};
 
 use super::{CURRENT, Offer, REPO, UpdateError, is_release_download};
 
@@ -25,15 +25,24 @@ const FILE_HOSTS: [&str; 2] = [
     "release-assets.githubusercontent.com",
 ];
 
-/// An HTTPS-only client on rustls (aws-lc-rs, as `jc-net` uses) that trusts what the OS
-/// trusts and follows no redirect by itself.
-fn agent(timeout: Duration) -> Agent {
+/// An HTTPS-only client on rustls (aws-lc-rs, as `jc-net` uses) that trusts the OS's own
+/// root certificates (`rustls-native-certs`: the Windows store, or the system bundle on
+/// Linux) and follows no redirect by itself.
+fn agent(timeout: Duration) -> Result<Agent, UpdateError> {
+    let roots: Vec<Certificate<'static>> = rustls_native_certs::load_native_certs()
+        .certs
+        .iter()
+        .map(|der| Certificate::from_der(der.as_ref()).to_owned())
+        .collect();
+    if roots.is_empty() {
+        return Err(UpdateError::NoRoots);
+    }
     let tls = TlsConfig::builder()
         .provider(TlsProvider::Rustls)
-        .root_certs(RootCerts::PlatformVerifier)
+        .root_certs(RootCerts::from(roots))
         .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::aws_lc_rs::default_provider()))
         .build();
-    Agent::config_builder()
+    Ok(Agent::config_builder()
         .tls_config(tls)
         .https_only(true)
         .max_redirects(0)
@@ -42,7 +51,7 @@ fn agent(timeout: Duration) -> Agent {
         .timeout_global(Some(timeout))
         .user_agent(format!("JControl/{CURRENT}"))
         .build()
-        .new_agent()
+        .new_agent())
 }
 
 fn network(e: ureq::Error) -> UpdateError {
@@ -53,7 +62,7 @@ fn network(e: ureq::Error) -> UpdateError {
 /// token, which JControl never has.
 pub(super) fn releases() -> Result<Value, UpdateError> {
     let url = format!("https://api.github.com/repos/{REPO}/releases?per_page=30");
-    let mut response = agent(Duration::from_secs(30))
+    let mut response = agent(Duration::from_secs(30))?
         .get(&url)
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
@@ -110,7 +119,7 @@ pub(super) fn download(
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).map_err(UpdateError::Save)?;
     let path = dir.join(&offer.file);
-    let agent = agent(Duration::from_secs(30 * 60));
+    let agent = agent(Duration::from_secs(30 * 60))?;
     let mut url = offer.url.clone();
     for _ in 0..=MAX_REDIRECTS {
         let response = agent.get(&url).call().map_err(network)?;

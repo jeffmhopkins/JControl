@@ -124,7 +124,7 @@ stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earl
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:60e5c539b71693c8", by = "agent:one-click-update", note = "jcontrol row names the one-click updater and ADR-0021. Merge of main (#171-#177) adds jcontrol --help/--version (cli.rs) and agent-connections.log; nothing in it touches the updater; row still holds" }
+stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -781,7 +781,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:60e5c539b71693c8", by = "agent:one-click-update", note = "Updater in Owns and src/update/ in Layout, Version row in this_pc.rs, tray line. Merge of main (#171-#177) adds jcontrol --help/--version (cli.rs) and agent-connections.log; nothing in it touches the updater; re-read the merged Windows-subsystem and MCP lines, which hold" }
+stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read: src/update/ now says fetch.rs trusts the OS's root certificates through rustls-native-certs (platform-verifier dropped for its CDLA root list); rest of the updater text and the merged lines still hold" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -925,13 +925,13 @@ stamp = { hash = "b3:492c2e92fcb16db8", by = "agent:builder-M7-12", note = "M7-1
 stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs: colour_squares now lays the squares out last first in a right-to-left layout so they read left to right everywhere, and returns their rects; the theme bullet's list of widgets still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/update/fetch.rs"]
-stamp = { hash = "b3:af6e6afa057761b2", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
+stamp = { hash = "b3:12dee4200a22c2c3", by = "agent:one-click-update", note = "Re-read: src/update/ now says fetch.rs trusts the OS's root certificates through rustls-native-certs (platform-verifier dropped for its CDLA root list); rest of the updater text and the merged lines still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/update/install.rs"]
 stamp = { hash = "b3:70772cd53e09272a", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/update/mod.rs"]
-stamp = { hash = "b3:194a04fc2649c546", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
+stamp = { hash = "b3:ee47305f2a27883b", by = "agent:one-click-update", note = "Re-read: src/update/ now says fetch.rs trusts the OS's root certificates through rustls-native-certs (platform-verifier dropped for its CDLA root list); rest of the updater text and the merged lines still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
 stamp = { hash = "b3:0337a3b651fe75d7", by = "agent:builder", note = "Re-read the agent wiring bullet: added agent-connections.log for launcher-lookup refusals and connection errors; mcp_cmd prints the new Asking notice, CLI text otherwise unchanged" }
@@ -1678,13 +1678,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:60e5c539b71693c8", by = "agent:one-click-update", note = "First-start page unchanged by the updater. Merge of main (#171-#177) adds jcontrol --help/--version (cli.rs) and agent-connections.log; nothing in it touches the updater" }
+stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:60e5c539b71693c8", by = "agent:one-click-update", note = "Layout page unchanged by the updater. Merge of main (#171-#177) adds jcontrol --help/--version (cli.rs) and agent-connections.log; nothing in it touches the updater" }
+stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:bac1cdcdaa046c45", by = "agent:builder", note = "Re-read the MCP section; added a 'no prompt appears' paragraph: refusals now say how the pairing ask went, and agent-connections.log in the log folder" }
@@ -1693,35 +1693,35 @@ stamp = { hash = "b3:bac1cdcdaa046c45", by = "agent:builder", note = "Re-read th
 stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:60e5c539b71693c8", by = "agent:one-click-update", note = "MCP page and Stop agent unchanged by the updater; re-read the merged paragraph on a missing prompt and agent-connections.log, which holds. Merge of main (#171-#177) adds jcontrol --help/--version (cli.rs) and agent-connections.log; nothing in it touches the updater" }
+stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:60e5c539b71693c8", by = "agent:one-click-update", note = "Name and Fingerprint rows unchanged; Version row comes after Start at sign-in. Merge of main (#171-#177) adds jcontrol --help/--version (cli.rs) and agent-connections.log; nothing in it touches the updater" }
+stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:708d5650c7f593df", by = "agent:builder-nearby-pcs", note = "Step 1 turns on Discoverable on Pairing under Nearby PCs; step 2 goes to Pairing; the + Pair another PC paragraph now says Discoverable and Nearby PCs stay at the bottom of Pairing; Remove is on Pairing; page names match the renamed rail" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:60e5c539b71693c8", by = "agent:one-click-update", note = "Pairing and Make discoverable unchanged by the updater. Merge of main (#171-#177) adds jcontrol --help/--version (cli.rs) and agent-connections.log; nothing in it touches the updater" }
+stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:60e5c539b71693c8", by = "agent:one-click-update", note = "Start at sign-in unchanged; Version row below it. Merge of main (#171-#177) adds jcontrol --help/--version (cli.rs) and agent-connections.log; nothing in it touches the updater" }
+stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:dab124248a3eb47d", by = "agent:one-click-update", note = "New section: check only on press, This PC row and tray line, SHA-256 check, Windows silent, Ubuntu password once, restart, update every PC, .deb only; matches src/update/" }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:60e5c539b71693c8", by = "agent:one-click-update", note = "Update section: check on press, This PC row and tray line, SHA-256 check, Windows silent, Ubuntu password once, restart, every PC, .deb only. Merge of main (#171-#177) adds jcontrol --help/--version (cli.rs) and agent-connections.log; nothing in it touches the updater" }
+stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:60e5c539b71693c8", by = "agent:one-click-update", note = "Tray list includes Check for updates… between Settings… and Quit. Merge of main (#171-#177) adds jcontrol --help/--version (cli.rs) and agent-connections.log; nothing in it touches the updater" }
+stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
 

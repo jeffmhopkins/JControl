@@ -117,6 +117,9 @@ pub(crate) enum UpdateError {
     /// A redirect led somewhere other than GitHub.
     #[error("The download was sent somewhere other than GitHub, so it was refused.")]
     Redirect,
+    /// The OS has no trusted root certificates JControl could read.
+    #[error("Couldn't read this PC's trusted certificates, so GitHub can't be checked.")]
+    NoRoots,
     /// The download isn't the file the release lists.
     #[error("The download didn't match the release's checksum, so it was refused.")]
     Mismatch,

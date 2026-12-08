@@ -117,7 +117,7 @@ depends_on = ["ADR-0014", "ADR-0019", "ADR-0021"]
     published version above the running one that has this platform's file
     (`JControl-<x.y.z>-setup.exe`, `jcontrol_<x.y.z>-1_amd64.deb`) with a `sha256:` digest
     and a download URL under the repo's `releases/download/`. `fetch.rs` speaks HTTPS only,
-    on rustls with aws-lc-rs and the OS's trusted certificates (`rustls-platform-verifier`),
+    on rustls with aws-lc-rs and the OS's root certificates (`rustls-native-certs`),
     follows redirects by hand only to GitHub's file stores, and saves to
     `%LOCALAPPDATA%\JControl\updates` or `$XDG_CACHE_HOME/jcontrol/updates` (emptied first),
     refusing and deleting a file whose size or SHA-256 differs. `install.rs` runs the

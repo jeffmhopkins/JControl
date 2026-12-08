@@ -34,13 +34,15 @@ rfd = { version = "0.18.0", default-features = false, features = ["xdg-portal"] 
 # no zoneinfo files, the bundled tz database names it (Unlicense OR MIT).
 jiff = { version = "1.1.0", default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
 # One-click updates (ADR-0021): a blocking HTTPS client for the releases API and the download,
-# on rustls with the OS's own trusted certificates (rustls-platform-verifier, MIT OR
-# Apache-2.0) rather than webpki-roots, whose CDLA licence ADR-0011 doesn't list. rustls runs on
-# the aws-lc-rs provider jc-net already uses, so no second crypto library. `sha2` checks the
-# download against GitHub's digest; `serde_json` reads the API's answer and `semver` orders
-# versions. All but ureq were already in the tree. ureq stays on 3.5: 3.6 needs rustls 0.23.48,
-# whose QUIC check refuses jc-net's narrowed provider (it has no TLS13_AES_128_GCM_SHA256 suite).
-ureq = { version = "~3.5.0", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
+# on rustls with the OS's own root certificates (rustls-native-certs, Apache-2.0 OR ISC OR
+# MIT) rather than webpki-roots or rustls-platform-verifier, which bring in CDLA-licensed
+# root lists that ADR-0011 doesn't list. rustls runs on the aws-lc-rs provider jc-net already
+# uses, so no second crypto library. `sha2` checks the download against GitHub's digest;
+# `serde_json` reads the API's answer and `semver` orders versions. All but ureq and
+# rustls-native-certs were already in the tree. ureq stays on 3.5: 3.6 needs rustls 0.23.48,
+# whose QUIC check refuses jc-net's narrowed provider (#179).
+ureq = { version = "~3.5.0", default-features = false, features = ["rustls-no-provider"] }
+rustls-native-certs = "0.8"
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
 sha2.workspace = true
 serde_json = "1"

@@ -193,8 +193,8 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   rustls v0.23.46
   rustls-native-certs v0.8.5
   rustls-pki-types v1.16.0
-  rustls-platform-verifier v0.7.1
   rustls-webpki v0.103.17
+  schannel v0.1.31
   schemars v1.2.3
   schemars_derive v1.2.3
   scoped-tls v1.0.1
@@ -5078,34 +5078,6 @@ Used by:
 MIT License
 
 Copyright (c) 2021-2022, Han Xu, keepsimple@gmail.com
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-================================================================================
-MIT License
-
-Used by:
-  rustls-platform-verifier 0.7.1 (https://github.com/rustls/rustls-platform-verifier)
-
-MIT License
-
-Copyright (c) 2022 1Password
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
