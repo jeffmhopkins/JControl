@@ -55,7 +55,9 @@ depends_on = ["ADR-0014"]
   unpinned PC carries pairing messages and nothing else, checked against the pins at each
   message and stream, so Approve opens it up and Unpair shuts it (R-NET-003). Addresses off
   the local network are neither contacted nor accepted (R-NET-001); an interface network of
-  prefix 0 is refused, since it would make every address local. A connection says who opened
+  prefix 0 is refused, since it would make every address local. `TransportError::is_unanswered`
+  tells a peer that never answered (a timeout, as when a firewall drops the packets) from one
+  that answered and refused. A connection says who opened
   it (`Opened`: to a paired PC, to pair, or by the peer) and whether it has closed (`is_closed`), because an unpinned peer's Approve
   or Decline counts only on one this PC opened to pair; the transport passes pairing messages
   on and core applies that rule. `Connection::export_keying_material` exports TLS keying

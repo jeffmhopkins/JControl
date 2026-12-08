@@ -99,7 +99,8 @@ depends_on = ["ADR-0014", "ADR-0019"]
     endpoint, runs `jc-core`'s `Peers`, advertises and browses with `jc-discovery`, and
     reconnects to paired PCs; it turns the window's commands into `Peers` calls and its
     events into updates. Connect uses only a local IPv4 address the PC was heard on
-    (R-NET-001). On Windows the pairings' tag secrets go to Credential Manager through
+    (R-NET-001). A failed Connect says whether the other PC never answered, which points at
+    its firewall, or answered and refused, as one no longer discoverable does. On Windows the pairings' tag secrets go to Credential Manager through
     `keyring-core`, as `jc-net` keeps the identity. The identity is read before the runtime
     starts, and every credential store call runs on a thread of its own with no tokio
     runtime current, since zbus would otherwise build the Secret Service connection on the

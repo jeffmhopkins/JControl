@@ -264,3 +264,38 @@ async fn a_client_offering_only_classical_key_exchange_is_refused() {
     assert!(connect_offering(&client, &server, hybrid).await.is_ok());
     accepted.abort();
 }
+
+#[tokio::test]
+async fn a_pc_not_taking_pairing_requests_answers_so_it_is_not_unanswered() {
+    let client = endpoint(&PinSet::new());
+    let server = endpoint(&PinSet::new());
+    let accepting = {
+        let server = server.clone();
+        tokio::spawn(async move {
+            while let Some(incoming) = server.accept().await {
+                let _ = incoming.handshake().await;
+            }
+        })
+    };
+    let error = client
+        .connect_to_pair(server.local_addr().unwrap(), server.fingerprint())
+        .await
+        .expect_err("the server isn't taking pairing requests");
+    assert!(!error.is_unanswered(), "{error:?}");
+    accepting.abort();
+}
+
+#[test]
+fn only_a_timeout_counts_as_unanswered() {
+    assert!(TransportError::Connection(ConnectionError::TimedOut).is_unanswered());
+    assert!(
+        TransportError::Read(quinn::ReadError::ConnectionLost(ConnectionError::TimedOut))
+            .is_unanswered()
+    );
+    assert!(
+        TransportError::Write(quinn::WriteError::ConnectionLost(ConnectionError::TimedOut))
+            .is_unanswered()
+    );
+    assert!(!TransportError::Connection(ConnectionError::LocallyClosed).is_unanswered());
+    assert!(!TransportError::ControlStreamEnded.is_unanswered());
+}
