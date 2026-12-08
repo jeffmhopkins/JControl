@@ -33,8 +33,9 @@ Download the installer for each PC from the
 on every PC you want to share, and keep them all on the same release: alpha releases don't
 promise to work with each other.
 
-**Windows 10 or 11.** Run `JControl-<version>-setup.exe`. It installs for your Windows
-account only, so it doesn't ask for admin rights, and it starts JControl when it finishes.
+**Windows 10 or 11.** Run `JControl-<version>-setup.exe` and press **Install**. It installs
+for your Windows account only, so it doesn't ask for admin rights. On the last page, leave
+**Start JControl** ticked to start it when you press **Finish**.
 
 - The installer isn't signed, so Windows may show **"Windows protected your PC"**. Press
   **More info**, then **Run anyway**.

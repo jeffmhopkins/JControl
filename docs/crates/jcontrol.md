@@ -24,6 +24,12 @@ depends_on = ["ADR-0014", "ADR-0019"]
 - **Never:** holds logic a test needs.
 - **Depends on:** every other crate; each platform crate only on its own OS ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/main.rs`, whose `//! Docs:` line names this section.
+- **Windows subsystem:** a release build is a GUI-subsystem program
+  (`windows_subsystem = "windows"`), so starting it from Explorer, the Start menu, the
+  installer or at sign-in opens no console window; a debug build keeps its console, for its
+  logs. Started from a terminal with nothing redirected, it borrows that terminal's console
+  (`jc_platform_windows::console`), so `jcontrol mcp --help` and its messages still show
+  there. `packaging/windows/build.sh` refuses a console-subsystem `jcontrol.exe`.
 - **Layout:**
   - `src/ui/theme/`: direction C, "Friendly", the look every page shares: the light and
     dark palettes, Figtree and Geist Mono, the rail's line icons, the widgets pages build
@@ -294,7 +300,9 @@ depends_on = ["ADR-0014", "ADR-0019"]
     stdio with the OS credential store for the agent's key (the Secret Service store behind
     `OffRuntime` on Linux, Credential Manager on Windows), and writes to stderr only, since
     stdout carries MCP: whether the agent is paired, and on the first start its short
-    fingerprint and colour squares' names, to compare with the pairing prompt.
+    fingerprint and colour squares' names, to compare with the pairing prompt. On Windows
+    an MCP client's pipes are kept; with none, it writes to the console of the terminal
+    that started it.
   - `assets/fonts/`: Figtree and Geist Mono, OFL-1.1, each with its licence.
 
 <a id="package"></a>
