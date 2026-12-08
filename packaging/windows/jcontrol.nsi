@@ -44,9 +44,14 @@
 ; Block rules are cleaned only when the rule is first added: a later Block rule, such as one
 ; a cancelled alert leaves on a Public network, stays until the user removes it.
 ;
+; Starting JControl: always at the user's normal level. An installer run as administrator,
+; from an elevated prompt say, would hand that to JControl, whose local channel then refuses
+; every `jcontrol mcp` an agent starts normally. So when the installer is elevated
+; (shell32's IsUserAnAdmin), Explorer starts JControl, as the signed-in user, instead.
+;
 ; Licences: only NSIS's zlib stub, its Modern UI 2 pages and its nsExec and System plugins
-; (System for GetSize) go into the installer, all under the zlib licence, which ADR-0011
-; allows. No bzip2 or LZMA code is linked in.
+; (System for GetSize and IsUserAnAdmin) go into the installer, all under the zlib licence,
+; which ADR-0011 allows. No bzip2 or LZMA code is linked in.
 
 Unicode true
 Target amd64-unicode
@@ -94,6 +99,7 @@ BrandingText "${APP} ${VERSION}"
 !define MUI_FINISHPAGE_TEXT "Find ${APP} in the Start menu, and in the system tray while it runs. It starts by itself when you sign in to Windows; you can turn that off on its This PC page."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "Start ${APP}"
+!define MUI_FINISHPAGE_RUN_FUNCTION StartJControl
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_LANGUAGE "English"
 
@@ -169,6 +175,16 @@ Function AllowThroughFirewall
   ExecShellWait "runas" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command $\"$$p = '$1'; Get-NetFirewallApplicationFilter | Where-Object { $$_.Program -eq $$p } | Get-NetFirewallRule | Where-Object { $$_.Action -eq 'Block' } | Remove-NetFirewallRule; New-NetFirewallRule -DisplayName '${FIREWALL_RULE}' -Direction Inbound -Action Allow -Program $$p -Protocol UDP -Profile Private,Domain | Out-Null$\"" SW_HIDE
 FunctionEnd
 
+; Starts the installed JControl, never elevated (Starting JControl, above).
+Function StartJControl
+  System::Call 'shell32::IsUserAnAdmin() i .r0'
+  ${If} $0 != 0
+    Exec '"$WINDIR\explorer.exe" "$INSTDIR\${EXE}"'
+  ${Else}
+    Exec '"$INSTDIR\${EXE}"'
+  ${EndIf}
+FunctionEnd
+
 ; A silent run (/S) skips the box and gets only the exit code, so nothing waits on a click.
 Function StillRunning
   MessageBox MB_OK|MB_ICONSTOP "JControl is still running, so it couldn't be replaced. Quit JControl from its tray menu, then run this installer again." /SD IDOK
@@ -219,7 +235,7 @@ Section "Install"
     ClearErrors
     ${GetOptions} $1 "/NOLAUNCH" $2
     ${If} ${Errors}
-      Exec '"$INSTDIR\${EXE}"'
+      Call StartJControl
     ${EndIf}
   ${EndIf}
 SectionEnd
