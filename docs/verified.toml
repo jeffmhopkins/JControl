@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:33806b999b8c0b22", by = "agent:builder-network-agents", note = "Re-read the crate table against ADR-0024: jc-net now also carries agent links; jc-discovery's name-and-fingerprint advert also while pairing a network agent. Boundaries unchanged (jc-mcp's jc-net is a dev-dependency)." }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:dd8545135b5e17b6", by = "agent:builder-network-agents", note = "Re-read the crate table against ADR-0024: jc-net now also carries agent links; jc-discovery's name-and-fingerprint advert also while pairing a network agent. Boundaries unchanged (jc-mcp's jc-net is a dev-dependency)." }
+stamp = { hash = "b3:aa49163b57a54597", by = "agent:builder-network-agents", note = "Re-read after the #195 review fixes to the jc-core, jc-net and jc-proto overviews: the crate table rows (jc-net agent links, jc-discovery advert) still hold." }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -109,7 +109,7 @@ stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:5490eaec771faa10", by = "agent:builder-network-agents", note = "Re-read the crate table against ADR-0024: jc-net now also carries agent links; jc-discovery's name-and-fingerprint advert also while pairing a network agent. Boundaries unchanged (jc-mcp's jc-net is a dev-dependency)." }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
-stamp = { hash = "b3:3beb6c8d09d8411c", by = "agent:builder-network-agents", note = "Re-read the crate table against ADR-0024: jc-net now also carries agent links; jc-discovery's name-and-fingerprint advert also while pairing a network agent. Boundaries unchanged (jc-mcp's jc-net is a dev-dependency)." }
+stamp = { hash = "b3:02506579db40c986", by = "agent:builder-network-agents", note = "Re-read after the #195 review fixes to the jc-core, jc-net and jc-proto overviews: the crate table rows (jc-net agent links, jc-discovery advert) still hold." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
@@ -118,7 +118,7 @@ stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", not
 stamp = { hash = "b3:1e33771866978a34", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:734ddbe10e0cde48", by = "agent:builder-network-agents", note = "Re-read the crate table against ADR-0024: jc-net now also carries agent links; jc-discovery's name-and-fingerprint advert also while pairing a network agent. Boundaries unchanged (jc-mcp's jc-net is a dev-dependency)." }
+stamp = { hash = "b3:5a92a8ef4cd1f2ba", by = "agent:builder-network-agents", note = "Re-read after the #195 review fixes to the jc-core, jc-net and jc-proto overviews: the crate table rows (jc-net agent links, jc-discovery advert) still hold." }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:dd8545135b5e17b6", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the network switch and AgentOrigin, AgentMachine on PairedAgent, the audit machine fields and wrong_machine/wrong_version, approve_network/network_agent_seen, and the session's agent links, agent pairing event, agent-machine pins and tag secrets." }
+stamp = { hash = "b3:aa49163b57a54597", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; is_agent_machine now counts only machines of agents approved on this PC, and only while allow and network are on. Edited that sentence; the rest of the ADR-0024 text from the earlier note still holds." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -235,10 +235,10 @@ stamp = { hash = "b3:be82b84aad99aebb", by = "agent:builder-M2-9", note = "Re-re
 stamp = { hash = "b3:443df92fd3cc449c", by = "agent:builder-M9-2", note = "Added the AgentService paragraph: host request/relay and list_pcs, per-request checks on the target (approved on the source PC, then refusing), MonitorPoint bounds, US-layout typing, chord limit, audit append and prune_audit from one owner, control with CONTROL_IDLE, user input/Stop release via HeldInput and USER_QUIET, approval announce, removal forwarded only on change, name/reason caps, AgentStore on PairingStore and MemoryAgentStore; checked each against agents/mod.rs and pairing/mod.rs." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/mod.rs"]
-stamp = { hash = "b3:df1225fb7c41729e", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the network switch and AgentOrigin, AgentMachine on PairedAgent, the audit machine fields and wrong_machine/wrong_version, approve_network/network_agent_seen, and the session's agent links, agent pairing event, agent-machine pins and tag secrets." }
+stamp = { hash = "b3:c8c1bdb572a80288", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; is_agent_machine now counts only machines of agents approved on this PC, and only while allow and network are on. Edited that sentence; the rest of the ADR-0024 text from the earlier note still holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/tests.rs"]
-stamp = { hash = "b3:7a597bff524c2885", by = "agent:builder-M1-9", note = "Re-read against set_name: added it to the PairingStore paragraph; the rest of the section (store, Peers flow, platform, layout) is unchanged by this diff" }
+stamp = { hash = "b3:ffa2ec9fb40ed93f", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; is_agent_machine now counts only machines of agents approved on this PC, and only while allow and network are on. Edited that sentence; the rest of the ADR-0024 text from the earlier note still holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/capture.rs"]
 stamp = { hash = "b3:908cc040326b6843", by = "agent:builder", note = "Re-read: the left-behind pointer hiding is part of edge crossing and the InputCapture contract, both already listed as owned; nothing else changed" }
@@ -379,7 +379,7 @@ stamp = { hash = "b3:9a972f633ade0a30", by = "agent:builder-network-agents", not
 stamp = { hash = "b3:8e2ba076f83b330b", by = "agent:builder-mcp-windows", note = "Re-read: twelve tools with list_windows (JSON per window), Reply::Windows, LOCAL_VERSION 3; the region and #172 text still hold." }
 
 ["CRATE-JC-NET#overview"."body"]
-stamp = { hash = "b3:3beb6c8d09d8411c", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the agent links paragraph (ALPN jcontrol-agent on the same endpoint and suite, handshake_any, agent-machine pins and agent pairing, frozen AgentLinkOpen hello and LinkMismatch, AgentStream/AgentLinkHandle, AgentEndpoint)." }
+stamp = { hash = "b3:02506579db40c986", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; Pins::is_agent_machine now takes this PC's fingerprint and the agent-link acceptance sentence says so. The rest of the agent links paragraph still holds." }
 
 ["CRATE-JC-NET#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-net: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -406,7 +406,7 @@ stamp = { hash = "b3:9bb92f33e582aa82", by = "agent:builder-M1-4", note = "Re-re
 stamp = { hash = "b3:3dbbf00bf4661896", by = "agent:builder-M1-7", note = "Re-read against transport/mod.rs and lan.rs: added the /0 refusal, Connection::opened (Opened) and export_keying_material; the rest of the transport description still holds" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/mod.rs"]
-stamp = { hash = "b3:135b2c365a339153", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the agent links paragraph (ALPN jcontrol-agent on the same endpoint and suite, handshake_any, agent-machine pins and agent pairing, frozen AgentLinkOpen hello and LinkMismatch, AgentStream/AgentLinkHandle, AgentEndpoint)." }
+stamp = { hash = "b3:21596a71b6b03c9b", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; Pins::is_agent_machine now takes this PC's fingerprint and the agent-link acceptance sentence says so. The rest of the agent links paragraph still holds." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/suite.rs"]
 stamp = { hash = "b3:410070c13cdb9b3b", by = "agent:builder", note = "Re-read against the rustls 0.23.48 fix: AES-128-GCM now listed in the provider for QUIC Initial only; server ignores client order; verifiers refuse non-SHA-384 transcripts. Added that paragraph; rest (kx, signatures, pinning, pairing) unchanged." }
@@ -415,7 +415,7 @@ stamp = { hash = "b3:410070c13cdb9b3b", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:37ee9607bb764e64", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the agent links paragraph (ALPN jcontrol-agent on the same endpoint and suite, handshake_any, agent-machine pins and agent pairing, frozen AgentLinkOpen hello and LinkMismatch, AgentStream/AgentLinkHandle, AgentEndpoint)." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/verify.rs"]
-stamp = { hash = "b3:e087ee4755cc46de", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the agent links paragraph (ALPN jcontrol-agent on the same endpoint and suite, handshake_any, agent-machine pins and agent pairing, frozen AgentLinkOpen hello and LinkMismatch, AgentStream/AgentLinkHandle, AgentEndpoint)." }
+stamp = { hash = "b3:8ccee7157edb610b", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; Pins::is_agent_machine now takes this PC's fingerprint and the agent-link acceptance sentence says so. The rest of the agent links paragraph still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
 stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
@@ -724,7 +724,7 @@ stamp = { hash = "b3:81332e443e9a6acb", by = "agent:builder-mcp-windows", note =
 stamp = { hash = "b3:4eed1a0641136816", by = "agent:builder-mcp-windows", note = "Re-read after review N1: EnumWindows stopped by the 4096 cap now counts as success; the overview's window-list sentence still holds." }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:734ddbe10e0cde48", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added msg::agent_link (frozen AgentLinkOpen, AgentLinkHello, LinkMismatch) and ApprovedMachine and AgentRefusal::NetworkOff in msg::agent." }
+stamp = { hash = "b3:5a92a8ef4cd1f2ba", by = "agent:builder-network-agents", note = "Review N2 on #195: re-read; AgentLinkHello now refuses control characters and LinkMismatch's message shows them as ?. Edited msg::agent_link's line." }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -742,7 +742,7 @@ stamp = { hash = "b3:bb1f0111271a7f93", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:c40953128f0cfe7b", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added msg::agent_link (frozen AgentLinkOpen, AgentLinkHello, LinkMismatch) and ApprovedMachine and AgentRefusal::NetworkOff in msg::agent." }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/agent_link.rs"]
-stamp = { hash = "b3:67c6b1abddeb3902", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added msg::agent_link (frozen AgentLinkOpen, AgentLinkHello, LinkMismatch) and ApprovedMachine and AgentRefusal::NetworkOff in msg::agent." }
+stamp = { hash = "b3:9ea34418829881e1", by = "agent:builder-network-agents", note = "Review N2 on #195: re-read; AgentLinkHello now refuses control characters and LinkMismatch's message shows them as ?. Edited msg::agent_link's line." }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/clipboard.rs"]
 stamp = { hash = "b3:b08ff6d20a3c8c13", by = "agent:builder-M3-4", note = "Re-read against M3-4: msg::clipboard gains the Files format, ClipboardFiles/ClipboardFile, MAX_CLIPBOARD_FILES(_LEN); PROTOCOL_VERSION 7 to 8 pending the protocol lane slot. Rest unchanged." }
