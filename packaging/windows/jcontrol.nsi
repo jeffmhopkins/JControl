@@ -2,7 +2,8 @@
 ;
 ; A per-user install with no admin prompt (ADR-0013: unsigned, from GitHub Releases). It
 ; installs to %LOCALAPPDATA%\Programs\JControl, adds a Start menu entry and an entry under
-; Settings > Apps that uninstalls it. The installer is a short wizard, as the maintainer chose:
+; Settings > Apps that uninstalls it. It also asks Windows, once, for admin permission to add
+; a firewall rule, so other PCs can reach JControl (Firewall below). The installer is a short wizard, as the maintainer chose:
 ; a welcome page whose button is Install, a progress bar, then a finish page whose "Start
 ; JControl" box, ticked by default, starts it.
 ; If a running JControl can't be replaced, a Windows message box says so and the installer
@@ -27,6 +28,16 @@
 ; it). It keeps the settings in
 ; %APPDATA%\JControl and the pairing secrets in Credential Manager, so a reinstall or an
 ; upgrade keeps this PC's pairings.
+;
+;
+; Firewall: Windows Firewall drops what other PCs send JControl until a rule allows it, and
+; JControl's own first-run alert is easy to miss or cancel, which leaves Block rules behind.
+; So, unless a rule named JControl already exists, the installer runs one PowerShell command
+; elevated (a UAC prompt): it removes the Block rules for jcontrol.exe and adds an inbound UDP
+; allow rule for it on private and domain networks, never public ones. Saying no to the prompt,
+; a silent run (/S) and an install path holding a quote skip it, and JControl then relies on
+; the first-run alert as before. The uninstaller leaves the rule, since removing it would need
+; admin too; a rule for a missing program allows nothing.
 ;
 ; Licences: only NSIS's zlib stub, its Modern UI 2 pages and its nsExec and System plugins
 ; (System for GetSize) go into the installer, all under the zlib licence, which ADR-0011
@@ -57,6 +68,7 @@ RequestExecutionLevel user
 !define EXE "jcontrol.exe"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
 !define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
+!define FIREWALL_RULE "JControl"
 !define APPROVED_KEY "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 
 Name "${APP}"
@@ -69,7 +81,7 @@ BrandingText "${APP} ${VERSION}"
 ; The wizard: welcome, progress, finish.
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Install ${APP} ${VERSION}"
-!define MUI_WELCOMEPAGE_TEXT "${APP} shares one mouse, keyboard and clipboard between your PCs.$\r$\n$\r$\nIt installs for your Windows account only, in $INSTDIR, so it doesn't need admin rights. If ${APP} is running, setup closes it first.$\r$\n$\r$\nPress Install to continue."
+!define MUI_WELCOMEPAGE_TEXT "${APP} shares one mouse, keyboard and clipboard between your PCs.$\r$\n$\r$\nIt installs for your Windows account only, in $INSTDIR. Windows then asks once for admin permission to let your other PCs connect to ${APP} through its firewall. If ${APP} is running, setup closes it first.$\r$\n$\r$\nPress Install to continue."
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeShow
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
@@ -125,6 +137,33 @@ Function WelcomeShow
   SendMessage $0 ${WM_SETTEXT} 0 "STR:&Install"
 FunctionEnd
 
+; Adds the firewall rule (Firewall, above). Not on a silent run, and not when a rule named
+; ${FIREWALL_RULE} exists already, so an upgrade doesn't ask again.
+Function AllowThroughFirewall
+  ${If} ${Silent}
+    Return
+  ${EndIf}
+  ; The path goes inside PowerShell's single quotes, so one holding a quote is left alone.
+  StrCpy $1 "$INSTDIR\${EXE}"
+  StrLen $2 $1
+  StrCpy $3 0
+  ${DoWhile} $3 < $2
+    StrCpy $4 $1 1 $3
+    ${If} $4 == "'"
+    ${OrIf} $4 == '"'
+      Return
+    ${EndIf}
+    IntOp $3 $3 + 1
+  ${Loop}
+  nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall show rule name="${FIREWALL_RULE}" dir=in'
+  Pop $0
+  ${If} $0 == 0
+    Return
+  ${EndIf}
+  ; A refused UAC prompt is fine: JControl's first-run alert still offers the same.
+  ExecShellWait "runas" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command $\"$$p = '$1'; Get-NetFirewallApplicationFilter | Where-Object { $$_.Program -eq $$p } | Get-NetFirewallRule | Where-Object { $$_.Action -eq 'Block' } | Remove-NetFirewallRule; New-NetFirewallRule -DisplayName '${FIREWALL_RULE}' -Direction Inbound -Action Allow -Program $$p -Protocol UDP -Profile Private,Domain | Out-Null$\"" SW_HIDE
+FunctionEnd
+
 ; A silent run (/S) skips the box and gets only the exit code, so nothing waits on a click.
 Function StillRunning
   MessageBox MB_OK|MB_ICONSTOP "JControl is still running, so it couldn't be replaced. Quit JControl from its tray menu, then run this installer again." /SD IDOK
@@ -164,6 +203,9 @@ Section "Install"
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
   ${GetSize} "$INSTDIR" "/S=0K" $1 $2 $3
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "EstimatedSize" $1
+
+  ; Before the finish page can start JControl, so its first start finds the rule.
+  Call AllowThroughFirewall
 
   ; The wizard starts JControl from its finish page; a silent run starts it here, unless
   ; it was given /NOLAUNCH.
