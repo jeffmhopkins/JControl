@@ -499,11 +499,12 @@ or in IPv4 `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16` or
 `127.0.0.0/8`, or IPv6 `fc00::/7`, `fe80::/10` or `::1`. It never contacts the internet,
 with one exception: when the user presses Check for updates or Update, it reaches GitHub over
 HTTPS for this repo's releases, as [ADR-0021](adr/0021-updates-from-github-releases.md)
-decides. Everything it sends to another PC goes over the mutually authenticated,
-encrypted QUIC connection, except the mDNS advertisement. That carries the PC's name,
-fingerprint and port only while the PC is discoverable; otherwise it carries only a random
-instance name, the port and the hourly pairing tags of
-[ADR-0014](adr/0014-architecture.md).
+decides. Everything it sends to another PC, or to an agent on another machine
+([ADR-0024](adr/0024-network-agents.md)), goes over the mutually authenticated, encrypted
+QUIC connection, except the mDNS advertisement. That carries the PC's name, fingerprint and
+port only while the PC is discoverable, or while Agent pairing is on and the PC allows agents
+from other machines on the network; otherwise it carries only a random instance name, the
+port and the hourly pairing tags of [ADR-0014](adr/0014-architecture.md).
 
 <a id="R-NET-002"></a>
 ### R-NET-002: A wire change bumps the protocol version
@@ -526,7 +527,10 @@ applies_to = ["crates/**"]
 Input, clipboard data and files are acted on only when they arrive from a PC whose
 certificate fingerprint is in the pairing store. A PC is added to the store only by its
 user's Approve in the prompt, and removed when the pairing is deleted on either side. Each
-of these paths has a test that sends from an unpaired PC and sees it refused.
+of these paths has a test that sends from an unpaired PC and sees it refused. The same holds
+for an agent on another machine ([ADR-0024](adr/0024-network-agents.md)): nothing is acted on
+from it unless both its agent key and the machine identity it was approved from are paired,
+with a test for each.
 
 <a id="input"></a>
 ## Input path

@@ -36,6 +36,8 @@ zeroize = "1.8"
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Pipes", "Win32_System_Threading"] }
 
 [dev-dependencies]
+# A network agent's link (ADR-0024), served over a real QUIC connection on loopback.
+jc-net.workspace = true
 # The tests drive the MCP server as a client would, over an in-memory pipe.
 rmcp = { version = "3.12.1", default-features = false, features = ["client", "server", "transport-async-rw"] }
 tempfile = "3.27.0"

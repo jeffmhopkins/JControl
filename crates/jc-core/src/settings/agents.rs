@@ -14,6 +14,7 @@
 //! other_pcs = false
 //! clipboard = false
 //! files = false
+//! network = false
 //!
 //! [[agents.paired]]
 //! fingerprint = "<64 hex digits>"
@@ -27,6 +28,17 @@
 //!
 //! [[agents.removed]]
 //! fingerprint = "<64 hex digits>"
+//! ```
+//!
+//! A network agent (ADR-0024), one on another machine on the LAN, records that machine as
+//! its [`AgentMachine`] instead of a launcher: the PC it paired with (its `pc`) pins the
+//! machine's identity and refuses the agent's key from any other machine.
+//!
+//! ```toml
+//! [agents.paired.machine]
+//! fingerprint = "<64 hex digits>"
+//! name = "jbrain"
+//! address = "192.168.1.40"
 //! ```
 //!
 //! A removed agent's fingerprint stays in `removed` ([`AgentSettings::is_removed`]), at most
@@ -78,11 +90,25 @@ pub enum AgentSwitch {
     Clipboard,
     /// The files switch (ADR-0019).
     Files,
+    /// "Agents from other machines on my network" (ADR-0024).
+    Network,
+}
+
+/// Where a request's agent runs, seen from the PC it acts on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AgentOrigin {
+    /// On this PC.
+    ThisPc,
+    /// On another of the user's PCs.
+    OtherPc,
+    /// On another machine on the LAN, not one of the user's PCs (ADR-0024), whichever PC
+    /// relays its request.
+    Network,
 }
 
 impl AgentSwitch {
     /// Every switch, in the order the settings window lists them.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Allow,
         Self::Screenshots,
         Self::Mouse,
@@ -90,6 +116,7 @@ impl AgentSwitch {
         Self::Clipboard,
         Self::Files,
         Self::OtherPcs,
+        Self::Network,
     ];
 
     /// The switch's label in the settings window, for a refusal's message.
@@ -103,6 +130,7 @@ impl AgentSwitch {
             Self::OtherPcs => "Agents on my other PCs",
             Self::Clipboard => "Clipboard",
             Self::Files => "Files",
+            Self::Network => "Agents from other machines on my network",
         }
     }
 
@@ -117,6 +145,7 @@ impl AgentSwitch {
             Self::OtherPcs => "other_pcs",
             Self::Clipboard => "clipboard",
             Self::Files => "files",
+            Self::Network => "network",
         }
     }
 
@@ -151,19 +180,25 @@ pub struct AgentSwitches {
     pub clipboard: bool,
     /// Agents may send files into this PC's landing folder (ADR-0019).
     pub files: bool,
+    /// "Agents from other machines on my network" (ADR-0024): agents on a machine on the
+    /// LAN that isn't one of the user's PCs may act on this one.
+    pub network: bool,
 }
 
 impl AgentSwitches {
-    /// The switch that refuses `ability` for an agent, or `None` when the switches allow it.
-    /// `from_other_pc` is true when the agent runs on another PC than this one. The switch
-    /// named is the first that is off, in the order allow, other PCs, then the ability's own.
+    /// The switch that refuses `ability` for an agent running at `origin`, or `None` when
+    /// the switches allow it. The switch named is the first that is off, in the order allow,
+    /// the origin's own (other PCs, or network), then the ability's own.
     #[must_use]
-    pub fn refusing(self, ability: AgentAbility, from_other_pc: bool) -> Option<AgentSwitch> {
+    pub fn refusing(self, ability: AgentAbility, origin: AgentOrigin) -> Option<AgentSwitch> {
         if !self.allow {
             return Some(AgentSwitch::Allow);
         }
-        if from_other_pc && !self.other_pcs {
-            return Some(AgentSwitch::OtherPcs);
+        match origin {
+            AgentOrigin::ThisPc => {}
+            AgentOrigin::OtherPc if !self.other_pcs => return Some(AgentSwitch::OtherPcs),
+            AgentOrigin::Network if !self.network => return Some(AgentSwitch::Network),
+            AgentOrigin::OtherPc | AgentOrigin::Network => {}
         }
         match ability {
             AgentAbility::List => None,
@@ -198,6 +233,37 @@ pub struct PairedAgent {
     /// recorded, which must pair again.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub launcher: Option<AgentLauncher>,
+    /// For a network agent (ADR-0024), the machine it runs on; `None` for an agent running
+    /// on `pc` itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub machine: Option<AgentMachine>,
+}
+
+impl PairedAgent {
+    /// Where the agent runs, seen from the PC `here`.
+    #[must_use]
+    pub fn origin(&self, here: &Fingerprint) -> AgentOrigin {
+        if self.machine.is_some() {
+            AgentOrigin::Network
+        } else if &self.pc == here {
+            AgentOrigin::ThisPc
+        } else {
+            AgentOrigin::OtherPc
+        }
+    }
+}
+
+/// The machine a network agent runs on (ADR-0024): not one of the user's PCs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AgentMachine {
+    /// The fingerprint of the machine's identity, its TLS certificate, pinned at pairing.
+    #[serde(with = "fingerprint_hex")]
+    pub fingerprint: Fingerprint,
+    /// The name the machine gave, such as `jbrain`.
+    pub name: String,
+    /// The address it last connected from, such as `192.168.1.40`. Shown and logged, never
+    /// checked: a new DHCP lease needs no new pairing.
+    pub address: String,
 }
 
 /// The program that started an agent's `jcontrol mcp`: its MCP client (ADR-0018).
@@ -361,6 +427,12 @@ mod tests {
         AgentAbility::Files,
     ];
 
+    const ORIGINS: [AgentOrigin; 3] = [
+        AgentOrigin::ThisPc,
+        AgentOrigin::OtherPc,
+        AgentOrigin::Network,
+    ];
+
     fn agent(byte: u8, name: &str) -> PairedAgent {
         PairedAgent {
             fingerprint: Fingerprint([byte; 32]),
@@ -368,6 +440,7 @@ mod tests {
             pc: Fingerprint([0xee; 32]),
             pc_name: "Desk".to_owned(),
             launcher: None,
+            machine: None,
         }
     }
 
@@ -430,9 +503,9 @@ mod tests {
     fn everything_is_off_on_install() {
         let switches = AgentSwitches::default();
         for ability in ALL {
-            for other in [false, true] {
+            for origin in ORIGINS {
                 assert_eq!(
-                    switches.refusing(ability, other),
+                    switches.refusing(ability, origin),
                     Some(AgentSwitch::Allow),
                     "{ability:?}"
                 );
@@ -451,9 +524,12 @@ mod tests {
             other_pcs: true,
             clipboard: true,
             files: true,
+            network: true,
         };
         for ability in ALL {
-            assert_eq!(on.refusing(ability, true), None, "{ability:?}");
+            for origin in ORIGINS {
+                assert_eq!(on.refusing(ability, origin), None, "{ability:?}");
+            }
         }
         let cases = [
             (AgentAbility::Screenshot, AgentSwitch::Screenshots),
@@ -471,9 +547,10 @@ mod tests {
                 AgentSwitch::Files => off.files = false,
                 _ => off.keyboard = false,
             }
-            assert_eq!(off.refusing(ability, false), Some(switch));
+            assert_eq!(off.refusing(ability, AgentOrigin::ThisPc), Some(switch));
+            assert_eq!(off.refusing(ability, AgentOrigin::Network), Some(switch));
             for other in ALL.into_iter().filter(|a| *a != ability) {
-                assert_eq!(off.refusing(other, false), None, "{other:?}");
+                assert_eq!(off.refusing(other, AgentOrigin::ThisPc), None, "{other:?}");
             }
         }
     }
@@ -488,21 +565,74 @@ mod tests {
             other_pcs: false,
             clipboard: false,
             files: false,
+            network: false,
         };
-        assert_eq!(local_only.refusing(AgentAbility::Screenshot, false), None);
         assert_eq!(
-            local_only.refusing(AgentAbility::Screenshot, true),
+            local_only.refusing(AgentAbility::Screenshot, AgentOrigin::ThisPc),
+            None
+        );
+        assert_eq!(
+            local_only.refusing(AgentAbility::Screenshot, AgentOrigin::OtherPc),
             Some(AgentSwitch::OtherPcs)
         );
         // Allow is named first, then other PCs, then the ability's own switch.
         assert_eq!(
-            local_only.refusing(AgentAbility::Mouse, true),
+            local_only.refusing(AgentAbility::Mouse, AgentOrigin::OtherPc),
             Some(AgentSwitch::OtherPcs)
         );
         assert_eq!(
-            local_only.refusing(AgentAbility::Mouse, false),
+            local_only.refusing(AgentAbility::Mouse, AgentOrigin::ThisPc),
             Some(AgentSwitch::Mouse)
         );
+    }
+
+    #[test]
+    fn network_gates_only_network_agents_and_other_pcs_doesnt_stand_in_for_it() {
+        let mut switches = AgentSwitches {
+            allow: true,
+            screenshots: true,
+            other_pcs: true,
+            ..AgentSwitches::default()
+        };
+        assert_eq!(
+            switches.refusing(AgentAbility::Screenshot, AgentOrigin::Network),
+            Some(AgentSwitch::Network)
+        );
+        switches.other_pcs = false;
+        switches.network = true;
+        assert_eq!(
+            switches.refusing(AgentAbility::Screenshot, AgentOrigin::Network),
+            None
+        );
+        assert_eq!(
+            switches.refusing(AgentAbility::Screenshot, AgentOrigin::OtherPc),
+            Some(AgentSwitch::OtherPcs)
+        );
+        // Allow first, then the network switch, then the ability's own.
+        switches.network = false;
+        assert_eq!(
+            switches.refusing(AgentAbility::Mouse, AgentOrigin::Network),
+            Some(AgentSwitch::Network)
+        );
+    }
+
+    #[test]
+    fn a_network_agent_is_network_from_every_pc_and_round_trips() {
+        let here = Fingerprint([1; 32]);
+        let mut entry = agent(3, "JBrain");
+        assert_eq!(entry.origin(&entry.pc.clone()), AgentOrigin::ThisPc);
+        assert_eq!(entry.origin(&here), AgentOrigin::OtherPc);
+        entry.machine = Some(AgentMachine {
+            fingerprint: Fingerprint([7; 32]),
+            name: String::from("jbrain"),
+            address: String::from("192.168.1.40"),
+        });
+        assert_eq!(entry.origin(&entry.pc.clone()), AgentOrigin::Network);
+        assert_eq!(entry.origin(&here), AgentOrigin::Network);
+        let toml = toml::to_string(&entry).expect("written");
+        assert!(toml.contains("[machine]"), "{toml}");
+        let read: PairedAgent = toml::from_str(&toml).expect("read");
+        assert_eq!(read, entry);
     }
 
     #[test]
