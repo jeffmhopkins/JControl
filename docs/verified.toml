@@ -115,7 +115,7 @@ stamp = { hash = "b3:a9b55c4388fa8cda", by = "agent:builder", note = "Re-read th
 stamp = { hash = "b3:d894d886e7082edf", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:ff3b90c1caeba718", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
+stamp = { hash = "b3:46702b6bc641bea4", by = "agent:builder-outline", note = "Re-read the crate table: jc-platform-windows still owns the monitor list (now with per-monitor DPI) and jcontrol the agent banner; no ownership changed" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:3efe64bb4e643b4b", by = "agent:builder-mcp-windows", note = "Re-read against list_windows: every crate's row and the boundaries still hold; no new dependency between crates (only windows-sys gains the Dwm feature)." }
@@ -124,7 +124,7 @@ stamp = { hash = "b3:3efe64bb4e643b4b", by = "agent:builder-mcp-windows", note =
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: crate rows and boundaries hold with list_windows. The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the components table; jcontrol's row still holds." }
+stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read the crate table: jc-platform-windows still owns the monitor list (now with per-monitor DPI) and jcontrol the agent banner; no ownership changed" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -640,7 +640,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:ff3b90c1caeba718", by = "agent:builder-mcp-windows", note = "Re-read: added src/screen/windows.rs (EnumWindows order, filters, DWM frame bounds in physical pixels, title, process image name, foreground); checked with clippy for x86_64-pc-windows-gnu, not run on Windows here." }
+stamp = { hash = "b3:46702b6bc641bea4", by = "agent:builder-outline", note = "Re-read the overview; the Monitors bullet now names monitor_dpi (GetDpiForMonitor, effective DPI); the other bullets are unaffected" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -676,7 +676,7 @@ stamp = { hash = "b3:71069c4ac7b83e97", by = "agent:builder", note = "Re-read: a
 stamp = { hash = "b3:50afdb0807eb9f30", by = "agent:builder-installer-fix", note = "Console bullet still holds: attach_parent_console unchanged; only its module comment now says jcontrol mcp is its caller" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/displays.rs"]
-stamp = { hash = "b3:7385ecdd06495fc1", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
+stamp = { hash = "b3:c23f09527f27fdce", by = "agent:builder-outline", note = "Re-read the overview; the Monitors bullet now names monitor_dpi (GetDpiForMonitor, effective DPI); the other bullets are unaffected" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/drag/mod.rs"]
 stamp = { hash = "b3:56434ac79d4db51f", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
@@ -709,7 +709,7 @@ stamp = { hash = "b3:f1c15c00a6bca8c6", by = "agent:builder-M2-8", note = "Re-re
 stamp = { hash = "b3:c5d3b933fdb4b4a9", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/lib.rs"]
-stamp = { hash = "b3:1057867906473b38", by = "agent:builder", note = "Re-read: added the conflicts module bullet next to main's Console bullet; the rest still holds" }
+stamp = { hash = "b3:c358367f61acb561", by = "agent:builder-outline", note = "Re-read the overview; the Monitors bullet now names monitor_dpi (GetDpiForMonitor, effective DPI); the other bullets are unaffected" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/gdi.rs"]
 stamp = { hash = "b3:7385c7ef044eb728", by = "agent:builder-M9-4", note = "Earlier: added the Screenshots bullet for src/screen/. Now: rewrote it for WindowsScreen implementing jc-core's ScreenCapture (from #107, merged in), the MonitorFromRect check that the monitor still exists, error kinds matching the trait's docs, and cited ADR-0017 since ADR-0015 is superseded; lib.rs exports WindowsScreen" }
@@ -790,7 +790,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: the MCP page's log says Listed <n> windows on <PC>, never titles, still in place. The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the merged overview; both hold together." }
+stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read the overview; the banner bullet now says each monitor's border is turned into points at that monitor's own DPI on Windows, with the window's scale as fallback; the rest of the overview is untouched by this change" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -859,7 +859,7 @@ stamp = { hash = "b3:de2c951fa73aa4cb", by = "agent:builder-M4-3", note = "Re-re
 stamp = { hash = "b3:0ce8ed5ba8f10892", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/banner/mod.rs"]
-stamp = { hash = "b3:8d8fe3b0c5435092", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
+stamp = { hash = "b3:8640074f7edcc27d", by = "agent:builder-outline", note = "Re-read the overview; the banner bullet now says each monitor's border is turned into points at that monitor's own DPI on Windows, with the window's scale as fallback; the rest of the overview is untouched by this change" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/canvas.rs"]
 stamp = { hash = "b3:cfe5102fe273d8f5", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
@@ -913,7 +913,7 @@ stamp = { hash = "b3:020ea98d56a6c304", by = "agent:builder-nearby-pcs", note = 
 stamp = { hash = "b3:9736f88e69d3e71b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
-stamp = { hash = "b3:0960b38b690513f1", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
+stamp = { hash = "b3:a1e7f7987a85636c", by = "agent:builder-outline", note = "Re-read the overview; the banner bullet now says each monitor's border is turned into points at that monitor's own DPI on Windows, with the window's scale as fallback; the rest of the overview is untouched by this change" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
 stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
@@ -943,7 +943,7 @@ stamp = { hash = "b3:95d6673f7b6ca1fb", by = "agent:one-click-update", note = "R
 stamp = { hash = "b3:7ae34e4c4aa9f03c", by = "agent:one-click-update", note = "Round 1 N2-N4: src/update/ now says pick passes over a newer release without this platform's file, What's new opens only the repo's releases/ pages, and apt-get runs with --no-remove; re-read against update/mod.rs and install.rs" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
-stamp = { hash = "b3:3714832ea8f9567e", by = "agent:builder-mcp-windows", note = "Re-read: wiring maps AgentResult::Windows to the MCP reply and the MCP page's log says Listed <n> windows on <PC>, never titles; added that line." }
+stamp = { hash = "b3:77d0d4b9c582801b", by = "agent:builder-outline", note = "Re-read the overview; the banner bullet now says each monitor's border is turned into points at that monitor's own DPI on Windows, with the window's scale as fallback; the rest of the overview is untouched by this change" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
 stamp = { hash = "b3:84865fe725997d46", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
@@ -1687,13 +1687,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: only CRATE-JCONTROL#overview changed under it (MCP log line). The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the section, including the use section's tray line that now names Check for updates; it still holds." }
+stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read against the agent border fix (each monitor's border now placed at its own DPI): nothing in this section describes the border's placement or scale, so it still holds" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: only CRATE-JCONTROL#overview changed under it (MCP log line). The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the section, including the use section's tray line that now names Check for updates; it still holds." }
+stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read against the agent border fix (each monitor's border now placed at its own DPI): nothing in this section describes the border's placement or scale, so it still holds" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:581d6b2a72087827", by = "agent:builder-mcp-windows", note = "Re-read and edited: screenshots of part of a PC and listing windows in the intro, the window count in the log, and under Screenshots that it also lists window titles, on Windows and Ubuntu on Xorg only." }
@@ -1702,35 +1702,35 @@ stamp = { hash = "b3:581d6b2a72087827", by = "agent:builder-mcp-windows", note =
 stamp = { hash = "b3:d267bab4ddb9ff48", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the whole MCP section: switches, pairing, banner, log and caveats all match ADR-0022; list_windows isn't built yet, so the guide doesn't mention it." }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: region screenshots, list_windows, the window count in the log and the Screenshots note on titles. The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the MCP section; it still holds." }
+stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read: 'an accent border round every screen' is now true on mixed-scale Windows desktops too; no text names scale or placement, so it holds" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: only CRATE-JCONTROL#overview changed under it (MCP log line). The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the section, including the use section's tray line that now names Check for updates; it still holds." }
+stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read against the agent border fix (each monitor's border now placed at its own DPI): nothing in this section describes the border's placement or scale, so it still holds" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:708d5650c7f593df", by = "agent:builder-nearby-pcs", note = "Step 1 turns on Discoverable on Pairing under Nearby PCs; step 2 goes to Pairing; the + Pair another PC paragraph now says Discoverable and Nearby PCs stay at the bottom of Pairing; Remove is on Pairing; page names match the renamed rail" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: only CRATE-JCONTROL#overview changed under it (MCP log line). The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the section, including the use section's tray line that now names Check for updates; it still holds." }
+stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read against the agent border fix (each monitor's border now placed at its own DPI): nothing in this section describes the border's placement or scale, so it still holds" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: only CRATE-JCONTROL#overview changed under it (MCP log line). The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the section, including the use section's tray line that now names Check for updates; it still holds." }
+stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read against the agent border fix (each monitor's border now placed at its own DPI): nothing in this section describes the border's placement or scale, so it still holds" }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:dab124248a3eb47d", by = "agent:one-click-update", note = "New section: check only on press, This PC row and tray line, SHA-256 check, Windows silent, Ubuntu password once, restart, update every PC, .deb only; matches src/update/" }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "New from #175, stale here only because this branch changed CRATE-JCONTROL#overview (the MCP page's window-list log line). Re-read the Update section; nothing in it depends on that line, and it holds." }
+stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read against the agent border fix (each monitor's border now placed at its own DPI): nothing in this section describes the border's placement or scale, so it still holds" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:2a442c139887e6a3", by = "agent:builder-mcp-windows", note = "This branch: only CRATE-JCONTROL#overview changed under it (MCP log line). The merge brought #175 (one-click update, ADR-0021): the updater in jcontrol's overview, a tray line and a new Update section; nothing about agents. Re-read the section, including the use section's tray line that now names Check for updates; it still holds." }
+stamp = { hash = "b3:a1c0360f3a434258", by = "agent:builder-outline", note = "Re-read against the agent border fix (each monitor's border now placed at its own DPI): nothing in this section describes the border's placement or scale, so it still holds" }
 

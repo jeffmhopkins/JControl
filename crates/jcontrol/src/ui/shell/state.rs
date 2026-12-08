@@ -1080,7 +1080,10 @@ mod tests {
         let mut s = ShellState::default();
         let control = Controlling {
             agent: "Claude".to_owned(),
-            monitors: vec![[0, 0, 1920, 1080]],
+            monitors: vec![crate::ui::banner::ControlMonitor {
+                rect: [0, 0, 1920, 1080],
+                dpi: Some(96),
+            }],
         };
         assert_eq!(
             s.apply(ShellUpdate::AgentControl(Some(control.clone()))),

@@ -52,32 +52,55 @@ pub(crate) struct InControl {
 pub(crate) struct Controlling {
     /// The agent's name, as paired.
     pub agent: String,
-    /// Each monitor's left, top, width and height, in physical pixels.
-    pub monitors: Vec<[i32; 4]>,
+    /// This PC's monitors.
+    pub monitors: Vec<ControlMonitor>,
 }
 
+/// One monitor the border goes round, in physical pixels, with its own display scale.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct ControlMonitor {
+    /// Its left, top, width and height, in physical pixels on the desktop.
+    pub rect: [i32; 4],
+    /// Its DPI, as its display scale sets it: 96 at 100%, 144 at 150%. `None` where the OS
+    /// doesn't say, and the window's own scale stands in.
+    pub dpi: Option<u32>,
+}
+
+/// The DPI of a monitor at 100% scale.
+const BASE_DPI: f32 = 96.0;
+
 impl Controlling {
-    /// The banner's view of it, at `pixels_per_point` physical pixels to the point: the
-    /// window's own scale, which the overlay windows are placed with.
+    /// The banner's view of it. Each monitor is turned into points at its own scale, since
+    /// each overlay window lives on one monitor and the windowing layer places it in points
+    /// at that monitor's scale: a 1920 by 1080 monitor at 100% beside a 150% one stays 1920
+    /// by 1080 points. Where a monitor's scale isn't known, `pixels_per_point`, the main
+    /// window's own scale, stands in.
     pub(crate) fn in_points(&self, pixels_per_point: f32) -> InControl {
-        let k = if pixels_per_point > 0.0 {
-            1.0 / pixels_per_point
-        } else {
-            1.0
-        };
         InControl {
             agent: self.agent.clone(),
             monitors: self
                 .monitors
                 .iter()
-                .map(|&[x, y, w, h]| {
-                    Rect::from_min_size(
-                        pos2(x as f32 * k, y as f32 * k),
-                        vec2(w as f32 * k, h as f32 * k),
-                    )
-                })
+                .map(|m| m.in_points(pixels_per_point))
                 .collect(),
         }
+    }
+}
+
+impl ControlMonitor {
+    /// This monitor in points at its own scale, or at `fallback` where that isn't known.
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "monitor DPIs and desktop coordinates are far below f32's exact range"
+    )]
+    pub(crate) fn in_points(&self, fallback: f32) -> Rect {
+        let scale = self.dpi.map_or(fallback, |dpi| dpi as f32 / BASE_DPI);
+        let k = if scale > 0.0 { 1.0 / scale } else { 1.0 };
+        let [x, y, w, h] = self.rect;
+        Rect::from_min_size(
+            pos2(x as f32 * k, y as f32 * k),
+            vec2(w as f32 * k, h as f32 * k),
+        )
     }
 }
 
@@ -326,11 +349,18 @@ mod tests {
         Rect::from_min_size(pos2(1920.0, 0.0), vec2(2560.0, 1440.0))
     }
 
+    fn at(rect: [i32; 4], dpi: Option<u32>) -> ControlMonitor {
+        ControlMonitor { rect, dpi }
+    }
+
     #[test]
     fn the_core_s_pixels_become_points() {
         let control = Controlling {
             agent: "Claude".to_owned(),
-            monitors: vec![[-1920, 0, 1920, 1080], [0, 0, 3840, 2160]],
+            monitors: vec![
+                at([-1920, 0, 1920, 1080], None),
+                at([0, 0, 3840, 2160], None),
+            ],
         };
         let shown = control.in_points(2.0);
         assert_eq!(shown.agent, "Claude");
@@ -342,6 +372,47 @@ mod tests {
             ]
         );
         assert_eq!(control.in_points(0.0).monitors[1].width(), 3840.0);
+    }
+
+    /// DESKTOP-EH3BKSF: a 2160 by 3840 portrait monitor at 150%, then a 1920 by 1080 one at
+    /// 100% to its right. The main window sits on the first, so its scale is 1.5; the second
+    /// monitor's border must still come out at its own 100%, not 1/1.5 of its size straddling
+    /// the edge between them.
+    #[test]
+    fn mixed_scales_turn_each_monitor_at_its_own_scale() {
+        let control = Controlling {
+            agent: "Claude".to_owned(),
+            monitors: vec![
+                at([0, 0, 2160, 3840], Some(144)),
+                at([2160, 0, 1920, 1080], Some(96)),
+            ],
+        };
+        let shown = control.in_points(1.5);
+        assert_eq!(
+            shown.monitors,
+            [
+                Rect::from_min_size(pos2(0.0, 0.0), vec2(1440.0, 2560.0)),
+                Rect::from_min_size(pos2(2160.0, 0.0), vec2(1920.0, 1080.0)),
+            ]
+        );
+        // Placed at each monitor's own scale, the points land back on its pixels.
+        let pixels = [[0.0, 0.0, 2160.0, 3840.0], [2160.0, 0.0, 1920.0, 1080.0]];
+        for ((r, s), px) in shown.monitors.iter().zip([1.5, 1.0]).zip(pixels) {
+            assert_eq!(
+                [r.min.x * s, r.min.y * s, r.width() * s, r.height() * s],
+                px
+            );
+        }
+    }
+
+    #[test]
+    fn a_monitor_with_no_known_scale_uses_the_window_s() {
+        let m = at([2160, 0, 1920, 1080], None);
+        assert_eq!(
+            m.in_points(1.5),
+            Rect::from_min_size(pos2(1440.0, 0.0), vec2(1280.0, 720.0))
+        );
+        assert_eq!(at([0, 0, 960, 540], Some(0)).in_points(1.0).width(), 960.0);
     }
 
     #[test]
