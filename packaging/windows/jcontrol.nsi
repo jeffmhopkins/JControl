@@ -38,6 +38,11 @@
 ; a silent run (/S) and an install path holding a quote skip it, and JControl then relies on
 ; the first-run alert as before. The uninstaller leaves the rule, since removing it would need
 ; admin too; a rule for a missing program allows nothing.
+; The rule trusts whatever program sits at that path, which this user can write to, so any
+; program they run could replace jcontrol.exe and receive what other PCs send it. That is no
+; more than the first-run alert's own rule allows, and such a program already runs as them.
+; Block rules are cleaned only when the rule is first added: a later Block rule, such as one
+; a cancelled alert leaves on a Public network, stays until the user removes it.
 ;
 ; Licences: only NSIS's zlib stub, its Modern UI 2 pages and its nsExec and System plugins
 ; (System for GetSize) go into the installer, all under the zlib licence, which ADR-0011

@@ -139,7 +139,7 @@ and macOS isn't supported.
 
 | PC | Download | Install |
 |---|---|---|
-| **Windows 10 or 11**, 64-bit | `JControl-<version>-setup.exe`: installs for your account only, no admin rights | [Windows](docs/USER-GUIDE.md#install) |
+| **Windows 10 or 11**, 64-bit | `JControl-<version>-setup.exe`: installs for your account only; one admin prompt adds its firewall rule | [Windows](docs/USER-GUIDE.md#install) |
 | **Ubuntu**, current release, 64-bit | `jcontrol_<version>-1_amd64.deb` | [Ubuntu](docs/USER-GUIDE.md#install) |
 
 1. **Download** the file for each PC from the
@@ -171,7 +171,8 @@ PCs you used, what you did and what happened. Report a security problem privatel
   kept in Windows Credential Manager or the Linux desktop's keyring. A PC is accepted only
   by the fingerprint you approved, never through a certificate authority, and only while
   you keep it paired.
-- **No admin rights.** JControl runs as you, with no service and no driver.
+- **No admin rights to run.** JControl runs as you, with no service and no driver. On Windows
+  the installer asks for admin once, only to add its firewall rule.
 
 The details are in [jc-net](docs/crates/jc-net.md) and
 [ADR-0012](docs/adr/0012-security-and-privacy.md).
