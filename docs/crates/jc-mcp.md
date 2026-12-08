@@ -34,7 +34,12 @@ depends_on = ["ADR-0014", "ADR-0019"]
     image or a file its own `Call`; pointer tools take
     pixels from the monitor's top-left corner, the pixels `screenshot` returns. A refusal or
     failure is a tool error naming the PC and the switch that refused, so the agent can tell
-    its user.
+    its user. `screenshot` may also take a region (`x`, `y`, `width`, `height`, each
+    defaulting to the monitor's edge); the target still captures the whole monitor and
+    `jcontrol mcp` cuts the region out, so the wire is unchanged, and its result says the
+    offset to add to a point in the region for the pointer tools.
+  - `src/crop.rs`: a screenshot's region: the monitor's PNG decoded, cut down to the part of
+    the region on the monitor (one wholly outside it is an error), and encoded again.
   - `src/keys.rs`: `key_press`'s key names (`ctrl+c`, `alt+f4`, `enter`) and their PC/AT
     scan codes.
   - `src/relay.rs`: the local channel's messages. `ToMain::Hello` names the agent and its
