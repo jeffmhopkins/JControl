@@ -94,7 +94,8 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   program show only their size in a `Debug` form.
 - `msg::agent_link`: an agent link's opening (ADR-0024), frozen like `Hello`:
   `AgentLinkOpen` is `Hello` or `Refused`, each with an `AgentLinkHello` (protocol version,
-  release, and the machine's name, at most `MAX_LINK_NAME_LEN` bytes). `check` gives a
+  release, and the machine's name, at most `MAX_LINK_NAME_LEN` bytes, neither with a control
+  character). `check` gives a
   `LinkMismatch` that names both machines, releases and protocols and which side to update.
 - `ids`: the canonical ids every crate shares, re-exported at the crate root.
   `Fingerprint` is the 32-byte SHA-256 certificate digest (defined in `msg::pairing`, which

@@ -215,6 +215,7 @@ impl Endpoint {
             pins: Arc::clone(&pins),
             accepting_pairing: Arc::clone(&accepting_pairing),
             accepting_agent_pairing: Arc::clone(&accepting_agent_pairing),
+            here: identity.fingerprint(),
             provider: Arc::clone(&provider),
         };
         let mut tls = rustls::ServerConfig::builder_with_provider(Arc::clone(&provider))
@@ -473,7 +474,9 @@ impl Incoming {
                 conn.close(CLOSE_UNPAIRED, b"");
                 return Err(TransportError::Protocol("an agent connection"));
             };
-            if !endpoint.pins.is_agent_machine(&peer) && !endpoint.is_accepting_agent_pairing() {
+            if !endpoint.pins.is_agent_machine(&peer, &endpoint.fingerprint)
+                && !endpoint.is_accepting_agent_pairing()
+            {
                 conn.close(CLOSE_UNPAIRED, b"");
                 return Err(TransportError::Unpaired(peer));
             }

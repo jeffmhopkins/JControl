@@ -135,7 +135,9 @@ every other message on as `Event::Received`. Network agents (ADR-0024) reach the
 endpoint: `take_agent_links` hands the agent wiring each agent link accepted, or each one
 refused for its version (`AgentIncoming`), and `set_agent_pairing` lets an unknown machine
 connect to ask to pair and names this PC in the advert while on (`Event::AgentPairing`).
-An approved agent machine is the transport's pin for agent links (`is_agent_machine`), and
+The machine of an agent approved on this PC is the transport's pin for agent links
+(`is_agent_machine`) while this PC allows agents and network agents, never another PC's
+agents' machines, and
 its tag secret (`agent_tag_secret_of`, from the link's keying material with
 `AGENT_TAG_CONTEXT`) goes into the advert's tags, kept until no paired agent uses that
 machine. The platform traits are in `src/platform/`, and the platform crates implement them:

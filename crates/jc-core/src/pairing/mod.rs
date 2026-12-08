@@ -393,15 +393,22 @@ impl Pins for PairingStore {
         self.read().paired_pc(fingerprint).is_some()
     }
 
-    /// A machine any paired network agent runs on. The TLS handshake takes it; the agent's
-    /// own key is then checked against the machine it was approved with, on the PC it was
-    /// approved on, before anything is acted on.
-    fn is_agent_machine(&self, fingerprint: &Fingerprint) -> bool {
-        self.read().agents.paired().iter().any(|a| {
-            a.machine
-                .as_ref()
-                .is_some_and(|m| &m.fingerprint == fingerprint)
-        })
+    /// A machine that a network agent approved on this PC, `here`, runs on, while this PC
+    /// allows agents and network agents (ADR-0024). A network agent connects only to the PC
+    /// it paired with, so another PC's agents' machines are never taken, and with either
+    /// switch off no agent machine gets past the handshake. The agent's own key is then
+    /// checked against the machine it was approved with before anything is acted on.
+    fn is_agent_machine(&self, fingerprint: &Fingerprint, here: &Fingerprint) -> bool {
+        let settings = self.read();
+        let switches = settings.agents.switches;
+        switches.allow
+            && switches.network
+            && settings.agents.paired().iter().any(|a| {
+                &a.pc == here
+                    && a.machine
+                        .as_ref()
+                        .is_some_and(|m| &m.fingerprint == fingerprint)
+            })
     }
 }
 

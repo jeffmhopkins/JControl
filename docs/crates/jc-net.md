@@ -70,8 +70,9 @@ depends_on = ["ADR-0014"]
 - **Agent links** (`src/transport/agent.rs`, ADR-0024): an agent on another machine on the
   LAN connects to the same endpoint with the same suite and ALPN `jcontrol-agent`, its
   machine's certificate as the client's. `Incoming::handshake_any` tells the two apart: an
-  agent link is accepted from an approved agent machine (`Pins::is_agent_machine`), or from
-  any machine only while `set_accepting_agent_pairing` is on, and a PC ALPN connection is
+  agent link is accepted from the machine of an agent approved on this PC while it allows
+  network agents (`Pins::is_agent_machine`, given this PC's own fingerprint), or from any
+  machine only while `set_accepting_agent_pairing` is on, and a PC ALPN connection is
   never taken for one. Both sides exchange the frozen `AgentLinkOpen` hello on one stream
   first; a protocol mismatch is refused both ways with `TransportError::LinkMismatch`, which
   names both versions. The stream (`AgentStream`) then carries `jc-mcp`'s relay frames, and
