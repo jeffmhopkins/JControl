@@ -115,7 +115,7 @@ stamp = { hash = "b3:fdea24665227f8ca", by = "agent:builder", note = "Re-read: t
 stamp = { hash = "b3:7df99f6e1b95c2d1", by = "agent:builder", note = "Re-read: the crate table's owns/never lines are unchanged by the 0.1.1 fixes (#48, #91, #95, #119, #149)" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:319c11a0a645b20c", by = "agent:builder-installer-fix", note = "Components table for jcontrol and jc-platform-windows still holds: the console helper is a Win32 wrapper, no new responsibility; packaging/windows line updated for the wizard" }
+stamp = { hash = "b3:0a7f74147678b6f2", by = "agent:builder", note = "Re-read: the jc-platform-windows row (input hooks, injection) still holds after the hiding-window change" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earlier: Input::Paused and the crossing's pause stay within each crate's Owns and Never. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD: jc-mcp's row and the Agents bullet cite ADR-0019; still holds." }
@@ -202,10 +202,10 @@ stamp = { hash = "b3:393915c5e5609887", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:de2ade29420807fc", by = "agent:builder", note = "Re-read against #149: added take_dropped_files to the copied-files paragraph; the rest still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/mod.rs"]
-stamp = { hash = "b3:a61b84e7178d06b6", by = "agent:builder", note = "Re-read: the home key is part of edge crossing, which the overview already lists as owned; nothing else changed" }
+stamp = { hash = "b3:bfbc0411d820b85a", by = "agent:builder", note = "Re-read: the left-behind pointer hiding is part of edge crossing and the InputCapture contract, both already listed as owned; nothing else changed" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/tests.rs"]
-stamp = { hash = "b3:cbf47983de89c6db", by = "agent:builder", note = "Re-read: the home key is part of edge crossing, which the overview already lists as owned; nothing else changed" }
+stamp = { hash = "b3:7475bceda05279fb", by = "agent:builder", note = "Re-read: the left-behind pointer hiding is part of edge crossing and the InputCapture contract, both already listed as owned; nothing else changed" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/mod.rs"]
 stamp = { hash = "b3:342da78e7b71faa6", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
@@ -238,7 +238,7 @@ stamp = { hash = "b3:828003b6d25ba5df", by = "agent:builder-M9-6", note = "Re-re
 stamp = { hash = "b3:7a597bff524c2885", by = "agent:builder-M1-9", note = "Re-read against set_name: added it to the PairingStore paragraph; the rest of the section (store, Peers flow, platform, layout) is unchanged by this diff" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/capture.rs"]
-stamp = { hash = "b3:963a99758470314b", by = "agent:builder-M5-7", note = "Re-read against the CaptureLost change: added that InputCapture reports CaptureLost, that the crossing takes the pointer home and sends Leave on it while away, and FakeCapture::lose; the rest still holds." }
+stamp = { hash = "b3:908cc040326b6843", by = "agent:builder", note = "Re-read: the left-behind pointer hiding is part of edge crossing and the InputCapture contract, both already listed as owned; nothing else changed" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/clipboard.rs"]
 stamp = { hash = "b3:3b39cfe160c1d614", by = "agent:builder-M3-4", note = "Re-read against M3-4: Clipboard trait gains read_files/write_files with default none/unsupported; new paragraph on file copies in ClipboardSync (list of names and sizes, take_files, expects_file, file_landed/file_failed, cancel on newer copy, limits). Rest unchanged." }
@@ -265,7 +265,7 @@ stamp = { hash = "b3:f8688da8efbea3d0", by = "agent:builder-M9-2", note = "Repla
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/input.rs"]
-stamp = { hash = "b3:aba2a80ec7172100", by = "agent:builder-M7-10", note = "M7-10: re-read the crossing paragraph against set_paused/peer_paused/can_enter and the entered() bounce, and added how a pause comes home, tells peers, keeps following the pointer (no stale last_at, no queued crossing) and closes a paused peer's edges; session::input paragraph now names InputHandle::set_paused." }
+stamp = { hash = "b3:c4c6a6dc2b855297", by = "agent:builder", note = "Re-read: the left-behind pointer hiding is part of edge crossing and the InputCapture contract, both already listed as owned; nothing else changed" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/mod.rs"]
 stamp = { hash = "b3:314feb9b7e3d2fc3", by = "agent:builder-M2-3", note = "Added the crossing state machine (src/crossing), session::input forwarding and the latency bench; replaced 'edge crossing holds no code yet'; rest of the section re-read and still holds" }
@@ -631,16 +631,16 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:319c11a0a645b20c", by = "agent:builder-installer-fix", note = "Added the Console bullet for src/console.rs; deps line still windows-sys, now with Win32_System_Console" }
+stamp = { hash = "b3:0a7f74147678b6f2", by = "agent:builder", note = "Re-read: updated the hiding bullet for a pointer left behind (Hide while not parked shows the window at the cursor); the rest still holds" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/hooks.rs"]
-stamp = { hash = "b3:7c222ab92477ae34", by = "agent:builder", note = "Re-read against #48: motion counts from GetCursorPos read in the hook, anchor only as fallback; the Mouse Keys record is written whole" }
+stamp = { hash = "b3:71f371d7077b41c5", by = "agent:builder", note = "Re-read: updated the hiding bullet for a pointer left behind (Hide while not parked shows the window at the cursor); the rest still holds" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/mod.rs"]
-stamp = { hash = "b3:51eb4ebc769c724c", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
+stamp = { hash = "b3:ac5e9035d7930a41", by = "agent:builder", note = "Re-read: updated the hiding bullet for a pointer left behind (Hide while not parked shows the window at the cursor); the rest still holds" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/route.rs"]
 stamp = { hash = "b3:dcb7b02b2ca085f0", by = "agent:builder", note = "Re-read against #48: motion counts from GetCursorPos read in the hook, anchor only as fallback; the Mouse Keys record is written whole" }

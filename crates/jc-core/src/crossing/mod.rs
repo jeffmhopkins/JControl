@@ -23,9 +23,12 @@
 //!   point past the edge and releases everything it injected (R-INPUT-001).
 //!
 //! **Pointer visibility** ([`Visibility`]) is each PC's own, worked out from its [`Holder`]
-//! and nothing else: hidden only while [`Holder::Away`], forced shown while
-//! [`Holder::Controlled`], and left to the OS while [`Holder::Here`]. No message hides or
-//! shows a pointer, so no message lost or late can leave one hidden on the PC in control.
+//! and nothing else: hidden while [`Holder::Away`], forced shown while
+//! [`Holder::Controlled`], and left to the OS while [`Holder::Here`], with one exception.
+//! When a peer's pointer leaves this PC, the pointer it leaves behind is hidden where it
+//! stands, so only the PC the user is on shows one; it shows again as soon as this PC's own
+//! mouse moves it, or anything else changes who holds it. No message hides or shows a
+//! pointer, so no message lost or late can leave one hidden on the PC in control.
 //!
 //! **Leave both ways.** [`Input::Leave`] from the PC this one is away at hands the pointer
 //! back; from the PC controlling this one, it means that PC took its pointer back without
@@ -249,6 +252,9 @@ pub struct Crossing {
     paused: bool,
     /// The connected peers that said they paused sharing.
     paused_peers: HashSet<Fingerprint>,
+    /// While [`Holder::Here`], where a peer's pointer left this PC's pointer, hidden until
+    /// it moves ([module docs](self)).
+    left_behind: Option<Position>,
 }
 
 impl Crossing {
@@ -266,6 +272,7 @@ impl Crossing {
             echoes: VecDeque::new(),
             paused: false,
             paused_peers: HashSet::new(),
+            left_behind: None,
         }
     }
 
@@ -290,7 +297,11 @@ impl Crossing {
     /// The pointer visibility this PC needs now.
     #[must_use]
     pub const fn visibility(&self) -> Visibility {
-        self.holder.visibility()
+        let mut visibility = self.holder.visibility();
+        if self.left_behind.is_some() {
+            visibility.hidden = true;
+        }
+        visibility
     }
 
     /// The layout crossings follow.
@@ -369,6 +380,11 @@ impl Crossing {
             self.last_at = Some(at);
             return;
         }
+        if self.left_behind.is_some_and(|spot| spot != at) {
+            // This PC's own mouse moved the pointer left behind: it shows again.
+            self.left_behind = None;
+            effects.push(Effect::ApplyVisibility);
+        }
         let Some(before) = self.last_at.replace(at) else {
             return;
         };
@@ -426,6 +442,7 @@ impl Crossing {
         // (R-INPUT-001): once swallowing, the user's own Up would never reach them.
         self.pressed.release(effects);
         self.holder = Holder::Away { peer, from };
+        self.left_behind = None;
         self.last_at = None;
         effects.push(Effect::ApplyVisibility);
         effects.push(Effect::Send {
@@ -446,7 +463,7 @@ impl Crossing {
                 self.handed_back(peer, at, left, effects);
             }
             (Holder::Controlled { by, .. }, Input::Leave(_)) if by == from => {
-                self.stop_being_controlled(effects);
+                self.stop_being_controlled(true, effects);
             }
             (Holder::Controlled { by, at }, Input::Motion(motion)) if by == from => {
                 self.controlled_motion(by, at, motion, effects);
@@ -502,6 +519,7 @@ impl Crossing {
         }
         let at = self.onto_own(at);
         self.holder = Holder::Controlled { by: from, at };
+        self.left_behind = None;
         self.last_at = None;
         effects.push(Effect::ApplyVisibility);
         self.move_to(at, effects);
@@ -548,6 +566,7 @@ impl Crossing {
     fn come_home(&mut self, at: Position, effects: &mut Vec<Effect>) {
         let at = self.onto_own(at);
         self.holder = Holder::Here;
+        self.left_behind = None;
         self.pressed.clear();
         effects.push(Effect::ApplyVisibility);
         self.move_to(at, effects);
@@ -582,7 +601,7 @@ impl Crossing {
                 to: by,
                 input: Input::Leave(to),
             });
-            self.stop_being_controlled(effects);
+            self.stop_being_controlled(true, effects);
             return;
         }
         // Past an edge with nothing beyond: the pointer stops there.
@@ -594,8 +613,14 @@ impl Crossing {
         }
     }
 
-    fn stop_being_controlled(&mut self, effects: &mut Vec<Effect>) {
+    /// The peer's pointer leaves this PC; with `hide`, the pointer it leaves behind is
+    /// hidden where it stands until it moves.
+    fn stop_being_controlled(&mut self, hide: bool, effects: &mut Vec<Effect>) {
         effects.push(Effect::ReleaseInjected);
+        self.left_behind = match self.holder {
+            Holder::Controlled { at, .. } if hide => Some(at),
+            _ => None,
+        };
         self.holder = Holder::Here;
         self.last_at = None;
         effects.push(Effect::ApplyVisibility);
@@ -629,7 +654,9 @@ impl Crossing {
     fn reset(&mut self, peer: Fingerprint, effects: &mut Vec<Effect>) {
         match self.holder {
             Holder::Away { peer: p, from } if p == peer => self.come_home(from, effects),
-            Holder::Controlled { by, .. } if by == peer => self.stop_being_controlled(effects),
+            Holder::Controlled { by, .. } if by == peer => {
+                self.stop_being_controlled(true, effects);
+            }
             _ => {}
         }
     }
@@ -678,7 +705,7 @@ impl Crossing {
                     to: by,
                     input: Input::Leave(at),
                 });
-                self.stop_being_controlled(effects);
+                self.stop_being_controlled(false, effects);
             }
         }
     }
@@ -692,6 +719,9 @@ impl Crossing {
         }
         self.paused = paused;
         if paused {
+            if self.left_behind.take().is_some() {
+                effects.push(Effect::ApplyVisibility);
+            }
             self.come_home_now(effects);
         }
         let mut peers: Vec<Fingerprint> = self.connected.iter().copied().collect();

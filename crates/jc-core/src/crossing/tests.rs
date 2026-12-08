@@ -236,7 +236,14 @@ fn a_controlled_pc_follows_the_controller_and_leaves_at_its_edge() {
         ]
     );
     assert_eq!(b.holder(), Holder::Here);
-    assert_eq!(b.visibility(), Visibility::default());
+    // The pointer left behind is hidden where it stood.
+    assert_eq!(
+        b.visibility(),
+        Visibility {
+            hidden: true,
+            ..Visibility::default()
+        }
+    );
     // The controller's input still in flight is dropped.
     assert!(received(&mut b, 'a', Input::Motion(PointerMotion { dx: 1, dy: 0 })).is_empty());
     assert!(received(&mut b, 'a', Input::Key(key(SHIFT, Press::Up))).is_empty());
@@ -789,4 +796,44 @@ fn esc_without_ctrl_and_alt_still_goes_to_the_peer() {
         }]
     );
     assert!(matches!(a.holder(), Holder::Away { .. }));
+}
+
+#[test]
+fn the_pointer_left_behind_hides_until_its_own_mouse_moves_it() {
+    let mut b = pc('b', &['a']);
+    received(&mut b, 'a', Input::Enter(pos(5, 6)));
+    let effects = received(&mut b, 'a', Input::Leave(pos(-1, 6)));
+    assert!(effects.contains(&Effect::ApplyVisibility));
+    assert!(b.visibility().hidden);
+    // The capture reporting the pointer where it was left changes nothing.
+    assert!(captured(&mut b, CapturedEvent::PointerAt(pos(5, 6))).is_empty());
+    assert!(b.visibility().hidden);
+    // B's own mouse moves it: it shows.
+    assert_eq!(
+        captured(&mut b, CapturedEvent::PointerAt(pos(9, 6))),
+        [Effect::ApplyVisibility]
+    );
+    assert_eq!(b.visibility(), Visibility::default());
+}
+
+#[test]
+fn a_pointer_left_behind_shows_on_any_other_change() {
+    // Coming back in from a peer.
+    let mut b = pc('b', &['a']);
+    received(&mut b, 'a', Input::Enter(pos(5, 6)));
+    received(&mut b, 'a', Input::Leave(pos(-1, 6)));
+    received(&mut b, 'a', Input::Enter(pos(5, 6)));
+    assert!(!b.visibility().hidden);
+    // Pausing.
+    let mut b = pc('b', &['a']);
+    received(&mut b, 'a', Input::Enter(pos(5, 6)));
+    received(&mut b, 'a', Input::Leave(pos(-1, 6)));
+    assert!(set_paused(&mut b, true).contains(&Effect::ApplyVisibility));
+    assert!(!b.visibility().hidden);
+    // Taking the pointer home as JControl stops never hides it.
+    let mut b = pc('b', &['a']);
+    received(&mut b, 'a', Input::Enter(pos(5, 6)));
+    let mut effects = Vec::new();
+    b.come_home_now(&mut effects);
+    assert!(!b.visibility().hidden);
 }
