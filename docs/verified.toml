@@ -109,7 +109,7 @@ stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:0d5092f8e5d7e0a7", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the components table and boundaries: jc-mcp's row and every crate's line still hold; list_windows isn't built yet." }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
-stamp = { hash = "b3:b6dd28d5303981d1", by = "agent:pairing-fix", note = "Re-read the components table and data: a new TransportError method and error text change no crate's role" }
+stamp = { hash = "b3:a9b55c4388fa8cda", by = "agent:builder", note = "Re-read the components table after the jc-net overview gained the rustls 0.23.48 Initial-suite paragraph: jc-net's Owns/Never row is unchanged and still accurate." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:224f73e6963201b6", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the components table and boundaries: jc-mcp's row and every crate's line still hold; list_windows isn't built yet." }
@@ -376,7 +376,7 @@ stamp = { hash = "b3:af30b936498d23bc", by = "agent:builder", note = "Re-read ov
 stamp = { hash = "b3:02711db30352bccf", by = "agent:builder-mcp-region", note = "Re-read after review N1: crop.rs now sizes png's decode limit from the screenshot's reported size and checks it; the Layout bullets (region argument, src/crop.rs decode-cut-encode) still hold, as does #172's run.rs and start-on-first-request text." }
 
 ["CRATE-JC-NET#overview"."body"]
-stamp = { hash = "b3:b6dd28d5303981d1", by = "agent:pairing-fix", note = "Added TransportError::is_unanswered (timeout vs refused) to the transport paragraph; rest unchanged by the diff" }
+stamp = { hash = "b3:a9b55c4388fa8cda", by = "agent:builder", note = "Re-read against the rustls 0.23.48 fix: AES-128-GCM now listed in the provider for QUIC Initial only; server ignores client order; verifiers refuse non-SHA-384 transcripts. Added that paragraph; rest (kx, signatures, pinning, pairing) unchanged." }
 
 ["CRATE-JC-NET#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-net: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -400,16 +400,16 @@ stamp = { hash = "b3:9bb92f33e582aa82", by = "agent:builder-M1-4", note = "Re-re
 stamp = { hash = "b3:3dbbf00bf4661896", by = "agent:builder-M1-7", note = "Re-read against transport/mod.rs and lan.rs: added the /0 refusal, Connection::opened (Opened) and export_keying_material; the rest of the transport description still holds" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/mod.rs"]
-stamp = { hash = "b3:5eb06ba420917e31", by = "agent:pairing-fix", note = "Added TransportError::is_unanswered (timeout vs refused) to the transport paragraph; rest unchanged by the diff" }
+stamp = { hash = "b3:07145a31d7bc4831", by = "agent:builder", note = "Re-read against the rustls 0.23.48 fix: AES-128-GCM now listed in the provider for QUIC Initial only; server ignores client order; verifiers refuse non-SHA-384 transcripts. Added that paragraph; rest (kx, signatures, pinning, pairing) unchanged." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/suite.rs"]
-stamp = { hash = "b3:d1703a65989e1e6a", by = "agent:builder-pqc", note = "Re-read against the switch to aws-lc-rs: identity is now ECDSA P-384 and a stored P-256 (version 1) identity is replaced; transport narrowed in suite.rs to X25519MLKEM768, AES-256-GCM (AES-128-GCM for QUIC Initial only) and ECDSA P-384 signatures; fingerprint now via sha2. Edited the identity and transport bullets to match." }
+stamp = { hash = "b3:410070c13cdb9b3b", by = "agent:builder", note = "Re-read against the rustls 0.23.48 fix: AES-128-GCM now listed in the provider for QUIC Initial only; server ignores client order; verifiers refuse non-SHA-384 transcripts. Added that paragraph; rest (kx, signatures, pinning, pairing) unchanged." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/tests.rs"]
-stamp = { hash = "b3:c8dfd0d4461fb236", by = "agent:pairing-fix", note = "Added TransportError::is_unanswered (timeout vs refused) to the transport paragraph; rest unchanged by the diff" }
+stamp = { hash = "b3:bc5bc9962d548fd3", by = "agent:builder", note = "Re-read against the rustls 0.23.48 fix: AES-128-GCM now listed in the provider for QUIC Initial only; server ignores client order; verifiers refuse non-SHA-384 transcripts. Added that paragraph; rest (kx, signatures, pinning, pairing) unchanged." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/verify.rs"]
-stamp = { hash = "b3:72f84de73864fc79", by = "agent:builder-pqc", note = "Re-read against the switch to aws-lc-rs: identity is now ECDSA P-384 and a stored P-256 (version 1) identity is replaced; transport narrowed in suite.rs to X25519MLKEM768, AES-256-GCM (AES-128-GCM for QUIC Initial only) and ECDSA P-384 signatures; fingerprint now via sha2. Edited the identity and transport bullets to match." }
+stamp = { hash = "b3:6becf005102e261d", by = "agent:builder", note = "Re-read against the rustls 0.23.48 fix: AES-128-GCM now listed in the provider for QUIC Initial only; server ignores client order; verifiers refuse non-SHA-384 transcripts. Added that paragraph; rest (kx, signatures, pinning, pairing) unchanged." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
 stamp = { hash = "b3:224f73e6963201b6", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: the portal capture it describes is unchanged; no window enumeration exists yet." }

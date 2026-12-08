@@ -43,7 +43,11 @@ depends_on = ["ADR-0014"]
   certificates and ALPN `jcontrol`. Since both ends are JControl, `src/transport/suite.rs`
   narrows TLS to one suite. The key exchange is only the hybrid post-quantum X25519MLKEM768,
   so recorded traffic stays secret unless both X25519 and ML-KEM-768 are broken. Traffic uses
-  only AES-256-GCM; QUIC's Initial packets keep AES-128-GCM, as RFC 9001 requires. Handshake
+  only AES-256-GCM; QUIC's Initial packets keep AES-128-GCM, as RFC 9001 requires. rustls
+  (0.23.48 on) takes that Initial suite from the provider's own list, so AES-128-GCM is listed
+  and offered too, but never used for traffic: the server picks by its own order, AES-256-GCM
+  first, and both verifiers refuse a handshake whose signed transcript isn't hashed with
+  SHA-384, the AES-256-GCM suite's hash. Handshake
   signatures are only ECDSA P-384 with SHA-384. A peer that offers anything else fails the
   handshake. `ring` has no ML-KEM, which is why the provider is `aws-lc-rs`. Each side accepts the other only by fingerprint, never through a CA:
   a client accepts only the certificate it expects (a pinned one, or for a pairing request

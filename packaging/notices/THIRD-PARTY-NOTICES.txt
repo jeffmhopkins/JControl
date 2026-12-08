@@ -187,7 +187,7 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   rustc-hash v2.1.3
   rustix v0.38.44
   rustix v1.1.6
-  rustls v0.23.46
+  rustls v0.23.48
   rustls-pki-types v1.16.0
   rustls-webpki v0.103.17
   schemars v1.2.3
@@ -2498,7 +2498,7 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
-  rustls 0.23.46 (https://github.com/rustls/rustls)
+  rustls 0.23.48 (https://github.com/rustls/rustls)
 
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
 

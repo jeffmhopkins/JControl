@@ -208,6 +208,8 @@ impl Endpoint {
             .with_client_cert_verifier(Arc::new(verifier))
             .with_single_cert(vec![cert.clone()], key.clone_key())?;
         tls.alpn_protocols = vec![ALPN.to_vec()];
+        // Pick by our own order, AES-256-GCM first, never the client's (see `suite`).
+        tls.ignore_client_order = true;
         let quic = QuicServerConfig::with_initial(Arc::new(tls), initial_suite()?)
             .map_err(|e| TransportError::Quic(Box::new(e)))?;
         let mut server = quinn::ServerConfig::with_crypto(Arc::new(quic));
