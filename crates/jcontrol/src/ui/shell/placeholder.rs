@@ -12,7 +12,7 @@ use super::state::{Page, ShellState};
 /// draw nothing here.
 pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &ShellState) {
     match state.page {
-        Page::Paired | Page::ThisPc => {}
+        Page::Paired | Page::ThisPc | Page::About => {}
         Page::Layout => {
             page_header(
                 ui,
