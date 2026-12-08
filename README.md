@@ -111,7 +111,7 @@ other PCs, but any program already running under your account can reach the agen
 as an agent you approved. A screenshot goes to the agent, and from there to its AI provider,
 so turn on **Screenshots** only where that's fine. Setup, including the Claude Desktop
 config, is in the [user guide](docs/USER-GUIDE.md#mcp); the design is
-[ADR-0019](docs/adr/0019-agent-clipboard-and-files.md).
+[ADR-0022](docs/adr/0022-agent-regions-and-windows.md).
 
 <a id="platforms"></a>
 ## Platforms

@@ -96,35 +96,29 @@ stamp = { hash = "b3:219c1665e82c6d61", by = "agent:reviewer-fix", note = "Revie
 ["AGENTS#state"."dep:TOOL#plans"]
 stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewrote: ops/maintainer.md and heads/<role>.txt added, hw/ files dropped for the hardware issue, every file's format and day-0 content; roster tables match plan.rs (role table skipped, row table read, merged/ended finished) per TOOL#plans" }
 
-["ARCH#components"."body"]
-stamp = { hash = "b3:6c65fe75d1ea7744", by = "agent:one-click-update", note = "jcontrol row now names the one-click updater and ADR-0021; other crates unchanged" }
-
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:d9b2b24cfb2cc51c", by = "agent:builder", note = "Re-read: the crate table's owns/never lines are unchanged by the 0.1.1 fixes (#48, #91, #95, #119, #149)" }
+stamp = { hash = "b3:b05e7196eddcd1eb", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the components table and boundaries: jc-mcp's row and every crate's line still hold; list_windows isn't built yet." }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
 ["ARCH#components"."dep:CRATE-JC-MCP#overview"]
-stamp = { hash = "b3:5b6dfeede57b6849", by = "agent:builder-mcp-region", note = "This branch: jc-mcp's row and dependency line hold with the screenshot region (png is external). The merge (#172) changed only jc-mcp's run.rs bullet, not its role or dependencies; the row still holds." }
+stamp = { hash = "b3:0d5092f8e5d7e0a7", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the components table and boundaries: jc-mcp's row and every crate's line still hold; list_windows isn't built yet." }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:a9b55c4388fa8cda", by = "agent:builder", note = "Re-read the components table after the jc-net overview gained the rustls 0.23.48 Initial-suite paragraph: jc-net's Owns/Never row is unchanged and still accurate." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:7df99f6e1b95c2d1", by = "agent:builder", note = "Re-read: the crate table's owns/never lines are unchanged by the 0.1.1 fixes (#48, #91, #95, #119, #149)" }
+stamp = { hash = "b3:224f73e6963201b6", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the components table and boundaries: jc-mcp's row and every crate's line still hold; list_windows isn't built yet." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:8e5069641caa3ae8", by = "agent:builder-pointer", note = "jc-platform-windows row (hooks and injection, no session state) still holds: the Mouse Keys recount is injection-side, no new crate or boundary" }
+stamp = { hash = "b3:27e8af35552aba24", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the components table and boundaries: jc-mcp's row and every crate's line still hold; list_windows isn't built yet." }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:abcec0bfe8a3c6a4", by = "agent:builder-M7-10", note = "Earlier: Input::Paused and the crossing's pause stay within each crate's Owns and Never. Merge of main brought #131 (agent clipboard and files, ADR-0019, protocol 9), #143, #145 and #96; this push also sets PROTOCOL_VERSION 10 and lanes.toml (10, holder 122) on LANE-HOLD: jc-mcp's row and the Agents bullet cite ADR-0019; still holds." }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
-
-["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -166,13 +160,13 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:d9b2b24cfb2cc51c", by = "agent:builder", note = "Re-read against #149: added take_dropped_files to the copied-files paragraph; the rest still holds" }
+stamp = { hash = "b3:b05e7196eddcd1eb", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: the agent settings and switches it describes are unchanged by ADR-0022." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
-["CRATE-JC-CORE#overview"."dep:ADR-0019"]
-stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Agent settings gain clipboard and files switches; audit sizes; AgentClipboard, request_image, chunked image uploads, FileAccepted and AgentStore::landing_folder described, checked against agents/mod.rs" }
+["CRATE-JC-CORE#overview"."dep:ADR-0022"]
+stamp = { hash = "b3:d267bab4ddb9ff48", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: the agent settings and switches it describes are unchanged by ADR-0022." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/mod.rs"]
 stamp = { hash = "b3:8ebe6ce079c6bfb5", by = "agent:m9-10-builder", note = "Earlier note still holds (agent switches, audit sizes, AgentClipboard, request_image, FileAccepted). Round 1: ClipboardSync::write_unshared added and described; an image is admitted again at its last chunk" }
@@ -322,13 +316,13 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
 ["CRATE-JC-MCP#overview"."body"]
-stamp = { hash = "b3:5b6dfeede57b6849", by = "agent:builder-mcp-region", note = "This branch: the region argument on screenshot and src/crop.rs are in Layout. The merge brought #172's run.rs bullet and server.rs's start-on-first-request; re-read both: screenshot still goes through call_tool, so start_on runs before it, and the Layout text holds." }
+stamp = { hash = "b3:0d5092f8e5d7e0a7", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: Layout already covers the screenshot region (src/crop.rs); list_windows isn't built yet." }
 
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
-["CRATE-JC-MCP#overview"."dep:ADR-0019"]
-stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Eleven tools incl. set_clipboard (text or base64 PNG) and send_file; Call::SetClipboardImage/SendFile, Reply::FileSent, LOCAL_VERSION 2, 16 MiB frames towards the process, host check refuses image/file actions inside Act" }
+["CRATE-JC-MCP#overview"."dep:ADR-0022"]
+stamp = { hash = "b3:d267bab4ddb9ff48", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: Layout already covers the screenshot region (src/crop.rs); list_windows isn't built yet." }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/agent_key.rs"]
 stamp = { hash = "b3:f4ad75b805d9041a", by = "agent:builder-M9-3", note = "Re-read against the new crate after relaying through jc-proto's AgentAction (#107): Owns now ends at agent pairing requests (the audit log is jc-core's, M9-1/M9-2), Never (no network listener) and Depends on hold; Layout of server, keys, relay, agent_key, channel and run; Windows-only unsafe" }
@@ -412,7 +406,7 @@ stamp = { hash = "b3:bc5bc9962d548fd3", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:6becf005102e261d", by = "agent:builder", note = "Re-read against the rustls 0.23.48 fix: AES-128-GCM now listed in the provider for QUIC Initial only; server ignores client order; verifiers refuse non-SHA-384 transcripts. Added that paragraph; rest (kx, signatures, pinning, pairing) unchanged." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:7df99f6e1b95c2d1", by = "agent:builder", note = "Re-read against #91: the KDE barriers bullet now says the capture logs refused barriers' positions" }
+stamp = { hash = "b3:224f73e6963201b6", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: the portal capture it describes is unchanged; no window enumeration exists yet." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -634,7 +628,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:8e5069641caa3ae8", by = "agent:builder-pointer", note = "pointer bullet: added the recount of profile-on Mouse Keys Windows doesn't count (off then on to the user's settings, once per control, nothing to restore); matches PointerKeeper::after_pointer_input; capture/hiding-window bullets unaffected" }
+stamp = { hash = "b3:27e8af35552aba24", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: the GDI capture it describes is unchanged; no window enumeration exists yet." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -780,17 +774,14 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
-["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read: src/update/ now says fetch.rs trusts the OS's root certificates through rustls-native-certs (platform-verifier dropped for its CDLA root list); rest of the updater text and the merged lines still hold" }
-
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
-["CRATE-JCONTROL#overview"."dep:ADR-0019"]
-stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "MCP page lists Paste text and Receive files switches; clipboard.rs and transfer.rs for_agents handles; agents.rs set_clipboard/set_files, request_image and send_file flow; pairing.rs hands them over" }
-
 ["CRATE-JCONTROL#overview"."dep:ADR-0021"]
 stamp = { hash = "b3:00cd4d6207c100c5", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
+
+["CRATE-JCONTROL#overview"."dep:ADR-0022"]
+stamp = { hash = "b3:d267bab4ddb9ff48", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the overview: the jcontrol mcp wiring it describes is unchanged." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/linux.rs"]
 stamp = { hash = "b3:c3aea566566a0bdb", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
@@ -865,7 +856,7 @@ stamp = { hash = "b3:f181b99768c92412", by = "agent:builder-M2-6", note = "Re-re
 stamp = { hash = "b3:1da0c076c5de8bbc", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mcp.rs"]
-stamp = { hash = "b3:b23e8bffa45d258a", by = "agent:m9-10-builder", note = "MCP page lists Paste text and Receive files switches; clipboard.rs and transfer.rs for_agents handles; agents.rs set_clipboard/set_files, request_image and send_file flow; pairing.rs hands them over" }
+stamp = { hash = "b3:254b1f921e7a35f2", by = "agent:builder", note = "Re-read the overview against the MCP page change (pairing box restyled: fixed-width time left, two steps, command field with Copy). Its line 'the Agent pairing switch with its two-minute countdown' still holds; nothing it states changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
 stamp = { hash = "b3:0960f013e118d0ed", by = "agent:builder-M9-5", note = "Re-read after adding MCP to the rail: the shell's rail list now names MCP, and the MCP page note says the rail item shows the placeholder until M9-6 wires the core; the module lines for mcp.rs, banner/ and tray/agent.rs match the diff (agent icon now in theme/icons.rs)" }
@@ -874,7 +865,7 @@ stamp = { hash = "b3:0960f013e118d0ed", by = "agent:builder-M9-5", note = "Re-re
 stamp = { hash = "b3:986553826a1ee187", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/paired.rs"]
-stamp = { hash = "b3:e49d317566cc2665", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
+stamp = { hash = "b3:b761eaeb5fafdfa4", by = "agent:builder", note = "Re-read against both changes: the MCP pairing box restyle (fixed-width time left, two steps, command field with Copy) and the Discoverable note's countdown now in Geist Mono through a new rows helper in theme/widgets. The lines on the Agent pairing switch, the Discoverable switch with its countdown and the theme widgets still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/this_pc.rs"]
 stamp = { hash = "b3:6942df3e6713dee1", by = "agent:one-click-update", note = "Re-read after replacing the bar's float cast with thousandths in this_pc.rs; the Version row text in Layout still holds" }
@@ -922,7 +913,7 @@ stamp = { hash = "b3:25cef97de359f76e", by = "agent:builder-M1-8", note = "Re-re
 stamp = { hash = "b3:492c2e92fcb16db8", by = "agent:builder-M7-12", note = "M7-12: re-read the shell bullet and the core's pause sentence against paused.rs, ShellState::resume (SetPaused(false) on the outbox) and the palette's warn/warn_ink; added the card to the shell bullet, the core sentence still holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/widgets.rs"]
-stamp = { hash = "b3:3b963df9ad55cbfa", by = "agent:builder", note = "widgets.rs: colour_squares now lays the squares out last first in a right-to-left layout so they read left to right everywhere, and returns their rects; the theme bullet's list of widgets still holds" }
+stamp = { hash = "b3:ed4f1ffc38d8e306", by = "agent:builder", note = "Re-read against both changes: the MCP pairing box restyle (fixed-width time left, two steps, command field with Copy) and the Discoverable note's countdown now in Geist Mono through a new rows helper in theme/widgets. The lines on the Agent pairing switch, the Discoverable switch with its countdown and the theme widgets still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/update/fetch.rs"]
 stamp = { hash = "b3:12dee4200a22c2c3", by = "agent:one-click-update", note = "Re-read: src/update/ now says fetch.rs trusts the OS's root certificates through rustls-native-certs (platform-verifier dropped for its CDLA root list); rest of the updater text and the merged lines still hold" }
@@ -1677,51 +1668,27 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 ["USER-GUIDE#first-start-ubuntu"."body"]
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
-["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
-
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
-
-["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:bac1cdcdaa046c45", by = "agent:builder", note = "Re-read the MCP section; added a 'no prompt appears' paragraph: refusals now say how the pairing ask went, and agent-connections.log in the log folder" }
 
-["USER-GUIDE#mcp"."dep:ADR-0019"]
-stamp = { hash = "b3:86919a133add0fb4", by = "agent:m9-10-builder", note = "Added the Paste text and Receive files switches, a Pasting and files paragraph, and sizes-only log wording; checked against the MCP page labels and the landing folder behaviour" }
-
-["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
+["USER-GUIDE#mcp"."dep:ADR-0022"]
+stamp = { hash = "b3:d267bab4ddb9ff48", by = "agent:builder-mcp-region", note = "ADR-0022 accepted and supersedes ADR-0019; this section's only change is its citation (link or depends_on) moved from ADR-0019 to ADR-0022, which restates ADR-0019 in full plus regions and list_windows. Re-read the whole MCP section: switches, pairing, banner, log and caveats all match ADR-0022; list_windows isn't built yet, so the guide doesn't mention it." }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
-["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
-
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:708d5650c7f593df", by = "agent:builder-nearby-pcs", note = "Step 1 turns on Discoverable on Pairing under Nearby PCs; step 2 goes to Pairing; the + Pair another PC paragraph now says Discoverable and Nearby PCs stay at the bottom of Pairing; Remove is on Pairing; page names match the renamed rail" }
-
-["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
-["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
-
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:dab124248a3eb47d", by = "agent:one-click-update", note = "New section: check only on press, This PC row and tray line, SHA-256 check, Windows silent, Ubuntu password once, restart, update every PC, .deb only; matches src/update/" }
 
-["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
-
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
-
-["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:ff56ef12ec1f75cd", by = "agent:one-click-update", note = "Re-read after the updater switched from rustls-platform-verifier to rustls-native-certs for its root certificates; nothing in this section names how TLS roots are found, so it holds" }
 

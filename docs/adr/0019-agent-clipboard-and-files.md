@@ -2,14 +2,15 @@
 id = "ADR-0019"
 title = "Agent control over MCP: clipboard and files"
 kind = "adr"
-status = "accepted"
+status = "superseded"
 tier = "maintainer"
+superseded_by = "ADR-0022"
 -->
 
 # ADR-0019: Agent control over MCP: clipboard and files
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0022](0022-agent-regions-and-windows.md)
 <!-- @generated end adr-status -->
 
 > ADR-0018's decision, restated with one change: an agent can also put text or an image
