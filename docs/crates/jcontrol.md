@@ -257,7 +257,7 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0022"]
     over that PC's session, every peer message from one sending task so a screenshot's
     chunks stay in order. The page's switches are saved through the pairing store, its list
     shows when each agent last acted here (from the audit log), and its log shows the
-    latest entries in the PC's time zone (`jiff`), re-read at most once a second; entries
+    latest entries (a window list as "Listed <n> windows on <PC>", never their titles) in the PC's time zone (`jiff`), re-read at most once a second; entries
     past the log's retention are pruned hourly. While an agent is in control the window
     shows the banner and border and the Windows tray the dot. The capture's relay passes
     each local event to `agents::user_input`, which never waits (R-INPUT-002): a key, a

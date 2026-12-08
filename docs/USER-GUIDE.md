@@ -213,7 +213,8 @@ depends_on = ["CRATE-JCONTROL#overview", "ADR-0022"]
 -->
 
 JControl has a built-in [MCP](https://modelcontextprotocol.io/specification) server, so an AI
-agent such as Claude Desktop can take a screenshot of one of your PCs, move and click the
+agent such as Claude Desktop can take a screenshot of one of your PCs, or of part of one,
+list the windows open there, move and click the
 mouse, scroll, press keys and type there, put text or an image on its clipboard to paste, and
 send it a file. It is off on every PC until you turn it on. In this
 alpha an agent can act on Windows PCs and on Ubuntu PCs, on Ubuntu's default desktop, on
@@ -285,8 +286,9 @@ cancel it.
 
 **The log.** The **MCP** page lists the latest things agents did or were refused on this PC,
 and **Open log folder** shows the whole log, which keeps 30 days. It records what was asked
-and the size of a screenshot or image, how many characters were typed or pasted, or how
-large a sent file was, never the picture, the text, or the file's name or content.
+and the size of a screenshot or image, how many characters were typed or pasted, how
+large a sent file was, or how many windows were listed, never the picture, the text, the
+file's name or content, or a window's title.
 
 **Remove an agent.** Press **Remove** beside it on the **MCP** page. It's removed on all your
 PCs, and its key is never accepted again; to use the agent again, pair it again.
@@ -294,7 +296,11 @@ PCs, and its key is never accepted again; to use the agent again, pair it again.
 **What to keep in mind.**
 
 - A screenshot goes to the agent, and from there to its AI provider, so it can leave your
-  network. Turn on **Screenshots** only where that's fine.
+  network. Turn on **Screenshots** only where that's fine. It also lets an agent list the
+  windows on screen with their titles, which can say what you're working on, so it can
+  find one window and screenshot just that. Listing windows works on Windows and on
+  **Ubuntu on Xorg**; Ubuntu's default desktop and KDE Plasma (Wayland) don't let any app
+  see other apps' windows.
 - The agent talks to JControl only on this PC, over a channel only your Windows account (or
   Ubuntu account) can open, and `jcontrol mcp` talks only to a JControl running under your
   account; JControl opens no network port for it. Your OS user account is

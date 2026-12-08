@@ -79,14 +79,17 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   most `MAX_TYPED_TEXT_LEN` bytes), and (ADR-0019) text for the clipboard (at most
   `MAX_AGENT_CLIPBOARD_LEN`), an image for the clipboard (`SetClipboardImage`, its PNG
   following in `ClipboardChunk`s, at most `MAX_CLIPBOARD_LEN`), or a file to send (its name,
-  at most `MAX_AGENT_FILE_NAME_LEN` bytes, and length). The target answers with one
+  at most `MAX_AGENT_FILE_NAME_LEN` bytes, and length), and (ADR-0022) `ListWindows`. The
+  target answers with one
   `AgentReply` carrying the id: done, its monitors, a `ScreenshotStart` followed by
   `ScreenshotChunk`s of at most `SCREENSHOT_CHUNK_LEN` bytes (a PNG of at most
   `MAX_SCREENSHOT_LEN`), `FileAccepted` with its landing folder (the file then goes on a
-  transfer stream), failed, or refused with an `AgentRefusal`, which names the switch that
+  transfer stream), `Windows` (at most `MAX_AGENT_WINDOWS` `AgentWindow`s, topmost first:
+  title and program of at most `MAX_WINDOW_TEXT_LEN` bytes, focus, and a rectangle on one
+  monitor in its pixels), failed, or refused with an `AgentRefusal`, which names the switch that
   refused when one did. `Approved` tells paired PCs about an agent approved on the sender,
-  and `Removed` that one was removed. Typed text and screenshot chunks show only their size
-  in a `Debug` form.
+  and `Removed` that one was removed. Typed text, screenshot chunks and a window's title and
+  program show only their size in a `Debug` form.
 - `ids`: the canonical ids every crate shares, re-exported at the crate root.
   `Fingerprint` is the 32-byte SHA-256 certificate digest (defined in `msg::pairing`, which
   carries it); `jc-net` computes it and owns its display form. `TagSecret` is a pairing's

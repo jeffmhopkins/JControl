@@ -1401,3 +1401,122 @@ fn an_image_is_checked_again_when_its_last_chunk_arrives() {
         vec![AgentResult::Refused(AgentRefusal::ClipboardOff)]
     );
 }
+
+fn desktop_window(title: &str, x: i32, y: i32) -> crate::platform::DesktopWindow {
+    crate::platform::DesktopWindow {
+        title: title.to_owned(),
+        program: String::from("notepad.exe"),
+        focused: true,
+        origin: Position { x, y },
+        width: 800,
+        height: 600,
+    }
+}
+
+#[test]
+fn a_relayed_window_list_arrives_in_monitor_pixels_and_logs_only_its_count() {
+    let (mut host, mut target) = connected_pair(ALL_ON, ALL_ON);
+    target
+        .screen
+        .set_windows(Ok(vec![desktop_window("Secret plans", -1800, 100)]));
+    let result = relayed(
+        &mut host,
+        &mut target,
+        AgentAction::ListWindows,
+        Instant::now(),
+    );
+    assert_eq!(
+        result,
+        AgentResult::Windows(vec![AgentWindow {
+            title: String::from("Secret plans"),
+            program: String::from("notepad.exe"),
+            focused: true,
+            monitor: 0,
+            x: 120,
+            y: 100,
+            width: 800,
+            height: 600,
+        }])
+    );
+    let logged = target.audit.entries().expect("log reads");
+    assert_eq!(logged.len(), 1);
+    assert_eq!(
+        logged[0].action,
+        AuditAction::ListWindows { count: Some(1) }
+    );
+    assert_eq!(logged[0].target.monitor, None);
+    // Listing windows doesn't act on the PC, so it takes no control.
+    assert!(target.service.controlled_by().is_none());
+}
+
+#[test]
+fn listing_windows_needs_the_screenshots_switch_and_says_where_it_is_unsupported() {
+    let now = Instant::now();
+    let mut off = pc(
+        HOST,
+        &[],
+        AgentSwitches {
+            screenshots: false,
+            ..ALL_ON
+        },
+        Some(HOST),
+    );
+    off.screen
+        .set_windows(Ok(vec![desktop_window("Secret plans", 0, 0)]));
+    let (result, _) = local(&mut off, AgentAction::ListWindows, now);
+    assert_eq!(result, AgentResult::Refused(AgentRefusal::ScreenshotsOff));
+
+    let mut wayland = pc(HOST, &[], ALL_ON, Some(HOST));
+    let (result, _) = local(&mut wayland, AgentAction::ListWindows, now);
+    let AgentResult::Failed(why) = result else {
+        panic!("{result:?}");
+    };
+    assert!(why.contains("other programs' windows"), "{why}");
+    let logged = wayland.audit.entries().expect("log reads");
+    assert_eq!(logged[0].action, AuditAction::ListWindows { count: None });
+    assert_eq!(logged[0].outcome, AuditOutcome::Failed);
+}
+
+#[test]
+fn a_peers_window_list_over_the_limits_fails() {
+    let (mut host, _target) = connected_pair(ALL_ON, ALL_ON);
+    let now = Instant::now();
+    let mut out = Vec::new();
+    host.service.request(
+        Ticket(7),
+        AGENT,
+        TARGET,
+        AgentAction::ListWindows,
+        now,
+        &mut out,
+    );
+    let Some((_, Agent::Request(request))) = sent(&out).pop() else {
+        panic!("{out:?}");
+    };
+    let long = AgentWindow {
+        title: "x".repeat(jc_proto::msg::MAX_WINDOW_TEXT_LEN + 1),
+        program: String::new(),
+        focused: false,
+        monitor: 0,
+        x: 0,
+        y: 0,
+        width: 1,
+        height: 1,
+    };
+    let mut answer = Vec::new();
+    host.service.received(
+        TARGET,
+        Agent::Reply(AgentReply::Windows {
+            id: request.id,
+            windows: vec![long],
+        }),
+        now,
+        &mut answer,
+    );
+    assert_eq!(
+        completed(&answer),
+        vec![AgentResult::Failed(String::from(
+            "the other PC sent a bad window list"
+        ))]
+    );
+}

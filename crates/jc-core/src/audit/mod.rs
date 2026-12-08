@@ -77,6 +77,12 @@ pub enum AuditAction {
         /// The file's length in bytes.
         bytes: u64,
     },
+    /// `list_windows`, with how many windows were listed; never their titles or programs
+    /// (ADR-0022).
+    ListWindows {
+        /// The number of windows, or `None` when none were listed (refused or failed).
+        count: Option<u32>,
+    },
 }
 
 /// Where the request was aimed.

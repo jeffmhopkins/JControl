@@ -1,5 +1,6 @@
 //! [`X11Screen`]: [`ScreenCapture`] on X11, one monitor as one PNG, taken when asked, never a
-//! stream (ADR-0018).
+//! stream (ADR-0018), and the window manager's windows for `list_windows` ([`windows`],
+//! ADR-0022).
 //!
 //! `GetImage` copies the monitor's rectangle of the root window, in the root's own pixels,
 //! which on X11 are the physical pixels RandR places monitors in. The reply's pixels are
@@ -9,9 +10,10 @@
 
 #[cfg(test)]
 mod tests;
+mod windows;
 
 use jc_core::msg::Monitor;
-use jc_core::platform::{PlatformError, ScreenCapture, Screenshot};
+use jc_core::platform::{DesktopWindow, PlatformError, ScreenCapture, Screenshot};
 use x11rb::connection::Connection as _;
 use x11rb::protocol::xproto::{ConnectionExt as _, ImageFormat, ImageOrder, Window};
 use x11rb::rust_connection::RustConnection;
@@ -90,6 +92,13 @@ impl ScreenCapture for X11Screen {
             height,
             png: image::encode_png(&rgb)?,
         })
+    }
+
+    /// # Errors
+    /// - [`PlatformError::Unsupported`] when no window manager publishes a client list.
+    /// - [`PlatformError::Os`] when the X server refuses a request.
+    fn windows(&mut self) -> Result<Vec<DesktopWindow>, PlatformError> {
+        windows::list(&self.conn, self.root, std::process::id())
     }
 }
 

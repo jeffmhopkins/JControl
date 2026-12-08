@@ -2,7 +2,7 @@
 
 use core::fmt;
 
-use jc_proto::msg::Monitor;
+use jc_proto::msg::{Monitor, Position};
 
 use super::PlatformError;
 
@@ -31,6 +31,43 @@ impl fmt::Debug for Screenshot {
     }
 }
 
+/// One top-level window on screen, as a platform lists it for an agent (ADR-0022): where it
+/// is on this PC's virtual desktop, in the same physical pixels as
+/// [`Displays::monitors`](super::Displays::monitors).
+///
+/// Its `Debug` form shows the title's and program's length, never their text.
+#[derive(Clone, PartialEq, Eq)]
+pub struct DesktopWindow {
+    /// The window's title.
+    pub title: String,
+    /// The name of its program, such as `notepad.exe` or `firefox`, or empty when unknown.
+    pub program: String,
+    /// Whether it has the keyboard focus.
+    pub focused: bool,
+    /// Its top-left corner on the virtual desktop.
+    pub origin: Position,
+    /// Its width in pixels.
+    pub width: u32,
+    /// Its height in pixels.
+    pub height: u32,
+}
+
+impl fmt::Debug for DesktopWindow {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "DesktopWindow {{ {}x{} at ({}, {}), focused: {}, title: {} bytes, program: {} bytes }}",
+            self.width,
+            self.height,
+            self.origin.x,
+            self.origin.y,
+            self.focused,
+            self.title.len(),
+            self.program.len()
+        )
+    }
+}
+
 /// Takes a screenshot of one monitor, on request.
 ///
 /// A platform takes one image each time it is called and keeps nothing: never a stream,
@@ -48,6 +85,20 @@ pub trait ScreenCapture: Send {
     /// - [`PlatformError::Os`] when the capture or the encoding failed, or no monitor covers
     ///   that area any more.
     fn capture(&mut self, monitor: &Monitor) -> Result<Screenshot, PlatformError>;
+
+    /// The top-level application windows on screen now, topmost first (ADR-0022): not
+    /// minimized, not hidden or cloaked, and not JControl's own. Read each time it is
+    /// called; nothing is kept.
+    ///
+    /// # Errors
+    /// - [`PlatformError::Unsupported`] when this desktop gives no program the other
+    ///   programs' windows, as on Wayland. That is the default.
+    /// - [`PlatformError::Os`] when listing them failed.
+    fn windows(&mut self) -> Result<Vec<DesktopWindow>, PlatformError> {
+        Err(PlatformError::Unsupported(
+            "listing windows: this desktop doesn't let a program see other programs' windows",
+        ))
+    }
 }
 
 /// A fake [`ScreenCapture`] for tests: it answers every capture with the next result it
@@ -61,6 +112,7 @@ pub struct FakeScreen(std::sync::Arc<std::sync::Mutex<FakeScreenState>>);
 struct FakeScreenState {
     results: std::collections::VecDeque<Result<Screenshot, PlatformError>>,
     asked: Vec<Monitor>,
+    windows: Option<Result<Vec<DesktopWindow>, PlatformError>>,
 }
 
 #[cfg(any(test, feature = "fakes"))]
@@ -74,6 +126,11 @@ impl FakeScreen {
     /// Answers the next capture with `result`, after any results given before it.
     pub fn answer(&self, result: Result<Screenshot, PlatformError>) {
         self.state().results.push_back(result);
+    }
+
+    /// Answers every window list with `windows`, instead of the default `Unsupported`.
+    pub fn set_windows(&self, windows: Result<Vec<DesktopWindow>, PlatformError>) {
+        self.state().windows = Some(windows);
     }
 
     /// The monitors captured so far, oldest first.
@@ -96,11 +153,20 @@ impl ScreenCapture for FakeScreen {
             })
         })
     }
+
+    fn windows(&mut self) -> Result<Vec<DesktopWindow>, PlatformError> {
+        self.state()
+            .windows
+            .clone()
+            .unwrap_or(Err(PlatformError::Unsupported(
+                "listing windows: this desktop doesn't let a program see other programs' windows",
+            )))
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use jc_proto::msg::{Orientation, Position};
+    use jc_proto::msg::Orientation;
 
     use super::*;
 

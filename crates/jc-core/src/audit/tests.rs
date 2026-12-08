@@ -50,6 +50,8 @@ fn every_kind() -> Vec<AuditEntry> {
         AuditAction::SendFile {
             bytes: 10 * 1024 * 1024 * 1024,
         },
+        AuditAction::ListWindows { count: None },
+        AuditAction::ListWindows { count: Some(12) },
     ];
     let outcomes = [
         AuditOutcome::Done,
@@ -122,6 +124,7 @@ fn bad_lines_are_not_entries() {
         with(4, "type_text"),
         with(4, "send_file"),
         with(4, "set_clipboard:x"),
+        with(4, "list_windows:many"),
         with(6, "first"),
         with(7, "refused:wifi"),
     ] {

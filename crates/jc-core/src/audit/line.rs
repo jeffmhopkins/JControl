@@ -92,6 +92,8 @@ fn action(action: AuditAction) -> String {
         AuditAction::SetClipboardImage {
             size: Some(ImageSize { width, height }),
         } => format!("set_clipboard_image:{width}x{height}"),
+        AuditAction::ListWindows { count: None } => "list_windows".to_owned(),
+        AuditAction::ListWindows { count: Some(count) } => format!("list_windows:{count}"),
     }
 }
 
@@ -124,6 +126,12 @@ fn parse_action(text: &str) -> Option<AuditAction> {
         }),
         "send_file" => Some(AuditAction::SendFile {
             bytes: size?.parse().ok()?,
+        }),
+        "list_windows" => Some(AuditAction::ListWindows {
+            count: match size {
+                Some(count) => Some(count.parse().ok()?),
+                None => None,
+            },
         }),
         _ => None,
     }
