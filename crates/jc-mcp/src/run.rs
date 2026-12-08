@@ -27,6 +27,12 @@ pub type Store = Arc<dyn SecretStore + Send + Sync>;
 /// How the agent's pairing went, for the binary to print.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
+    /// The agent is about to ask the JControl process to pair it, so a log that stops here
+    /// shows the ask began but never got an answer.
+    Asking {
+        /// The agent's name.
+        name: String,
+    },
     /// Where the agent stands with this PC, once it has proved its key.
     Standing {
         /// The agent's name.
@@ -44,6 +50,18 @@ pub enum Notice {
 /// Prints a [`Notice`].
 pub type Report = Arc<dyn Fn(Notice) + Send + Sync>;
 
+/// How the ask to pair, made when the MCP client started, went: a refused call says, so the
+/// agent and its user see why no prompt appeared without reading the MCP client's log.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Asked {
+    /// The MCP client hasn't finished starting, so nothing was asked.
+    NotYet,
+    /// The ask is under way: being sent, or waiting for the user's answer.
+    Asking,
+    /// The ask ended with this status, or failed, saying why.
+    Ended(Result<AgentStatus, String>),
+}
+
 /// The agent's name and key, made once.
 struct Identity {
     name: String,
@@ -57,6 +75,7 @@ pub struct ChannelRelay {
     name: Option<String>,
     client_name: OnceLock<String>,
     identity: Mutex<Option<Arc<Identity>>>,
+    asked: std::sync::Mutex<Asked>,
     report: Report,
 }
 
@@ -80,6 +99,7 @@ impl ChannelRelay {
             name,
             client_name: OnceLock::new(),
             identity: Mutex::new(None),
+            asked: std::sync::Mutex::new(Asked::NotYet),
             report,
         }
     }
@@ -129,21 +149,45 @@ impl ChannelRelay {
     /// Asks to pair, reporting each step, and waits for the user's answer. A key the user
     /// removed is never approved again: the agent makes a new key and asks once more.
     async fn ask_to_pair(&self) {
-        let mut identity = match self.identity().await {
-            Ok(identity) => identity,
-            Err(why) => return (self.report)(Notice::Failed(why)),
-        };
-        for attempt in 0..2 {
-            match self.ask_once(&identity).await {
-                Ok(AgentStatus::Removed) if attempt == 0 => {}
-                Ok(_) => return,
-                Err(why) => return (self.report)(Notice::Failed(why)),
-            }
-            identity = match self.new_key().await {
-                Ok(identity) => identity,
-                Err(why) => return (self.report)(Notice::Failed(why)),
-            };
+        self.set_asked(Asked::Asking);
+        let ended = self.ask_until_answered().await;
+        if let Err(why) = &ended {
+            (self.report)(Notice::Failed(why.clone()));
         }
+        self.set_asked(Asked::Ended(ended));
+    }
+
+    /// [`Self::ask_to_pair`]'s asks: the last status, or why asking failed.
+    async fn ask_until_answered(&self) -> Result<AgentStatus, String> {
+        let mut identity = self.identity().await?;
+        (self.report)(Notice::Asking {
+            name: identity.name.clone(),
+        });
+        for attempt in 0..2 {
+            match self.ask_once(&identity).await? {
+                AgentStatus::Removed if attempt == 0 => {}
+                status => return Ok(status),
+            }
+            identity = self.new_key().await?;
+        }
+        Ok(AgentStatus::Removed)
+    }
+
+    fn set_asked(&self, asked: Asked) {
+        *self
+            .asked
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = asked;
+    }
+
+    /// What a call refused with `status` adds about the ask to pair.
+    fn asked_hint(&self, status: AgentStatus) -> String {
+        let asked = self
+            .asked
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        ask_hint(&asked, status)
     }
 
     /// One ask to pair with `identity`, reporting each status; returns the last.
@@ -159,6 +203,9 @@ impl ChannelRelay {
                 .await
                 .map_err(|e| e.to_string())?;
         (self.report)(notice(status));
+        if status == AgentStatus::PairingAsked {
+            self.set_asked(Asked::Asking);
+        }
         while status == AgentStatus::PairingAsked {
             status = connection.next_status().await.map_err(|e| e.to_string())?;
             (self.report)(notice(status));
@@ -182,7 +229,11 @@ impl Relay for ChannelRelay {
                     .await
                     .map_err(|e| why_not(&e))?;
             if status != AgentStatus::Approved {
-                return Err(not_approved(status));
+                return Err(format!(
+                    "{}{}",
+                    not_approved(status),
+                    self.asked_hint(status)
+                ));
             }
             connection.call(call).await.map_err(|e| why_not(&e))
         })
@@ -202,6 +253,42 @@ fn agent_name(given: Option<&str>) -> String {
         DEFAULT_AGENT_NAME.to_owned()
     } else {
         cleaned.to_owned()
+    }
+}
+
+/// What a refused call adds about the ask to pair made at start, after `asked`, when the
+/// call was refused with `status`: empty when it would only repeat the refusal.
+fn ask_hint(asked: &Asked, status: AgentStatus) -> String {
+    match asked {
+        Asked::NotYet => " (this MCP server hasn't asked to pair yet: its MCP client never \
+                          finished starting it)"
+            .to_owned(),
+        Asked::Asking if status == AgentStatus::PairingAsked => String::new(),
+        Asked::Asking => {
+            " (its ask to pair, made when this MCP server started, is still waiting for \
+             JControl)"
+                .to_owned()
+        }
+        Asked::Ended(Err(why)) => {
+            format!(" (its ask to pair, made when this MCP server started, failed: {why})")
+        }
+        Asked::Ended(Ok(asked)) if *asked == status => String::new(),
+        Asked::Ended(Ok(AgentStatus::PairingOff)) => " (Agent pairing was off when this MCP \
+                                                       server asked to pair)"
+            .to_owned(),
+        Asked::Ended(Ok(asked)) => format!(
+            " (when this MCP server started and asked to pair, JControl answered: {})",
+            ask_answer(*asked)
+        ),
+    }
+}
+
+/// What JControl's answer to an ask to pair means, in a few words.
+fn ask_answer(status: AgentStatus) -> String {
+    match status {
+        AgentStatus::Approved => "approved".to_owned(),
+        AgentStatus::Declined => "the user declined, or the prompt closed".to_owned(),
+        other => not_approved(other),
     }
 }
 
@@ -315,6 +402,27 @@ mod tests {
         assert!(why_not(&ChannelError::NotRunning).contains("isn't running"));
     }
 
+    #[test]
+    fn a_refused_call_says_how_the_ask_to_pair_went() {
+        let not_paired = AgentStatus::NotPaired;
+        assert!(ask_hint(&Asked::NotYet, not_paired).contains("hasn't asked"));
+        assert!(ask_hint(&Asked::Asking, not_paired).contains("still waiting"));
+        assert_eq!(ask_hint(&Asked::Asking, AgentStatus::PairingAsked), "");
+        let failed = Asked::Ended(Err("couldn't reach JControl: Access is denied".into()));
+        assert!(ask_hint(&failed, not_paired).contains("Access is denied"));
+        let unknown = Asked::Ended(Ok(AgentStatus::UnknownLauncher));
+        assert!(
+            ask_hint(&unknown, not_paired).contains("couldn't tell which program started"),
+            "{}",
+            ask_hint(&unknown, not_paired)
+        );
+        assert!(ask_hint(&Asked::Ended(Ok(AgentStatus::PairingOff)), not_paired).contains("off"));
+        assert!(
+            ask_hint(&Asked::Ended(Ok(AgentStatus::Declined)), not_paired).contains("declined")
+        );
+        assert_eq!(ask_hint(&Asked::Ended(Ok(not_paired)), not_paired), "");
+    }
+
     /// The whole relay on a real socket: pairing on start, then a stateless call.
     #[cfg(unix)]
     mod over_a_socket {
@@ -408,7 +516,7 @@ mod tests {
 
             Arc::clone(&relay).started("claude-ai");
             for _ in 0..200 {
-                if notices.lock().expect("lock").len() >= 2 {
+                if notices.lock().expect("lock").len() >= 3 {
                     break;
                 }
                 tokio::time::sleep(Duration::from_millis(10)).await;
@@ -417,9 +525,11 @@ mod tests {
                 .lock()
                 .expect("lock")
                 .iter()
+                .filter(|n| !matches!(n, Notice::Asking { .. }))
                 .map(|n| match n {
                     Notice::Standing { status, .. } => *status,
                     Notice::Failed(why) => panic!("failed: {why}"),
+                    Notice::Asking { .. } => unreachable!("filtered out"),
                 })
                 .collect();
             assert_eq!(statuses, [AgentStatus::PairingAsked, AgentStatus::Approved]);
@@ -436,6 +546,68 @@ mod tests {
                     .get(&key_account(DEFAULT_AGENT_NAME))
                     .expect("read")
                     .is_some()
+            );
+        }
+
+        /// The bug where the pairing prompt never appeared and every call said only "isn't
+        /// paired": the ask made at start was refused, and nothing said why. Now a refused
+        /// call carries JControl's answer to that ask.
+        #[tokio::test]
+        async fn a_refused_call_carries_the_answer_to_the_ask_made_at_start() {
+            let dir = tempfile::tempdir().expect("temp dir");
+            let endpoint = Endpoint::in_dir(dir.path());
+            let listener = Listener::bind(&endpoint).expect("bound");
+            let host = Arc::new(Host::default());
+            let serving = Arc::clone(&host);
+            tokio::spawn(async move {
+                loop {
+                    let Ok(stream) = listener.accept().await else {
+                        return;
+                    };
+                    let host = Arc::clone(&serving);
+                    // The launcher couldn't be found, so the ask is refused.
+                    tokio::spawn(async move { serve(stream, None, host.as_ref()).await });
+                }
+            });
+            let store = Arc::new(MemorySecretStore::new());
+            let relay = Arc::new(ChannelRelay::new(
+                endpoint,
+                store as Store,
+                None,
+                Arc::new(|_| {}),
+            ));
+            relay.ask_to_pair().await;
+            let refused = relay.call(Call::ListPcs).await.expect_err("not paired");
+            assert!(refused.contains("isn't paired"), "{refused}");
+            assert!(
+                refused.contains("couldn't tell which program started"),
+                "{refused}"
+            );
+            assert!(host.approved.lock().expect("lock").is_empty());
+        }
+
+        #[tokio::test]
+        async fn a_failed_ask_says_why_on_the_next_call() {
+            let dir = tempfile::tempdir().expect("temp dir");
+            // Nothing listens: JControl isn't running.
+            let endpoint = Endpoint::in_dir(dir.path());
+            let notices = Arc::new(Mutex::new(Vec::new()));
+            let seen = Arc::clone(&notices);
+            let relay = Arc::new(ChannelRelay::new(
+                endpoint,
+                Arc::new(MemorySecretStore::new()) as Store,
+                None,
+                Arc::new(move |n| seen.lock().expect("lock").push(n)),
+            ));
+            relay.ask_to_pair().await;
+            let notices = notices.lock().expect("lock").clone();
+            assert!(
+                matches!(notices.first(), Some(Notice::Asking { .. })),
+                "{notices:?}"
+            );
+            assert!(
+                matches!(notices.last(), Some(Notice::Failed(_))),
+                "{notices:?}"
             );
         }
 
@@ -501,6 +673,7 @@ mod tests {
                 .lock()
                 .expect("lock")
                 .iter()
+                .filter(|n| !matches!(n, Notice::Asking { .. }))
                 .map(|n| match n {
                     Notice::Standing {
                         fingerprint,
@@ -508,6 +681,7 @@ mod tests {
                         ..
                     } => (*fingerprint, *status),
                     Notice::Failed(why) => panic!("failed: {why}"),
+                    Notice::Asking { .. } => unreachable!("filtered out"),
                 })
                 .collect();
             let new = AgentKey::load_or_create(store.as_ref(), "Claude").expect("stored");
