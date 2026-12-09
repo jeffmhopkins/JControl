@@ -1,6 +1,7 @@
 //! Where this PC's identity is kept: the OS credential store (R-SEC-001).
 //!
-//! Windows uses `keyring-core` with its Windows store. Linux talks to the Secret Service with
+//! Windows and macOS use `keyring-core`, with its Windows store and its Apple store's login
+//! Keychain (ADR-0023). Linux talks to the Secret Service with
 //! `secret-service` 6 directly: `keyring`'s own Linux store still pulls in `zbus` 5, whose
 //! `zvariant` and `zbus_names` are unmaintained (RUSTSEC-2026-0370 and siblings), while
 //! `secret-service` 6 is on `zbus` 6. Both keep the same service and user, so moving Linux back
@@ -55,14 +56,18 @@ impl StoreError {
 }
 
 /// A description of a credential store error that leaves out anything it carries.
-#[cfg(all(any(windows, target_os = "linux"), feature = "os-store"))]
+#[cfg(all(
+    any(windows, target_os = "linux", target_os = "macos"),
+    feature = "os-store"
+))]
 fn describe(err: &impl std::fmt::Display) -> StoreError {
     StoreError::new(err.to_string())
 }
 
-/// The OS credential store: Windows Credential Manager, or the Secret Service on Linux.
+/// The OS credential store: Windows Credential Manager, the login Keychain on macOS, or the
+/// Secret Service on Linux.
 ///
-/// Both keep the entry under the service [`SERVICE`] and the user [`IDENTITY_USER`] (on Linux,
+/// Each keeps the entry under the service [`SERVICE`] and the user [`IDENTITY_USER`] (on Linux,
 /// the `service` and `username` attributes `keyring` uses, so either can find it).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct OsKeyStore;
@@ -77,9 +82,9 @@ impl KeyStore for OsKeyStore {
     }
 }
 
-#[cfg(all(windows, feature = "os-store"))]
+#[cfg(all(any(windows, target_os = "macos"), feature = "os-store"))]
 mod os {
-    //! Windows Credential Manager, through `keyring-core`'s Windows store.
+    //! Windows Credential Manager, or the macOS login Keychain, through `keyring-core`.
 
     use std::sync::Arc;
 
@@ -88,9 +93,23 @@ mod os {
 
     use super::{IDENTITY_USER, SERVICE, StoreError, describe};
 
+    /// Credential Manager, the user's own store.
+    #[cfg(windows)]
+    fn store() -> keyring_core::Result<Arc<CredentialStore>> {
+        Ok(windows_native_keyring_store::Store::new()?)
+    }
+
+    /// The login Keychain (the store's `User` domain), as ADR-0023 says. Its generic password
+    /// item has `SERVICE` as its service and `IDENTITY_USER` as its account. macOS lets the
+    /// app that wrote it read it back without a prompt while the app's signature stays the
+    /// same.
+    #[cfg(target_os = "macos")]
+    fn store() -> keyring_core::Result<Arc<CredentialStore>> {
+        Ok(apple_native_keyring_store::keychain::Store::new()?)
+    }
+
     fn entry() -> Result<Entry, StoreError> {
-        let store: Arc<CredentialStore> =
-            windows_native_keyring_store::Store::new().map_err(|e| from_keyring(&e))?;
+        let store = store().map_err(|e| from_keyring(&e))?;
         Entry::new_in_store(&store, SERVICE, IDENTITY_USER).map_err(|e| from_keyring(&e))
     }
 
@@ -174,10 +193,13 @@ mod os {
     }
 }
 
-#[cfg(not(all(any(windows, target_os = "linux"), feature = "os-store")))]
+#[cfg(not(all(
+    any(windows, target_os = "linux", target_os = "macos"),
+    feature = "os-store"
+)))]
 mod os {
-    //! JControl supports Windows and Linux only, and a build without the `os-store` feature
-    //! (the headless `jcontrol mcp --remote`) uses no credential store.
+    //! JControl supports Windows, Linux and macOS only, and a build without the `os-store`
+    //! feature (the headless `jcontrol mcp --remote`) uses no credential store.
 
     use zeroize::Zeroizing;
 

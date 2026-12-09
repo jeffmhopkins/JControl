@@ -1,10 +1,12 @@
-//! Where the audit log lives: `%LOCALAPPDATA%\JControl` on Windows, the XDG data folder
-//! (`~/.local/share/jcontrol` by default) elsewhere.
+//! Where the audit log lives: `%LOCALAPPDATA%\JControl` on Windows,
+//! `~/Library/Application Support/JControl` on macOS (beside the settings), the XDG data
+//! folder (`~/.local/share/jcontrol` by default) elsewhere.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
 
 use super::AuditError;
+use crate::settings::paths::{Folders, absolute_var, mac_app_dir};
 
 /// The audit log's name inside the data folder.
 pub const AUDIT_FILE: &str = "agent-audit.log";
@@ -14,7 +16,7 @@ pub const AUDIT_FILE: &str = "agent-audit.log";
 /// # Errors
 /// [`AuditError::NoDataDir`] when the environment names no data folder.
 pub fn data_dir() -> Result<PathBuf, AuditError> {
-    data_dir_for(cfg!(windows), |name| std::env::var_os(name))
+    data_dir_for(Folders::CURRENT, |name| std::env::var_os(name))
 }
 
 /// The path of this user's audit log.
@@ -25,17 +27,21 @@ pub fn audit_path() -> Result<PathBuf, AuditError> {
     Ok(data_dir()?.join(AUDIT_FILE))
 }
 
-/// The data folder for Windows or not, reading environment variables through `var`.
+/// The data folder under the convention `folders`, reading environment variables through
+/// `var`.
 fn data_dir_for(
-    windows: bool,
+    folders: Folders,
     var: impl Fn(&str) -> Option<OsString>,
 ) -> Result<PathBuf, AuditError> {
-    // Only an absolute path counts: a relative one would follow the working directory.
-    let absolute = |name: &str| var(name).map(PathBuf::from).filter(|p| p.is_absolute());
-    if windows {
-        return absolute("LOCALAPPDATA")
-            .map(|dir| dir.join("JControl"))
-            .ok_or(AuditError::NoDataDir);
+    let absolute = |name: &str| absolute_var(&var, name);
+    match folders {
+        Folders::Windows => {
+            return absolute("LOCALAPPDATA")
+                .map(|dir| dir.join("JControl"))
+                .ok_or(AuditError::NoDataDir);
+        }
+        Folders::Mac => return mac_app_dir(&var).ok_or(AuditError::NoDataDir),
+        Folders::Xdg => {}
     }
     if let Some(dir) = absolute("XDG_DATA_HOME") {
         return Ok(dir.join("jcontrol"));
@@ -67,21 +73,27 @@ mod tests {
 
     #[test]
     fn windows_uses_localappdata() {
-        let dir =
-            data_dir_for(true, env(&[("LOCALAPPDATA", ROOT), ("APPDATA", "/x")])).expect("dir");
+        let dir = data_dir_for(
+            Folders::Windows,
+            env(&[("LOCALAPPDATA", ROOT), ("APPDATA", "/x")]),
+        )
+        .expect("dir");
         assert_eq!(dir, PathBuf::from(ROOT).join("JControl"));
         assert!(matches!(
-            data_dir_for(true, env(&[("APPDATA", ROOT)])),
+            data_dir_for(Folders::Windows, env(&[("APPDATA", ROOT)])),
             Err(AuditError::NoDataDir)
         ));
     }
 
     #[test]
     fn elsewhere_uses_xdg_data_home_then_local_share() {
-        let dir =
-            data_dir_for(false, env(&[("XDG_DATA_HOME", ROOT), ("HOME", "/x")])).expect("dir");
+        let dir = data_dir_for(
+            Folders::Xdg,
+            env(&[("XDG_DATA_HOME", ROOT), ("HOME", "/x")]),
+        )
+        .expect("dir");
         assert_eq!(dir, PathBuf::from(ROOT).join("jcontrol"));
-        let dir = data_dir_for(false, env(&[("HOME", ROOT)])).expect("dir");
+        let dir = data_dir_for(Folders::Xdg, env(&[("HOME", ROOT)])).expect("dir");
         assert_eq!(
             dir,
             PathBuf::from(ROOT)
@@ -93,8 +105,11 @@ mod tests {
 
     #[test]
     fn relative_or_empty_variables_are_ignored() {
-        let dir =
-            data_dir_for(false, env(&[("XDG_DATA_HOME", "rel"), ("HOME", ROOT)])).expect("dir");
+        let dir = data_dir_for(
+            Folders::Xdg,
+            env(&[("XDG_DATA_HOME", "rel"), ("HOME", ROOT)]),
+        )
+        .expect("dir");
         assert_eq!(
             dir,
             PathBuf::from(ROOT)
@@ -103,7 +118,31 @@ mod tests {
                 .join("jcontrol")
         );
         assert!(matches!(
-            data_dir_for(false, env(&[("XDG_DATA_HOME", ""), ("HOME", "")])),
+            data_dir_for(Folders::Xdg, env(&[("XDG_DATA_HOME", ""), ("HOME", "")])),
+            Err(AuditError::NoDataDir)
+        ));
+    }
+
+    #[test]
+    fn mac_uses_application_support_beside_the_settings() {
+        let dir = data_dir_for(
+            Folders::Mac,
+            env(&[
+                ("XDG_DATA_HOME", "/x"),
+                ("LOCALAPPDATA", "/y"),
+                ("HOME", ROOT),
+            ]),
+        )
+        .expect("dir");
+        assert_eq!(
+            dir,
+            PathBuf::from(ROOT)
+                .join("Library")
+                .join("Application Support")
+                .join("JControl")
+        );
+        assert!(matches!(
+            data_dir_for(Folders::Mac, env(&[("HOME", "rel")])),
             Err(AuditError::NoDataDir)
         ));
     }

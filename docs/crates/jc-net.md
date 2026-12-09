@@ -26,9 +26,10 @@ depends_on = ["ADR-0014"]
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 - **Identity** (`src/identity/`): on first run, an ECDSA P-384 key pair and a self-signed
   certificate (`rcgen`), both kept in the OS credential store (R-SEC-001) and loaded on every
-  later run: Windows Credential Manager through `keyring-core`, and the Secret Service through
-  `secret-service` 6, since `keyring`'s Linux store still pulls in unmaintained `zbus` 5 crates.
-  Both are behind the default `os-store` feature; the workspace depends on jc-net without it,
+  later run: Windows Credential Manager and the macOS login Keychain through `keyring-core`
+  (its Windows store, and its Apple store's `keychain` module, ADR-0023), and the Secret
+  Service through `secret-service` 6, since `keyring`'s Linux store still pulls in unmaintained `zbus` 5 crates.
+  All three are behind the default `os-store` feature; the workspace depends on jc-net without it,
   and only `jcontrol`'s `desktop` build turns it on, so the headless `jcontrol mcp --remote`
   links no keyring client and hands `Identity::open` its own file store instead (ADR-0024).
   Without the feature `OsKeyStore` answers that the build has no credential store. A malformed stored entry is an error, never replaced, since a new
