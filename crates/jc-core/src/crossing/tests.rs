@@ -328,6 +328,35 @@ fn an_older_activation_is_ignored_and_a_tie_goes_to_the_larger_pc() {
 }
 
 #[test]
+fn an_activation_counted_implausibly_far_ahead_is_ignored() {
+    let mut a = pc('a', &['b', 'c']);
+    assert!(received(&mut a, 'b', activation('b', None, u64::MAX, 'b')).is_empty());
+    assert_eq!(a.active(), None);
+    assert!(
+        received(
+            &mut a,
+            'b',
+            Input::Current(Activation {
+                pc: fp('b'),
+                at: None,
+                stamp: Stamp {
+                    seq: u64::MAX,
+                    by: fp('b')
+                },
+            })
+        )
+        .is_empty()
+    );
+    assert_eq!(a.stamp(), None);
+    // So A's own next activation still counts from where it was.
+    let effects = cross_a_to_b(&mut a);
+    assert_eq!(
+        sent_to(&effects, 'b'),
+        [activation('b', Some(pos(0, 500)), 1, 'a')]
+    );
+}
+
+#[test]
 fn an_activation_landing_off_the_desktop_lands_on_the_nearest_monitor() {
     let mut b = pc('b', &['a']);
     let effects = received(&mut b, 'a', activation('b', Some(pos(-40, 9000)), 1, 'a'));

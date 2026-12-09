@@ -90,6 +90,10 @@ use swap::KeySwap;
 /// move the pointer back to where it was.
 const ECHOES: usize = 32;
 
+/// How far past this PC's clock a peer's activation may be counted and still be taken. One
+/// is counted per crossing, so honest PCs never come near it.
+const MAX_STAMP_STEP: u64 = 1 << 32;
+
 /// The key that, with `Ctrl` and `Alt` held, makes this PC the active one: `Esc`
 /// ([module docs](self)).
 pub const HOME_KEY: ScanCode = ScanCode(0x0001);
@@ -519,6 +523,9 @@ impl Crossing {
         activation: Activation,
         effects: &mut Vec<Effect>,
     ) {
+        if self.implausible(activation) {
+            return;
+        }
         self.clock = self.clock.max(activation.stamp.seq);
         if self.stamp.is_some_and(|held| held >= activation.stamp) {
             return;
@@ -551,6 +558,9 @@ impl Crossing {
         activation: Activation,
         effects: &mut Vec<Effect>,
     ) {
+        if self.implausible(activation) {
+            return;
+        }
         if self.holder == Holder::Here && !self.is_active() {
             self.clock = self.clock.max(activation.stamp.seq);
             if self.stamp.is_none_or(|held| held < activation.stamp) {
@@ -561,6 +571,13 @@ impl Crossing {
             return;
         }
         self.activation_from(from, activation, effects);
+    }
+
+    /// An activation counted so far past this PC's clock that no run of crossings reached it:
+    /// taking it would push every clock toward `u64::MAX`, where a new activation wins only
+    /// on the fingerprint tie-break.
+    fn implausible(&self, activation: Activation) -> bool {
+        activation.stamp.seq > self.clock.saturating_add(MAX_STAMP_STEP)
     }
 
     /// Takes `activation` as the latest: this PC's input goes where it says.

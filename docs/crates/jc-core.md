@@ -208,7 +208,7 @@ from its own mouse's `PointerAt` and the peers' motion. When the pointer pushes 
 where `Layout::cross` (or, for a peer's motion, `Layout::locate`) finds a connected,
 unpaused peer's monitor, keys and buttons held here are released first, and that peer is
 made active: `Active` goes to every connected PC with a stamp, one more than the highest
-count seen, with the maker as the tie-break. A PC takes and passes on only a later stamp
+count seen, with the maker as the tie-break; a stamp counted more than 2^32 past a PC's own count is ignored, so no peer can run the counts out. A PC takes and passes on only a later stamp
 than its own, so every PC ends with the same latest activation; one that gets input while
 not active answers once per activation with the one it holds, and a session opening sends
 `Current`, which an active or away PC acts on and one on its own only records. A PC whose

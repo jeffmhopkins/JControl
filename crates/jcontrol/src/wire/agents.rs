@@ -487,15 +487,13 @@ impl AgentWire {
                 from,
                 message: Message::Agent(message),
             } => Note::Received(*from, message.clone()),
-            // A paired PC's user is using this PC: an agent gives way.
+            // A paired PC's user is using this PC: an agent gives way. An `Active` alone
+            // doesn't count, since every PC hears every crossing; the input that follows one
+            // onto this PC does.
             Event::Received {
                 message:
                     Message::Input(
-                        Input::Active(_)
-                        | Input::Motion(_)
-                        | Input::Button(_)
-                        | Input::Wheel(_)
-                        | Input::Key(_),
+                        Input::Motion(_) | Input::Button(_) | Input::Wheel(_) | Input::Key(_),
                     ),
                 ..
             } => {
