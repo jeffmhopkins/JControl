@@ -28,6 +28,11 @@ tokio = { version = "1", default-features = false, features = ["sync"] }
 keyring-core = { version = "1.1", optional = true }
 windows-native-keyring-store = { version = "1.1", optional = true }
 
+# M10-5: the login Keychain on macOS, through the same `keyring-core` (ADR-0023).
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring-core = { version = "1.1", optional = true }
+apple-native-keyring-store = { version = "1.0.3", features = ["keychain"], optional = true }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 secret-service = { version = "6", default-features = false, features = ["crypto-rust", "rt-default"], optional = true }
 
@@ -36,7 +41,12 @@ secret-service = { version = "6", default-features = false, features = ["crypto-
 # its machine identity in a file instead (R-SEC-001's one exception).
 [features]
 default = ["os-store"]
-os-store = ["dep:keyring-core", "dep:windows-native-keyring-store", "dep:secret-service"]
+os-store = [
+    "dep:keyring-core",
+    "dep:windows-native-keyring-store",
+    "dep:apple-native-keyring-store",
+    "dep:secret-service",
+]
 
 [dev-dependencies]
 # M1-4 loopback tests drive two endpoints in one runtime.

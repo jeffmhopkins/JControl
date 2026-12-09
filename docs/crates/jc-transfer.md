@@ -42,8 +42,9 @@ dev-dependency only.
   runs a transfer and the UI that shows it. Either side can cancel and tells the other, even
   while waiting on a stalled peer or a slow disk; a cancel after the last chunk has gone has
   no effect.
-- `Landing`: the landing folder, `Downloads\JControl` on Windows and `~/Downloads/JControl`
-  on Linux (`XDG_DOWNLOAD_DIR` when `user-dirs.dirs` sets it). A file is written as
+- `Landing`: the landing folder, `Downloads\JControl` on Windows, `~/Downloads/JControl` on
+  macOS, and `~/Downloads/JControl` on Linux (`XDG_DOWNLOAD_DIR` when `user-dirs.dirs` sets
+  it). A file is written as
   `<name>.jcpart` and renamed once whole; neither name ever replaces a file, each taking the
   first free `name (n).ext`. A transfer that doesn't finish deletes its `.jcpart` file.
   `Landing::copy_in` lands a local file the same way, with no stream, for an agent's
