@@ -3,6 +3,13 @@
 Notable changes to JControl, by release. Each release's full notes are in
 [docs/releases/](docs/releases/README.md).
 
+## 0.1.8 (alpha)
+
+One shared pointer every PC agrees on, so input no longer sticks between PCs; on Windows,
+other PCs can reach the lock screen and admin prompts through an opt-in helper; and the
+Windows app has its icon. Changes the protocol: update every PC.
+[Release notes](docs/releases/0.1.8.md).
+
 ## 0.1.7 (alpha)
 
 Fixes the pointer flashing in the middle of a Windows PC's screen as it crosses to another
