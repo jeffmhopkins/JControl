@@ -161,8 +161,8 @@ this ADR restates ADR-0024 in full with the change.
   `HWND` on Windows, `XID` on X11, `CGWindowID` on macOS, as a 64-bit number that stays the
   same while the window exists and means nothing on another PC. It needs the target's
   **Screenshots** switch, because a title can say as much as the window shows. It works on
-  Windows and on Linux under X11; on a Wayland desktop it is refused as not supported
-  there.
+  Windows, on Linux under X11 and on macOS; on a Wayland desktop it is refused as not
+  supported there.
 - **Seeing one window.** `screenshot_window` takes the target PC and a window id from
   `list_windows`, and returns one still image of that window's own pixels, even where other
   windows cover it, as a PNG, with the window's whole rectangle as the monitor it is mostly
@@ -179,7 +179,7 @@ this ADR restates ADR-0024 in full with the change.
   minimized, and brings it to the front with the keyboard focus. It is an act, as a click
   is: it needs the target's **Mouse** switch, since a click on the window does the same,
   takes control of the PC like the pointer and key tools, and shows in the banner and the
-  activity log. On Windows it uses `ShowWindow(SW_RESTORE)` and `SetForegroundWindow`, with
+  audit log. On Windows it uses `ShowWindow(SW_RESTORE)` and `SetForegroundWindow`, with
   `AttachThreadInput` and an injected Alt key press to pass the foreground lock; on X11, a
   `_NET_ACTIVE_WINDOW` request to the window manager. No tool moves, resizes or closes a
   window.
@@ -286,6 +286,9 @@ this ADR restates ADR-0024 in full with the change.
   function and each needing a hardware run. Windows' foreground lock can still refuse
   `SetForegroundWindow` in cases the workaround doesn't cover; `focus_window` then fails
   rather than flash the taskbar and report success.
+- On Windows 10, Windows.Graphics.Capture can't turn off its yellow border, so the user
+  sees it flash round the window for the moment of each capture; Windows 11 lets JControl
+  leave it off.
 - `AgentWindow` gains a field and two actions join `AgentAction`: a `protocol` lane change,
   so a PC on an older release can't talk to one on a newer, as before 1.0 already.
 - Screenshots on GNOME Wayland go through the Screenshot or ScreenCast portal, which asks
