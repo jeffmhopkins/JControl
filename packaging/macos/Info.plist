@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  JControl.app's Info.plist (ADR-0023, docs/design/macos.md#platform). Packaging (M10-16)
+  replaces @VERSION@ with the workspace version. Checked on the hosted runner by
+  crates/jc-platform-macos/tests/spike_signing.rs (M10-3).
+-->
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.jeffmhopkins.jcontrol</string>
+	<key>CFBundleName</key>
+	<string>JControl</string>
+	<key>CFBundleDisplayName</key>
+	<string>JControl</string>
+	<key>CFBundleExecutable</key>
+	<string>jcontrol</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>@VERSION@</string>
+	<key>CFBundleVersion</key>
+	<string>@VERSION@</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<!-- A menu bar app: no Dock icon and no app menu. -->
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<!-- Shown in the Local Network prompt, before mDNS-SD and QUIC to other PCs. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>JControl finds your other PCs on this network and connects to them to share the mouse, keyboard, clipboard and files.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_jcontrol._udp</string>
+	</array>
+	<!-- Screen Recording, for an agent's screenshots and window titles (ADR-0022). -->
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>JControl takes a screenshot only when an AI agent you approved asks for one.</string>
+	<!-- Accessibility and Input Monitoring take no usage string: macOS shows its own
+	     prompt, and JControl's permissions page (M10-13) explains them. -->
+</dict>
+</plist>

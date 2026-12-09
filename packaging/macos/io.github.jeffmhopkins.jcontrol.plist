@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The per-user LaunchAgent that starts JControl at sign-in (M10-14), written to
+  ~/Library/LaunchAgents/io.github.jeffmhopkins.jcontrol.plist when the user turns on
+  "Start at sign-in". @EXECUTABLE@ is the full path of JControl.app/Contents/MacOS/jcontrol.
+  Checked on the hosted runner by crates/jc-platform-macos/tests/spike_signing.rs (M10-3).
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>io.github.jeffmhopkins.jcontrol</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>@EXECUTABLE@</string>
+		<string>--autostart</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<!-- Started once per sign-in; a quit from the menu bar stays quit. -->
+	<key>KeepAlive</key>
+	<false/>
+	<!-- A GUI app: run only in the user's own graphical session. -->
+	<key>LimitLoadToSessionType</key>
+	<string>Aqua</string>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+</dict>
+</plist>

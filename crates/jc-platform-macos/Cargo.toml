@@ -22,5 +22,10 @@ objc2-core-graphics = { workspace = true, features = [
     "libc",
 ] }
 
+# The M10-3 signing spike prints everything it runs, so it runs without the test harness.
+[[test]]
+name = "spike_signing"
+harness = false
+
 [lints]
 workspace = true
