@@ -247,11 +247,11 @@ the coordinator asks you for it. Create the account yourself. Put its key in the
 name the coordinator gives. The agents can't add or read secrets there, and never paste a
 key into the project chat, a PR or an issue.
 
-**Publishing a release.** A release is yours to publish. When a version is ready, the
-coordinator asks you with a card. On your answer, an agent pushes the version's tag and
-writes the release notes. Then, on the repo's page, open **Releases**, click **Draft a new
-release**, choose that tag, paste the notes, and click **Publish release**. The agents can't
-publish a release themselves.
+**Publishing a release.** A release goes out only when you ask for it. When a version is
+ready, tell the coordinator to release it. An agent merges the version and its release
+notes, runs the `release` workflow, which builds the installers into a draft, and publishes
+that draft as soon as the build is green. You never publish a draft by hand. The coordinator
+posts the release's link.
 
 **Template upgrades.** The template gets new versions. When you ask the coordinator to
 upgrade, or it reports a new version and you agree, an agent brings the new version over in
