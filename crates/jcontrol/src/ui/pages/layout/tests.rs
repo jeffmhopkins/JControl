@@ -414,3 +414,49 @@ fn the_page_lays_out_with_agents() {
         assert!(shown);
     }
 }
+
+#[test]
+fn badges_keep_their_width_while_they_fit_and_share_the_room_when_not() {
+    use super::canvas::badge_widths;
+    assert_eq!(badge_widths(&[100.0, 80.0], 200.0), vec![100.0, 80.0]);
+    // 300 wide, two badges and a 6 px gap: 147 each at most.
+    assert_eq!(badge_widths(&[400.0, 80.0], 300.0), vec![147.0, 80.0]);
+    // Never under 60, even with no room.
+    assert_eq!(badge_widths(&[400.0, 400.0, 400.0], 90.0), vec![60.0; 3]);
+}
+
+#[test]
+fn a_long_agent_name_lays_out_cut_short() {
+    let ctx = Context::default();
+    theme::install(&ctx);
+    set(&ctx, layout(), pcs());
+    crate::ui::pages::mcp::apply(
+        &ctx,
+        crate::ui::pages::mcp::McpUpdate::Agents(vec![
+            agent(
+                1,
+                &"A very long agent name that goes on ".repeat(6),
+                OFFICE,
+                None,
+            ),
+            agent(5, "Claude Code", OFFICE, None),
+        ]),
+    );
+    let mut state = ShellState {
+        page: Page::Layout,
+        ..ShellState::default()
+    };
+    let mut out = ctx.run_ui(Default::default(), |ui| {
+        let pal = Palette::of(ui.ctx().theme());
+        assert!(crate::ui::pages::show(ui, pal, &mut state));
+    });
+    out.textures_delta.clear();
+    // Every shape stays inside the window, badges included.
+    let screen = ctx.content_rect();
+    for clipped in &out.shapes {
+        let r = clipped.shape.visual_bounding_rect();
+        if r.is_positive() && r.top() < screen.bottom() {
+            assert!(r.right() <= screen.right() + 1.0, "{r:?} past {screen:?}");
+        }
+    }
+}

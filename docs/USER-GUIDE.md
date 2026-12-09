@@ -167,7 +167,8 @@ Until you first move a PC, they sit in a row, left to right, in the order of the
 fingerprints: the PC whose fingerprint comes first (`0` to `9`, then `A` to `F`) is on the
 left. A newly paired PC joins to the right of the rest until you move it.
 
-Each paired AI agent shows as a small badge under the monitors of the PC it runs on. An
+Each paired AI agent shows as a small badge under the monitors of the PC it runs on. A long
+name is cut short; hover over the badge to see it whole. An
 agent on a machine that isn't one of your PCs is named on a line under the drawing.
 
 <a id="use"></a>
