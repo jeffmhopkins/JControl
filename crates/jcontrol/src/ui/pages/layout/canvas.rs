@@ -1,6 +1,7 @@
 //! The drawing: every monitor to scale in its PC's colour, the crossing edges, the drag and
 //! the simulated pointer.
 
+use eframe::egui::text::{LayoutJob, TextWrapping};
 use eframe::egui::{
     Align2, Color32, CornerRadius, CursorIcon, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui,
     pos2, vec2,
@@ -23,6 +24,14 @@ const GRID: f32 = 16.0;
 const BADGE_ROOM: f32 = 26.0;
 /// An agent badge's height.
 const BADGE_HEIGHT: f32 = 22.0;
+/// A badge's width beyond its name: the padding and the agent icon.
+const BADGE_CHROME: f32 = 34.0;
+/// The space between two badges under one PC.
+const BADGE_GAP: f32 = 6.0;
+/// The least width a PC's badges share, for a PC drawn narrower than that.
+const BADGE_ROOM_MIN: f32 = 120.0;
+/// The narrowest a badge gets: the icon and "…" with a letter or two.
+const BADGE_MIN: f32 = 60.0;
 
 /// Draws the layout, with `agents` as badges under the PCs they run on, and handles a drag;
 /// returns what the simulated pointer says.
@@ -101,7 +110,14 @@ pub(super) fn show(
         }
     }
     edges(&painter, pal, &shown, scale);
-    badges(&painter, pal, page, &shown, scale, agents, dragged);
+    let cut = badges(&painter, pal, page, &shown, scale, agents, dragged);
+    // A name cut short shows in full on hover, as a truncated activity log name does.
+    if page.drag.is_none()
+        && let Some(at) = response.hover_pos()
+        && let Some((_, name)) = cut.iter().find(|(chip, _)| chip.contains(at))
+    {
+        response.clone().on_hover_text_at_pointer(name.as_str());
+    }
 
     // The dragged PC: an outline where it will snap, and its monitors under the pointer.
     if let (Some(fp), Some(drag)) = (dragged, page.drag.as_ref())
@@ -281,8 +297,10 @@ fn arrow(painter: &eframe::egui::Painter, at: Pos2, fill: Color32, halo: Color32
 }
 
 /// Each agent as a badge centred under the monitors of the PC it runs on, outlined in that
-/// PC's colour; several on one PC sit side by side. The dragged PC's are left out until it
-/// drops.
+/// PC's colour; several on one PC sit side by side. The badges share the width of their PC's
+/// monitors (at least [`BADGE_ROOM_MIN`]), kept inside the drawing, and a name that doesn't fit
+/// ends in "…". The dragged PC's are left out until it drops. Returns each cut badge and the
+/// full name, for its hover.
 fn badges(
     painter: &eframe::egui::Painter,
     pal: &Palette,
@@ -291,7 +309,9 @@ fn badges(
     scale: Scale,
     agents: &[AgentView],
     dragged: Option<jc_core::settings::Fingerprint>,
-) {
+) -> Vec<(Rect, String)> {
+    let field = painter.clip_rect().shrink(4.0);
+    let mut cut = Vec::new();
     for pc in shown.pcs() {
         if Some(*pc.fingerprint()) == dragged {
             continue;
@@ -307,17 +327,26 @@ fn badges(
             continue;
         }
         let colour = page.colour(pc.fingerprint());
-        let galleys: Vec<_> = on
+        let font = figtree(11.5, Weight::SemiBold);
+        let natural: Vec<f32> = on
             .iter()
             .map(|a| {
-                painter.layout_no_wrap(a.name.clone(), figtree(11.5, Weight::SemiBold), pal.text)
+                painter
+                    .layout_no_wrap(a.name.clone(), font.clone(), pal.text)
+                    .size()
+                    .x
+                    + BADGE_CHROME
             })
             .collect();
-        let widths: Vec<f32> = galleys.iter().map(|g| g.size().x + 34.0).collect();
-        let total = widths.iter().sum::<f32>() + 6.0 * (widths.len() - 1) as f32;
-        let mut x = under.center().x - total / 2.0;
+        let room = under.width().max(BADGE_ROOM_MIN).min(field.width());
+        let widths = badge_widths(&natural, room);
+        let total = widths.iter().sum::<f32>() + BADGE_GAP * (widths.len() - 1) as f32;
+        let left = (under.center().x - total / 2.0)
+            .min(field.right() - total)
+            .max(field.left());
+        let mut x = left;
         let y = under.bottom() + 7.0;
-        for (galley, width) in galleys.into_iter().zip(widths) {
+        for (agent, width) in on.iter().zip(widths) {
             let chip = Rect::from_min_size(pos2(x, y), vec2(width, BADGE_HEIGHT));
             let radius = CornerRadius::same(11);
             painter.rect_filled(chip, radius, pal.bg);
@@ -325,9 +354,27 @@ fn badges(
             let icon =
                 Rect::from_center_size(pos2(chip.left() + 14.0, chip.center().y), vec2(12.0, 12.0));
             paint_agent_icon(painter, icon, pal.text);
+            let mut job = LayoutJob::simple_singleline(agent.name.clone(), font.clone(), pal.text);
+            job.wrap = TextWrapping::truncate_at_width(width - BADGE_CHROME);
+            let galley = painter.layout_job(job);
+            if galley.elided {
+                cut.push((chip, agent.name.clone()));
+            }
             let at = pos2(chip.left() + 24.0, chip.center().y - galley.size().y / 2.0);
             painter.galley(at, galley, pal.text);
-            x += width + 6.0;
+            x += width + BADGE_GAP;
         }
     }
+    cut
+}
+
+/// The badges' widths: each as wide as its name needs while they all fit in `room`, else each
+/// at most an equal share of it, but never under [`BADGE_MIN`].
+pub(super) fn badge_widths(natural: &[f32], room: f32) -> Vec<f32> {
+    let gaps = BADGE_GAP * natural.len().saturating_sub(1) as f32;
+    if natural.iter().sum::<f32>() + gaps <= room {
+        return natural.to_vec();
+    }
+    let share = ((room - gaps) / natural.len() as f32).max(BADGE_MIN);
+    natural.iter().map(|w| w.min(share)).collect()
 }
