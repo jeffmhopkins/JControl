@@ -862,7 +862,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:042c9d1a4c4eb644", by = "agent:docs-staleness", note = "Comments only: agent.rs says a network agent's host is the PC it connected to (ADR-0024), transfer.rs cites ARCHITECTURE Process model instead of a missing Runtime section; encoding untouched, no protocol bump" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:5bcef73c4fb0ea55", by = "agent:builder", note = "PROTOCOL_VERSION stays 14 on the branch until the protocol lane slot is held; the overview names no number" }
+stamp = { hash = "b3:0e71615f4f845b4e", by = "agent:builder", note = "Re-read against the lane bump: PROTOCOL_VERSION is now 15 for the Active/Leave/Current input messages the section already describes; the doc names no number, Hello and HelloRefused stay frozen, so it holds" }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Landing line says ~/Downloads/JControl on macOS; downloads_dir already returns home/Downloads off Linux, only its doc comment changed" }
