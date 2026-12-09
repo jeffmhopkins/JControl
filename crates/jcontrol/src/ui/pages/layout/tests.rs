@@ -352,3 +352,111 @@ fn the_page_fonts_have_its_symbols() {
         }
     }
 }
+
+fn agent(byte: u8, name: &str, host: Fingerprint, address: Option<&str>) -> AgentView {
+    AgentView {
+        id: Fingerprint([byte; 32]),
+        name: name.to_owned(),
+        host: "Host".to_owned(),
+        host_id: host,
+        host_colour: eframe::egui::Color32::TRANSPARENT,
+        fingerprint: crate::ui::shell::link::ShownFingerprint {
+            hex: [byte; 4],
+            squares: [[0, 0, 0]; 4],
+        },
+        last_used: None,
+        address: address.map(str::to_owned),
+    }
+}
+
+#[test]
+fn agents_on_a_pc_in_the_layout_sit_under_it_and_the_rest_go_below() {
+    let (placed, elsewhere) = split_agents(
+        &layout(),
+        vec![
+            agent(1, "Claude Desktop", MAIN, None),
+            agent(2, "JBrain", Fingerprint([0x77; 32]), Some("192.168.1.40")),
+            // Ubuntu-Box is paired but has sent no monitors, so it isn't drawn.
+            agent(3, "Claude Code", UBUNTU, None),
+            agent(4, "Office agent", OFFICE, None),
+        ],
+    );
+    let names = |v: &[AgentView]| v.iter().map(|a| a.name.clone()).collect::<Vec<_>>();
+    assert_eq!(names(&placed), ["Claude Desktop", "Office agent"]);
+    assert_eq!(names(&elsewhere), ["JBrain", "Claude Code"]);
+}
+
+#[test]
+fn the_page_lays_out_with_agents() {
+    let ctx = Context::default();
+    theme::install(&ctx);
+    set(&ctx, layout(), pcs());
+    crate::ui::pages::mcp::apply(
+        &ctx,
+        crate::ui::pages::mcp::McpUpdate::Agents(vec![
+            agent(1, "Claude Desktop", MAIN, None),
+            agent(5, "Claude Code", MAIN, None),
+            agent(2, "JBrain", Fingerprint([0x77; 32]), Some("192.168.1.40")),
+        ]),
+    );
+    let mut state = ShellState {
+        page: Page::Layout,
+        ..ShellState::default()
+    };
+    for appearance in [Appearance::Light, Appearance::Dark] {
+        theme::apply(&ctx, appearance);
+        let mut shown = false;
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            let pal = Palette::of(ui.ctx().theme());
+            shown = crate::ui::pages::show(ui, pal, &mut state);
+        });
+        out.textures_delta.clear();
+        assert!(shown);
+    }
+}
+
+#[test]
+fn badges_keep_their_width_while_they_fit_and_share_the_room_when_not() {
+    use super::canvas::badge_widths;
+    assert_eq!(badge_widths(&[100.0, 80.0], 200.0), vec![100.0, 80.0]);
+    // 300 wide, two badges and a 6 px gap: 147 each at most.
+    assert_eq!(badge_widths(&[400.0, 80.0], 300.0), vec![147.0, 80.0]);
+    // Never under 60, even with no room.
+    assert_eq!(badge_widths(&[400.0, 400.0, 400.0], 90.0), vec![60.0; 3]);
+}
+
+#[test]
+fn a_long_agent_name_lays_out_cut_short() {
+    let ctx = Context::default();
+    theme::install(&ctx);
+    set(&ctx, layout(), pcs());
+    crate::ui::pages::mcp::apply(
+        &ctx,
+        crate::ui::pages::mcp::McpUpdate::Agents(vec![
+            agent(
+                1,
+                &"A very long agent name that goes on ".repeat(6),
+                OFFICE,
+                None,
+            ),
+            agent(5, "Claude Code", OFFICE, None),
+        ]),
+    );
+    let mut state = ShellState {
+        page: Page::Layout,
+        ..ShellState::default()
+    };
+    let mut out = ctx.run_ui(Default::default(), |ui| {
+        let pal = Palette::of(ui.ctx().theme());
+        assert!(crate::ui::pages::show(ui, pal, &mut state));
+    });
+    out.textures_delta.clear();
+    // Every shape stays inside the window, badges included.
+    let screen = ctx.content_rect();
+    for clipped in &out.shapes {
+        let r = clipped.shape.visual_bounding_rect();
+        if r.is_positive() && r.top() < screen.bottom() {
+            assert!(r.right() <= screen.right() + 1.0, "{r:?} past {screen:?}");
+        }
+    }
+}

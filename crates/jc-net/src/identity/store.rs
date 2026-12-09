@@ -55,7 +55,7 @@ impl StoreError {
 }
 
 /// A description of a credential store error that leaves out anything it carries.
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(all(any(windows, target_os = "linux"), feature = "os-store"))]
 fn describe(err: &impl std::fmt::Display) -> StoreError {
     StoreError::new(err.to_string())
 }
@@ -77,7 +77,7 @@ impl KeyStore for OsKeyStore {
     }
 }
 
-#[cfg(windows)]
+#[cfg(all(windows, feature = "os-store"))]
 mod os {
     //! Windows Credential Manager, through `keyring-core`'s Windows store.
 
@@ -118,7 +118,7 @@ mod os {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(all(target_os = "linux", feature = "os-store"))]
 mod os {
     //! The freedesktop Secret Service (GNOME Keyring, KWallet), over D-Bus.
 
@@ -174,16 +174,17 @@ mod os {
     }
 }
 
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(not(all(any(windows, target_os = "linux"), feature = "os-store")))]
 mod os {
-    //! JControl supports Windows and Linux only.
+    //! JControl supports Windows and Linux only, and a build without the `os-store` feature
+    //! (the headless `jcontrol mcp --remote`) uses no credential store.
 
     use zeroize::Zeroizing;
 
     use super::StoreError;
 
     fn unsupported() -> StoreError {
-        StoreError::new("this OS has no credential store JControl supports")
+        StoreError::new("this OS or build has no credential store JControl supports")
     }
 
     pub(super) fn load() -> Result<Option<Zeroizing<Vec<u8>>>, StoreError> {

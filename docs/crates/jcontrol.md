@@ -20,7 +20,7 @@ covers = ["crates/jcontrol/src/**"]
 depends_on = ["ADR-0014", "ADR-0021", "ADR-0024"]
 -->
 
-- **Owns:** the binary: the tray icon, the settings window, the agent banner, wiring the crates together, the updater, and the `jcontrol mcp` subcommand.
+- **Owns:** the binary: the tray icon, the settings window, the agent banner, wiring the crates together, the updater, and the `jcontrol mcp` subcommand, with its headless `--remote` build.
 - **Never:** holds logic a test needs.
 - **Depends on:** every other crate; each platform crate only on its own OS ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/main.rs`, whose `//! Docs:` line names this section.
@@ -63,14 +63,20 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0024"]
     the JControl mark and name, the same Version row on the same state, and rows that open
     the repo and its releases page on GitHub in the browser, and the licence.
     `paired.rs` shows every pairing expanded, with its status, address and fingerprint,
-    "Arrange in layout", and Remove behind a confirm, then Nearby PCs: the Discoverable
+    "Arrange in layout", and Remove behind a confirm, then the paired agents, once one is
+    paired, as the MCP page lists them (`mcp::show_agent_list`, sharing that page's state and
+    Remove confirm), then Nearby PCs: the Discoverable
     switch with its countdown, the discoverable PCs nearby with Connect, and the wait for the
     other PC's answer. Pairing stays open when its last pairing is removed, for those
     nearby PCs, and the tray's Make discoverable and the first-start page's Pair a PC open
     it.
   - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
     colour, a drag that moves a whole PC and snaps on drop through `jc_core::layout`, the
-    crossing edges drawn bold and listed with their pixels, and the simulated pointer. It
+    crossing edges drawn bold and listed with their pixels, and the simulated pointer. Each
+    paired agent (`mcp::paired_agents`) is a badge in its PC's colour under the monitors of
+    the PC it runs on, the badges sharing that PC's width inside the drawing, a name that
+    doesn't fit ending in "…" with the full name on hover; an agent whose machine isn't in the layout, such as a network agent,
+    is named on a line under the drawing. It
     keeps its state in the window's memory: the shell hands it the core's
     `ShellUpdate::Layout` with `set`, and sends a layout the user changed, from
     `take_edited`, back as `ShellCommand::Layout`. Until a monitor is known it shows the
@@ -353,7 +359,41 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0024"]
     stdout carries MCP: whether the agent is paired, and on the first start its short
     fingerprint and colour squares' names, to compare with the pairing prompt. On Windows
     an MCP client's pipes are kept; with none, it writes to the console of the terminal
-    that started it.
+    that started it. It also reads `--remote <pc>` and `--remote --list`, which it hands to
+    `src/remote/`.
+  - `src/remote/`: `jcontrol mcp --remote`, an agent on another machine on the LAN
+    ([ADR-0024](../adr/0024-network-agents.md)), Unix only. `keys.rs` keeps the machine
+    identity (`machine.key`, `jc-net`'s `KeyStore`) and each agent's key (one file per agent
+    name, `jc-core`'s `SecretStore`, so `jc_mcp::agent_key` makes and loads it as on a PC) in
+    `$JCONTROL_KEY_DIR`, or `$XDG_CONFIG_HOME/jcontrol/` (`~/.config/jcontrol/`). It makes
+    the folder `0700` and each file `0600`, written to a temporary file and renamed, and
+    refuses to start while the folder or any `*.key` file in it is open to another user or
+    is a link, naming it and the mode it needs ([R-SEC-001](../RULES.md#R-SEC-001)'s one
+    exception). `pins.rs` is the paired PC's record in that folder, a `*.key` file too since
+    it holds the pairing-tag secret (the maintainer's decision on #193): its name,
+    fingerprint, tag secret and last address. `relay.rs` is the `jc_mcp` `Relay` served on stdio
+    (`jc_mcp::run::serve_stdio`): like the local relay it asks to pair once the MCP client
+    starts, then opens one link per call. Each link is a `jc-net` `AgentEndpoint` connection
+    authenticated by the machine identity, accepting only the pinned PC fingerprint (at a
+    first pairing, the one the named PC advertises), over which `jc-mcp`'s
+    `AgentConnection` proves the agent key. It tries the address that worked last, then
+    listens for the PC's tags. On the link where the user approves it, it derives the tag
+    secret from that link (`TAG_SECRET_LABEL`, `AGENT_TAG_CONTEXT`) and pins the PC; a
+    `Removed` answer forgets the pin and asks again with a new key. A protocol mismatch is
+    reported with `LinkMismatch`'s text, naming both sides' releases and protocols and which
+    to update. A paired PC that answers and refuses this machine at the handshake (its
+    network agents switch or Allow off, or the agent removed) is said so, with no retry. Its
+    log lines name the agent's and the PC's short fingerprints and squares; the machine name
+    in its hello is the hostname without control characters. `find.rs` listens for `_jcontrol._udp` adverts with `jc-discovery`: `--list`
+    prints each discoverable PC's name, short fingerprint, colour squares and addresses; a
+    first pairing finds the PC by its name, and a paired PC by its hourly tags.
+  - **The `desktop` feature**, on by default, is everything but `src/cli.rs`,
+    `src/mcp_cmd.rs`'s argument reading and `src/remote/`: the tray, the settings window, the
+    wiring, the updater, the local `jcontrol mcp`, and the OS credential stores (it turns on
+    `jc-net`'s `os-store`). `cargo build -p jcontrol --no-default-features` is the headless
+    build: no display, tray or keyring libraries, so it links statically for
+    `x86_64-unknown-linux-musl`. Run with no arguments it prints its usage and exits 2, and
+    `jcontrol mcp` without `--remote` says it only relays to a PC on the network.
   - `assets/fonts/`: Figtree and Geist Mono, OFL-1.1, each with its licence.
 
 <a id="package"></a>

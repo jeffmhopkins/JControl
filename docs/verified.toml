@@ -97,7 +97,7 @@ stamp = { hash = "b3:219c1665e82c6d61", by = "agent:reviewer-fix", note = "Revie
 stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewrote: ops/maintainer.md and heads/<role>.txt added, hw/ files dropped for the hardware issue, every file's format and day-0 content; roster tables match plan.rs (role table skipped, row table read, merged/ended finished) per TOOL#plans" }
 
 ["ARCH#components"."body"]
-stamp = { hash = "b3:33806b999b8c0b22", by = "agent:builder-network-agents", note = "Re-read the crate table against ADR-0024: jc-net now also carries agent links; jc-discovery's name-and-fingerprint advert also while pairing a network agent. Boundaries unchanged (jc-mcp's jc-net is a dev-dependency)." }
+stamp = { hash = "b3:cbf1cf9d6bdd5c01", by = "agent:part3-builder", note = "Re-read: jcontrol row now names the headless --remote build (desktop feature off); jc-net and jc-mcp rows hold, since os-store and serve_stdio change no responsibility." }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
 stamp = { hash = "b3:aa49163b57a54597", by = "agent:builder-network-agents", note = "Re-read after the #195 review fixes to the jc-core, jc-net and jc-proto overviews: the crate table rows (jc-net agent links, jc-discovery advert) still hold." }
@@ -105,11 +105,8 @@ stamp = { hash = "b3:aa49163b57a54597", by = "agent:builder-network-agents", not
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
-["ARCH#components"."dep:CRATE-JC-MCP#overview"]
-stamp = { hash = "b3:fdee369970d27371", by = "agent:m10-builder", note = "jc-mcp row still holds after my launcher change (no network listener); this merge changed no row" }
-
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
-stamp = { hash = "b3:02506579db40c986", by = "agent:builder-network-agents", note = "Re-read after the #195 review fixes to the jc-core, jc-net and jc-proto overviews: the crate table rows (jc-net agent links, jc-discovery advert) still hold." }
+stamp = { hash = "b3:614a2c0b1aa9a2d6", by = "agent:part3-builder", note = "Re-read: jcontrol row now names the headless --remote build (desktop feature off); jc-net and jc-mcp rows hold, since os-store and serve_stdio change no responsibility." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
@@ -124,7 +121,7 @@ stamp = { hash = "b3:5a92a8ef4cd1f2ba", by = "agent:builder-network-agents", not
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "jc-mcp and jc-platform-windows rows still hold with this PR's elevation helper; re-read after the merge of #195 (network agents, ADR-0024), which rewrote the jc-net and jc-discovery rows: the table still holds" }
+stamp = { hash = "b3:cbad0edd3529034d", by = "agent:part3-builder", note = "jcontrol row names the headless --remote build. Merge of main (#209) only cuts long agent names on Layout badges, which doesn't touch the headless build." }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -324,9 +321,6 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 ["CRATE-JC-DISCOVERY#overview"."file:crates/jc-discovery/src/window.rs"]
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
-["CRATE-JC-MCP#overview"."body"]
-stamp = { hash = "b3:fdee369970d27371", by = "agent:m10-builder", note = "my line that an OS other than Linux and Windows (macOS until M10-15) refuses every local agent still holds; the merge added the Windows elevated-pipe case (ChannelError::Elevated), Windows-only, not touching the launcher on other OSes" }
-
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
@@ -373,13 +367,13 @@ stamp = { hash = "b3:155dad2d3a000ed3", by = "agent:builder-mcp-region", note = 
 stamp = { hash = "b3:a63bc91dff59d048", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the NetworkOff and WrongMachine statuses, that relay frames cross the wire for network agents so they bump PROTOCOL_VERSION, and serve_network with AgentMachine." }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/run.rs"]
-stamp = { hash = "b3:19ad0bcce1d2d421", by = "agent:builder", note = "this PR: access denied on the pipe from a non-elevated jcontrol mcp reads as ChannelError::Elevated (NotThisUser when elevated), TokenElevation on the Unsafe line; re-read after the merge of #195 (network agents, ADR-0024), which added serve_network and AgentMachine: a network agent's link isn't the pipe, so the Elevated text still holds" }
+stamp = { hash = "b3:110f9eac44b9fdbb", by = "agent:part3-builder", note = "run.rs bullet says serve_stdio serves any Relay and run uses it. Merge of main (#199, #203) adds the elevated-JControl notes and the protocol-version wording, neither touching the headless build: ChannelError::Elevated for the local channel, which the remote relay doesn't use." }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/server.rs"]
 stamp = { hash = "b3:8e2ba076f83b330b", by = "agent:builder-mcp-windows", note = "Re-read: twelve tools with list_windows (JSON per window), Reply::Windows, LOCAL_VERSION 3; the region and #172 text still hold." }
 
 ["CRATE-JC-NET#overview"."body"]
-stamp = { hash = "b3:02506579db40c986", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; Pins::is_agent_machine now takes this PC's fingerprint and the agent-link acceptance sentence says so. The rest of the agent links paragraph still holds." }
+stamp = { hash = "b3:614a2c0b1aa9a2d6", by = "agent:part3-builder", note = "Re-read: the Identity bullet now says both OS stores sit behind the default os-store feature, off for the headless build, where OsKeyStore answers that there is no store. #195's agent links paragraph holds." }
 
 ["CRATE-JC-NET#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-net: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -389,9 +383,6 @@ stamp = { hash = "b3:1304355b25c25d16", by = "agent:builder-pqc", note = "Re-rea
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/identity/mod.rs"]
 stamp = { hash = "b3:e48f719f174ecb98", by = "agent:builder", note = "Re-read against #95: Identity::open reports Origin::Replaced for a replaced P-256 identity; rest unchanged" }
-
-["CRATE-JC-NET#overview"."file:crates/jc-net/src/identity/store.rs"]
-stamp = { hash = "b3:afdda2de5763a822", by = "agent:m10-builder", note = "store.rs: describe() is compiled only where a real store uses it (Windows, Linux); the overview's store list is unchanged" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/lib.rs"]
 stamp = { hash = "b3:fcc35226af8ee0b1", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
@@ -799,7 +790,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "this PR: Windows setup starts through spawn_as_user, never elevated; re-read after the merge of #195 (network agents, ADR-0024), which added network agents to the MCP page and wiring bullets: the update bullet still holds" }
+stamp = { hash = "b3:cbad0edd3529034d", by = "agent:part3-builder", note = "src/remote and the desktop feature describe what was built. Merge of main (#209) only cuts long agent names on Layout badges, which doesn't touch the headless build: the Layout bullet is desktop-only." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -820,7 +811,7 @@ stamp = { hash = "b3:46b10f79ac0b2154", by = "agent:builder-M7-8", note = "M7-8:
 stamp = { hash = "b3:72fee0a8683c76d1", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/cli.rs"]
-stamp = { hash = "b3:cd22d07a7f87c032", by = "agent:builder-help", note = "Windows subsystem bullet now says jcontrol --help/--version/unknown args borrow the terminal console via src/cli.rs and exit without starting the tray app; rest unchanged" }
+stamp = { hash = "b3:abd7e41d31e3f400", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/dbusmenu.rs"]
 stamp = { hash = "b3:77e651d4b59a7770", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
@@ -841,13 +832,28 @@ stamp = { hash = "b3:5dac02629f3457ed", by = "agent:claude-m9-7", note = "agents
 stamp = { hash = "b3:0e4ba9baf8beb009", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
-stamp = { hash = "b3:e71533e6b2c0f1ee", by = "agent:one-click-update", note = "Updater in Owns and src/update/ in Layout, Version row in this_pc.rs, tray line. Merge of main (#171-#177) adds jcontrol --help/--version (cli.rs) and agent-connections.log; nothing in it touches the updater; re-read the merged Windows-subsystem and MCP lines, which hold" }
+stamp = { hash = "b3:1365bf8fea36dd37", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/mcp_cmd.rs"]
-stamp = { hash = "b3:0c3caf84ed52efa4", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 parts 1-2: the MCP page's Where agents may connect from card, network agent prompt and paired list lines, and the agent wiring's network links (NetworkOff, wrong machine, banner name, tag secret, agent pairing gate)." }
+stamp = { hash = "b3:6440a3445e6fb9c4", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
 stamp = { hash = "b3:c04d4f34e56a29b5", by = "agent:m10-builder", note = "platform.rs Input::new and OsClipboard::new, tray/agent.rs's dot helpers and wire/pairing.rs OffRuntime are compiled only on Windows, Linux and in tests, so the macOS build has no dead code; behaviour on Windows and Linux unchanged" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/remote/find.rs"]
+stamp = { hash = "b3:4d905071b6346a7a", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/remote/keys.rs"]
+stamp = { hash = "b3:1180664592ea52e3", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/remote/mod.rs"]
+stamp = { hash = "b3:fcb72b08833fc8da", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/remote/pins.rs"]
+stamp = { hash = "b3:d2f2ba6d3d8cedd0", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/remote/relay.rs"]
+stamp = { hash = "b3:1ade49e9ccd0e859", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/agent.rs"]
 stamp = { hash = "b3:5b697cb191192c12", by = "agent:m10-builder", note = "platform.rs Input::new and OsClipboard::new, tray/agent.rs's dot helpers and wire/pairing.rs OffRuntime are compiled only on Windows, Linux and in tests, so the macOS build has no dead code; behaviour on Windows and Linux unchanged" }
@@ -874,19 +880,19 @@ stamp = { hash = "b3:e459ae823038bc89", by = "agent:builder-outline", note = "Re
 stamp = { hash = "b3:baaf6925d3ec0a64", by = "agent:about-page", note = "Edited: src/update/ now describes open_page; About and This PC text still match. Round 1 B1 fix: What's new and About's links now open through update::open_page (explorer / xdg-open, repo pages only) instead of the no-op open_url; only CRATE-JCONTROL#overview's src/update/ text changed." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/canvas.rs"]
-stamp = { hash = "b3:cfe5102fe273d8f5", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
+stamp = { hash = "b3:128d82527d81deab", by = "agent:builder-agents-pairing-layout", note = "layout/ entry now says badges share their PC's width inside the drawing and a long name ends in an ellipsis with the full name on hover, as canvas.rs badges() and badge_widths do" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/mod.rs"]
-stamp = { hash = "b3:0b5e638b8bef0df9", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs, wire/input.rs, pairing.rs and the shell: LayoutBook in the monitor task, edits numbered and shared, newer arrangements adopted and passed on, saved with peers' monitors, ShellUpdate::Layout and ShellCommand::Layout; replaced the 'not wired yet' line" }
+stamp = { hash = "b3:fbea6ab3f0163b18", by = "agent:builder-agents-pairing-layout", note = "paired.rs and layout/ entries now describe the paired agents on Pairing (mcp::show_agent_list, shared Remove confirm) and the Layout badges under each agent's PC, with off-layout agents on a line below; matches the code" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/model.rs"]
 stamp = { hash = "b3:f181b99768c92412", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/tests.rs"]
-stamp = { hash = "b3:1da0c076c5de8bbc", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
+stamp = { hash = "b3:130bd97e23186886", by = "agent:builder-agents-pairing-layout", note = "layout/ entry now says badges share their PC's width inside the drawing and a long name ends in an ellipsis with the full name on hover, as canvas.rs badges() and badge_widths do" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mcp.rs"]
-stamp = { hash = "b3:51678235191b0b9e", by = "agent:builder-activity-overflow", note = "Re-read after merging main. This branch: the activity log lays out time, agent and a wrapping action per row instead of a Grid, and the footer wraps before its button; 'the latest log entries' still holds. The merge brought PR 195's 'Where agents may connect from' card and network-agent lines and PR 198's rail order; the section already describes both, and neither touches the log, which the overview's wording still matches." }
+stamp = { hash = "b3:a1c80d62367fefc4", by = "agent:builder-agents-pairing-layout", note = "Branch: paired.rs and layout/ entries describe the paired agents on Pairing (mcp::show_agent_list, shared Remove confirm) and the Layout badges, off-layout agents on a line below. Merge brought #205, one doc comment line dropped in mcp.rs; nothing in this section changes" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
 stamp = { hash = "b3:9d01386b40da3497", by = "agent:about-page", note = "Edited: rail lists About; about.rs described (mark, shared Version row, repo/releases links, licence). Merge brought #186's per-monitor DPI text for the border; re-read, holds." }
@@ -895,7 +901,7 @@ stamp = { hash = "b3:9d01386b40da3497", by = "agent:about-page", note = "Edited:
 stamp = { hash = "b3:986553826a1ee187", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/paired.rs"]
-stamp = { hash = "b3:b761eaeb5fafdfa4", by = "agent:builder", note = "Re-read against both changes: the MCP pairing box restyle (fixed-width time left, two steps, command field with Copy) and the Discoverable note's countdown now in Geist Mono through a new rows helper in theme/widgets. The lines on the Agent pairing switch, the Discoverable switch with its countdown and the theme widgets still hold" }
+stamp = { hash = "b3:cc26741b8c3bcd8d", by = "agent:builder-agents-pairing-layout", note = "paired.rs and layout/ entries now describe the paired agents on Pairing (mcp::show_agent_list, shared Remove confirm) and the Layout badges under each agent's PC, with off-layout agents on a line below; matches the code" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/this_pc.rs"]
 stamp = { hash = "b3:7c5dda985c06b018", by = "agent:about-page", note = "Edited: src/update/ now describes open_page; About and This PC text still match. Round 1 B1 fix: What's new and About's links now open through update::open_page (explorer / xdg-open, repo pages only) instead of the no-op open_url; only CRATE-JCONTROL#overview's src/update/ text changed." }
@@ -1537,7 +1543,7 @@ stamp = { hash = "b3:1c29b6ee8c1be803", by = "agent:reviewer-fix", note = "Added
 stamp = { hash = "b3:66b304661984533f", by = "agent:reviewer-fix", note = "The pull_request_target bullet now says such workflows trust only a main or wave/* base and fail closed on a stacked PR's base, as governance.yml and review-gate.yml do" }
 
 ["SECURITY-AGENTS#secrets"."dep:RULES#R-SEC-001"]
-stamp = { hash = "b3:4b001dd704dc4efe", by = "agent:structure-pass", note = "New section; restates R-SEC-001 and R-SEC-003 without widening them, links intake outputs for the secrets list and bootstrap settings for secret scanning; leak report uses the NEEDS-MAINTAINER line format" }
+stamp = { hash = "b3:aea7ada578373e85", by = "agent:part3-builder", note = "Re-read: R-SEC-001's new exception covers the product's headless agent key files, not the swarm's secrets; this section still restates the rule for sessions without widening it." }
 
 ["SECURITY-AGENTS#secrets"."dep:RULES#R-SEC-003"]
 stamp = { hash = "b3:398a292664325578", by = "agent:structure-pass", note = "New section; restates R-SEC-001 and R-SEC-003 without widening them, links intake outputs for the secrets list and bootstrap settings for secret scanning; leak report uses the NEEDS-MAINTAINER line format" }
@@ -1699,50 +1705,50 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "untouched by this PR's updater launch change; re-read after the merge of #195 (network agents, ADR-0024), which changed only the MCP section: still holds" }
+stamp = { hash = "b3:cbad0edd3529034d", by = "agent:part3-builder", note = "Ubuntu's two questions hold. Merge of main (#209) only cuts long agent names on Layout badges, which doesn't touch the headless build." }
 
 ["USER-GUIDE#layout"."body"]
-stamp = { hash = "b3:9c546ed92400a1bf", by = "agent:builder-M2-9", note = "Rewrote: dragging now moves a PC, is saved and shared so every PC crosses at the same edges, and survives a restart; the fingerprint order now applies only before the first move and to a newly paired PC" }
+stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layout", note = "Added that a long agent name on a badge is cut short and shows whole on hover; the rest still holds" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "untouched by this PR's updater launch change; re-read after the merge of #195 (network agents, ADR-0024), which changed only the MCP section: still holds" }
+stamp = { hash = "b3:cbad0edd3529034d", by = "agent:part3-builder", note = "Layout and agent badges, now with the cut-name and hover line, hold. Merge of main (#209) only cuts long agent names on Layout badges, which doesn't touch the headless build." }
 
 ["USER-GUIDE#mcp"."body"]
-stamp = { hash = "b3:199399430309f88b", by = "agent:builder", note = "this PR added what to do when the refusal says JControl runs as administrator; re-read after the merge of #195 (network agents, ADR-0024), which added agents from other machines: that note concerns the local channel on Windows and still holds beside it" }
+stamp = { hash = "b3:348da9ea59507b73", by = "agent:part3-builder", note = "Install the agent side on Linux paragraph holds. Merge of main (#204) adds paired agents on Pairing and Layout, which doesn't touch the headless build: Remove now also on Pairing." }
 
 ["USER-GUIDE#mcp"."dep:ADR-0024"]
 stamp = { hash = "b3:3b7e4c29a0c010d9", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "this PR added what to do when the refusal says JControl runs as administrator; re-read after the merge of #195 (network agents, ADR-0024), which added agents from other machines: that note concerns the local channel on Windows and still holds beside it" }
+stamp = { hash = "b3:cbad0edd3529034d", by = "agent:part3-builder", note = "Install the agent side on Linux paragraph holds. Merge of main (#209) only cuts long agent names on Layout badges, which doesn't touch the headless build." }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "untouched by this PR's updater launch change; re-read after the merge of #195 (network agents, ADR-0024), which changed only the MCP section: still holds" }
+stamp = { hash = "b3:cbad0edd3529034d", by = "agent:part3-builder", note = "Naming on This PC holds. Merge of main (#209) only cuts long agent names on Layout badges, which doesn't touch the headless build." }
 
 ["USER-GUIDE#pair"."body"]
-stamp = { hash = "b3:708d5650c7f593df", by = "agent:builder-nearby-pcs", note = "Step 1 turns on Discoverable on Pairing under Nearby PCs; step 2 goes to Pairing; the + Pair another PC paragraph now says Discoverable and Nearby PCs stay at the bottom of Pairing; Remove is on Pairing; page names match the renamed rail" }
+stamp = { hash = "b3:18ee2fef7ee4523b", by = "agent:builder-agents-pairing-layout", note = "Added that Pairing lists paired agents under Paired agents between the PCs and Nearby PCs; the rest still holds" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "untouched by this PR's updater launch change; re-read after the merge of #195 (network agents, ADR-0024), which changed only the MCP section: still holds" }
+stamp = { hash = "b3:cbad0edd3529034d", by = "agent:part3-builder", note = "PC pairing and Paired agents list hold. Merge of main (#209) only cuts long agent names on Layout badges, which doesn't touch the headless build." }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "untouched by this PR's updater launch change; re-read after the merge of #195 (network agents, ADR-0024), which changed only the MCP section: still holds" }
+stamp = { hash = "b3:cbad0edd3529034d", by = "agent:part3-builder", note = "Start at sign-in holds. Merge of main (#209) only cuts long agent names on Layout badges, which doesn't touch the headless build." }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:945c61df85163a8e", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #203, which adds that PCs connect while their protocol versions match: both hold" }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #195 (network agents, ADR-0024), which doesn't touch updates: still holds" }
+stamp = { hash = "b3:cbad0edd3529034d", by = "agent:part3-builder", note = "Updater picks installers by exact asset name. Merge of main (#209) only cuts long agent names on Layout badges, which doesn't touch the headless build." }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:bfd13db54e4d3743", by = "agent:builder", note = "untouched by this PR's updater launch change; re-read after the merge of #195 (network agents, ADR-0024), which changed only the MCP section: still holds" }
+stamp = { hash = "b3:cbad0edd3529034d", by = "agent:part3-builder", note = "Everyday use and tray menu hold. Merge of main (#209) only cuts long agent names on Layout badges, which doesn't touch the headless build." }
 
