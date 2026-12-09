@@ -155,8 +155,9 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     reconnects to paired PCs; it turns the window's commands into `Peers` calls and its
     events into updates. Connect uses only a local IPv4 address the PC was heard on
     (R-NET-001). A failed Connect says whether the other PC never answered, which points at
-    its firewall, or answered and refused, as one no longer discoverable does. On Windows the pairings' tag secrets go to Credential Manager through
-    `keyring-core`, as `jc-net` keeps the identity. The identity is read before the runtime
+    its firewall, or answered and refused, as one no longer discoverable does. On Windows and macOS the pairings' tag secrets go to Credential Manager or the
+    login Keychain through `keyring-core` (`wire::pairing::os_keyring`, which `jcontrol mcp`
+    shares), as `jc-net` keeps the identity. The identity is read before the runtime
     starts, and every credential store call runs on a thread of its own with no tokio
     runtime current, since zbus would otherwise build the Secret Service connection on the
     runtime whose thread is blocked in the call; the runtime has two workers, so sessions
@@ -365,7 +366,7 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     client starts ([ADR-0025](../adr/0025-agent-window-capture-and-focus.md)). `main.rs` runs it
     before anything else, with no window, tray or autostart. It runs `jc-mcp`'s server on
     stdio with the OS credential store for the agent's key (the Secret Service store behind
-    `OffRuntime` on Linux, Credential Manager on Windows), and writes to stderr only, since
+    `OffRuntime` on Linux, Credential Manager on Windows, the login Keychain on macOS), and writes to stderr only, since
     stdout carries MCP: whether the agent is paired, and on the first start its short
     fingerprint and colour squares' names, to compare with the pairing prompt. On Windows
     an MCP client's pipes are kept; with none, it writes to the console of the terminal

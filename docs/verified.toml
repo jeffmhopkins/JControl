@@ -127,7 +127,7 @@ stamp = { hash = "b3:3ee3b46520b5a8fe", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Components table re-read: crate ownership and nevers unchanged by Mac Keychain store and folder paths" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6b404ac526135172", by = "agent:m10-builder", note = "Rows unchanged by the macOS drag reader; merge of #226 and #234 leaves the jc-platform-macos and jcontrol rows accurate" }
+stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Rows unchanged by the macOS drag reader. Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the rows still hold" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -892,7 +892,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:6b404ac526135172", by = "agent:m10-builder", note = "transfer.rs paragraph: macOS's drag reader reads the drag pasteboard (drag_os). Merge brought #226's log lines for window screenshots and focus and ADR references, unrelated to drag" }
+stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "transfer.rs paragraph: macOS's drag reader reads the drag pasteboard (drag_os). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -937,7 +937,7 @@ stamp = { hash = "b3:0e4ba9baf8beb009", by = "agent:one-click-update", note = "A
 stamp = { hash = "b3:1365bf8fea36dd37", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/mcp_cmd.rs"]
-stamp = { hash = "b3:6440a3445e6fb9c4", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
+stamp = { hash = "b3:25b0669c44ebfd5c", by = "agent:builder-m10-5", note = "Pairing wiring and mcp_cmd paragraphs re-read: both now say macOS keeps tag secrets and the agent key in the login Keychain via the shared wire::pairing::os_keyring store; OffRuntime and other text unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
 stamp = { hash = "b3:8b42058f3e801a59", by = "agent:builder", note = "re-read; edited: the activity log's lines for a window screenshot and a focus; the boxed screen passes the two new calls through; ADR mentions now ADR-0025. Merge: main's #231 added the macOS wiring and the menu bar tray; the Mac screen answers Unsupported for both window tools, so the pass-through still holds" }
@@ -1081,7 +1081,7 @@ stamp = { hash = "b3:d04bced9ab4a8b3c", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
-stamp = { hash = "b3:bbbd85379ef10053", by = "agent:m10-6-builder", note = "input wiring now hands each paired PC's Command/Ctrl switch to the forwarding at start; other wire edits are test fixtures (Event::Connected platform, PairedPc field)" }
+stamp = { hash = "b3:7ad25154cc6179bc", by = "agent:builder-m10-5", note = "Pairing wiring and mcp_cmd paragraphs re-read: both now say macOS keeps tag secrets and the agent key in the login Keychain via the shared wire::pairing::os_keyring store; OffRuntime and other text unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
 stamp = { hash = "b3:f33a6813f320990c", by = "agent:m10-builder", note = "transfer.rs paragraph: macOS's drag reader reads the drag pasteboard; drag_os wires MacDragDrop through OffRuntime" }
@@ -1855,13 +1855,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6b404ac526135172", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #226's MCP text on seeing covered windows and bringing one to the front, Windows and Xorg only, which the drag reader doesn't touch" }
+stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layout", note = "Added that a long agent name on a badge is cut short and shows whole on hover; the rest still holds" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6b404ac526135172", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #226's MCP text on seeing covered windows and bringing one to the front, Windows and Xorg only, which the drag reader doesn't touch" }
+stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:fce58ac109a40fb0", by = "agent:builder-window-tools", note = "re-read; edited: the tool list names seeing a covered window and bringing one to the front; What to keep in mind says Mouse gates focus and where the window tools work" }
@@ -1870,35 +1870,35 @@ stamp = { hash = "b3:fce58ac109a40fb0", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6b404ac526135172", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #226's MCP text on seeing covered windows and bringing one to the front, Windows and Xorg only, which the drag reader doesn't touch" }
+stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6b404ac526135172", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #226's MCP text on seeing covered windows and bringing one to the front, Windows and Xorg only, which the drag reader doesn't touch" }
+stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:18ee2fef7ee4523b", by = "agent:builder-agents-pairing-layout", note = "Added that Pairing lists paired agents under Paired agents between the PCs and Nearby PCs; the rest still holds" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6b404ac526135172", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #226's MCP text on seeing covered windows and bringing one to the front, Windows and Xorg only, which the drag reader doesn't touch" }
+stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6b404ac526135172", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #226's MCP text on seeing covered windows and bringing one to the front, Windows and Xorg only, which the drag reader doesn't touch" }
+stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:945c61df85163a8e", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #203, which adds that PCs connect while their protocol versions match: both hold" }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6b404ac526135172", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #226's MCP text on seeing covered windows and bringing one to the front, Windows and Xorg only, which the drag reader doesn't touch" }
+stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6b404ac526135172", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #226's MCP text on seeing covered windows and bringing one to the front, Windows and Xorg only, which the drag reader doesn't touch" }
+stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
 

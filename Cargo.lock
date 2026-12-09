@@ -1658,6 +1658,7 @@ dependencies = [
 name = "jcontrol"
 version = "0.1.5"
 dependencies = [
+ "apple-native-keyring-store",
  "ashpd",
  "eframe",
  "jc-core",
