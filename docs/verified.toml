@@ -106,7 +106,7 @@ stamp = { hash = "b3:c965bf3fc07ef3db", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
 ["ARCH#components"."dep:CRATE-JC-MCP#overview"]
-stamp = { hash = "b3:1691cac394564792", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:ad5cfb09705448c2", by = "agent:builder-M10-15", note = "Re-read the crate table: jc-mcp still owns the MCP server, the user-only local channel and agent pairing requests; M10-15 only adds the macOS socket place and launcher lookup, so no row changes" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:74718ac1916bb954", by = "agent:m10-6-builder", note = "dependency cascade: re-read; this PR's platform message and key swap stay inside jc-proto, jc-net and jc-core; the merged Keychain store (#213) stays inside jc-net; no boundary changes" }
