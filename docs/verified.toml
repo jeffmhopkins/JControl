@@ -127,7 +127,7 @@ stamp = { hash = "b3:fb35ace3323a09cd", by = "agent:m10-6-builder", note = "depe
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Components table re-read: crate ownership and nevers unchanged by Mac Keychain store and folder paths" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6d4a596ce7bda210", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:df94c336cf484b70", by = "agent:m10-builder", note = "jcontrol row unchanged: still the binary, tray, window and wiring; macOS wiring is within it" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -877,7 +877,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:6d4a596ce7bda210", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
+stamp = { hash = "b3:df94c336cf484b70", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -925,7 +925,7 @@ stamp = { hash = "b3:1365bf8fea36dd37", by = "agent:part3-builder", note = "Re-r
 stamp = { hash = "b3:6440a3445e6fb9c4", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
-stamp = { hash = "b3:c04d4f34e56a29b5", by = "agent:m10-builder", note = "platform.rs Input::new and OsClipboard::new, tray/agent.rs's dot helpers and wire/pairing.rs OffRuntime are compiled only on Windows, Linux and in tests, so the macOS build has no dead code; behaviour on Windows and Linux unchanged" }
+stamp = { hash = "b3:3a205671ca30d3c7", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/remote/find.rs"]
 stamp = { hash = "b3:4d905071b6346a7a", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
@@ -943,22 +943,22 @@ stamp = { hash = "b3:d2f2ba6d3d8cedd0", by = "agent:part3-builder", note = "Re-r
 stamp = { hash = "b3:1ade49e9ccd0e859", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/agent.rs"]
-stamp = { hash = "b3:5b697cb191192c12", by = "agent:m10-builder", note = "platform.rs Input::new and OsClipboard::new, tray/agent.rs's dot helpers and wire/pairing.rs OffRuntime are compiled only on Windows, Linux and in tests, so the macOS build has no dead code; behaviour on Windows and Linux unchanged" }
+stamp = { hash = "b3:e774e31a2a8c97d0", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/icon.rs"]
-stamp = { hash = "b3:d9a63e5fef58fadb", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
+stamp = { hash = "b3:641dd810fb2f28f2", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/menu.rs"]
-stamp = { hash = "b3:781f7402ba782f9a", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
+stamp = { hash = "b3:e88ae515a576544e", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/mod.rs"]
-stamp = { hash = "b3:501e6d86fca0e5c1", by = "agent:builder-M9-5", note = "Re-read the overview against M9-5: added the MCP page and prompt (ui/pages/mcp.rs), the agent banner (ui/banner/) and the tray dot (tray/agent.rs), and noted they stay unshown until M9-6 wires them; the rest of the section is unchanged by this diff" }
+stamp = { hash = "b3:85a2f5dbee3aea10", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/progress.rs"]
-stamp = { hash = "b3:de2c951fa73aa4cb", by = "agent:builder-M4-3", note = "Re-read against M4-3: added the Transfers page bullet (state in window memory, set/take_actions, placeholder until the folder is known) and the tray ring to the tray bullet; the rest (theme, shell, layout, linux, assets) is unchanged by this diff" }
+stamp = { hash = "b3:3d55626ed6a15c5d", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/windows.rs"]
-stamp = { hash = "b3:0ce8ed5ba8f10892", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
+stamp = { hash = "b3:b240b0b486562dfd", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/banner/mod.rs"]
 stamp = { hash = "b3:e459ae823038bc89", by = "agent:builder-outline", note = "Re-read the banner bullet after dropping the cast suppression: the DPI is now read through u16, behaviour unchanged, the bullet still holds" }
@@ -1006,7 +1006,7 @@ stamp = { hash = "b3:63ef54324b9287be", by = "agent:builder", note = "Re-read th
 stamp = { hash = "b3:87e8d6f17586f576", by = "agent:builder", note = "Re-read the shell paragraph on top of main's Pairing page: added the other-sharing-app watch and card; main's page summary still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
-stamp = { hash = "b3:5f6fdbccd2341cb4", by = "agent:builder-tab-order", note = "Rail sentence now gives the paired order (Layout, Pairing, This PC, then the rest); opens-on rule unchanged, matching ShellState::home" }
+stamp = { hash = "b3:674904634ebc9817", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/paused.rs"]
 stamp = { hash = "b3:c7198ea90ad19606", by = "agent:builder-M7-12", note = "M7-12: re-read the shell bullet and the core's pause sentence against paused.rs, ShellState::resume (SetPaused(false) on the outbox) and the palette's warn/warn_ink; added the card to the shell bullet, the core sentence still holds." }
@@ -1840,13 +1840,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6d4a596ce7bda210", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:df94c336cf484b70", by = "agent:m10-builder", note = "Re-read: Windows and Ubuntu steps unchanged by wiring the macOS backends and menu bar tray (M10-12); the Mac section is M10-20" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layout", note = "Added that a long agent name on a badge is cut short and shows whole on hover; the rest still holds" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6d4a596ce7bda210", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:df94c336cf484b70", by = "agent:m10-builder", note = "Re-read: Windows and Ubuntu steps unchanged by wiring the macOS backends and menu bar tray (M10-12); the Mac section is M10-20" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:348da9ea59507b73", by = "agent:part3-builder", note = "Install the agent side on Linux paragraph holds. Merge of main (#204) adds paired agents on Pairing and Layout, which doesn't touch the headless build: Remove now also on Pairing." }
@@ -1855,35 +1855,35 @@ stamp = { hash = "b3:348da9ea59507b73", by = "agent:part3-builder", note = "Inst
 stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6d4a596ce7bda210", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
+stamp = { hash = "b3:df94c336cf484b70", by = "agent:m10-builder", note = "Re-read: Windows and Ubuntu steps unchanged by wiring the macOS backends and menu bar tray (M10-12); the Mac section is M10-20" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6d4a596ce7bda210", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:df94c336cf484b70", by = "agent:m10-builder", note = "Re-read: Windows and Ubuntu steps unchanged by wiring the macOS backends and menu bar tray (M10-12); the Mac section is M10-20" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:18ee2fef7ee4523b", by = "agent:builder-agents-pairing-layout", note = "Added that Pairing lists paired agents under Paired agents between the PCs and Nearby PCs; the rest still holds" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6d4a596ce7bda210", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:df94c336cf484b70", by = "agent:m10-builder", note = "Re-read: Windows and Ubuntu steps unchanged by wiring the macOS backends and menu bar tray (M10-12); the Mac section is M10-20" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6d4a596ce7bda210", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:df94c336cf484b70", by = "agent:m10-builder", note = "Re-read: Windows and Ubuntu steps unchanged by wiring the macOS backends and menu bar tray (M10-12); the Mac section is M10-20" }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:945c61df85163a8e", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #203, which adds that PCs connect while their protocol versions match: both hold" }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6d4a596ce7bda210", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:df94c336cf484b70", by = "agent:m10-builder", note = "Re-read: Windows and Ubuntu steps unchanged by wiring the macOS backends and menu bar tray (M10-12); the Mac section is M10-20" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6d4a596ce7bda210", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:df94c336cf484b70", by = "agent:m10-builder", note = "Re-read: Windows and Ubuntu steps unchanged by wiring the macOS backends and menu bar tray (M10-12); the Mac section is M10-20" }
 

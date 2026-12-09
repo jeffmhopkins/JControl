@@ -2,7 +2,8 @@
 //! (design/gui-decisions.md, decision 6).
 //!
 //! The menu is built from a [`menu::TrayMenu`] so it reads the same on every OS. Windows
-//! uses `tray-icon` (ADR-0014); Linux serves a StatusNotifierItem itself
+//! and macOS use `tray-icon` (ADR-0014), an `NSStatusItem` in the menu bar on a Mac; Linux
+//! serves a StatusNotifierItem itself
 //! ([`crate::linux::tray`]). Where there is no tray area, [`start`] returns `None` and
 //! closing the window quits.
 
@@ -10,7 +11,7 @@ pub(crate) mod agent;
 pub(crate) mod icon;
 pub(crate) mod menu;
 pub(crate) mod progress;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 mod windows;
 
 use std::sync::mpsc::Sender;
@@ -35,7 +36,7 @@ pub(crate) fn start(
     menu: &TrayMenu,
     dark: bool,
 ) -> Option<Box<dyn Tray>> {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
         match windows::WindowsTray::start(ctx, actions, menu, dark) {
             Ok(tray) => Some(Box::new(tray)),
@@ -56,7 +57,7 @@ pub(crate) fn start(
             }
         }
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         let _ = (ctx, actions, menu, dark);
         None
@@ -64,7 +65,7 @@ pub(crate) fn start(
 }
 
 /// The ink of the tray mark for a dark or light taskbar.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 pub(crate) fn mark_ink(dark: bool) -> [u8; 3] {
     if dark {
         [0xff, 0xff, 0xff]
@@ -83,7 +84,7 @@ mod tests {
         assert_eq!(mark_ink(false), [0x0e, 0x11, 0x16]);
     }
 
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     #[test]
     fn no_tray_on_other_oses() {
         let (tx, _rx) = std::sync::mpsc::channel();

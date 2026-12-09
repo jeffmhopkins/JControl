@@ -1,4 +1,4 @@
-//! The Windows tray, with `tray-icon`.
+//! The tray icon on Windows, and the menu bar icon on macOS, with `tray-icon`.
 
 use std::sync::mpsc::Sender;
 
@@ -15,7 +15,7 @@ use super::menu::{
 };
 use super::{Tray, agent, mark_ink, progress};
 
-/// The tray icon's size in pixels; Windows scales it to the taskbar.
+/// The tray icon's size in pixels; Windows scales it to the taskbar, macOS to the menu bar.
 const ICON_PX: u32 = 32;
 /// A PC's colour square in the menu.
 const SQUARE_PX: u32 = 16;
