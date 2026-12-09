@@ -74,7 +74,8 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0024"]
     colour, a drag that moves a whole PC and snaps on drop through `jc_core::layout`, the
     crossing edges drawn bold and listed with their pixels, and the simulated pointer. Each
     paired agent (`mcp::paired_agents`) is a badge in its PC's colour under the monitors of
-    the PC it runs on; an agent whose machine isn't in the layout, such as a network agent,
+    the PC it runs on, the badges sharing that PC's width inside the drawing, a name that
+    doesn't fit ending in "…" with the full name on hover; an agent whose machine isn't in the layout, such as a network agent,
     is named on a line under the drawing. It
     keeps its state in the window's memory: the shell hands it the core's
     `ShellUpdate::Layout` with `set`, and sends a layout the user changed, from
