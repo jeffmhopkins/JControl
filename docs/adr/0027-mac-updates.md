@@ -2,14 +2,14 @@
 id = "ADR-0027"
 title = "Security and privacy: updates from the repo's releases, macOS"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0027: Security and privacy: updates from the repo's releases, macOS
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > ADR-0021's decision, restated with one change: on macOS, **Update** downloads the release's

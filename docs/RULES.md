@@ -489,7 +489,7 @@ and each job asks for only the permissions it uses.
 -->
 
 JControl's own rules for what crosses the network. The decision behind them is
-[ADR-0021](adr/0021-updates-from-github-releases.md).
+[ADR-0027](adr/0027-mac-updates.md).
 
 <a id="R-NET-001"></a>
 ### R-NET-001: Local network only, always encrypted
@@ -503,7 +503,7 @@ remembered from a pairing: an address on a subnet of one of the PC's own network
 or in IPv4 `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16` or
 `127.0.0.0/8`, or IPv6 `fc00::/7`, `fe80::/10` or `::1`. It never contacts the internet,
 with one exception: when the user presses Check for updates or Update, it reaches GitHub over
-HTTPS for this repo's releases, as [ADR-0021](adr/0021-updates-from-github-releases.md)
+HTTPS for this repo's releases, as [ADR-0027](adr/0027-mac-updates.md)
 decides. Everything it sends to another PC, or to an agent on another machine
 ([ADR-0025](adr/0025-agent-window-capture-and-focus.md)), goes over the mutually authenticated, encrypted
 QUIC connection, except the mDNS advertisement. That carries the PC's name, fingerprint and

@@ -142,7 +142,7 @@ JControl never:
 - requires an account, a cloud service or a subscription;
 - sends anything off the local network, including telemetry or crash reports; the one
   exception is the update check and download the user asks for with a button, from this
-  repo's GitHub Releases ([ADR-0021](adr/0021-updates-from-github-releases.md));
+  repo's GitHub Releases ([ADR-0027](adr/0027-mac-updates.md));
 - sends anything unencrypted;
 - accepts input, clipboard data or files from a PC the user hasn't approved;
 - lets an agent see or control a PC unless that PC's user turned it on and approved the
