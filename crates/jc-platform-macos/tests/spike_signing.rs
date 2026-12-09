@@ -57,6 +57,12 @@ mod mac {
     }
 
     pub fn run() {
+        // It adds a keychain to the user's search list and loads a LaunchAgent for a moment:
+        // fine on a throwaway runner, not on a developer's Mac.
+        if std::env::var_os("CI").is_none() {
+            println!("M10-3 spike: runs only in CI (CI is unset)");
+            return;
+        }
         let dir = std::env::temp_dir().join(format!("jc-m10-3-{}", std::process::id()));
         fs::create_dir_all(&dir).expect("the spike folder");
         println!("== M10-3 spike in {}", dir.display());
@@ -184,6 +190,8 @@ mod mac {
                 path(&keychain),
             ],
         );
+        // codesign finds an identity only in a keychain on the user's search list.
+        let _listed = SearchList::add(&keychain)?;
         sh(
             "security",
             &["find-identity", "-v", "-p", "codesigning", path(&keychain)],
@@ -249,6 +257,33 @@ mod mac {
         println!("first:  {}", requirements[0]);
         println!("second: {}", requirements[1]);
         Some(!requirements[0].is_empty() && requirements[0] == requirements[1])
+    }
+
+    /// The user's keychain search list with one more keychain on it, put back on drop.
+    struct SearchList(Vec<String>);
+
+    impl SearchList {
+        fn add(keychain: &Path) -> Option<Self> {
+            let before: Vec<String> = sh("security", &["list-keychains", "-d", "user"])?
+                .lines()
+                .map(|l| l.trim().trim_matches('"').to_owned())
+                .filter(|l| !l.is_empty())
+                .collect();
+            let mut with: Vec<&str> = vec![path(keychain)];
+            with.extend(before.iter().map(String::as_str));
+            let mut args = vec!["list-keychains", "-d", "user", "-s"];
+            args.extend(with);
+            sh("security", &args)?;
+            Some(Self(before))
+        }
+    }
+
+    impl Drop for SearchList {
+        fn drop(&mut self) {
+            let mut args = vec!["list-keychains", "-d", "user", "-s"];
+            args.extend(self.0.iter().map(String::as_str));
+            sh("security", &args);
+        }
     }
 
     /// A `.app` bundle named `name` whose executable is a copy of `exe`.
