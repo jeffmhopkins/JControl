@@ -74,10 +74,10 @@ const STOP_WAIT: Duration = Duration::from_secs(2);
 /// else, as a plain call. Ending a drag stays on the calling thread, so the Escape it taps on
 /// Windows is queued ahead of the release the crossing injects next.
 #[cfg_attr(
-    not(any(windows, target_os = "linux", test)),
+    not(any(windows, target_os = "linux", target_os = "macos", test)),
     expect(
         dead_code,
-        reason = "only Windows and X11 have a drag reader; other desktops cross without files"
+        reason = "only Windows, X11 and macOS have a drag reader; other desktops cross without files"
     )
 )]
 #[derive(Debug)]
@@ -95,10 +95,10 @@ impl<D: DragDrop> DragDrop for OffRuntime<D> {
 
 /// Runs `call`, which may block, without stalling the runtime it is called on.
 #[cfg_attr(
-    not(any(windows, target_os = "linux", test)),
+    not(any(windows, target_os = "linux", target_os = "macos", test)),
     expect(
         dead_code,
-        reason = "only Windows and X11 have a drag reader; other desktops cross without files"
+        reason = "only Windows, X11 and macOS have a drag reader; other desktops cross without files"
     )
 )]
 fn blocking<T>(call: impl FnOnce() -> T) -> T {
@@ -111,8 +111,8 @@ fn blocking<T>(call: impl FnOnce() -> T) -> T {
 }
 
 /// This OS's drag reader for the input forwarding, or `None` where the desktop can't see a
-/// drag's files: then the pointer crosses without them. Windows and X11 have one; GNOME
-/// Wayland doesn't (M5-4).
+/// drag's files: then the pointer crosses without them. Windows, X11 and macOS (the drag
+/// pasteboard, M10-11) have one; GNOME Wayland doesn't (M5-4).
 pub(crate) fn drag_os() -> Option<Box<dyn DragDrop>> {
     #[cfg(windows)]
     {
@@ -138,7 +138,17 @@ pub(crate) fn drag_os() -> Option<Box<dyn DragDrop>> {
             }
         }
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(target_os = "macos")]
+    {
+        match jc_platform_macos::MacDragDrop::new() {
+            Ok(drag) => Some(Box::new(OffRuntime(drag))),
+            Err(e) => {
+                eprintln!("jcontrol: file drag is off: {e}");
+                None
+            }
+        }
+    }
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         None
     }

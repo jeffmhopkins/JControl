@@ -191,7 +191,9 @@ depends_on = ["ADR-0003"]
 - **Drag off the edge (M10-11).** AppKit tells only the destination window about a drag, so
   seeing one leave the screen needs a window at the edge that the drag enters. Spike before
   building, and ship the rest without it if it fails, as files on the clipboard still move
-  files.
+  files. The spike found a way with no window: the drag pasteboard, which any app may read
+  ([jc-platform-macos › Drag](../crates/jc-platform-macos.md#overview)); a real drag is
+  checked at M10-18.
 - **Permission friction.** Three permissions by hand, plus Local Network and "Open Anyway",
   before JControl works. The permissions page (M10-13) is what makes it bearable.
 - **Screen Recording reminders.** macOS asks again from time to time whether an app may

@@ -155,8 +155,9 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     reconnects to paired PCs; it turns the window's commands into `Peers` calls and its
     events into updates. Connect uses only a local IPv4 address the PC was heard on
     (R-NET-001). A failed Connect says whether the other PC never answered, which points at
-    its firewall, or answered and refused, as one no longer discoverable does. On Windows the pairings' tag secrets go to Credential Manager through
-    `keyring-core`, as `jc-net` keeps the identity. The identity is read before the runtime
+    its firewall, or answered and refused, as one no longer discoverable does. On Windows and macOS the pairings' tag secrets go to Credential Manager or the
+    login Keychain through `keyring-core` (`wire::pairing::os_keyring`, which `jcontrol mcp`
+    shares), as `jc-net` keeps the identity. The identity is read before the runtime
     starts, and every credential store call runs on a thread of its own with no tokio
     runtime current, since zbus would otherwise build the Secret Service connection on the
     runtime whose thread is blocked in the call; the runtime has two workers, so sessions
@@ -225,8 +226,8 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     landed or `None`). On
     Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
     the sessions move to the runtime's other worker while the forwarding waits, and so
-    does X11's, which can take as long; on GNOME Wayland a drag can't be read (M5-4), so
-    it crosses as a plain pointer.
+    does X11's, which can take as long; macOS's reads the drag pasteboard (M10-11); on
+    GNOME Wayland a drag can't be read (M5-4), so it crosses as a plain pointer.
     `linux.rs` wires GNOME Wayland. Input capture is the InputCapture portal; injection
     and the clipboard share one RemoteDesktop session. On a first run neither starts until
     the user presses the first-start page's button for it (`ShellCommand::AskPortal`); once
@@ -339,6 +340,12 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     autostart file of the same name; on, when a system-wide entry in `XDG_CONFIG_DIRS`
     already runs this program, is no user file at all, so the package's entry isn't masked.
     On Windows a Task Manager "Disabled" reads as off, and turning the switch on clears it.
+    On macOS the entry is a LaunchAgent, `~/Library/LaunchAgents/io.github.jeffmhopkins.jcontrol.plist`,
+    written from the `packaging/macos/` template with this program's path (XML-escaped) and
+    `--autostart`; off removes the file, so no stale LaunchAgent stays. launchd loads it at
+    the next sign-in; it isn't loaded when written, since its `RunAtLoad` would start a second
+    JControl beside the running one. The file handling (`src/autostart/macos.rs`) builds and
+    is tested on every OS.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
     menu, built from one OS-neutral model. Windows and macOS use `tray-icon` (on a Mac an
     `NSStatusItem` in the menu bar, drawn as on Windows); Linux uses `src/linux/`. Where there is no tray area, closing the window quits. While a transfer
@@ -365,7 +372,7 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     client starts ([ADR-0025](../adr/0025-agent-window-capture-and-focus.md)). `main.rs` runs it
     before anything else, with no window, tray or autostart. It runs `jc-mcp`'s server on
     stdio with the OS credential store for the agent's key (the Secret Service store behind
-    `OffRuntime` on Linux, Credential Manager on Windows), and writes to stderr only, since
+    `OffRuntime` on Linux, Credential Manager on Windows, the login Keychain on macOS), and writes to stderr only, since
     stdout carries MCP: whether the agent is paired, and on the first start its short
     fingerprint and colour squares' names, to compare with the pairing prompt. On Windows
     an MCP client's pipes are kept; with none, it writes to the console of the terminal
