@@ -4,8 +4,9 @@
 //!
 //! It runs without the test harness so that everything it prints shows in the check's log;
 //! the findings and the quoted output are in `design/m10-3/spike.md` in the project files.
-//! It fails only when a claim ADR-0023 relies on is false: the designated requirement differs
-//! between two builds, or a template isn't a valid property list. On any other OS it does
+//! It fails when a claim ADR-0023 relies on doesn't hold: a template isn't a valid property
+//! list, the two builds couldn't both be signed or their designated requirements differ, or
+//! the LaunchAgent didn't start the program with `--autostart`. On any other OS it does
 //! nothing.
 //!
 //! It never touches the login keychain: the certificate lives in a throwaway keychain in a
@@ -71,16 +72,25 @@ mod mac {
         let templates = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/macos");
         let plists_ok = check_templates(&templates);
         let requirement_ok = signing(&dir, &templates);
-        launch_agent(&dir, &templates);
+        let launched = launch_agent(&dir, &templates);
 
         let _ = fs::remove_dir_all(&dir);
         println!("== templates valid: {plists_ok}");
         println!("== designated requirement stable: {requirement_ok:?}");
+        println!("== LaunchAgent started the program: {launched}");
         assert!(plists_ok, "a template isn't a valid property list");
         assert_ne!(
+            requirement_ok, None,
+            "the two builds couldn't both be signed: see the log above"
+        );
+        assert_eq!(
             requirement_ok,
-            Some(false),
+            Some(true),
             "the designated requirement changed between two builds"
+        );
+        assert!(
+            launched,
+            "the LaunchAgent didn't start the program with --autostart"
         );
     }
 
@@ -302,14 +312,14 @@ mod mac {
     }
 
     /// Loads the LaunchAgent template into the runner's GUI session, pointing at a script
-    /// that leaves a mark, and checks the mark appears.
-    fn launch_agent(dir: &Path, templates: &Path) {
+    /// that leaves a mark, and whether the mark shows the program started with `--autostart`.
+    fn launch_agent(dir: &Path, templates: &Path) -> bool {
         println!("== 3. LaunchAgent");
         let mark = dir.join("started");
         let script = dir.join("start.sh");
         let label = format!("{BUNDLE_ID}.spike");
         let Ok(template) = fs::read_to_string(templates.join(format!("{BUNDLE_ID}.plist"))) else {
-            return;
+            return false;
         };
         let _ = fs::write(
             &script,
@@ -332,10 +342,17 @@ mod mac {
         sh("launchctl", &["bootstrap", &domain, path(&plist)]);
         std::thread::sleep(std::time::Duration::from_secs(3));
         sh("launchctl", &["print", &format!("{domain}/{label}")]);
-        match fs::read_to_string(&mark) {
-            Ok(args) => println!("LaunchAgent ran the program with: {}", args.trim()),
-            Err(e) => println!("LaunchAgent left no mark: {e}"),
-        }
+        let launched = match fs::read_to_string(&mark) {
+            Ok(args) => {
+                println!("LaunchAgent ran the program with: {}", args.trim());
+                args.split_whitespace().any(|a| a == "--autostart")
+            }
+            Err(e) => {
+                println!("LaunchAgent left no mark: {e}");
+                false
+            }
+        };
         sh("launchctl", &["bootout", &format!("{domain}/{label}")]);
+        launched
     }
 }
