@@ -1285,7 +1285,7 @@ stamp = { hash = "b3:1cdefe5f5fa22b08", by = "agent:builder-mac-preview", note =
 stamp = { hash = "b3:2db303522176ac3e", by = "agent:builder-M10-9", note = "Re-read the table against M10-9: the Clipboard row (NSPasteboard.general polled on changeCount, no permission, text, PNG and TIFF, public.file-url lists) matches what was built; the Boundaries edit only adds the clipboard conversions to the plain functions" }
 
 ["DESIGN-MACOS#platform"."dep:ARCH#processes"]
-stamp = { hash = "b3:eecc9702c022f8b0", by = "agent:docs-staleness", note = "Drag row now says the drag pasteboard plus a posted Escape needing Accessibility, per M10-11's spike and jc-platform-macos src/drag; ARCH#processes gained the macOS main-thread event loop, which the Menu bar row already says" }
+stamp = { hash = "b3:23d38f59f8de6ac5", by = "agent:builder-secure-desktop", note = "Process-model change adds only an opt-in Windows SYSTEM helper (ADR-0030); the macOS table names no service and is unaffected" }
 
 ["DESIGN-MACOS#scope"."body"]
 stamp = { hash = "b3:12bad102699a6166", by = "agent:builder-mac-preview", note = "Re-read against ADR-0028: the 'released only once tested' bullet now says releases offer the Mac file as an untested preview until the M10 demo passes" }

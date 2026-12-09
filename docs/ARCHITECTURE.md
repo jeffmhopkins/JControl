@@ -93,8 +93,12 @@ One Rust workspace. Each crate owns one thing:
 <!-- @section
 -->
 
-- One long-running process per PC, running in the user's session, started at sign-in. No service, no
-  admin rights ([PRODUCT › Never-rules](PRODUCT.md#never)).
+- One long-running process per PC, running in the user's session, started at sign-in, with
+  no admin rights ([PRODUCT › Never-rules](PRODUCT.md#never)). The one exception, on Windows
+  and only if the user turns it on, is the secure-desktop helper: a `SYSTEM` service in
+  `Program Files` that starts one helper process in the console session to inject what the
+  user's JControl hands it over a local pipe while the lock screen, a UAC prompt or an
+  elevated window has input ([ADR-0030](adr/0030-secure-desktop-helper.md)).
 - A `tokio` runtime runs networking, discovery and transfers. Input capture runs on its own
   OS thread (on Windows, the thread with the low-level hooks' message loop), and hands
   events to the runtime through a bounded channel; nothing on that thread blocks on the
