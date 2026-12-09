@@ -682,7 +682,7 @@ stamp = { hash = "b3:fed56b9b6bb591b5", by = "agent:builder-M10-9", note = "Re-r
 stamp = { hash = "b3:d657633d556b9840", by = "agent:builder-M10-9", note = "Re-read against M10-9: Owns now lists the clipboard, Depends on names png, tiff, objc2-foundation and objc2-app-kit, and the new Clipboard bullet matches src/clipboard (pasteboard types, TIFF decode limits, file-url items, 250 ms changeCount watcher, no-echo filter); the rest still holds" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/displays.rs"]
-stamp = { hash = "b3:8a11243c3141a04d", by = "agent:docs-staleness", note = "Header comments only: lib.rs names the permissions, displays.rs drops the M10-12 promise as the section now does, screen/mod.rs says window capture/focus answer Unsupported, matching the section's Screen bullet" }
+stamp = { hash = "b3:76af51b691c0d56e", by = "agent:docs-staleness", note = "displays.rs header reworded (#245 round 1 N3): it is AppKit's display name that isn't read yet, not the thread; the section's naming claim is unchanged" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/drag/mod.rs"]
 stamp = { hash = "b3:df00a424e5e0e62b", by = "agent:m10-builder", note = "Added the Drag bullet (drag pasteboard, press watcher, Escape to end, receiving through jc-core) against src/drag; Owns line names drag reading; plain list includes drag/mod.rs" }
