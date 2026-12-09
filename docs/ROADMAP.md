@@ -108,6 +108,21 @@ The optional MCP server of [ADR-0024](adr/0024-network-agents.md): the MCP tab, 
 
 **Demo:** With MCP off, an agent's call is refused. The user turns it on and pairs Claude Desktop on one Windows PC; the agent takes a screenshot of the other paired PC, clicks into Notepad there and types, while that PC shows the banner; moving the real mouse stops it, and the log lists each step.
 
+<a id="m10"></a>
+## M10: macOS
+<!-- @section
+depends_on = ["ADR-0023"]
+-->
+
+Everything M1 to M4 delivered, and agent control over MCP, on macOS 14 and later on Apple
+Silicon, through a new `jc-platform-macos` crate, a menu bar app and a self-signed `.app`
+([ADR-0023](adr/0023-macos-support.md)). The items, order and risks are in
+[macOS support](design/macos.md). Its code merges once it builds and passes unit tests on
+the hosted macOS runner; no release offers a Mac file until the demo passes on a real Mac,
+which the maintainer doesn't have yet.
+
+**Demo:** The M1 to M4 demos pass between a Mac and a Windows PC, and between a Mac and the Ubuntu PC, in both directions; then the M9 demo passes with the agent on the Mac.
+
 <a id="endgame"></a>
 ## What's left
 <!-- @section

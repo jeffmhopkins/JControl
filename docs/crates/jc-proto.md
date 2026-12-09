@@ -62,7 +62,7 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   chunk's `Debug` form shows its size, never its bytes. The `Files` format's bytes are an
   encoded `ClipboardFiles`: each `ClipboardFile`'s name (never a path) and length, at most
   `MAX_CLIPBOARD_FILES` files and `MAX_CLIPBOARD_FILES_LEN` bytes together
-  ([ADR-0020](../adr/0020-files-on-the-shared-clipboard.md)); the files travel on transfer
+  ([ADR-0023](../adr/0023-macos-support.md)); the files travel on transfer
   streams. A `ClipboardFile`'s `Debug` form shows its size, never its name.
 - `msg::transfer`: the frames on a file transfer's own stream, never on the control stream.
   The sender sends a `TransferFrame::Offer` (the file's name, untrusted, and its size), then

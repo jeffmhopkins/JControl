@@ -193,7 +193,7 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0024"]
     clipboard backend, clipboard sharing is off and the rest runs. `for_agents` hands the
     agent wiring a writer for `set_clipboard`, which writes on the sync thread through
     `ClipboardSync::write_unshared`, so it is never shared on. `connect_files` joins it to
-    `transfer.rs` for copied files ([ADR-0020](../adr/0020-files-on-the-shared-clipboard.md)):
+    `transfer.rs` for copied files ([ADR-0023](../adr/0023-macos-support.md)):
     once a copy's list has gone out, its paced task hands the files to the transfer wiring,
     and each file a peer sent is reported back once it has landed or failed, so the landed
     files of a peer's copy go on the clipboard once all are settled. A newer local copy

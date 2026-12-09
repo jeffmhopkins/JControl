@@ -243,7 +243,7 @@ landing, and is never sent on. `Outgoing::send` sends a copy's messages one fram
 session; input waits behind chunks already buffered on that ordered stream, so the wiring
 paces a large copy. A chunk over `CLIPBOARD_CHUNK_LEN` drops the copy.
 
-Copied files ([ADR-0020](../adr/0020-files-on-the-shared-clipboard.md)) are read before
+Copied files ([ADR-0023](../adr/0023-macos-support.md)) are read before
 text, since a Linux file manager offers their paths as text too. The only I/O the sync
 does itself is reading their sizes: folders and unreadable files are left out, and a copy
 over `MAX_CLIPBOARD_FILES` files or `MAX_CLIPBOARD_FILES_LEN` bytes isn't sent. The copy
