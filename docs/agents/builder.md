@@ -164,5 +164,9 @@ queues it again.
 - Commit without your `Claude-Session:` trailer, or open a PR whose body doesn't end with it.
 - Edit `docs/progress.toml`; the planner owns it.
 - Push to another row's branch.
+- Run a workflow that your unreviewed branch adds or changes (`.github/workflows/**`,
+  `.github/actions/**`), even as a dry run or by dispatching it on your branch, without the
+  maintainer's own words naming it. CI runs it once review and the maintainer's approval
+  allow.
 - Verify a section you didn't re-read, or claim a test ran when it didn't.
 - Post status in your own thread.
