@@ -2,7 +2,9 @@
 //! the monitor each is mostly on, in that monitor's pixels, the coordinates a screenshot
 //! of it and the pointer tools take.
 
-use jc_proto::msg::{AgentWindow, MAX_AGENT_WINDOWS, MAX_WINDOW_TEXT_LEN, Monitor};
+use jc_proto::msg::{
+    AgentWindow, MAX_AGENT_WINDOWS, MAX_WINDOW_TEXT_LEN, Monitor, Position, WindowPlace,
+};
 
 use super::cap;
 use crate::platform::DesktopWindow;
@@ -29,10 +31,45 @@ pub(super) fn place(listed: Vec<DesktopWindow>, monitors: &[Monitor]) -> Vec<Age
                 y: rect.1,
                 width: rect.2,
                 height: rect.3,
+                window: window.id,
             })
         })
         .take(MAX_AGENT_WINDOWS)
         .collect()
+}
+
+/// Where a window's image, `width` by `height` pixels from `origin` on the virtual desktop,
+/// lies (ADR-0025): its corner in the pixels of the monitor of `monitors` it overlaps most,
+/// or `None` when it is on no monitor.
+pub(super) fn locate(
+    origin: Position,
+    width: u32,
+    height: u32,
+    monitors: &[Monitor],
+) -> Option<WindowPlace> {
+    let area = DesktopWindow {
+        title: String::new(),
+        program: String::new(),
+        focused: false,
+        origin,
+        width,
+        height,
+        id: 0,
+    };
+    let (index, monitor) = monitors
+        .iter()
+        .enumerate()
+        .filter_map(|(index, monitor)| {
+            let rect = overlap(&area, monitor)?;
+            Some(((index, monitor), u64::from(rect.2) * u64::from(rect.3)))
+        })
+        .max_by_key(|(_, size)| *size)?
+        .0;
+    Some(WindowPlace {
+        monitor: u16::try_from(index).ok()?,
+        x: i32::try_from(i64::from(origin.x) - i64::from(monitor.origin.x)).ok()?,
+        y: i32::try_from(i64::from(origin.y) - i64::from(monitor.origin.y)).ok()?,
+    })
 }
 
 /// Whether a window list a peer sent keeps to the limits.
@@ -91,6 +128,7 @@ mod tests {
             origin: Position { x, y },
             width,
             height,
+            id: 7,
         }
     }
 
@@ -109,6 +147,29 @@ mod tests {
             (1, 120, 100, 800, 600)
         );
         assert_eq!((w.title.as_str(), w.program.as_str()), ("left", "app"));
+        assert_eq!(w.window, 7);
+    }
+
+    #[test]
+    fn a_window_image_is_placed_whole_on_the_monitor_it_is_mostly_on() {
+        // 300 pixels on monitor 1, 500 on monitor 0: its corner is left of monitor 0.
+        assert_eq!(
+            locate(Position { x: -300, y: -8 }, 800, 400, &two()),
+            Some(WindowPlace {
+                monitor: 0,
+                x: -300,
+                y: -8
+            })
+        );
+        assert_eq!(
+            locate(Position { x: -1800, y: 100 }, 800, 600, &two()),
+            Some(WindowPlace {
+                monitor: 1,
+                x: 120,
+                y: 100
+            })
+        );
+        assert_eq!(locate(Position { x: 5000, y: 0 }, 10, 10, &two()), None);
     }
 
     #[test]
