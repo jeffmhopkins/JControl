@@ -45,10 +45,13 @@ What it can trust:
 - **On the Mac, the app's own signature.** Every Mac release is signed with the same
   self-signed certificate (ADR-0026), and the running app carries that signature. Requiring
   the new bundle to satisfy the running app's designated requirement (its bundle id and the
-  certificate's hash) means only a bundle signed with the maintainer's key, which lives in a
-  secret only `main` can read, replaces the app. That is more than the digest gives: a
-  release published from a stolen GitHub account still can't replace the Mac app without the
-  key.
+  certificate's hash) means only a bundle signed with that key replaces the app. The key is
+  a GitHub environment secret that only a release workflow run from `main` can read, so this
+  does not guard against a stolen GitHub account: whoever controls the maintainer's account
+  can push to `main`, or change the environment's branch rule, and run the release workflow
+  to sign anything. What it adds is narrower: it refuses a bundle that wasn't signed by the
+  release workflow with that key, such as a file uploaded by a token that can change
+  releases but can't run a workflow on `main`, or an asset altered after the build.
 
 How each installer can update in place:
 
@@ -134,17 +137,19 @@ What data leaves the PC and when JControl asks for rights are maintainer tier
 ### Positive
 - Updating a PC is two presses, with no prompt on Windows or macOS and one password on
   Ubuntu.
-- A Mac update keeps every permission grant, and replaces the app only with a bundle signed
-  by the maintainer's own certificate.
+- A Mac update keeps every permission grant, and replaces the app only with a bundle that
+  the release workflow signed with the project's key, so an asset uploaded or altered by
+  anything but that workflow is refused.
 - Nothing is sent anywhere until the user asks, and then only to GitHub (and, on Ubuntu,
   to the system's own package sources if a new version needs a new dependency).
 - A stranger on the same LAN can't inject input, read the clipboard or send files without
   the user's Approve.
 
 ### Negative
-- On Windows and Ubuntu the update is as trustworthy as the maintainer's GitHub account:
-  anyone who can publish a release there can put code on every PC that presses Update. A
-  signing key the maintainer keeps off GitHub would close that; adding one is a later ADR.
+- The update is as trustworthy as the maintainer's GitHub account, on every platform:
+  anyone who can publish a release there can put code on every PC that presses Update. On
+  the Mac they need to run the release workflow from `main` too, which that account can do.
+  A signing key the maintainer keeps off GitHub would close that; adding one is a later ADR.
 - A Mac app in a folder the user can't write (Applications, for a standard user) can't
   update itself; the user downloads the new `.zip` by hand. A new signing certificate, should
   the key be lost, can't update itself either: the user installs that release by hand.

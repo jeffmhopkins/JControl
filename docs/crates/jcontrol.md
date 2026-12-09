@@ -170,6 +170,9 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     old one back if that fails), deletes the folder, and starts the new app with `open` once
     this process has gone. Any failure, an unwritable folder included, leaves the running
     app as it was.
+    It first removes any `.JControl-update-*` folder an earlier, interrupted update left
+    there, and an app macOS runs translocated (never moved out of its download folder) is
+    told to move to Applications first.
   - `src/wire/`: the core thread, one module per wiring row. `pairing.rs` loads the settings
     (named after the PC on first run), the identity and the credential store (an identity
     just replaced, which changed this PC's id, removes every pairing, since no peer accepts

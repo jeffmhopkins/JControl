@@ -148,6 +148,33 @@ mod mac {
             .then(|| app.to_path_buf())
     }
 
+    /// The unzip folder's name beside the app, before the process id.
+    const STAGE_PREFIX: &str = ".JControl-update-";
+
+    /// Removes unzip folders an earlier update left beside the app when it was stopped part
+    /// way, its own included. Only folders with JControl's own prefix are touched.
+    fn remove_leftovers(folder: &Path) {
+        let Ok(entries) = fs::read_dir(folder) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let stale = entry
+                .file_name()
+                .to_str()
+                .is_some_and(|n| n.starts_with(STAGE_PREFIX));
+            if stale && entry.file_type().is_ok_and(|t| t.is_dir()) {
+                let _ = fs::remove_dir_all(entry.path());
+            }
+        }
+    }
+
+    /// Whether macOS runs `app` from App Translocation's read-only copy: a downloaded app
+    /// that was opened where it was unzipped, never moved.
+    pub(super) fn is_translocated(app: &Path) -> bool {
+        app.components()
+            .any(|c| c.as_os_str() == "AppTranslocation")
+    }
+
     fn failed(what: &str, e: impl std::fmt::Display) -> UpdateError {
         UpdateError::Install(format!("{what}: {e}. Nothing was changed."))
     }
@@ -163,15 +190,20 @@ mod mac {
         let folder = app
             .parent()
             .ok_or_else(|| failed("Couldn't find the app's folder", app.display()))?;
-        let stage = folder.join(format!(".JControl-update-{}", std::process::id()));
-        // A leftover from an update that stopped part way; a missing one is fine.
-        let _ = fs::remove_dir_all(&stage);
+        let stage = folder.join(format!("{STAGE_PREFIX}{}", std::process::id()));
+        remove_leftovers(folder);
         fs::create_dir(&stage).map_err(|e| {
-            UpdateError::Install(format!(
-                "JControl can't update itself in {} ({e}). Download the new version from the \
-                 releases page and replace the app by hand.",
-                folder.display()
-            ))
+            UpdateError::Install(if is_translocated(app) {
+                "macOS is running JControl from a temporary copy, so it can't update itself. \
+                 Move JControl to Applications, open it from there, and update again."
+                    .to_owned()
+            } else {
+                format!(
+                    "JControl can't update itself in {} ({e}). Download the new version from \
+                     the releases page and replace the app by hand.",
+                    folder.display()
+                )
+            })
         })?;
         let swapped = stage_and_swap(zip, app, &stage, unzip, verify);
         // The old bundle (moved into the unzip folder by the swap) goes with it.
@@ -297,7 +329,7 @@ mod tests {
         use std::fs;
         use std::path::{Path, PathBuf};
 
-        use super::super::mac::{bundle_of, designated, install, swap};
+        use super::super::mac::{bundle_of, designated, install, is_translocated, swap};
 
         /// A fake bundle at `app` whose executable holds `marker`.
         fn bundle(app: &Path, marker: &str) {
@@ -414,6 +446,26 @@ mod tests {
             let ok = |_: &Path| Ok(());
             let e = install(&blocker, &app, &unzip_to("new"), &ok).unwrap_err();
             assert!(e.to_string().contains("can't update itself"), "{e}");
+        }
+
+        #[test]
+        fn removes_an_earlier_updates_leftover_folder() {
+            let (dir, app, zip) = setup();
+            let leftover = dir.path().join(".JControl-update-1");
+            fs::create_dir_all(leftover.join("new")).unwrap();
+            fs::write(dir.path().join(".JControl-update-note"), "a file, kept").unwrap();
+            install(&zip, &app, &unzip_to("new"), &|_: &Path| Ok(())).unwrap();
+            assert!(!leftover.exists());
+            assert!(dir.path().join(".JControl-update-note").exists());
+            assert_eq!(marker(&app), "new");
+        }
+
+        #[test]
+        fn knows_a_translocated_app() {
+            assert!(is_translocated(Path::new(
+                "/private/var/folders/x/T/AppTranslocation/1A2B/d/JControl.app"
+            )));
+            assert!(!is_translocated(Path::new("/Applications/JControl.app")));
         }
 
         #[test]
