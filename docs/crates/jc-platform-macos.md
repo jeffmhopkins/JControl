@@ -21,9 +21,8 @@ depends_on = ["ADR-0014", "ADR-0023"]
 -->
 
 - **Owns:** the monitor list on macOS, the key map between scan codes and macOS's
-  virtual key codes, the clipboard, input injection, and screenshots and the window list
-  for agents; input capture and drag follow (M10-7 and M10-11), implementing `jc-core`'s
-  traits.
+  virtual key codes, input capture, the clipboard, input injection, and screenshots and
+  the window list for agents; drag follows (M10-11), implementing `jc-core`'s traits.
 - **Never:** holds session state.
 - **Depends on:** `jc-core`, `png` and `tiff` everywhere, and only when building for macOS
   the objc2 project's bindings: `objc2-core-graphics`, `objc2-core-foundation`,
@@ -34,7 +33,8 @@ depends_on = ["ADR-0014", "ADR-0023"]
 
 Unlike the Windows crate, the parts that are plain functions build on every OS, so Linux
 CI runs their tests: `src/keymap.rs`, `src/geometry.rs`, `src/clipboard/convert.rs`,
-`src/clipboard/change.rs`, `src/inject/events.rs`, `src/inject/position.rs`,
+`src/clipboard/change.rs`, `src/capture/route.rs`, `src/inject/events.rs`,
+`src/inject/position.rs`,
 `src/screen/image.rs` and `src/screen/layout.rs`. Everything that calls macOS compiles only
 there (`#[cfg(target_os = "macos")]`), and the `test-macos` check lints and
 tests it on the hosted Apple Silicon runner. Nothing that needs a real display, event tap
@@ -60,6 +60,31 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   then left to right. A display is named "Built-in Display" or "Display" and its place,
   until the menu bar app can ask AppKit for its name (M10-12). Changes are found by reading
   the list every two seconds on a `jc-mac-displays` thread, stopped and joined on drop.
+- **Capture** (`src/capture/`): `MacCapture` implements `InputCapture` with a Core
+  Graphics event tap at the HID level, on a `jc-mac-capture` thread with its own run loop,
+  stopped and joined on drop. It needs Input Monitoring to listen, checked with
+  `CGPreflightListenEventAccess` only (asking is M10-13's page); without it `start` returns
+  `Denied`. Swallowing needs an active tap, which macOS allows only with Accessibility;
+  with Input Monitoring alone the tap listens, and a request to swallow is answered with
+  `CaptureLost`. The callback never waits (R-INPUT-002): whether to swallow and whether the
+  pointer is hidden are atomics, and a new sink comes through a channel it drains.
+  `route.rs` decodes each event and routes it by the same rules as Windows, so a key or
+  button comes up where it went down: a modifier is down while its side's bit is set (its
+  flag on a keyboard without side bits), Caps Lock's one flags change is a press and a
+  release, Fn is left out, a wheel turns by lines and a touchpad by pixels at ten to a
+  line, and the local pointer is reported in desktop pixels through `position.rs`'s
+  `pixel_of`, the way back from injection's `point_of`. Events posted by software, ours
+  included, pass and only report the pointer. Swallowing moves the pointer to the centre
+  of the main display and holds it there (`CGAssociateMouseAndMouseCursorPosition`), so
+  the Dock and hot corners stay quiet; motion is read from each event's deltas, scaled by
+  that display's pixels per point, the parts of a pixel kept for the next move. Giving
+  input back puts the pointer where it was. Hiding is `CGDisplayHideCursor`, shown again
+  on the first local move after swallowing ends, on `stop` and on drop; whether macOS
+  hides it for an app that isn't frontmost is checked on a real Mac (M10-18). While
+  Secure Event Input is on (Carbon's `IsSecureEventInputEnabled`: a password field has
+  focus), keys skip every tap, so swallowing ends with `CaptureLost`, as Windows ends it
+  at the secure desktop. A tap macOS turned off for a slow callback or for user input is
+  turned back on, and the second also ends swallowing with `CaptureLost`.
 - **Clipboard** (`src/clipboard/`): `MacClipboard` implements `Clipboard` on the general
   `NSPasteboard`, with no `unsafe`. Text is `public.utf8-plain-text`. Images are read from
   `public.png`, else from `public.tiff` decoded in pure Rust (grey or RGB, with or without
