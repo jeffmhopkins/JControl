@@ -44,7 +44,7 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     on a Mac, Permissions above About), the page beside it, and the rule that it opens on
     Pairing once a PC is paired, otherwise on This PC. On a Mac the shell reads the
     permissions on the frames it draws, at most once a second and Local Network's probe every
-    ten seconds, ticking the window once a second only while Permissions shows
+    ten seconds, ticking the window once a second only while Permissions is on screen (not hidden to the tray or minimized)
     (`permissions::poll`); while Input
     Monitoring or Accessibility is missing the window opens on Permissions instead, the
     first reading that finds one missing brings it there, and the rail's Permissions item
