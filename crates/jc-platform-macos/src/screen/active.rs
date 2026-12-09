@@ -10,6 +10,7 @@ use jc_core::platform::PlatformError;
 use objc2_core_graphics::{
     CGDirectDisplayID, CGDisplayBounds, CGDisplayMirrorsDisplay, CGDisplayPixelsHigh,
     CGDisplayPixelsWide, CGDisplayRotation, CGError, CGGetActiveDisplayList, CGMainDisplayID,
+    kCGNullDirectDisplay,
 };
 
 use crate::geometry::DisplayInfo;
@@ -35,7 +36,7 @@ pub(super) fn displays() -> Result<Vec<(CGDirectDisplayID, DisplayInfo)>, Platfo
     let main = CGMainDisplayID();
     Ok(ids
         .into_iter()
-        .filter(|&id| CGDisplayMirrorsDisplay(id) == 0)
+        .filter(|&id| CGDisplayMirrorsDisplay(id) == kCGNullDirectDisplay)
         .map(|id| {
             let bounds = CGDisplayBounds(id);
             let info = DisplayInfo {
