@@ -25,6 +25,7 @@ jc-core = { path = "crates/jc-core" }
 jc-mcp = { path = "crates/jc-mcp" }
 jc-platform-windows = { path = "crates/jc-platform-windows" }
 jc-platform-linux = { path = "crates/jc-platform-linux" }
+jc-platform-macos = { path = "crates/jc-platform-macos" }
 
 # Third-party, one line per crate (R-DEP-002 justifies each in its PR).
 mdns-sd = { version = "0.22", default-features = false, features = ["async"] }
@@ -41,6 +42,7 @@ tokio = { version = "1", default-features = false, features = ["rt", "sync", "ti
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 windows-sys = "0.61.2"
 png = "0.18"
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std"] }
 x11rb = { version = "0.14", features = ["randr", "xfixes", "xinput", "xtest"] }
 
 # The stack's lint table (stacks/rust/README.md#lints). Every crate sets `[lints] workspace = true`.
