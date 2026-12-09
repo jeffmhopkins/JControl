@@ -138,3 +138,119 @@ fn an_area_off_the_root_is_an_os_error() {
         Err(PlatformError::Unsupported(_))
     ));
 }
+
+/// Makes a mapped `width` by `height` window at (`x`, `y`) filled with `pixel`.
+fn filled(
+    conn: &impl Connection,
+    root: Window,
+    (x, y, width, height): (i16, i16, u16, u16),
+    pixel: u32,
+) -> Window {
+    let window = conn.generate_id().expect("an id");
+    conn.create_window(
+        COPY_DEPTH_FROM_PARENT,
+        window,
+        root,
+        x,
+        y,
+        width,
+        height,
+        0,
+        WindowClass::INPUT_OUTPUT,
+        0,
+        &CreateWindowAux::new().background_pixel(pixel),
+    )
+    .expect("window");
+    conn.map_window(window).expect("mapped");
+    window
+}
+
+/// Lists `windows` bottom to top, as a window manager would.
+fn stack(conn: &impl Connection, root: Window, windows: &[Window]) {
+    let atom = conn
+        .intern_atom(false, b"_NET_CLIENT_LIST_STACKING")
+        .expect("intern")
+        .reply()
+        .expect("atom")
+        .atom;
+    conn.change_property32(
+        x11rb::protocol::xproto::PropMode::REPLACE,
+        root,
+        atom,
+        x11rb::protocol::xproto::AtomEnum::WINDOW,
+        windows,
+    )
+    .expect("stacking");
+    conn.sync().expect("synced");
+}
+
+#[test]
+fn a_covered_window_captures_its_own_pixels_and_its_place() {
+    let x = Xvfb::start();
+    let (conn, root) = open(Some(&x.display)).expect("connected");
+    let screen = &conn.setup().roots[0];
+    let (white, black) = (screen.white_pixel, screen.black_pixel);
+    // A white window at (100, 50), covered on its left half by a black one.
+    let below = filled(&conn, root, (100, 50, 80, 40), white);
+    let above = filled(&conn, root, (60, 40, 80, 60), black);
+    stack(&conn, root, &[below, above]);
+
+    let mut screen = X11Screen::connect(Some(&x.display)).expect("a screen");
+    let captured = screen
+        .capture_window(u64::from(below))
+        .expect("a window screenshot");
+    assert_eq!(captured.origin, Position { x: 100, y: 50 });
+    assert_eq!((captured.shot.width, captured.shot.height), (80, 40));
+    let image = decode(&captured.shot.png);
+    assert_eq!((image.width, image.height), (80, 40));
+    // The covered part is the window's own white, not the black window on top.
+    assert_eq!(at(&image, 5, 5), [255, 255, 255]);
+    assert_eq!(at(&image, 79, 39), [255, 255, 255]);
+    // The screen there still shows the window on top.
+    let shown = decode(
+        &screen
+            .capture(&monitor(100, 50, 80, 40))
+            .expect("a screenshot")
+            .png,
+    );
+    assert_eq!(at(&shown, 5, 5), [0, 0, 0]);
+}
+
+#[test]
+fn a_minimized_or_unknown_window_is_not_captured() {
+    let x = Xvfb::start();
+    let (conn, root) = open(Some(&x.display)).expect("connected");
+    let shown = filled(&conn, root, (0, 0, 10, 10), 0);
+    let minimized = filled(&conn, root, (0, 0, 10, 10), 0);
+    let atom = |name: &[u8]| {
+        conn.intern_atom(false, name)
+            .expect("intern")
+            .reply()
+            .expect("atom")
+            .atom
+    };
+    conn.change_property32(
+        x11rb::protocol::xproto::PropMode::REPLACE,
+        minimized,
+        atom(b"_NET_WM_STATE"),
+        x11rb::protocol::xproto::AtomEnum::ATOM,
+        &[atom(b"_NET_WM_STATE_HIDDEN")],
+    )
+    .expect("state");
+    stack(&conn, root, &[shown, minimized]);
+
+    let mut screen = X11Screen::connect(Some(&x.display)).expect("a screen");
+    assert_eq!(
+        screen.capture_window(u64::from(minimized)),
+        Err(PlatformError::Minimized)
+    );
+    assert_eq!(
+        screen.capture_window(u64::from(u32::MAX) + 1),
+        Err(PlatformError::NoSuchWindow)
+    );
+    assert_eq!(
+        screen.capture_window(u64::from(root)),
+        Err(PlatformError::NoSuchWindow)
+    );
+    assert_eq!(screen.focus_window(u64::from(shown)), Ok(()));
+}

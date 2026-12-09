@@ -27,7 +27,7 @@ use ashpd::desktop::ResponseError;
 use ashpd::desktop::screenshot::Screenshot as PortalScreenshot;
 use jc_core::msg::Monitor;
 use jc_core::platform::{
-    DesktopWindow, Displays, NO_WINDOW_LIST, PlatformError, ScreenCapture, Screenshot,
+    DesktopWindow, Displays, NO_WINDOW_LIST, PlatformError, ScreenCapture, Screenshot, WindowShot,
 };
 
 /// How long one screenshot may take, a first prompt included.
@@ -77,6 +77,18 @@ impl<D: Displays> ScreenCapture for PortalScreen<D> {
     /// Always [`PlatformError::Unsupported`]: Wayland gives no program the other programs'
     /// windows (ADR-0022).
     fn windows(&mut self) -> Result<Vec<DesktopWindow>, PlatformError> {
+        Err(PlatformError::Unsupported(NO_WINDOW_LIST))
+    }
+
+    /// # Errors
+    /// Always [`PlatformError::Unsupported`], as for [`ScreenCapture::windows`] (ADR-0025).
+    fn capture_window(&mut self, _id: u64) -> Result<WindowShot, PlatformError> {
+        Err(PlatformError::Unsupported(NO_WINDOW_LIST))
+    }
+
+    /// # Errors
+    /// Always [`PlatformError::Unsupported`], as for [`ScreenCapture::windows`] (ADR-0025).
+    fn focus_window(&mut self, _id: u64) -> Result<(), PlatformError> {
         Err(PlatformError::Unsupported(NO_WINDOW_LIST))
     }
 }

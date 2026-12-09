@@ -1692,6 +1692,14 @@ fn to_reply(result: AgentResult, pc: String) -> Reply {
             width: shot.width,
             height: shot.height,
         }),
+        AgentResult::WindowShot { shot, place } => Reply::WindowShot {
+            shot: Screenshot {
+                png: shot.png,
+                width: shot.width,
+                height: shot.height,
+            },
+            place,
+        },
         AgentResult::Refused(why) => Reply::Refused { pc, why },
         AgentResult::Failed(why) => Reply::Failed(why),
         // `file_accepted` answers a file; this is never reached.
@@ -1799,6 +1807,8 @@ fn describe(entry: &AuditEntry, pc: &str) -> String {
             format!("Listed {count} windows on {pc}")
         }
         AuditAction::ListWindows { count: None } => format!("Listed the windows of {pc}"),
+        AuditAction::ScreenshotWindow { .. } => format!("Screenshot of a window on {pc}"),
+        AuditAction::FocusWindow => format!("Brought a window to the front on {pc}"),
         AuditAction::Screenshot { .. } => format!("Screenshot of {pc}{monitor}"),
         AuditAction::MouseMove => format!("Mouse move on {pc}{monitor}"),
         AuditAction::MouseClick => format!("Click on {pc}{monitor}"),
@@ -1891,6 +1901,14 @@ impl ScreenCapture for Unsupported {
     }
 
     fn windows(&mut self) -> Result<Vec<jc_core::platform::DesktopWindow>, PlatformError> {
+        Err(self.0.clone())
+    }
+
+    fn capture_window(&mut self, _: u64) -> Result<jc_core::platform::WindowShot, PlatformError> {
+        Err(self.0.clone())
+    }
+
+    fn focus_window(&mut self, _: u64) -> Result<(), PlatformError> {
         Err(self.0.clone())
     }
 }

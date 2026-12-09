@@ -129,5 +129,7 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   their application. Their bounds, in points, are placed in pixels from the origin of the
   display each is mostly on, by that display's scale, as the monitor list places
   monitors (`src/screen/layout.rs`), so a window's pixels within its monitor are that
-  monitor's screenshot pixels on a Retina display too. A display mirroring another is left
-  out. Nothing is kept between calls.
+  monitor's screenshot pixels on a Retina display too. Each window's id is its
+  `kCGWindowNumber` (`CGWindowID`, ADR-0025). `screenshot_window` and `focus_window` answer
+  `Unsupported` on a Mac for now. A display mirroring another is left out. Nothing is kept
+  between calls.

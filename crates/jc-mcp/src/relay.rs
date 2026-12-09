@@ -14,13 +14,13 @@
 //! the link's hellos agree on `PROTOCOL_VERSION`; so a change here that alters their
 //! encoding bumps both [`LOCAL_VERSION`] and `PROTOCOL_VERSION` (R-NET-002).
 
-use jc_proto::msg::{AgentAction, AgentRefusal, AgentWindow, Monitors};
+use jc_proto::msg::{AgentAction, AgentRefusal, AgentWindow, Monitors, WindowPlace};
 use serde::{Deserialize, Serialize};
 
 /// The local channel's own version, which [`ToMain::Hello`] carries. The process refuses a
 /// `jcontrol mcp` of another version ([`AgentStatus::WrongVersion`]); both come from one
 /// install, so they differ only while an update is half done.
-pub const LOCAL_VERSION: u16 = 3;
+pub const LOCAL_VERSION: u16 = 4;
 
 /// The longest agent name the process accepts, in characters.
 pub const MAX_NAME_CHARS: usize = 64;
@@ -196,6 +196,14 @@ pub enum Reply {
     FileSent(FileSent),
     /// The answer to [`AgentAction::ListWindows`], topmost first (ADR-0022).
     Windows(Vec<AgentWindow>),
+    /// The answer to [`AgentAction::ScreenshotWindow`] (ADR-0025): the window's image and
+    /// where it lies.
+    WindowShot {
+        /// The image.
+        shot: Screenshot,
+        /// Where it lies on the target's monitors.
+        place: WindowPlace,
+    },
 }
 
 /// A file `send_file` delivered.
@@ -248,6 +256,8 @@ mod tests {
         for action in [
             AgentAction::ListMonitors,
             AgentAction::ListWindows,
+            AgentAction::ScreenshotWindow { window: 7 },
+            AgentAction::FocusWindow { window: 7 },
             AgentAction::Screenshot { monitor: 1 },
             AgentAction::MouseClick {
                 at,
@@ -300,7 +310,20 @@ mod tests {
             y: 2,
             width: 3,
             height: 4,
+            window: 0x0003_04a2,
         }])));
+        round_trip(&FromMain::Reply(Reply::WindowShot {
+            shot: Screenshot {
+                png: vec![0x89, b'P', b'N', b'G'],
+                width: 1,
+                height: 1,
+            },
+            place: WindowPlace {
+                monitor: 0,
+                x: -7,
+                y: 0,
+            },
+        }));
         round_trip(&FromMain::Reply(Reply::Refused {
             pc: "Desk".into(),
             why: AgentRefusal::MouseOff,

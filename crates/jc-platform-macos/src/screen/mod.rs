@@ -24,7 +24,7 @@ pub use self::mac::MacScreen;
 #[cfg(target_os = "macos")]
 mod mac {
     use jc_core::msg::Monitor;
-    use jc_core::platform::{DesktopWindow, PlatformError, ScreenCapture, Screenshot};
+    use jc_core::platform::{DesktopWindow, PlatformError, ScreenCapture, Screenshot, WindowShot};
     use objc2_core_graphics::{CGPreflightScreenCaptureAccess, CGRequestScreenCaptureAccess};
 
     use super::image::{checked_size, encode_png, rgbx_to_rgb};
@@ -99,5 +99,22 @@ mod mac {
             self.allowed()?;
             windows::list()
         }
+
+        /// # Errors
+        /// Always [`PlatformError::Unsupported`]: a Mac lists windows with their ids, but
+        /// capturing or raising one waits for its own agent support (ADR-0025).
+        fn capture_window(&mut self, _id: u64) -> Result<WindowShot, PlatformError> {
+            Err(PlatformError::Unsupported(NO_MAC_WINDOW_TOOLS))
+        }
+
+        /// # Errors
+        /// Always [`PlatformError::Unsupported`], as for `capture_window`.
+        fn focus_window(&mut self, _id: u64) -> Result<(), PlatformError> {
+            Err(PlatformError::Unsupported(NO_MAC_WINDOW_TOOLS))
+        }
     }
+
+    /// Why the window tools answer `Unsupported` on a Mac for now.
+    const NO_MAC_WINDOW_TOOLS: &str =
+        "screenshots of one window and bringing a window forward on a Mac, not yet built";
 }

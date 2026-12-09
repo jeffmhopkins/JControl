@@ -19,7 +19,7 @@ use objc2_core_foundation::{
 use objc2_core_graphics::{
     CGRectMakeWithDictionaryRepresentation, CGWindowListCopyWindowInfo, CGWindowListOption,
     kCGNullWindowID, kCGWindowAlpha, kCGWindowBounds, kCGWindowLayer, kCGWindowName,
-    kCGWindowOwnerName, kCGWindowOwnerPID,
+    kCGWindowNumber, kCGWindowOwnerName, kCGWindowOwnerPID,
 };
 
 use super::active;
@@ -76,9 +76,10 @@ fn entry(info: &Info) -> Option<WindowEntry> {
             kCGWindowOwnerName,
             kCGWindowName,
             kCGWindowBounds,
+            kCGWindowNumber,
         ]
     };
-    let [layer, alpha, pid, owner, name, bounds] = keys;
+    let [layer, alpha, pid, owner, name, bounds, id] = keys;
     Some(WindowEntry {
         layer: number(info, layer)?.as_i64()?,
         alpha: number(info, alpha).and_then(|n| n.as_f64()).unwrap_or(1.0),
@@ -86,6 +87,7 @@ fn entry(info: &Info) -> Option<WindowEntry> {
         owner: text(info, owner),
         title: text(info, name),
         bounds: rect(info, bounds)?,
+        number: u32::try_from(number(info, id)?.as_i64()?).ok()?,
     })
 }
 
