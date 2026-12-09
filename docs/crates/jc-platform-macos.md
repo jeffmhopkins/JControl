@@ -21,18 +21,22 @@ depends_on = ["ADR-0014", "ADR-0023"]
 -->
 
 - **Owns:** the monitor list on macOS, the key map between scan codes and macOS's
-  virtual key codes, the clipboard and input injection; input capture, screenshots and
-  drag follow (M10-7, M10-10 and M10-11), implementing `jc-core`'s traits.
+  virtual key codes, the clipboard, input injection, and screenshots and the window list
+  for agents; input capture and drag follow (M10-7 and M10-11), implementing `jc-core`'s
+  traits.
 - **Never:** holds session state.
-- **Depends on:** `jc-core`, `png` and `tiff` everywhere, and the objc2 project's
-  `objc2-core-graphics`, `objc2-foundation` and `objc2-app-kit` only when building for
-  macOS ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
+- **Depends on:** `jc-core`, `png` and `tiff` everywhere, and only when building for macOS
+  the objc2 project's bindings: `objc2-core-graphics`, `objc2-core-foundation`,
+  `objc2-foundation`, `objc2-app-kit` and `objc2-screen-capture-kit`, with `objc2` and
+  `block2` for their objects and completion handlers
+  ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
 Unlike the Windows crate, the parts that are plain functions build on every OS, so Linux
-CI runs their tests: `src/keymap.rs`, `src/geometry.rs`, `src/inject/events.rs` and
-`src/inject/position.rs`. Everything that calls macOS
-compiles only there (`#[cfg(target_os = "macos")]`), and the `test-macos` check lints and
+CI runs their tests: `src/keymap.rs`, `src/geometry.rs`, `src/clipboard/convert.rs`,
+`src/clipboard/change.rs`, `src/inject/events.rs`, `src/inject/position.rs`,
+`src/screen/image.rs` and `src/screen/layout.rs`. Everything that calls macOS compiles only
+there (`#[cfg(target_os = "macos")]`), and the `test-macos` check lints and
 tests it on the hosted Apple Silicon runner. Nothing that needs a real display, event tap
 or permission is claimed as tested until it runs on a Mac (M10-18).
 
@@ -80,6 +84,22 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   it is on, and a relative move by the display the pointer is on; a move off every
   display stops at the edge of its own. It reads the displays as `MacDisplays` does, mirrors
   left out, at most once a second. Without the Accessibility permission each call
-  returns `Denied`, since Core Graphics drops the event silently. `jc-core`'s `HeldInput`
+  returns `Denied`, since Core Graphics drops the event silently, and
+  the event builder goes back to how it was, so a refused press isn't held. `jc-core`'s `HeldInput`
   releases what a peer left held when control leaves (R-INPUT-001), and each release
   clears its modifier flag.
+- **Screen** (`src/screen/`): `MacScreen` implements `ScreenCapture`. Both calls first check
+  Screen Recording (`CGPreflightScreenCaptureAccess`); without it they answer `Denied` with
+  `layout::NO_SCREEN_RECORDING`, never an empty list, and the first refusal asks macOS
+  once, which lists JControl in System Settings for the user to turn on. A screenshot
+  finds the display the monitor was made from (`layout::display_of`), takes one image of
+  it at its size in pixels with ScreenCaptureKit's `SCScreenshotManager` (macOS 14),
+  without the pointer, waiting at most ten seconds, draws it into an sRGB buffer and
+  encodes an opaque RGB PNG (`src/screen/image.rs`). The window list is
+  `CGWindowListCopyWindowInfo`'s on-screen windows, front to back: those on the normal
+  layer, visible, titled and not JControl's own, the frontmost one focused, named by
+  their application. Their bounds, in points, are placed in pixels from the origin of the
+  display each is mostly on, by that display's scale, as the monitor list places
+  monitors (`src/screen/layout.rs`), so a window's pixels within its monitor are that
+  monitor's screenshot pixels on a Retina display too. A display mirroring another is left
+  out. Nothing is kept between calls.
