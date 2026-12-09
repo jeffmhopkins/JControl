@@ -81,8 +81,12 @@ signature. Three ways to sign:
 
 The self-signed route keeps ADR-0013's "nothing paid" and makes updates quiet. Its cost is
 one "Open Anyway" per download, and a lost key means every Mac user grants the permissions
-again. Item M10-3 confirms on the hosted runner that the designated requirement stays the
-same across builds before packaging relies on it. Switching to Developer ID later is one
+again. The M10-3 spike confirmed on the hosted runner that two builds signed this way share
+one designated requirement: the bundle id and the certificate's own hash
+(`certificate leaf = H"..."`). So the certificate, not just its key, must never change: it
+is made once with a long life and kept with its key as a release secret. Its `test-macos`
+test keeps checking this, and `packaging/macos/` holds the `Info.plist` and LaunchAgent
+templates it checked. Switching to Developer ID later is one
 new ADR and a packaging change; the code is the same.
 
 <a id="ci"></a>

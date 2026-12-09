@@ -1264,7 +1264,7 @@ stamp = { hash = "b3:5a604f5cd30d85f9", by = "agent:planner-macos", note = "This
 stamp = { hash = "b3:85092b3df0174172", by = "agent:planner-macos", note = "This branch: ADR-0023 and the design doc now cite ADR-0024 (which restates ADR-0022 plus network agents, merged from main) for agent control; macOS scope otherwise unchanged; re-read, holds" }
 
 ["DESIGN-MACOS#signing"."body"]
-stamp = { hash = "b3:9497631b114b77dd", by = "agent:planner-macos", note = "Signing options match ADR-0023 context and ADR-0013's nothing-paid signing; self-signed route flagged for confirmation in M10-3" }
+stamp = { hash = "b3:35348354ddb5986f", by = "agent:m10-builder", note = "M10-3 result written in: designated requirement is identifier plus certificate leaf hash, identical over two builds on macos-latest (run 48212064268); so the certificate must never change; templates in packaging/macos/; table and costs unchanged" }
 
 ["DESIGN-MACOS#signing"."dep:ADR-0013"]
 stamp = { hash = "b3:073f4b9b23a04b08", by = "agent:planner-macos", note = "Signing options match ADR-0023 context and ADR-0013's nothing-paid signing; self-signed route flagged for confirmation in M10-3" }

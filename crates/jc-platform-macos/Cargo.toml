@@ -70,5 +70,10 @@ objc2-screen-capture-kit = { workspace = true, features = [
 ] }
 block2 = { workspace = true }
 
+# The M10-3 signing spike prints everything it runs, so it runs without the test harness.
+[[test]]
+name = "spike_signing"
+harness = false
+
 [lints]
 workspace = true
