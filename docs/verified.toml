@@ -826,7 +826,7 @@ stamp = { hash = "b3:b0c399659d78548e", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:1ae1448b68f18e64", by = "agent:builder-M2-10", note = "Re-read after round 1: the helper keeps one SYSTEM-owned pipe instance for its life, grants the user data read/write only, needs a same-version hello first; the client refuses a pipe SYSTEM doesn't own" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/secure/helper.rs"]
-stamp = { hash = "b3:4e2a4d7c0e9de7c3", by = "agent:builder-M2-10", note = "Re-read after round 1: the helper keeps one SYSTEM-owned pipe instance for its life, grants the user data read/write only, needs a same-version hello first; the client refuses a pipe SYSTEM doesn't own" }
+stamp = { hash = "b3:cf84ad09f4f59fc2", by = "agent:builder-M2-10", note = "Re-read after round 2: helper::run now builds the pipe from pipe_sddl (O:SY, user 0x12008B), which is what the section already says; nothing else changed" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/secure/install.rs"]
 stamp = { hash = "b3:41e0cd435e9dcce1", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }

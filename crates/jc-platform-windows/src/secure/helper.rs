@@ -45,9 +45,7 @@ const GENERIC_ALL: u32 = 0x1000_0000;
 pub fn run() -> io::Result<()> {
     let session = sys::own_session()?;
     let user = sys::token_sid(&sys::user_token(session)?)?;
-    // SYSTEM may do anything; the user may read and write. Medium integrity and above.
-    let security =
-        Security::from_sddl(&format!("D:P(A;;GA;;;SY)(A;;GRGW;;;{user})S:(ML;;NW;;;ME)"))?;
+    let security = Security::from_sddl(&pipe_sddl(&user))?;
     let name = wide(&pipe_name(session));
     // SAFETY: `name` is NUL-terminated and `security` outlives the call. The first-instance
     // flag fails the call if anything else holds the name. This one instance is kept for
@@ -85,7 +83,11 @@ pub fn run() -> io::Result<()> {
     }
 }
 
-/// The pipe's security descriptor for the user whose SID is `user`.
+/// The pipe's security descriptor for the user whose SID is `user`. Owned by `SYSTEM`, which
+/// the client checks, since no user's program can make an object `SYSTEM` owns. `SYSTEM` may
+/// do anything; the user may read and write data (`0x12008B`: `FILE_GENERIC_READ` and
+/// `FILE_WRITE_DATA`) but not create an instance of the pipe (`FILE_APPEND_DATA`). Medium
+/// integrity and above.
 fn pipe_sddl(user: &str) -> String {
     format!("O:SYD:P(A;;GA;;;SY)(A;;0x12008b;;;{user})S:(ML;;NW;;;ME)")
 }
