@@ -858,3 +858,156 @@ fn a_key_pressed_as_the_pointer_crosses_comes_up_on_the_peer_too() {
         [to_b(Input::Key(up))]
     );
 }
+
+const LEFT_WIN_KEY: u16 = 0xE05B;
+const RIGHT_CTRL_KEY: u16 = 0xE01D;
+const RIGHT_WIN_KEY: u16 = 0xE05C;
+
+/// A on `mine`, away at B on `theirs`.
+fn away_on(mine: Platform, theirs: Platform) -> Crossing {
+    let mut a = pc('a', &['b']).on_platform(mine);
+    a.set_peer_platform(fp('b'), theirs);
+    cross_a_to_b(&mut a);
+    a
+}
+
+/// What A sends B for a key typed on A.
+fn sent(a: &mut Crossing, code: u16, press: Press) -> Vec<Effect> {
+    captured(a, CapturedEvent::Key(key(code, press)))
+}
+
+fn to_b(code: u16, press: Press) -> Vec<Effect> {
+    vec![Effect::Send {
+        to: fp('b'),
+        input: Input::Key(key(code, press)),
+    }]
+}
+
+#[test]
+fn command_and_ctrl_swap_between_a_mac_and_a_pc_of_another_kind() {
+    let pairs = [
+        (CTRL_KEY, LEFT_WIN_KEY),
+        (LEFT_WIN_KEY, CTRL_KEY),
+        (RIGHT_CTRL_KEY, RIGHT_WIN_KEY),
+        (RIGHT_WIN_KEY, RIGHT_CTRL_KEY),
+        (A_KEY, A_KEY),
+        (SHIFT, SHIFT),
+    ];
+    for (mine, theirs) in [
+        (Platform::Mac, Platform::Windows),
+        (Platform::Mac, Platform::Linux),
+        (Platform::Windows, Platform::Mac),
+        (Platform::Linux, Platform::Mac),
+    ] {
+        let mut a = away_on(mine, theirs);
+        assert!(a.swaps_command_ctrl(&fp('b')));
+        for (typed, arrives) in pairs {
+            assert_eq!(sent(&mut a, typed, Press::Down), to_b(arrives, Press::Down));
+            assert_eq!(sent(&mut a, typed, Press::Up), to_b(arrives, Press::Up));
+        }
+    }
+}
+
+#[test]
+fn keys_go_as_typed_between_pcs_of_the_same_kind() {
+    for (mine, theirs) in [
+        (Platform::Mac, Platform::Mac),
+        (Platform::Windows, Platform::Windows),
+        (Platform::Windows, Platform::Linux),
+        (Platform::Linux, Platform::Windows),
+    ] {
+        let mut a = away_on(mine, theirs);
+        assert!(!a.swaps_command_ctrl(&fp('b')));
+        for code in [CTRL_KEY, LEFT_WIN_KEY, RIGHT_CTRL_KEY, RIGHT_WIN_KEY] {
+            assert_eq!(sent(&mut a, code, Press::Down), to_b(code, Press::Down));
+        }
+    }
+}
+
+#[test]
+fn a_peer_whose_platform_is_unknown_or_whose_switch_is_off_gets_keys_as_typed() {
+    let mut a = pc('a', &['b']).on_platform(Platform::Mac);
+    cross_a_to_b(&mut a);
+    assert!(!a.swaps_command_ctrl(&fp('b')));
+    assert_eq!(
+        sent(&mut a, CTRL_KEY, Press::Down),
+        to_b(CTRL_KEY, Press::Down)
+    );
+
+    let mut a = pc('a', &['b']).on_platform(Platform::Mac);
+    a.set_command_ctrl_swap(fp('b'), false);
+    a.set_peer_platform(fp('b'), Platform::Windows);
+    cross_a_to_b(&mut a);
+    assert!(!a.swaps_command_ctrl(&fp('b')));
+    assert_eq!(
+        sent(&mut a, CTRL_KEY, Press::Down),
+        to_b(CTRL_KEY, Press::Down)
+    );
+    // Back on, the next press swaps.
+    a.set_command_ctrl_swap(fp('b'), true);
+    assert_eq!(
+        sent(&mut a, LEFT_WIN_KEY, Press::Down),
+        to_b(CTRL_KEY, Press::Down)
+    );
+}
+
+#[test]
+fn a_key_comes_up_as_the_key_that_went_down_when_the_switch_turns_while_it_is_held() {
+    let mut a = away_on(Platform::Mac, Platform::Windows);
+    assert_eq!(
+        sent(&mut a, LEFT_WIN_KEY, Press::Down),
+        to_b(CTRL_KEY, Press::Down)
+    );
+    a.set_command_ctrl_swap(fp('b'), false);
+    // Its auto-repeat and its release are still the key that went down.
+    assert_eq!(
+        sent(&mut a, LEFT_WIN_KEY, Press::Down),
+        to_b(CTRL_KEY, Press::Down)
+    );
+    assert_eq!(
+        sent(&mut a, LEFT_WIN_KEY, Press::Up),
+        to_b(CTRL_KEY, Press::Up)
+    );
+    // The next press follows the switch.
+    assert_eq!(
+        sent(&mut a, LEFT_WIN_KEY, Press::Down),
+        to_b(LEFT_WIN_KEY, Press::Down)
+    );
+
+    // Turned on while held: the same.
+    let mut a = away_on(Platform::Mac, Platform::Windows);
+    a.set_command_ctrl_swap(fp('b'), false);
+    sent(&mut a, CTRL_KEY, Press::Down);
+    a.set_command_ctrl_swap(fp('b'), true);
+    assert_eq!(sent(&mut a, CTRL_KEY, Press::Up), to_b(CTRL_KEY, Press::Up));
+
+    let mut a = away_on(Platform::Mac, Platform::Windows);
+    sent(&mut a, CTRL_KEY, Press::Down);
+    a.set_command_ctrl_swap(fp('b'), false);
+    assert_eq!(
+        sent(&mut a, CTRL_KEY, Press::Up),
+        to_b(LEFT_WIN_KEY, Press::Up)
+    );
+}
+
+#[test]
+fn the_home_key_reads_the_keys_as_typed_on_a_mac() {
+    let mut a = away_on(Platform::Mac, Platform::Windows);
+    sent(&mut a, CTRL_KEY, Press::Down);
+    sent(&mut a, ALT_KEY, Press::Down);
+    let effects = sent(&mut a, ESC_KEY, Press::Down);
+    assert!(effects.contains(&Effect::Send {
+        to: fp('b'),
+        input: Input::Leave(pos(0, 0)),
+    }));
+    assert_eq!(a.holder(), Holder::Here);
+}
+
+#[test]
+fn the_keys_a_peer_controlling_this_pc_sends_are_injected_as_sent() {
+    let mut b = pc('b', &['a']).on_platform(Platform::Mac);
+    b.set_peer_platform(fp('a'), Platform::Windows);
+    received(&mut b, 'a', Input::Enter(pos(5, 6)));
+    let ctrl = key(CTRL_KEY, Press::Down);
+    assert_eq!(received(&mut b, 'a', Input::Key(ctrl)), [Effect::Key(ctrl)]);
+}

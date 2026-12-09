@@ -171,7 +171,9 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0024"]
     lists: this PC's goes to each peer when its session opens and to every connected peer
     when the display settings change; a peer's list is checked (at most 16 monitors, each
     with a usable size and position, names cut to 64 bytes) before it enters the layout. A
-    deleted pairing takes its PC out; a closed session keeps its monitors. Its monitor task
+    deleted pairing takes its PC out; a closed session keeps its monitors. As the
+    forwarding starts it gets each paired PC's Command and Ctrl switch from the settings, so
+    a PC whose switch is off gets keys as typed from the first one. Its monitor task
     keeps `layout.rs`'s `LayoutBook`: the lists, the arrangement and the layout built from
     them. A drop on the Layout page numbers a new revision and goes to every connected
     peer; a peer's arrangement is taken only when its revision is newer, then passed on to
