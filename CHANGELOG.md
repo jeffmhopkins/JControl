@@ -3,19 +3,14 @@
 Notable changes to JControl, by release. Each release's full notes are in
 [docs/releases/](docs/releases/README.md).
 
-## Unreleased
-
-On `main` since 0.1.5: AI agents can see a window that others cover and bring a window to
-the front ([ADR-0025](docs/adr/0025-agent-window-capture-and-focus.md)), and most of the
-macOS port, as a menu bar app with a Permissions page, start at sign-in and one-click
-updates ([ADR-0023](docs/adr/0023-macos-support.md)). No release offers a Mac download
-until it passes on a real Mac.
-
 ## 0.1.6 (alpha)
 
 A first Mac download, as an untested preview: a menu bar app for macOS 14 or later on Apple
-Silicon that has never run on a real Mac. AI agents can see a covered window and bring a
-window to the front. [Release notes](docs/releases/0.1.6.md).
+Silicon, with a Permissions page, start at sign-in and one-click updates, that has never run
+on a real Mac ([ADR-0028](docs/adr/0028-macos-preview-download.md)). AI agents can see a
+window that others cover and bring a window to the front
+([ADR-0025](docs/adr/0025-agent-window-capture-and-focus.md)).
+[Release notes](docs/releases/0.1.6.md).
 
 ## 0.1.5 (alpha)
 
