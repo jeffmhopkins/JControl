@@ -12,7 +12,9 @@ review_every = "90d"
 > answer the questions Windows and Ubuntu ask the first time.
 
 JControl runs on Windows 10 and 11, and on Ubuntu with GNOME (on Wayland, the default, or on
-Xorg) or KDE Plasma on Wayland. A Mac version is being built and isn't in a release yet.
+Xorg) or KDE Plasma on Wayland. A Mac version, for macOS 14 or later on Apple Silicon, is in
+releases after 0.1.5 as an **untested preview**: it has never run on a real Mac, so any part
+of it may not work ([ADR-0028](adr/0028-macos-preview-download.md)).
 
 JControl lets one mouse and keyboard move between your PCs: push the pointer off the edge of
 one screen and it carries on onto the next PC, with the keyboard and clipboard following it.
@@ -51,6 +53,19 @@ sudo apt install ./jcontrol_<version>-1_amd64.deb
 ```
 
 Then start JControl from the app grid. It also starts by itself at your next sign-in.
+
+**Mac (untested preview).** Download `JControl-<version>-macos-arm64.zip`, open it, and drag
+`JControl.app` to **Applications**. It runs in the menu bar, with no Dock icon.
+
+- The app is signed but not notarized, so the first time you open it macOS says it can't
+  check it for malicious software. Open **System Settings › Privacy & Security**, scroll down
+  and press **Open Anyway**, then open JControl again.
+- JControl needs Input Monitoring, Accessibility and Screen Recording, which macOS grants
+  only by hand. Its **Permissions** page shows which are granted and opens the pane in
+  System Settings for each.
+- This build has never run on a real Mac. Please open an
+  [issue](https://github.com/jeffmhopkins/JControl/issues) saying what works and what
+  doesn't.
 
 <a id="first-start-windows"></a>
 ## First start on Windows: the firewall prompt

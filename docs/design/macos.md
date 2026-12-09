@@ -163,7 +163,9 @@ needs a run on a real Mac.
 
 Critical path: M10-1, M10-2, M10-4, M10-7, M10-11, M10-18, M10-20. Everything
 up to M10-17 can merge without a Mac, so the code can be ready while the hardware question
-is open; M10-18 is the gate for any Mac release. Mac rows launch only when Windows and Linux
+is open. Releases carry the Mac download before M10-18, as an untested preview
+([ADR-0028](../adr/0028-macos-preview-download.md)); M10-18 is the gate for dropping the
+preview label. Mac rows launch only when Windows and Linux
 rows don't fill the six slots, so they never slow a Windows or Linux release.
 
 <a id="maintainer"></a>
@@ -178,9 +180,10 @@ page picked from the mockups (M10-13). Still the maintainer's:
 
 - Make the self-signed certificate and store it as the `release-macos` secret, by the
   [Mac packaging runbook](../../packaging/macos/README.md#secret); no agent makes or sees
-  the key.
-- A Mac with Apple Silicon and macOS 14 or later, for M10-18 and M10-19. Buying one is
-  spending, so it is the maintainer's call; without one, the Mac code waits unreleased.
+  the key. Until it exists, a release run with the Mac download on fails at the Mac job.
+- A Mac with Apple Silicon and macOS 14 or later, the maintainer's or a volunteer's, for
+  M10-18 and M10-19. Buying one is spending, so it is the maintainer's call; without one,
+  the Mac download stays an untested preview.
 - Should notarization be wanted later: joining the paid Apple Developer Program is a paid
   service and an account, so it needs the maintainer's own words and a new ADR.
 

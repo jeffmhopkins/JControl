@@ -42,9 +42,11 @@ checks that the binary is arm64, that `Info.plist` lints, that
 then it unpacks the `.zip` and checks that copy again. Gatekeeper still rejects the app, as
 ADR-0026 expects: the user's first launch needs "Open Anyway".
 
-The release workflow's `macos` input adds the `.zip` to a release, and its `dry_run` input
-builds every file from any branch without making a release. ADR-0023 keeps `macos` off for
-every release until a Mac passes the M10 demos (M10-18).
+The release workflow's `macos` input, on by default, adds the `.zip` to a release, and its
+`dry_run` input builds every file from any branch without making a release. Until a Mac
+passes the M10 demos (M10-18), the release notes call the `.zip` an untested preview
+([ADR-0029](../../docs/adr/0029-mac-release-file-preview.md)). A release run with `macos` on
+fails at the Mac job until the [signing secret](#secret) exists.
 
 <a id="secret"></a>
 ## Making the signing secret (maintainer, once)

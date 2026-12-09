@@ -1273,7 +1273,7 @@ stamp = { hash = "b3:6f98854be84d1c38", by = "agent:docs-staleness", note = "M10
 stamp = { hash = "b3:d7d31ed88cc5e64d", by = "agent:planner-macos", note = "Each item carries id, deps, size, lanes and hardware per the planner row fields; rows themselves wait for ADR-0023 and progress.toml" }
 
 ["DESIGN-MACOS#maintainer"."body"]
-stamp = { hash = "b3:6a4d799c0007a68c", by = "agent:docs-staleness", note = "Also moved the M10-13 Permissions page choice to done (#239 merged from design/m10-13-permissions), and the secret item now points at packaging/macos/README#secret, which says no agent makes the key; ADR-0026/0027 accepted and #190/#237 merged" }
+stamp = { hash = "b3:e9d574a830c1b290", by = "agent:builder-mac-preview", note = "Re-read against ADR-0028/0029: the signing secret now gates every release run with the Mac download on, and without a Mac the download stays an untested preview instead of unreleased" }
 
 ["DESIGN-MACOS#maintainer"."dep:ADR-0003"]
 stamp = { hash = "b3:9f8bce207e2aff0c", by = "agent:planner-macos", note = "Lists only maintainer-tier asks per ADR-0003 and project rules: ADR accept, maintainer-only workflow paths, secret, hardware spending, mockups, paid account" }

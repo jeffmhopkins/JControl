@@ -53,4 +53,6 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0025](0025-agent-window-capture-and-focus.md) | Agent control over MCP: window capture and focus | maintainer | accepted |
 | [ADR-0026](0026-mac-release-file.md) | Distribution and compatibility: the Mac release file | maintainer | accepted |
 | [ADR-0027](0027-mac-updates.md) | Security and privacy: updates from the repo's releases, macOS | maintainer | accepted |
+| [ADR-0028](0028-macos-preview-download.md) | Product scope and platforms: macOS, with a preview download | maintainer | proposed |
+| [ADR-0029](0029-mac-release-file-preview.md) | Distribution and compatibility: the Mac release file, as a preview | maintainer | proposed |
 <!-- @generated end adr-index -->
