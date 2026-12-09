@@ -238,6 +238,11 @@ impl HidingWindow {
         // Moving the pointer onto the spot it is already on makes Windows ask the window now
         // under it for a cursor at once.
         set_cursor(at);
+        // That asking waits for this thread's message loop, after the command that called
+        // this. The pointer is over this thread's window now, so clearing the cursor here
+        // hides it before it is drawn on the new spot.
+        // SAFETY: a null cursor hides the pointer while it is over this thread's window only.
+        unsafe { SetCursor(null_mut()) };
     }
 
     /// Hides the window, and makes whatever is now under the pointer show it.
@@ -294,7 +299,6 @@ fn primary_centre() -> Option<Position> {
 /// swallowing began, and removes the hooks.
 pub(super) struct Installed {
     window: HidingWindow,
-    hidden: bool,
     /// Where the pointer was when swallowing began.
     return_to: Option<Position>,
     // Hooks are dropped, so removed, after `drop` below has put things back.
@@ -317,7 +321,6 @@ impl Installed {
         });
         Ok(Self {
             window,
-            hidden: false,
             return_to: None,
             _mouse: mouse,
             _keyboard: keyboard,
@@ -342,37 +345,41 @@ impl Installed {
                 };
                 with_state(|state| state.router.park(park, here));
                 self.return_to = here;
-                set_cursor(park);
-                if self.hidden {
-                    self.window.show_at(park);
-                }
+                // The window goes on the park first, then the pointer onto it, so it is
+                // never drawn there. A parked pointer is always hidden, whether or not
+                // hiding was asked for yet: the swallow and the hide arrive as two
+                // commands, which may be applied on two wakes.
+                self.window.show_at(park);
             }
             Command::Swallow(false) if self.parked().is_some() => {
                 let back = self.return_to.take();
                 with_state(|state| state.router.unpark(back));
+                // The pointer leaves the window's pixel first, which shows it where it
+                // lands, and never on the park.
                 if let Some(back) = back {
                     set_cursor(back);
                 }
-                // The window hides only the parked pointer. Hiding stays asked for, so the
-                // next park shows it again.
-                if self.hidden {
-                    self.window.hide();
-                }
+                // Then the window, which hid only the parked pointer, goes.
+                self.window.hide();
             }
             Command::Swallow(_) => {}
             Command::Hide(true) => {
-                self.hidden = true;
-                // Parked, the window goes on the park. Not parked, this is a pointer left
-                // behind by a peer's: the window goes under it where it stands, so it shows
-                // again as soon as anything moves it off that pixel. A later park moves the
-                // window there.
-                if let Some(at) = self.parked().or_else(cursor) {
+                // Parked, the window is on the park already. Not parked, this is a pointer
+                // left behind by a peer's: the window goes under it where it stands, so it
+                // shows again as soon as anything moves it off that pixel. A later park
+                // moves the window there.
+                if self.parked().is_none()
+                    && let Some(at) = cursor()
+                {
                     self.window.show_at(at);
                 }
             }
             Command::Hide(false) => {
-                self.hidden = false;
-                self.window.hide();
+                // A parked pointer stays hidden until the park ends, which puts it back
+                // first: hiding the window now would show it on the park.
+                if self.parked().is_none() {
+                    self.window.hide();
+                }
             }
         }
     }
