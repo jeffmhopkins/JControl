@@ -31,8 +31,14 @@ objc2-core-graphics = { workspace = true, features = [
     "CGGeometry",
     "CGImage",
     "CGWindow",
+    # Posting input (M10-8).
+    "CGEvent",
+    "CGEventSource",
+    "CGEventTypes",
+    "CGRemoteOperation",
 ] }
-# The window list's dictionaries and the geometry types Core Graphics shares with it.
+# Core Foundation: the window list's dictionaries, and the geometry types (CGPoint, CGRect)
+# and CFRetained the Core Graphics calls take and return.
 objc2-core-foundation = { workspace = true, features = [
     "CFArray",
     "CFCGTypes",
