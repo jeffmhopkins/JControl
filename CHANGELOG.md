@@ -3,6 +3,11 @@
 Notable changes to JControl, by release. Each release's full notes are in
 [docs/releases/](docs/releases/README.md).
 
+## 0.1.9 (alpha)
+
+An AI agent on another machine that a PC turns away is now told why, instead of reading a
+broken link. [Release notes](docs/releases/0.1.9.md).
+
 ## 0.1.8 (alpha)
 
 One shared pointer every PC agrees on, so input no longer sticks between PCs; on Windows,
