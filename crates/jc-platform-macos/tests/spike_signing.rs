@@ -140,6 +140,14 @@ mod mac {
                 &format!("pass:{PASSWORD}"),
                 "-name",
                 CN,
+                // macOS's importer reads only the older PKCS#12 ciphers and MAC, which
+                // OpenSSL 3 and later no longer write by default.
+                "-certpbe",
+                "PBE-SHA1-3DES",
+                "-keypbe",
+                "PBE-SHA1-3DES",
+                "-macalg",
+                "sha1",
             ],
         )?;
         sh(
