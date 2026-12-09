@@ -1069,7 +1069,7 @@ stamp = { hash = "b3:ef6ed65cf3aa69d2", by = "agent:builder-M10-17", note = "Re-
 stamp = { hash = "b3:bdb0b34756f66837", by = "agent:docs-staleness", note = "Header comments only: tray menu/theme say every OS, Mac tray reads the agent dot, placeholder describes today's fallback, updater cites ADR-0027 and About, agents and Change folder name macOS; section's claims unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
-stamp = { hash = "b3:152f2c97532b82ef", by = "agent:docs-staleness", note = "Header comments only: tray menu/theme say every OS, Mac tray reads the agent dot, placeholder describes today's fallback, updater cites ADR-0027 and About, agents and Change folder name macOS; section's claims unchanged" }
+stamp = { hash = "b3:0dfe82b11b6af5eb", by = "agent:ops", note = "Re-read the overview after a test-only change in wire/agents.rs (the long type_text test now keeps the user typing instead of one timed touch); the overview names no test and still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
 stamp = { hash = "b3:6df09899c9f767f4", by = "agent:m10-6-builder", note = "input wiring now hands each paired PC's Command/Ctrl switch to the forwarding at start; other wire edits are test fixtures (Event::Connected platform, PairedPc field)" }
