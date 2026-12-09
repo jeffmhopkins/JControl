@@ -49,23 +49,24 @@ pub fn run() -> io::Result<()> {
     let security =
         Security::from_sddl(&format!("D:P(A;;GA;;;SY)(A;;GRGW;;;{user})S:(ML;;NW;;;ME)"))?;
     let name = wide(&pipe_name(session));
+    // SAFETY: `name` is NUL-terminated and `security` outlives the call. The first-instance
+    // flag fails the call if anything else holds the name. This one instance is kept for
+    // the helper's life, disconnected and reconnected per client, so the name is never free.
+    let raw = unsafe {
+        CreateNamedPipeW(
+            name.as_ptr(),
+            PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,
+            PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
+            1,
+            4096,
+            4096,
+            0,
+            security.attributes(),
+        )
+    };
+    let pipe = Handle::checked(raw)?;
     let mut desktop = InputDesktop(None);
     loop {
-        // SAFETY: `name` is NUL-terminated and `security` outlives the call. The first-
-        // instance flag fails the call if anything else holds the name.
-        let raw = unsafe {
-            CreateNamedPipeW(
-                name.as_ptr(),
-                PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,
-                PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-                1,
-                4096,
-                4096,
-                0,
-                security.attributes(),
-            )
-        };
-        let pipe = Handle::checked(raw)?;
         // SAFETY: `pipe` is a live pipe handle; no OVERLAPPED, so the call waits.
         let connected = unsafe { ConnectNamedPipe(pipe.0, std::ptr::null_mut()) } != 0
             // SAFETY: reads this thread's last error.
@@ -84,6 +85,11 @@ pub fn run() -> io::Result<()> {
     }
 }
 
+/// The pipe's security descriptor for the user whose SID is `user`.
+fn pipe_sddl(user: &str) -> String {
+    format!("O:SYD:P(A;;GA;;;SY)(A;;0x12008b;;;{user})S:(ML;;NW;;;ME)")
+}
+
 /// The session the pipe's client runs in.
 fn client_session(pipe: HANDLE) -> Option<u32> {
     let mut session = 0_u32;
@@ -94,6 +100,8 @@ fn client_session(pipe: HANDLE) -> Option<u32> {
 /// Answers requests until the client goes or sends what the helper doesn't take.
 fn serve(file: &File, desktop: &mut InputDesktop, held: &mut Held) -> io::Result<()> {
     let mut io = file;
+    // Nothing is injected until the client has said hello at this build's version.
+    let mut greeted = false;
     loop {
         let mut len = [0_u8; 2];
         io.read_exact(&mut len)?;
@@ -104,10 +112,18 @@ fn serve(file: &File, desktop: &mut InputDesktop, held: &mut Held) -> io::Result
         let mut body = vec![0_u8; len];
         io.read_exact(&mut body)?;
         let answer = match wire::decode(&body) {
-            Some(Request::Hello(_)) => {
-                // A hello is answered with a hello; the client compares the versions.
+            Some(Request::Hello(version)) => {
+                // A hello is answered with a hello; each side refuses another version.
                 io.write_all(&wire::frame(&wire::hello(VERSION)))?;
+                greeted = version == VERSION;
+                if !greeted {
+                    return Err(io::ErrorKind::InvalidData.into());
+                }
                 continue;
+            }
+            Some(Request::Inject(_) | Request::Sas) if !greeted => {
+                io.write_all(&wire::frame(&[Status::Malformed as u8]))?;
+                return Err(io::ErrorKind::InvalidData.into());
             }
             Some(Request::Inject(records)) => {
                 held.note(&records);
@@ -292,5 +308,16 @@ mod tests {
         );
         held.note(&held.releases());
         assert!(held.releases().is_empty());
+    }
+}
+
+#[cfg(test)]
+mod sddl_tests {
+    use super::super::sys::Security;
+    use super::pipe_sddl;
+
+    #[test]
+    fn the_pipes_security_descriptor_parses() {
+        assert!(Security::from_sddl(&pipe_sddl("S-1-5-21-1-2-3-1001")).is_ok());
     }
 }

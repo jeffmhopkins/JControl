@@ -4,16 +4,24 @@
 //! that has input isn't the normal one (the lock screen, the sign-in screen, a UAC prompt), or
 //! while the foreground window runs elevated, which Windows keeps a normal process from typing
 //! into. Otherwise JControl injects as it always has. Without the service there is no pipe, and
-//! the client tries again only every few seconds.
+//! the client tries again only every few seconds. The client talks only to a pipe that
+//! `SYSTEM` owns, so a program of the user's that takes the pipe's name first gets nothing.
 
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read as _, Write as _};
 use std::time::{Duration, Instant};
 
 use jc_core::platform::PlatformError;
-use windows_sys::Win32::Foundation::HANDLE;
+use std::os::windows::fs::OpenOptionsExt as _;
+use std::os::windows::io::AsRawHandle as _;
+
+use windows_sys::Win32::Foundation::{HANDLE, HLOCAL, LocalFree};
+use windows_sys::Win32::Security::Authorization::{GetSecurityInfo, SE_KERNEL_OBJECT};
 use windows_sys::Win32::Security::{
     GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation,
+};
+use windows_sys::Win32::Security::{
+    IsWellKnownSid, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, WinLocalSystemSid,
 };
 use windows_sys::Win32::System::StationsAndDesktops::{
     CloseDesktop, DESKTOP_READOBJECTS, GetUserObjectInformationW, OpenInputDesktop, UOI_NAME,
@@ -163,11 +171,16 @@ impl Client {
         }
         self.retry_at = Some(now + RETRY);
         let session = sys::own_session().map_err(|_| Refusal::Absent)?;
+        // Read and write data only: the helper's access list grants no more.
         let mut pipe = OpenOptions::new()
-            .read(true)
-            .write(true)
+            .access_mode(PIPE_CLIENT_ACCESS)
             .open(pipe_name(session))
             .map_err(|_| Refusal::Absent)?;
+        // Anything running as the user could make a pipe of that name while the helper
+        // isn't holding it, and read what it is sent. Only SYSTEM can own the real one.
+        if !owned_by_system(pipe.as_raw_handle()) {
+            return Err(Refusal::Absent);
+        }
         let answer = exchange(&mut pipe, &wire::hello(VERSION)).map_err(|_| Refusal::Absent)?;
         match wire::hello_answer(&answer) {
             Some(version) if version == VERSION => {
@@ -202,6 +215,37 @@ impl Refusal {
             }
         }
     }
+}
+
+/// `FILE_GENERIC_READ | FILE_WRITE_DATA`: what the helper's pipe grants its user.
+const PIPE_CLIENT_ACCESS: u32 = 0x0012_008B;
+
+/// Whether the kernel object behind `handle` is owned by `SYSTEM`.
+fn owned_by_system(handle: std::os::windows::io::RawHandle) -> bool {
+    let mut owner: PSID = std::ptr::null_mut();
+    let mut descriptor: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
+    // SAFETY: `handle` is a live handle opened with READ_CONTROL; `owner` points into
+    // `descriptor`, which the call allocates and is freed below.
+    let status = unsafe {
+        GetSecurityInfo(
+            handle.cast(),
+            SE_KERNEL_OBJECT,
+            OWNER_SECURITY_INFORMATION,
+            &raw mut owner,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            &raw mut descriptor,
+        )
+    };
+    if status != 0 {
+        return false;
+    }
+    // SAFETY: `owner` is a valid SID inside `descriptor`, which is still allocated.
+    let system = !owner.is_null() && unsafe { IsWellKnownSid(owner, WinLocalSystemSid) } != 0;
+    // SAFETY: `descriptor` was LocalAlloc'd by GetSecurityInfo and is freed once.
+    unsafe { LocalFree(descriptor as HLOCAL) };
+    system
 }
 
 /// Sends one request and reads its answer.
@@ -289,4 +333,49 @@ fn foreground_elevated() -> bool {
         )
     } != 0;
     ok && elevation.TokenIsElevated != 0
+}
+
+#[cfg(test)]
+mod tests {
+    use std::os::windows::io::FromRawHandle as _;
+
+    use windows_sys::Win32::Storage::FileSystem::PIPE_ACCESS_DUPLEX;
+    use windows_sys::Win32::System::Pipes::{CreateNamedPipeW, PIPE_TYPE_BYTE, PIPE_WAIT};
+
+    use super::super::sys::wide;
+    use super::*;
+
+    #[test]
+    fn a_pipe_this_user_made_is_not_the_helpers() {
+        let name = wide(&format!(
+            r"\\.\pipe\JControlSecureTest-{}",
+            std::process::id()
+        ));
+        // SAFETY: `name` is NUL-terminated; default security, owned below.
+        let raw = unsafe {
+            CreateNamedPipeW(
+                name.as_ptr(),
+                PIPE_ACCESS_DUPLEX,
+                PIPE_TYPE_BYTE | PIPE_WAIT,
+                1,
+                64,
+                64,
+                0,
+                std::ptr::null(),
+            )
+        };
+        let pipe = Handle::checked(raw).expect("a test pipe");
+        assert!(!owned_by_system(pipe.0.cast()));
+        // SAFETY: hands the handle to a File, which closes it; `pipe` is forgotten.
+        drop(unsafe { File::from_raw_handle(pipe.0.cast()) });
+        std::mem::forget(pipe);
+    }
+
+    #[test]
+    fn a_disabled_client_never_routes_or_sends() {
+        let mut client = Client::disabled();
+        assert!(!client.needed());
+        assert!(client.send(&[]).is_err());
+        assert!(client.sas().is_err());
+    }
 }
