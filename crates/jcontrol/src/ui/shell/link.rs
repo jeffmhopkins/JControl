@@ -9,7 +9,9 @@ use std::time::Duration;
 use eframe::egui::Context;
 use jc_core::settings::Fingerprint;
 
+use jc_core::crossing::swap::swaps_between;
 use jc_core::layout::Layout;
+use jc_core::msg::Platform;
 
 use crate::ui::banner::Controlling;
 use crate::ui::pages::layout::LayoutPc;
@@ -43,6 +45,27 @@ pub(crate) struct PcSummary {
     pub connected: bool,
     /// Where it was last reached, if it ever was.
     pub address: Option<String>,
+}
+
+/// A paired PC's keyboard setting (M10-13): the platform it said it runs, and its Command
+/// and Ctrl switch. Sent apart from [`PcSummary`], since the platform is known only once it
+/// has connected.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct PcKeys {
+    /// The paired PC.
+    pub id: Fingerprint,
+    /// The platform it said it runs, as it last connected.
+    pub platform: Platform,
+    /// Whether Command and Ctrl swap on this PC's keys going to it.
+    pub swap: bool,
+}
+
+impl PcKeys {
+    /// Whether its Command and Ctrl switch shows: when exactly one of the two PCs is a Mac,
+    /// the only pairing where the keys swap (`jc_core::crossing::swap::swaps_between`).
+    pub(crate) fn switch_shows(&self) -> bool {
+        swaps_between(Platform::ours(), self.platform)
+    }
 }
 
 /// A discoverable PC on this network that isn't paired, under This PC's Nearby PCs.
@@ -161,6 +184,9 @@ pub(crate) enum ShellUpdate {
     /// An agent took control of this PC, or `None` once its control ended: the banner, the
     /// border and the tray dot (M9-6).
     AgentControl(Option<Controlling>),
+    /// Each paired PC's platform and Command and Ctrl switch, for the PCs whose platform is
+    /// known, replacing the last list (M10-13).
+    Keys(Vec<PcKeys>),
 }
 
 /// What the window asks of the core.
@@ -199,6 +225,13 @@ pub(crate) enum ShellCommand {
     Mcp(McpAction),
     /// Stop on the agent banner: end the agent's control now (M9-6).
     StopAgent,
+    /// Turn a paired PC's Command and Ctrl switch on or off, and save it (M10-13).
+    SetCommandCtrlSwap {
+        /// The paired PC.
+        pc: Fingerprint,
+        /// On: Command and Ctrl swap on this PC's keys going to it.
+        on: bool,
+    },
     /// The user quit JControl.
     Quit,
 }

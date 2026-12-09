@@ -6,9 +6,10 @@
 //! pairing is all on this page. Between the two, the paired agents, with Remove, as the MCP
 //! page lists them (design/agents-on-pairing-layout/, option A); pairing a new one stays on MCP.
 //!
-//! The mockup also lists each PC's OS and monitors. Neither crosses the wire yet: the
-//! monitors arrive with the layout messages (M2), and the OS has no message, so both rows are
-//! left out until a row sends them.
+//! The mockup also lists each PC's monitors, which arrive with the layout messages (M2), so
+//! that row is left out. The OS, which a PC sends as it connects, shows in the status line,
+//! and a pairing of a Mac with a PC that isn't one has the Command and Ctrl switch (M10-13,
+//! design/m10-13-permissions/, switch 1).
 
 use std::time::{Duration, Instant};
 
@@ -18,6 +19,7 @@ use eframe::egui::{
 };
 
 use crate::ui::pages::mcp;
+use crate::ui::shell::link::PcKeys;
 use crate::ui::shell::link::{PcSummary, ShownFingerprint};
 use crate::ui::shell::state::{AskStatus, Asking, Page, ShellState};
 use crate::ui::theme::Palette;
@@ -27,6 +29,7 @@ use crate::ui::theme::widgets::{
     Pill, card, colour_squares, empty_note, fingerprint, key_value, page_header, pc_avatar,
     pill_button, row_separator, row_with, status_dot, switch, timed_note,
 };
+use jc_core::msg::Platform;
 
 /// What a card asks for.
 enum CardAction {
@@ -34,6 +37,8 @@ enum CardAction {
     Remove,
     CancelRemove,
     ConfirmRemove,
+    /// The Command and Ctrl switch was turned (M10-13).
+    Swap(bool),
 }
 
 /// Draws the page. Always draws it: returns `true` for `ui::pages::show`.
@@ -58,7 +63,8 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
     let colours = state.paired_colours();
     for (pc, colour) in state.paired.iter().zip(colours) {
         let removing = state.removing == Some(pc.id);
-        if let Some(action) = card(ui, pal, |ui| pc_card(ui, pal, pc, colour, removing)) {
+        let keys = state.keys_of(&pc.id);
+        if let Some(action) = card(ui, pal, |ui| pc_card(ui, pal, pc, keys, colour, removing)) {
             acted = Some((pc.id, action));
         }
     }
@@ -67,6 +73,7 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
         Some((id, CardAction::Remove)) => state.ask_remove(id),
         Some((_, CardAction::CancelRemove)) => state.cancel_remove(),
         Some((_, CardAction::ConfirmRemove)) => state.confirm_remove(),
+        Some((id, CardAction::Swap(on))) => state.set_command_ctrl_swap(id, on),
         None => {}
     }
     agents(ui, pal);
@@ -122,6 +129,7 @@ fn pc_card(
     ui: &mut Ui,
     pal: &Palette,
     pc: &PcSummary,
+    keys: Option<PcKeys>,
     colour: eframe::egui::Color32,
     removing: bool,
 ) -> Option<CardAction> {
@@ -138,6 +146,10 @@ fn pc_card(
                 ui.spacing_mut().item_spacing.x = 6.0;
                 status_dot(ui, pal, pc.connected);
                 small(ui, pal, status(pc));
+                // M10-13: the OS it said it runs, once it has connected.
+                if let Some(k) = keys {
+                    small(ui, pal, &format!("· {}", os_name(k.platform)));
+                }
             });
         });
     });
@@ -158,8 +170,11 @@ fn pc_card(
             });
             ui.end_row();
         });
+    // M10-13: the Command and Ctrl switch, on a pairing of a Mac with a PC that isn't one.
+    let mut action = keys
+        .filter(PcKeys::switch_shows)
+        .and_then(|k| swap_row(ui, pal, &pc.name, k.swap));
     ui.add_space(12.0);
-    let mut action = None;
     button_row(ui, |ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         if pill_button(ui, pal, "Remove", Pill::Danger).clicked() {
@@ -170,6 +185,60 @@ fn pc_card(
         }
     });
     action
+}
+
+/// The OS a paired PC runs, as its status line names it (M10-13).
+fn os_name(platform: Platform) -> &'static str {
+    match platform {
+        Platform::Windows => "Windows",
+        Platform::Linux => "Linux",
+        Platform::Mac => "macOS",
+    }
+}
+
+/// The key a Mac's shortcuts use on this PC's keyboard, and the one it becomes on the
+/// other: Command and Ctrl on a Mac, the other way round elsewhere.
+fn swap_keys(mine: Platform) -> (&'static str, &'static str) {
+    if mine == Platform::Mac {
+        ("Command", "Ctrl")
+    } else {
+        ("Ctrl", "Command")
+    }
+}
+
+/// The line under "Swap Command and Ctrl", from this PC's side.
+fn swap_note(mine: Platform, name: &str) -> String {
+    let (here, there) = swap_keys(mine);
+    format!("{here} on this keyboard works as {there} on {name}, so {here}+C copies there too.")
+}
+
+/// The Command and Ctrl row, as in the picked mockup (design/m10-13-permissions/, switch
+/// 1), under a hairline; returns the new state if the switch was turned.
+fn swap_row(ui: &mut Ui, pal: &Palette, name: &str, on: bool) -> Option<CardAction> {
+    row_separator(ui, pal);
+    let mut on = on;
+    let mut turned = false;
+    ui.horizontal(|ui| {
+        let width = (ui.available_width() - 70.0).max(120.0);
+        ui.allocate_ui(vec2(width, 0.0), |ui| {
+            ui.vertical(|ui| {
+                value(ui, pal, "Swap Command and Ctrl");
+                ui.add_space(2.0);
+                ui.add(
+                    Label::new(
+                        RichText::new(swap_note(Platform::ours(), name))
+                            .font(figtree(12.5, Weight::Regular))
+                            .color(pal.text2),
+                    )
+                    .wrap(),
+                );
+            });
+        });
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            turned = switch(ui, pal, &mut on).changed();
+        });
+    });
+    turned.then_some(CardAction::Swap(on))
 }
 
 /// The status line under a paired PC's name.
@@ -453,5 +522,76 @@ mod tests {
             widths.iter().all(|&w| (w - first).abs() < 0.01),
             "widths vary: {widths:?}"
         );
+    }
+
+    /// M10-13: the switch's line names the keys from this PC's side.
+    #[test]
+    fn the_swap_note_reads_from_this_pcs_side() {
+        assert_eq!(
+            swap_note(Platform::Windows, "MacBook-Air"),
+            "Ctrl on this keyboard works as Command on MacBook-Air, so Ctrl+C copies there too."
+        );
+        assert_eq!(
+            swap_note(Platform::Mac, "Desk-PC"),
+            "Command on this keyboard works as Ctrl on Desk-PC, so Command+C copies there too."
+        );
+    }
+
+    /// M10-13: the switch shows only where the keys swap: a Mac with a PC that isn't one.
+    #[test]
+    fn the_switch_shows_on_a_pairing_with_a_mac_only() {
+        let keys = |platform| PcKeys {
+            id: jc_core::settings::Fingerprint([1; 32]),
+            platform,
+            swap: true,
+        };
+        let mac_here = Platform::ours() == Platform::Mac;
+        assert_eq!(keys(Platform::Mac).switch_shows(), !mac_here);
+        assert_eq!(keys(Platform::Windows).switch_shows(), mac_here);
+        assert_eq!(keys(Platform::Linux).switch_shows(), mac_here);
+    }
+
+    /// M10-13: a card draws with its switch and OS, and without them for an unknown OS.
+    #[test]
+    fn a_card_draws_with_and_without_the_switch() {
+        let ctx = eframe::egui::Context::default();
+        crate::ui::theme::install(&ctx);
+        let pc = PcSummary {
+            id: jc_core::settings::Fingerprint([1; 32]),
+            name: "MacBook-Air".into(),
+            fingerprint: ShownFingerprint {
+                hex: [1, 2, 3, 4],
+                squares: [[0; 3]; 4],
+            },
+            connected: true,
+            address: None,
+        };
+        let other = if Platform::ours() == Platform::Mac {
+            Platform::Windows
+        } else {
+            Platform::Mac
+        };
+        for keys in [
+            None,
+            Some(PcKeys {
+                id: pc.id,
+                platform: other,
+                swap: false,
+            }),
+        ] {
+            let mut action = Some(CardAction::Arrange);
+            let mut out = ctx.run_ui(Default::default(), |ui| {
+                action = pc_card(
+                    ui,
+                    &crate::ui::theme::palette::LIGHT,
+                    &pc,
+                    keys,
+                    eframe::egui::Color32::RED,
+                    false,
+                );
+            });
+            out.textures_delta.clear();
+            assert!(action.is_none(), "nothing pressed");
+        }
     }
 }

@@ -191,6 +191,14 @@ impl eframe::App for Shell {
         for action in pages::mcp::take_actions(ctx) {
             self.send(Some(ShellCommand::Mcp(action)));
         }
+        // M10-13: a Mac reads its permissions, at most once a second, and opens the panes
+        // the Permissions page asked for.
+        #[cfg(target_os = "macos")]
+        {
+            pages::permissions::poll(ctx);
+            self.state
+                .set_permissions_needed(pages::permissions::needs_attention(ctx));
+        }
         // M9-6: the banner and border are drawn by `ui`, which a hidden window skips unless
         // asked, every frame while an agent is in control.
         if self.state.agent.is_some() {

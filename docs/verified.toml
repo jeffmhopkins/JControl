@@ -652,7 +652,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."body"]
-stamp = { hash = "b3:988f7c3ab4cd90c8", by = "agent:m10-builder", note = "Capture bullet: a panic in the callback passes the event (catch_unwind); the context is Box::into_raw and freed after the tap is invalidated. Merge brought #226's Screen bullet text (window ids, screenshot_window/focus_window Unsupported), which matches screen/ and doesn't touch capture" }
+stamp = { hash = "b3:732bfb71b2e15698", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Permissions part (Permission, granted, local_network_granted, open_pane) and the Owns line; the other parts are unchanged" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
@@ -703,7 +703,7 @@ stamp = { hash = "b3:84886a1aabbb229f", by = "agent:m10-builder", note = "Added 
 stamp = { hash = "b3:b4fd09a5788433ed", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/lib.rs"]
-stamp = { hash = "b3:e6ad4e7afba4ef93", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
+stamp = { hash = "b3:a6d482d895774b81", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Permissions part (Permission, granted, local_network_granted, open_pane) and the Owns line; the other parts are unchanged" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/active.rs"]
 stamp = { hash = "b3:aa0a64bacbc79f78", by = "agent:builder-M10-10", note = "Re-read against the screen module: Owns includes screenshots and the window list, Depends on lists png and the new objc2 bindings, plain-function list adds screen/image.rs and screen/layout.rs, Screen bullet describes MacScreen. Merge of main brought #214's Monitors change (mirrors left out via CGDisplayMirrorsDisplay), consistent with the Screen bullet's 'a display mirroring another is left out'; screen/active.rs now uses the same kCGNullDirectDisplay test." }
@@ -886,7 +886,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:377066a6009dddee", by = "agent:builder-M10-14", note = "This PR: the macOS LaunchAgent lines under src/autostart/. The merge of #232 and #234 changed only where the macOS build keeps tag secrets and the agent key (the login Keychain) and the event tap; nothing about starting at sign-in. Re-read the autostart paragraph and the changed Keychain lines; both hold." }
+stamp = { hash = "b3:3cacee490db92f5c", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -994,13 +994,16 @@ stamp = { hash = "b3:130bd97e23186886", by = "agent:builder-agents-pairing-layou
 stamp = { hash = "b3:a1c80d62367fefc4", by = "agent:builder-agents-pairing-layout", note = "Branch: paired.rs and layout/ entries describe the paired agents on Pairing (mcp::show_agent_list, shared Remove confirm) and the Layout badges, off-layout agents on a line below. Merge brought #205, one doc comment line dropped in mcp.rs; nothing in this section changes" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
-stamp = { hash = "b3:9d01386b40da3497", by = "agent:about-page", note = "Edited: rail lists About; about.rs described (mark, shared Version row, repo/releases links, licence). Merge brought #186's per-monitor DPI text for the border; re-read, holds." }
+stamp = { hash = "b3:7e62ce15ad6eb54f", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/onboarding.rs"]
 stamp = { hash = "b3:986553826a1ee187", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/paired.rs"]
-stamp = { hash = "b3:cc26741b8c3bcd8d", by = "agent:builder-agents-pairing-layout", note = "paired.rs and layout/ entries now describe the paired agents on Pairing (mcp::show_agent_list, shared Remove confirm) and the Layout badges under each agent's PC, with off-layout agents on a line below; matches the code" }
+stamp = { hash = "b3:8182537c97bd72e2", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/permissions.rs"]
+stamp = { hash = "b3:0bc280e559db4e31", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/this_pc.rs"]
 stamp = { hash = "b3:7c5dda985c06b018", by = "agent:about-page", note = "Edited: src/update/ now describes open_page; About and This PC text still match. Round 1 B1 fix: What's new and About's links now open through update::open_page (explorer / xdg-open, repo pages only) instead of the no-op open_url; only CRATE-JCONTROL#overview's src/update/ text changed." }
@@ -1015,22 +1018,22 @@ stamp = { hash = "b3:b7d87bbf7f6a9236", by = "agent:builder-M1-9", note = "Re-re
 stamp = { hash = "b3:63ef54324b9287be", by = "agent:builder", note = "Re-read the shell paragraph on top of main's Pairing page: added the other-sharing-app watch and card; main's page summary still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/link.rs"]
-stamp = { hash = "b3:87e8d6f17586f576", by = "agent:builder", note = "Re-read the shell paragraph on top of main's Pairing page: added the other-sharing-app watch and card; main's page summary still holds" }
+stamp = { hash = "b3:a40ebdb141d98952", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
-stamp = { hash = "b3:674904634ebc9817", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
+stamp = { hash = "b3:85523a6324054357", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/paused.rs"]
 stamp = { hash = "b3:c7198ea90ad19606", by = "agent:builder-M7-12", note = "M7-12: re-read the shell bullet and the core's pause sentence against paused.rs, ShellState::resume (SetPaused(false) on the outbox) and the palette's warn/warn_ink; added the card to the shell bullet, the core sentence still holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/placeholder.rs"]
-stamp = { hash = "b3:4177d1e1a5f38308", by = "agent:about-page", note = "Edited: rail lists About; about.rs described (mark, shared Version row, repo/releases links, licence). Merge brought #186's per-monitor DPI text for the border; re-read, holds." }
+stamp = { hash = "b3:d2fe40da768d0414", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/rail.rs"]
-stamp = { hash = "b3:c87ea184b7cb37eb", by = "agent:builder-tab-order", note = "Rail sentence now gives the paired order (Layout, Pairing, This PC, then the rest); opens-on rule unchanged, matching ShellState::home" }
+stamp = { hash = "b3:30a4963faa64bfa3", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
-stamp = { hash = "b3:199ab011da85f42f", by = "agent:builder-network-agents", note = "Earlier: ADR-0024 parts 1-2 (Where agents may connect from card, network prompt and paired list, network link wiring). Merge of main: re-read the shell line, now with #198's rail order once paired; my MCP and wiring text is untouched and still holds." }
+stamp = { hash = "b3:e7295f297f41fe6a", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
 stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
@@ -1039,7 +1042,7 @@ stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-re
 stamp = { hash = "b3:d38868be480f0859", by = "agent:builder-M1-8", note = "Re-read after fonts.rs's doc comment cites ADR-0016: the overview's assets line (Figtree and Geist Mono, OFL-1.1, each with its licence) still holds; Layout list, Owns, Never, Root unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/icons.rs"]
-stamp = { hash = "b3:5126322473940d32", by = "agent:about-page", note = "Edited: rail lists About; about.rs described (mark, shared Version row, repo/releases links, licence). Merge brought #186's per-monitor DPI text for the border; re-read, holds." }
+stamp = { hash = "b3:78770051ea330c9a", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/mod.rs"]
 stamp = { hash = "b3:25cef97de359f76e", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
@@ -1066,7 +1069,7 @@ stamp = { hash = "b3:24e226c4fef12fa2", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:6df09899c9f767f4", by = "agent:m10-6-builder", note = "input wiring now hands each paired PC's Command/Ctrl switch to the forwarding at start; other wire edits are test fixtures (Event::Connected platform, PairedPc field)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
-stamp = { hash = "b3:e7b3a4669744f682", by = "agent:m10-6-builder", note = "input wiring now hands each paired PC's Command/Ctrl switch to the forwarding at start; other wire edits are test fixtures (Event::Connected platform, PairedPc field)" }
+stamp = { hash = "b3:3e5e3d707844f92f", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/layout.rs"]
 stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
@@ -1078,7 +1081,7 @@ stamp = { hash = "b3:d04bced9ab4a8b3c", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
-stamp = { hash = "b3:7ad25154cc6179bc", by = "agent:builder-m10-5", note = "Pairing wiring and mcp_cmd paragraphs re-read: both now say macOS keeps tag secrets and the agent key in the login Keychain via the shared wire::pairing::os_keyring store; OffRuntime and other text unchanged" }
+stamp = { hash = "b3:29e6c600c5722f98", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
 stamp = { hash = "b3:dc35c15918544a25", by = "agent:m10-6-builder", note = "input wiring now hands each paired PC's Command/Ctrl switch to the forwarding at start; other wire edits are test fixtures (Event::Connected platform, PairedPc field)" }

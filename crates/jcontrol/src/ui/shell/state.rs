@@ -12,6 +12,7 @@ use crate::ui::pages::onboarding::{Answer, Onboarding, OnboardingAction, Prompt}
 use crate::ui::theme::{Appearance, Icon, colour::pc_colours};
 use crate::update::{UpdateRequest, UpdateStatus};
 
+use super::link::PcKeys;
 use super::link::{
     AskOutcome, NearbyPc, PairPrompt, PcSummary, ShellCommand, ShellUpdate, ShownFingerprint,
 };
@@ -74,6 +75,9 @@ pub(crate) enum Page {
     Mcp,
     /// About: the version, whether a newer one is out, and the repo's links.
     About,
+    /// Permissions: the macOS permissions and their System Settings panes, on a Mac only
+    /// (M10-13).
+    Permissions,
 }
 
 impl Page {
@@ -109,6 +113,16 @@ impl Page {
         }
     }
 
+    /// The rail for this PC, with Permissions above About on a Mac (M10-13).
+    pub(crate) fn rail_for(paired: bool, mac: bool) -> Vec<Page> {
+        let mut pages = Page::rail(paired).to_vec();
+        if mac {
+            let about = pages.len() - 1;
+            pages.insert(about, Page::Permissions);
+        }
+        pages
+    }
+
     /// The rail label.
     pub(crate) fn label(self) -> &'static str {
         match self {
@@ -118,6 +132,7 @@ impl Page {
             Page::Transfers => "Transfers",
             Page::Mcp => "MCP",
             Page::About => "About",
+            Page::Permissions => "Permissions",
         }
     }
 
@@ -130,6 +145,7 @@ impl Page {
             Page::Transfers => Icon::Transfer,
             Page::Mcp => Icon::Agent,
             Page::About => Icon::Info,
+            Page::Permissions => Icon::Shield,
         }
     }
 }
@@ -196,6 +212,11 @@ pub(crate) struct ShellState {
     pub update: UpdateStatus,
     /// A check or an update the user asked for this frame, for the shell to start.
     pub update_request: Option<UpdateRequest>,
+    /// On a Mac, whether Input Monitoring or Accessibility is missing, once read; `None`
+    /// elsewhere (M10-13).
+    pub permissions_needed: Option<bool>,
+    /// Each paired PC's platform and Command and Ctrl switch (M10-13).
+    pub keys: Vec<PcKeys>,
 }
 
 impl Default for ShellState {
@@ -224,6 +245,8 @@ impl Default for ShellState {
             agent: None,
             update: UpdateStatus::Idle,
             update_request: None,
+            permissions_needed: None,
+            keys: Vec::new(),
         };
         s.page = s.home();
         s
@@ -234,11 +257,46 @@ impl ShellState {
     /// The page the window opens on: Pairing once a PC is paired, otherwise This PC
     /// (design/gui-decisions.md, decision 8).
     pub(crate) fn home(&self) -> Page {
+        // M10-13: a Mac opens on Permissions until sharing has what it needs.
+        if self.permissions_needed == Some(true) {
+            return Page::Permissions;
+        }
         if self.paired.is_empty() {
             Page::ThisPc
         } else {
             Page::Paired
         }
+    }
+
+    /// Takes whether a needed macOS permission is missing (M10-13). The first reading that
+    /// finds one missing opens Permissions, as the Wayland first-start page opens on its first
+    /// report.
+    #[cfg_attr(
+        not(any(test, target_os = "macos")),
+        expect(dead_code, reason = "only a Mac reads its permissions")
+    )]
+    pub(crate) fn set_permissions_needed(&mut self, needed: bool) {
+        let first = self.permissions_needed.is_none();
+        self.permissions_needed = Some(needed);
+        if first && needed {
+            self.page = Page::Permissions;
+        }
+    }
+
+    /// The platform and Command and Ctrl switch of the paired PC `id`, once its platform is
+    /// known (M10-13).
+    pub(crate) fn keys_of(&self, id: &Fingerprint) -> Option<PcKeys> {
+        self.keys.iter().find(|k| k.id == *id).copied()
+    }
+
+    /// Turns the paired PC `id`'s Command and Ctrl switch on or off: shown at once, saved
+    /// by the core (M10-13).
+    pub(crate) fn set_command_ctrl_swap(&mut self, id: Fingerprint, on: bool) {
+        if let Some(k) = self.keys.iter_mut().find(|k| k.id == id) {
+            k.swap = on;
+        }
+        self.outbox
+            .push(ShellCommand::SetCommandCtrlSwap { pc: id, on });
     }
 
     /// Opens the window on its home page: a tray left click, or "Settings…".
@@ -295,6 +353,7 @@ impl ShellState {
                 }
             }
             ShellUpdate::AgentControl(control) => self.agent = control,
+            ShellUpdate::Keys(keys) => self.keys = keys,
             // The page keeps its list in the window's memory: the shell hands it over.
             ShellUpdate::Transfers { .. } | ShellUpdate::Layout { .. } | ShellUpdate::Mcp(_) => {}
         }
@@ -1139,5 +1198,63 @@ mod tests {
         assert_eq!(s.agent, Some(control));
         s.apply(ShellUpdate::AgentControl(None));
         assert_eq!(s.agent, None);
+    }
+
+    /// M10-13: a Mac's rail has Permissions above About; other rails are unchanged.
+    #[test]
+    fn permissions_is_in_a_macs_rail_only() {
+        for paired in [false, true] {
+            assert_eq!(Page::rail_for(paired, false), Page::rail(paired).to_vec());
+            let mac = Page::rail_for(paired, true);
+            assert_eq!(mac.len(), 7);
+            assert_eq!(mac[5], Page::Permissions);
+            assert_eq!(mac[6], Page::About);
+        }
+    }
+
+    /// M10-13: the first reading with a needed permission missing opens Permissions, and
+    /// the window comes back to it until both are allowed.
+    #[test]
+    fn a_mac_opens_on_permissions_until_both_are_allowed() {
+        let mut s = ShellState::default();
+        s.set_permissions_needed(true);
+        assert_eq!(s.page, Page::Permissions);
+        s.page = Page::About;
+        s.set_permissions_needed(true);
+        assert_eq!(
+            s.page,
+            Page::About,
+            "a later reading doesn't pull the user back"
+        );
+        assert_eq!(s.open(), WindowEffect::Show);
+        assert_eq!(s.page, Page::Permissions);
+        s.set_permissions_needed(false);
+        s.open();
+        assert_eq!(s.page, Page::ThisPc);
+
+        let mut granted = ShellState::default();
+        granted.set_permissions_needed(false);
+        assert_eq!(granted.page, Page::ThisPc);
+    }
+
+    /// M10-13: turning the switch shows at once and asks the core to save it.
+    #[test]
+    fn the_command_ctrl_switch_is_sent_to_the_core() {
+        use jc_core::msg::Platform;
+        let mut s = ShellState::default();
+        let id = Fingerprint([7; 32]);
+        s.apply(ShellUpdate::Keys(vec![PcKeys {
+            id,
+            platform: Platform::Mac,
+            swap: true,
+        }]));
+        assert_eq!(s.keys_of(&id).map(|k| k.swap), Some(true));
+        s.set_command_ctrl_swap(id, false);
+        assert_eq!(s.keys_of(&id).map(|k| k.swap), Some(false));
+        assert_eq!(
+            s.outbox,
+            [ShellCommand::SetCommandCtrlSwap { pc: id, on: false }]
+        );
+        assert_eq!(s.keys_of(&Fingerprint([8; 32])), None);
     }
 }
