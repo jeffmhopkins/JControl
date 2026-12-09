@@ -61,8 +61,9 @@ Then start JControl from the app grid. It also starts by itself at your next sig
   check it for malicious software. Open **System Settings › Privacy & Security**, scroll down
   and press **Open Anyway**, then open JControl again.
 - JControl needs Input Monitoring, Accessibility and Screen Recording, which macOS grants
-  only by hand. Its **Permissions** page shows which are granted and opens the pane in
-  System Settings for each.
+  only by hand, and Local Network, which macOS asks about itself the first time JControl
+  looks for your other PCs: press **Allow**. Its **Permissions** page shows which are
+  granted and opens the pane in System Settings for each.
 - This build has never run on a real Mac. Please open an
   [issue](https://github.com/jeffmhopkins/JControl/issues) saying what works and what
   doesn't.
