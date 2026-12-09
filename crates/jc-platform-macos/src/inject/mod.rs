@@ -10,7 +10,7 @@ pub mod events;
 pub mod position;
 
 #[cfg(target_os = "macos")]
-mod sys;
+pub(crate) mod sys;
 
 #[cfg(target_os = "macos")]
 pub use mac::MacInject;

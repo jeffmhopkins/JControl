@@ -45,6 +45,10 @@ objc2-core-foundation = { workspace = true, features = [
     "CFDictionary",
     "CFNumber",
     "CFString",
+    # The input capture's event tap and its run loop (M10-7).
+    "CFDate",
+    "CFMachPort",
+    "CFRunLoop",
 ] }
 # The general pasteboard, for the clipboard, and ScreenCaptureKit's one-shot screenshot
 # (macOS 14) with its completion handlers: the objc2 project's bindings. All but

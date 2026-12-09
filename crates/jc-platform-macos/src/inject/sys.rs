@@ -138,7 +138,7 @@ impl Poster {
 }
 
 /// Where the pointer is now.
-pub(super) fn cursor() -> Result<Point, PlatformError> {
+pub(crate) fn cursor() -> Result<Point, PlatformError> {
     let event = CGEvent::new(None).ok_or_else(|| failed("CGEventCreate"))?;
     let at = CGEvent::location(Some(&event));
     Ok(Point { x: at.x, y: at.y })
@@ -146,7 +146,7 @@ pub(super) fn cursor() -> Result<Point, PlatformError> {
 
 /// Every active display, in pixels and points, leaving out a display that mirrors another,
 /// as [`crate::MacDisplays`] does.
-pub(super) fn screens() -> Result<Vec<Screen>, PlatformError> {
+pub(crate) fn screens() -> Result<Vec<Screen>, PlatformError> {
     let main = CGMainDisplayID();
     let infos: Vec<DisplayInfo> = active_displays()?
         .into_iter()

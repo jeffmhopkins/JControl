@@ -119,16 +119,47 @@ pub fn point_of(screens: &[Screen], at: Position) -> Option<Point> {
     Some(screen.points_at(place))
 }
 
+/// The screen `at`, a point, is on, or the nearest one; `None` with no screens.
+fn screen_at(screens: &[Screen], at: Point) -> Option<&Screen> {
+    let points = |s: &Screen| (s.point_origin, s.point_size);
+    let here = (at.x, at.y);
+    screens
+        .iter()
+        .find(|s| Screen::holds(s.point_origin, s.point_size, here))
+        .or_else(|| nearest(screens, here, points))
+}
+
+/// Where `at`, a point on the desktop, is in desktop pixels, by the display it is on (or
+/// the nearest one), as the monitor list places that display: the way back from
+/// [`point_of`]. `None` with no screens. Input capture reports the local pointer with it.
+#[must_use]
+pub fn pixel_of(screens: &[Screen], at: Point) -> Option<Position> {
+    let screen = screen_at(screens, at)?;
+    let (sx, sy) = screen.scale();
+    Some(Position {
+        x: whole(screen.pixel_origin.0 + (at.x - screen.point_origin.0) * sx),
+        y: whole(screen.pixel_origin.1 + (at.y - screen.point_origin.1) * sy),
+    })
+}
+
+/// Pixels per point along each side on the display `at` is on (or the nearest one); 1 with
+/// no screens. Input capture scales the motion it reports by it.
+#[must_use]
+pub fn scale_at(screens: &[Screen], at: Point) -> (f64, f64) {
+    screen_at(screens, at).map_or((1.0, 1.0), Screen::scale)
+}
+
+/// `value` rounded to whole pixels. A float to integer `as` saturates at `i32`'s range, which
+/// a desktop coordinate is far inside.
+fn whole(value: f64) -> i32 {
+    value.round() as i32
+}
+
 /// The point the pointer goes to when it moves `by` pixels from `from`, or `None` with no
 /// screens.
 #[must_use]
 pub fn moved_by(screens: &[Screen], from: Point, by: PointerMotion) -> Option<Point> {
-    let points = |s: &Screen| (s.point_origin, s.point_size);
-    let here = (from.x, from.y);
-    let screen = screens
-        .iter()
-        .find(|s| Screen::holds(s.point_origin, s.point_size, here))
-        .or_else(|| nearest(screens, here, points))?;
+    let screen = screen_at(screens, from)?;
     let (sx, sy) = screen.scale();
     let to = (
         from.x + f64::from(by.dx) / sx,
@@ -255,5 +286,34 @@ mod tests {
     fn a_pointer_off_every_display_moves_onto_the_nearest() {
         let by = PointerMotion { dx: 2, dy: 0 };
         assert_eq!(moved_by(&desk(), pt(10.0, -10.0), by), Some(pt(11.0, 0.0)));
+    }
+
+    #[test]
+    fn a_point_goes_back_to_the_pixels_it_came_from() {
+        let desk = desk();
+        for at in [
+            at(0, 0),
+            at(1000, 500),
+            at(-1920, 10),
+            at(-1, 1079),
+            at(3022, 1962),
+        ] {
+            let point = point_of(&desk, at).expect("a point");
+            assert_eq!(pixel_of(&desk, point), Some(at));
+        }
+    }
+
+    #[test]
+    fn a_point_off_every_display_is_placed_by_the_nearest() {
+        // Right of the Retina laptop: its scale, counted on from its edge.
+        assert_eq!(pixel_of(&desk(), pt(1522.0, 0.0)), Some(at(3044, 0)));
+        assert_eq!(pixel_of(&[], pt(0.0, 0.0)), None);
+    }
+
+    #[test]
+    fn the_scale_is_the_display_the_point_is_on() {
+        assert_eq!(scale_at(&desk(), pt(10.0, 10.0)), (2.0, 2.0));
+        assert_eq!(scale_at(&desk(), pt(-10.0, 10.0)), (1.0, 1.0));
+        assert_eq!(scale_at(&[], pt(0.0, 0.0)), (1.0, 1.0));
     }
 }
