@@ -94,7 +94,9 @@ pub(super) fn allowed_redirect(url: &str) -> bool {
 fn folder() -> Option<PathBuf> {
     #[cfg(windows)]
     let base = std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("JControl"));
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let base = std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Caches/JControl"));
+    #[cfg(not(any(windows, target_os = "macos")))]
     let base = std::env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())

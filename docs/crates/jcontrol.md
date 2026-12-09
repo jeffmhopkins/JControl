@@ -159,6 +159,15 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     Ubuntu, only for `/usr/bin/jcontrol`, `pkexec apt-get install --no-remove` (which
     refuses to remove another package) and a restart two seconds after this process quits;
     the shell then quits.
+    On macOS (ADR-0027) the file is `JControl-<x.y.z>-macos-arm64.zip`, saved to
+    `~/Library/Caches/JControl/updates`, and `install.rs` swaps the bundle only for a
+    JControl running from `<X>.app/Contents/MacOS/`: it unzips with `ditto` into
+    `.JControl-update-<pid>` beside the app, requires the new `JControl.app` to pass
+    `codesign --verify --deep --strict` against the running app's own designated
+    requirement, renames the running app aside and the new one into its place (putting the
+    old one back if that fails), deletes the folder, and starts the new app with `open` once
+    this process has gone. Any failure, an unwritable folder included, leaves the running
+    app as it was.
   - `src/wire/`: the core thread, one module per wiring row. `pairing.rs` loads the settings
     (named after the PC on first run), the identity and the credential store (an identity
     just replaced, which changed this PC's id, removes every pairing, since no peer accepts
