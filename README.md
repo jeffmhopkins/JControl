@@ -226,7 +226,7 @@ PCs you used, what you did and what happened. Report a security problem privatel
   the installer asks for admin once, only to add its firewall rule.
 
 The details are in [jc-net](docs/crates/jc-net.md) and
-[ADR-0027](docs/adr/0027-mac-updates.md).
+[ADR-0030](docs/adr/0030-secure-desktop-helper.md).
 
 <a id="build"></a>
 ## Build from source

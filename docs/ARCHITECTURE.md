@@ -38,7 +38,7 @@ One Rust workspace. Each crate owns one thing:
 | `jc-platform-windows` | input hooks and injection, screen capture, clipboard, drag and the monitor list on Windows | holds session state |
 | `jc-platform-linux` | the same on Linux: portals and libei on Wayland, XInput2, XTest and XGetImage on X11 | holds session state |
 | `jc-platform-macos` | the same on macOS ([ADR-0028](adr/0028-macos-preview-download.md)): Core Graphics displays, the key map, event-tap input capture, the pasteboard clipboard, input injection, ScreenCaptureKit screenshots and the window list, a drag leaving the screen read from the drag pasteboard, and the permissions JControl needs | holds session state |
-| `jcontrol` | the binary: tray icon (the menu bar on a Mac), settings window, the agent banner, wiring the crates together, the one-click updater ([ADR-0027](adr/0027-mac-updates.md)), and the `jcontrol mcp` subcommand, with its headless `jcontrol mcp --remote` build for an agent's machine on the LAN (`desktop` feature off, [ADR-0025](adr/0025-agent-window-capture-and-focus.md)) | holds logic a test needs |
+| `jcontrol` | the binary: tray icon (the menu bar on a Mac), settings window, the agent banner, wiring the crates together, the one-click updater ([ADR-0030](adr/0030-secure-desktop-helper.md)), and the `jcontrol mcp` subcommand, with its headless `jcontrol mcp --remote` build for an agent's machine on the LAN (`desktop` feature off, [ADR-0025](adr/0025-agent-window-capture-and-focus.md)) | holds logic a test needs |
 
 <a id="boundaries"></a>
 ## Boundaries
@@ -93,8 +93,12 @@ One Rust workspace. Each crate owns one thing:
 <!-- @section
 -->
 
-- One long-running process per PC, running in the user's session, started at sign-in. No service, no
-  admin rights ([PRODUCT › Never-rules](PRODUCT.md#never)).
+- One long-running process per PC, running in the user's session, started at sign-in, with
+  no admin rights ([PRODUCT › Never-rules](PRODUCT.md#never)). The one exception, on Windows
+  and only if the user turns it on, is the secure-desktop helper: a `SYSTEM` service in
+  `Program Files` that starts one helper process in the console session to inject what the
+  user's JControl hands it over a local pipe while the lock screen, a UAC prompt or an
+  elevated window has input ([ADR-0030](adr/0030-secure-desktop-helper.md)).
 - A `tokio` runtime runs networking, discovery and transfers. Input capture runs on its own
   OS thread (on Windows, the thread with the low-level hooks' message loop), and hands
   events to the runtime through a bounded channel; nothing on that thread blocks on the
