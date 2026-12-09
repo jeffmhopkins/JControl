@@ -12,6 +12,8 @@
 //!   RandR monitors and the `CLIPBOARD` selection ([`crate::wire::x11`], M6-3).
 //! - **Linux, neither:** with no desktop session, input and clipboard sharing are off and
 //!   pairing still runs.
+//! - **macOS:** `jc-platform-macos` (ADR-0023): a Core Graphics event tap, posted Core
+//!   Graphics events, the display list and the general pasteboard.
 //!
 //! [`Session::current`] tells the Linux sessions apart.
 //!
@@ -19,8 +21,9 @@
 //! `SendInput` and GDI on Windows; on Wayland (GNOME and KDE Plasma) the same RemoteDesktop
 //! session as input sharing, the Screenshot portal, and the desktop's idle time to see the
 //! user's own input, which the portal capture reports only while the pointer is away; on X11
-//! XTest, `GetImage` and RandR. Without a desktop session agents are refused on this PC,
-//! though it still hosts and relays them.
+//! XTest, `GetImage` and RandR; on macOS posted Core Graphics events and ScreenCaptureKit.
+//! Without a desktop session agents are refused on this PC, though it still hosts and relays
+//! them.
 
 use jc_core::layout::Layout;
 use jc_core::msg::{ButtonEvent, KeyEvent, Monitor, Monitors, PointerMotion, Position, Wheel};
@@ -52,7 +55,7 @@ pub(crate) struct Input {
 
 impl Input {
     /// Boxes one backend's three halves.
-    #[cfg(any(windows, target_os = "linux", test))]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
     pub(crate) fn new(
         capture: impl InputCapture + 'static,
         inject: impl InputInject + 'static,
@@ -85,7 +88,16 @@ pub(crate) fn input() -> Result<Input, PlatformError> {
     {
         linux_input(Session::current())
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(target_os = "macos")]
+    {
+        use jc_platform_macos::{MacCapture, MacDisplays, MacInject};
+        Ok(Input::new(
+            MacCapture::new(),
+            MacInject::new()?,
+            MacDisplays::new(),
+        ))
+    }
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         Err(PlatformError::Unsupported(
             "input sharing on this desktop, which isn't wired yet",
@@ -174,6 +186,26 @@ pub(crate) fn layout_changed(me: &Fingerprint, layout: &Layout) {
     let _ = (me, layout);
 }
 
+/// How the window's event loop starts on this OS: on macOS as an accessory app, which has no
+/// Dock icon and no app menu, so JControl lives in the menu bar alone. The app bundle's
+/// `LSUIElement` says the same, but winit would otherwise make every app a regular one when
+/// it starts. Elsewhere, the default.
+pub(crate) fn event_loop_builder() -> Option<eframe::EventLoopBuilderHook> {
+    #[cfg(target_os = "macos")]
+    {
+        use winit::platform::macos::{ActivationPolicy, EventLoopBuilderExtMacOS};
+        Some(Box::new(|builder| {
+            builder
+                .with_activation_policy(ActivationPolicy::Accessory)
+                .with_activate_ignoring_other_apps(false);
+        }))
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        None
+    }
+}
+
 /// One screenshot of one monitor, by whichever backend runs.
 pub(crate) struct Shots(Box<dyn ScreenCapture>);
 
@@ -248,7 +280,17 @@ pub(crate) fn agents() -> Result<AgentBackend, PlatformError> {
             )),
         }
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(target_os = "macos")]
+    {
+        use jc_platform_macos::{MacDisplays, MacInject, MacScreen};
+        Ok(AgentBackend::new(
+            MacInject::new()?,
+            MacScreen::new(),
+            MacDisplays::new(),
+            None,
+        ))
+    }
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         Err(PlatformError::Unsupported(
             "agent control of this desktop, which isn't wired yet",
@@ -279,7 +321,7 @@ pub(crate) struct OsClipboard(Box<dyn Clipboard>);
 
 impl OsClipboard {
     /// Boxes one backend's clipboard.
-    #[cfg(any(windows, target_os = "linux", test))]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
     pub(crate) fn new(clipboard: impl Clipboard + 'static) -> Self {
         Self(Box::new(clipboard))
     }
@@ -302,7 +344,11 @@ pub(crate) fn clipboard() -> Result<OsClipboard, PlatformError> {
     {
         linux_clipboard(Session::current())
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(target_os = "macos")]
+    {
+        Ok(OsClipboard::new(jc_platform_macos::MacClipboard::new()))
+    }
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         Err(PlatformError::Unsupported(
             "clipboard sharing on this desktop, which isn't wired yet",

@@ -58,7 +58,7 @@ pub(crate) fn app_icon(size: u32, fill: [u8; 3]) -> Rgba {
 }
 
 /// A rounded square of `colour`, for a PC's line in the tray menu.
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 pub(crate) fn square(size: u32, colour: [u8; 3]) -> Rgba {
     coverage_image(size, colour, |x, y| {
         let s = size as f32;

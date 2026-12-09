@@ -63,7 +63,7 @@ impl UpdateLine {
     }
 
     /// Its text.
-    #[cfg(any(windows, target_os = "linux", test))]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
     pub(crate) fn label(&self) -> String {
         match self {
             UpdateLine::Check => "Check for updates…".to_owned(),
@@ -73,7 +73,7 @@ impl UpdateLine {
     }
 
     /// Whether it can be clicked.
-    #[cfg(any(windows, target_os = "linux", test))]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
     pub(crate) const fn enabled(&self) -> bool {
         !matches!(self, UpdateLine::Busy(_))
     }
@@ -81,7 +81,7 @@ impl UpdateLine {
 
 /// What a click on the tray asks for.
 #[cfg_attr(
-    not(any(windows, target_os = "linux", test)),
+    not(any(windows, target_os = "linux", target_os = "macos", test)),
     expect(dead_code, reason = "no tray on this OS")
 )]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -101,35 +101,35 @@ pub(crate) enum TrayAction {
 }
 
 /// The menu's title line.
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 pub(crate) const TITLE: &str = "JControl";
 /// The id of "Pause sharing".
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 pub(crate) const ID_PAUSE: &str = "jcontrol.pause";
 /// The id of "Make discoverable".
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 pub(crate) const ID_DISCOVERABLE: &str = "jcontrol.discoverable";
 /// The id of "Settings…".
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 pub(crate) const ID_SETTINGS: &str = "jcontrol.settings";
 /// The id of "Quit JControl".
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 pub(crate) const ID_QUIT: &str = "jcontrol.quit";
 /// The id of "Stop agent".
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 pub(crate) const ID_STOP_AGENT: &str = "jcontrol.stop-agent";
 /// The id of the update line.
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 pub(crate) const ID_UPDATE: &str = "jcontrol.update";
 /// The line under the status while the last copy of files was too large to share, as the
 /// maintainer picked for #148 (design/tray-2gib, option A).
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 pub(crate) const FILES_TOO_LARGE: &str = "Copied files over 2 GiB weren't sent. Drag them instead.";
 /// The prefix of a paired PC's line; the rest is its position.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 pub(crate) const ID_PC_PREFIX: &str = "jcontrol.pc.";
 
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 impl TrayMenu {
     /// The line under the title: who sharing reaches.
     pub(crate) fn status(&self) -> String {
@@ -159,7 +159,7 @@ impl TrayMenu {
     }
 }
 
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 impl TrayPc {
     /// The PC's menu line.
     pub(crate) fn label(&self) -> String {
@@ -173,7 +173,7 @@ impl TrayPc {
 }
 
 /// The action of a menu item, by its id. A PC's line and the title take none.
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 pub(crate) fn action_for(id: &str) -> Option<TrayAction> {
     match id {
         ID_PAUSE => Some(TrayAction::TogglePause),

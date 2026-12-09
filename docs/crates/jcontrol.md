@@ -318,6 +318,12 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     the backends always agree. With neither, input and clipboard sharing are off and pairing
     still runs. `agents` picks what agents act through the same way, with
     `wire/linux.rs`'s `agents` on Wayland (GNOME or KDE Plasma) and `wire/x11.rs`'s on X11.
+    On macOS it is `jc-platform-macos` for input (the event tap, posted events and the
+    display list), the general pasteboard and agents (posted events and ScreenCaptureKit),
+    each asking macOS for its own permission when used. `event_loop_builder` starts the
+    window's event loop on macOS as an accessory app (winit's activation policy), so
+    JControl has no Dock icon or app menu and lives in the menu bar, whether or not it runs
+    from the app bundle whose `LSUIElement` says the same.
   - `src/autostart/`: Start at sign-in, per user and with no admin rights: the value
     `JControl` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` on Windows,
     through `windows-registry`, and `jcontrol.desktop` in the XDG autostart folder on Linux.
@@ -334,8 +340,8 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     already runs this program, is no user file at all, so the package's entry isn't masked.
     On Windows a Task Manager "Disabled" reads as off, and turning the switch on clears it.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
-    menu, built from one OS-neutral model. Windows uses `tray-icon`; Linux uses
-    `src/linux/`. Where there is no tray area, closing the window quits. While a transfer
+    menu, built from one OS-neutral model. Windows and macOS use `tray-icon` (on a Mac an
+    `NSStatusItem` in the menu bar, drawn as on Windows); Linux uses `src/linux/`. Where there is no tray area, closing the window quits. While a transfer
     runs, `progress.rs` draws the mark inside a progress ring over all running transfers'
     bytes; the Transfers page publishes it and each backend redraws the icon when the ring
     moves a step. While an agent is in control, `agent.rs` adds an accent dot at
