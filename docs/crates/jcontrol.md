@@ -433,14 +433,14 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
 ## Ubuntu package
 <!-- @section
 covers = ["packaging/linux/**"]
-depends_on = ["ADR-0013", "ADR-0016"]
+depends_on = ["ADR-0026", "ADR-0016"]
 -->
 
 The `.deb` is built with [`cargo-deb`](https://github.com/kornelski/cargo-deb):
 `packaging/linux/build.sh` on Ubuntu runs `cargo deb -p jcontrol --locked`, from
 `[package.metadata.deb]` in the crate's `Cargo.toml`, once `packaging/notices/check.sh` has
 passed (below). It is unsigned and goes out only as a GitHub Releases asset
-([ADR-0013](../adr/0013-distribution-and-compatibility.md)). `packaging/linux/` holds what it
+([ADR-0026](../adr/0026-mac-release-file.md)). `packaging/linux/` holds what it
 installs besides the binary:
 
 - `jcontrol.desktop` → `/usr/share/applications/`: the launcher entry. Its name matches the

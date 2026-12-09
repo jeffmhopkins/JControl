@@ -38,7 +38,7 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0010](0010-product-scope-and-platforms.md) | Product scope and platforms | maintainer | superseded by ADR-0020 |
 | [ADR-0011](0011-licence-and-dependency-licences.md) | Licence and dependency licences | maintainer | accepted |
 | [ADR-0012](0012-security-and-privacy.md) | Security and privacy | maintainer | superseded by ADR-0021 |
-| [ADR-0013](0013-distribution-and-compatibility.md) | Distribution and compatibility | maintainer | accepted |
+| [ADR-0013](0013-distribution-and-compatibility.md) | Distribution and compatibility | maintainer | superseded by ADR-0026 |
 | [ADR-0014](0014-architecture.md) | Architecture: one process per PC over QUIC | agent | accepted |
 | [ADR-0015](0015-agent-control-over-mcp.md) | Agent control over MCP | maintainer | superseded by ADR-0017 |
 | [ADR-0016](0016-bundled-font-licences.md) | Bundled font licences | maintainer | accepted |
@@ -51,4 +51,5 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0023](0023-macos-support.md) | Product scope and platforms: macOS | maintainer | accepted |
 | [ADR-0024](0024-network-agents.md) | Agent control over MCP: agents on other machines on the LAN | maintainer | superseded by ADR-0025 |
 | [ADR-0025](0025-agent-window-capture-and-focus.md) | Agent control over MCP: window capture and focus | maintainer | accepted |
+| [ADR-0026](0026-mac-release-file.md) | Distribution and compatibility: the Mac release file | maintainer | accepted |
 <!-- @generated end adr-index -->

@@ -156,7 +156,8 @@ JControl never:
 -->
 
 JControl is free, forever. It ships through the repo's GitHub Releases: a Windows installer
-and an Ubuntu `.deb`, unsigned, since nothing is paid for. No domain, store or package
+and an Ubuntu `.deb`, unsigned, since nothing is paid for, and, once a Mac has passed the
+demos, a Mac app in a `.zip`, signed with a free self-signed certificate and not notarized. No domain, store or package
 registry. Releases are **alpha** until every feature works across the maintainer's three PCs
 (two Windows, one Ubuntu), then **beta**. Nothing promises compatibility before 1.0; from
-1.0, PCs on the same major version always work together ([ADR-0013](adr/0013-distribution-and-compatibility.md)).
+1.0, PCs on the same major version always work together ([ADR-0026](adr/0026-mac-release-file.md)).

@@ -1096,13 +1096,13 @@ stamp = { hash = "b3:f33a6813f320990c", by = "agent:m10-builder", note = "transf
 stamp = { hash = "b3:3accaac8a16888e1", by = "agent:claude-m9-8", note = "agents.rs and platform.rs paragraphs now cover KDE Plasma (KWin monitors, idle notifications, 90 ms echo) and X11 (XTest, GetImage, RandR); the gap check and watcher apply to all Wayland" }
 
 ["CRATE-JCONTROL#package"."body"]
-stamp = { hash = "b3:1298129ed47102e5", by = "agent:builder-M7-6", note = "Re-read against M7-6: build is now packaging/linux/build.sh (check.sh, then cargo deb --locked); THIRD-PARTY-NOTICES.txt goes to /usr/share/doc/jcontrol/ (seen in dpkg-deb --contents of a local build) and the installer's licences folder; copyright gained the rust-crates stanza pointing at it. The main merge (#109, autostart) changes nothing here." }
-
-["CRATE-JCONTROL#package"."dep:ADR-0013"]
-stamp = { hash = "b3:073f4b9b23a04b08", by = "agent:builder-M7-3", note = "New section: packaging/linux files and their install paths match the built .deb (dpkg-deb -c), depends list matches the binary's dlopen'd libraries, recommends and licence notices as in Cargo.toml" }
+stamp = { hash = "b3:000372f4745a6387", by = "agent:builder-M10-16", note = "Re-read against ADR-0026 superseding ADR-0013: the Ubuntu package text still holds; link and depends_on now cite ADR-0026" }
 
 ["CRATE-JCONTROL#package"."dep:ADR-0016"]
 stamp = { hash = "b3:483494aa6886aca2", by = "agent:builder-M7-3", note = "New section: packaging/linux files and their install paths match the built .deb (dpkg-deb -c), depends list matches the binary's dlopen'd libraries, recommends and licence notices as in Cargo.toml" }
+
+["CRATE-JCONTROL#package"."dep:ADR-0026"]
+stamp = { hash = "b3:b8a1fb4682ff20fe", by = "agent:builder-M10-16", note = "Re-read against ADR-0026 superseding ADR-0013: the Ubuntu package text still holds; link and depends_on now cite ADR-0026" }
 
 ["CRATE-JCONTROL#package"."file:packaging/linux/build.sh"]
 stamp = { hash = "b3:3bfbe3a9c7509d2b", by = "agent:builder-M7-6", note = "Re-read against M7-6: build is now packaging/linux/build.sh (check.sh, then cargo deb --locked); THIRD-PARTY-NOTICES.txt goes to /usr/share/doc/jcontrol/ (seen in dpkg-deb --contents of a local build) and the installer's licences folder; copyright gained the rust-crates stanza pointing at it. The main merge (#109, autostart) changes nothing here." }
@@ -1279,7 +1279,7 @@ stamp = { hash = "b3:7814fd4f830dbcfb", by = "agent:planner-macos", note = "Re-r
 stamp = { hash = "b3:9f8bce207e2aff0c", by = "agent:planner-macos", note = "Lists only maintainer-tier asks per ADR-0003 and project rules: ADR accept, maintainer-only workflow paths, secret, hardware spending, mockups, paid account" }
 
 ["DESIGN-MACOS#platform"."body"]
-stamp = { hash = "b3:335838a71ed00dcb", by = "agent:planner-macos", note = "Re-read: clipboard row now cites ADR-0023 for files on the clipboard (same decision as ADR-0020); rest unchanged" }
+stamp = { hash = "b3:4014fcaaaa473ebe", by = "agent:builder-M10-16", note = "Re-read the platform table: Packaging row now cites ADR-0026 and packaging/macos/build.sh, as built in #237" }
 
 ["DESIGN-MACOS#platform"."dep:ARCH#boundaries"]
 stamp = { hash = "b3:2db303522176ac3e", by = "agent:builder-M10-9", note = "Re-read the table against M10-9: the Clipboard row (NSPasteboard.general polled on changeCount, no permission, text, PNG and TIFF, public.file-url lists) matches what was built; the Boundaries edit only adds the clipboard conversions to the plain functions" }
@@ -1294,13 +1294,13 @@ stamp = { hash = "b3:7d4f987904fa8169", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:85092b3df0174172", by = "agent:planner-macos", note = "This branch: ADR-0023 and the design doc now cite ADR-0024 (which restates ADR-0022 plus network agents, merged from main) for agent control; macOS scope otherwise unchanged; re-read, holds" }
 
 ["DESIGN-MACOS#signing"."body"]
-stamp = { hash = "b3:35348354ddb5986f", by = "agent:m10-builder", note = "M10-3 result written in: designated requirement is identifier plus certificate leaf hash, identical over two builds on macos-latest (run 48212064268); so the certificate must never change; templates in packaging/macos/; table and costs unchanged" }
-
-["DESIGN-MACOS#signing"."dep:ADR-0013"]
-stamp = { hash = "b3:073f4b9b23a04b08", by = "agent:planner-macos", note = "Signing options match ADR-0023 context and ADR-0013's nothing-paid signing; self-signed route flagged for confirmation in M10-3" }
+stamp = { hash = "b3:6694221119e4e166", by = "agent:builder-M10-16", note = "Re-read against ADR-0026 and packaging/macos: self-signed route marked chosen, secret now a release-macos environment secret readable only from main, build.sh and the runbook linked" }
 
 ["DESIGN-MACOS#signing"."dep:ADR-0023"]
 stamp = { hash = "b3:85092b3df0174172", by = "agent:planner-macos", note = "This branch: ADR-0023 and the design doc now cite ADR-0024 (which restates ADR-0022 plus network agents, merged from main) for agent control; macOS scope otherwise unchanged; re-read, holds; signing text unaffected" }
+
+["DESIGN-MACOS#signing"."dep:ADR-0026"]
+stamp = { hash = "b3:b8a1fb4682ff20fe", by = "agent:builder-M10-16", note = "Re-read against ADR-0026 and packaging/macos: self-signed route marked chosen, secret now a release-macos environment secret readable only from main, build.sh and the runbook linked" }
 
 ["DOCS#governance"."body"]
 stamp = { hash = "b3:cfa1c0473dde5557", by = "agent:builder-issue-50", note = "added that a suppression split over several lines is found, linking the pack-toml section; the rest of the list and the command text still hold" }

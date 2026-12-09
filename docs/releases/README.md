@@ -12,7 +12,7 @@ review_every = "90d"
 
 Each release's page is the text of its GitHub release. How to install and use JControl is in
 the [user guide](../USER-GUIDE.md). JControl stays **alpha** until every feature works across
-two Windows PCs and one Ubuntu PC, then **beta** ([ADR-0013](../adr/0013-distribution-and-compatibility.md)).
+two Windows PCs and one Ubuntu PC, then **beta** ([ADR-0026](../adr/0026-mac-release-file.md)).
 
 <a id="list"></a>
 ## Releases
