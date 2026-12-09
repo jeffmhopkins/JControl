@@ -6,9 +6,10 @@
 //! sharing needs, is missing. A Mac opens the window here until both are allowed, and the
 //! rail item carries a red dot until then.
 //!
-//! The page keeps what it knows in the window's memory. On a Mac the shell refreshes it every
-//! frame through [`poll`], at most once a second, from the preflight calls, which never
-//! prompt (`jc_platform_macos::Permission`).
+//! The page keeps what it knows in the window's memory. On a Mac the shell refreshes it on
+//! the frames it draws through [`poll`], at most once a second (Local Network every ten), from
+//! the preflight calls, which never prompt (`jc_platform_macos::Permission`). The window
+//! builds that crate only on a Mac, so the page has its own [`Permission`].
 
 use std::time::{Duration, Instant};
 
@@ -28,6 +29,12 @@ use crate::ui::theme::widgets::{Pill, card, page_header, pill_button, row_separa
     expect(dead_code, reason = "only a Mac reads them")
 )]
 const REFRESH: Duration = Duration::from_secs(1);
+/// How often Local Network is probed again: each probe sends a packet.
+#[cfg_attr(
+    not(target_os = "macos"),
+    expect(dead_code, reason = "only a Mac reads them")
+)]
+const NETWORK_REFRESH: Duration = Duration::from_secs(10);
 /// Room on a row's right for its button or "Allowed".
 const RIGHT: f32 = 190.0;
 
@@ -135,6 +142,9 @@ impl Granted {
 struct Known {
     granted: Option<Granted>,
     read_at: Option<Instant>,
+    /// When Local Network was last probed; only a Mac probes it.
+    #[cfg(target_os = "macos")]
+    network_read_at: Option<Instant>,
     opened: Vec<Permission>,
 }
 
@@ -151,11 +161,8 @@ fn store(ctx: &Context, k: Known) {
     ctx.data_mut(|d| d.insert_temp(key(), k));
 }
 
-/// Sets the states, as read just now.
-#[cfg_attr(
-    not(any(test, target_os = "macos")),
-    expect(dead_code, reason = "only a Mac reads them")
-)]
+/// Sets the states, as read just now: the tests' way in, since `poll` reads them itself.
+#[cfg_attr(not(test), expect(dead_code, reason = "only the tests set them"))]
 pub(crate) fn set(ctx: &Context, granted: Granted) {
     let mut k = known(ctx);
     k.granted = Some(granted);
@@ -185,25 +192,39 @@ pub(crate) fn take_opened(ctx: &Context) -> Vec<Permission> {
     opened
 }
 
-/// On a Mac: reads every state again if the last read is a second old, and opens the panes
-/// the user asked for. Keeps the window ticking once a second, so a permission turned on in
-/// System Settings shows here without a click.
+/// On a Mac: reads the states again if the last read is a second old (Local Network, whose
+/// probe sends a packet, every ten seconds), and opens the panes the user asked for. Runs
+/// only on the frames the window draws anyway; while `watching` (the page is on screen) it
+/// asks for one a second, so a permission turned on in System Settings shows without a
+/// click.
 #[cfg(target_os = "macos")]
-pub(crate) fn poll(ctx: &Context) {
+pub(crate) fn poll(ctx: &Context, watching: bool) {
     for p in take_opened(ctx) {
         if let Err(e) = mac(p).open_pane() {
             eprintln!("jcontrol: couldn't open System Settings: {e}");
         }
     }
-    let due = known(ctx).read_at.is_none_or(|at| at.elapsed() >= REFRESH);
-    if due {
-        let mut g = Granted::default();
+    let mut k = known(ctx);
+    let due = |at: Option<Instant>, every| at.is_none_or(|at: Instant| at.elapsed() >= every);
+    if due(k.read_at, REFRESH) {
+        let mut g = k.granted.unwrap_or_default();
         for p in Permission::ALL {
-            g.0[p.index()] = mac(p).granted();
+            if p != Permission::LocalNetwork {
+                g.0[p.index()] = mac(p).granted();
+            }
         }
-        set(ctx, g);
+        if due(k.network_read_at, NETWORK_REFRESH) {
+            let p = Permission::LocalNetwork;
+            g.0[p.index()] = mac(p).granted();
+            k.network_read_at = Some(Instant::now());
+        }
+        k.granted = Some(g);
+        k.read_at = Some(Instant::now());
+        store(ctx, k);
     }
-    ctx.request_repaint_after(REFRESH);
+    if watching {
+        ctx.request_repaint_after(REFRESH);
+    }
 }
 
 #[cfg(target_os = "macos")]

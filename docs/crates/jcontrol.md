@@ -43,7 +43,9 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     Transfers, MCP, About; once a PC is paired, Layout, Pairing, This PC, then the rest;
     on a Mac, Permissions above About), the page beside it, and the rule that it opens on
     Pairing once a PC is paired, otherwise on This PC. On a Mac the shell reads the
-    permissions every frame, at most once a second (`permissions::poll`); while Input
+    permissions on the frames it draws, at most once a second and Local Network's probe every
+    ten seconds, ticking the window once a second only while Permissions shows
+    (`permissions::poll`); while Input
     Monitoring or Accessibility is missing the window opens on Permissions instead, the
     first reading that finds one missing brings it there, and the rail's Permissions item
     carries a red dot. It talks to the core only through the channels in
