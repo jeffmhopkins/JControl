@@ -328,13 +328,13 @@ fn secret_store() -> Arc<dyn SecretStore + Send + Sync> {
     {
         Arc::new(OffRuntime(crate::linux::secrets::SecretServiceStore))
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
-        Arc::new(OffRuntime(windows_store::CredentialManager))
+        Arc::new(OffRuntime(os_keyring::KeyringStore))
     }
-    #[cfg(not(any(target_os = "linux", windows)))]
+    #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
     {
-        // No other OS ships; tests and odd builds keep the secrets in memory.
+        // No other OS ships; odd builds keep the secrets in memory.
         Arc::new(jc_core::settings::MemorySecretStore::new())
     }
 }
@@ -349,10 +349,10 @@ fn secret_store() -> Arc<dyn SecretStore + Send + Sync> {
 /// runtime's thread is the one blocked in the call, so the connection would never be driven
 /// and the call would never return. On a fresh thread no runtime is current, so zbus drives
 /// the connection itself (review of #56, B1).
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 pub(crate) struct OffRuntime<S>(pub(crate) S);
 
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 impl<S: SecretStore + Sync> SecretStore for OffRuntime<S> {
     fn get(&self, account: &str) -> Result<Option<Vec<u8>>, jc_core::settings::SecretStoreError> {
         off_runtime(|| self.0.get(account))
@@ -369,7 +369,7 @@ impl<S: SecretStore + Sync> SecretStore for OffRuntime<S> {
 
 /// Runs `call` on a new thread, which has no tokio runtime, and returns what it returned.
 /// A panic in it carries on in the caller.
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 fn off_runtime<T: Send>(call: impl FnOnce() -> T + Send) -> T {
     std::thread::scope(|scope| {
         scope
@@ -857,20 +857,21 @@ async fn next_heard(browser: Option<&Browser>) -> Option<service::Event> {
     }
 }
 
-#[cfg(windows)]
-mod windows_store {
-    //! The pairings' tag secrets in Windows Credential Manager, through `keyring-core`'s
-    //! Windows store, as jc-net keeps the identity (R-SEC-001).
+#[cfg(any(windows, target_os = "macos"))]
+pub(crate) mod os_keyring {
+    //! JControl's secrets in Windows Credential Manager or the macOS login Keychain, through
+    //! `keyring-core`, as jc-net keeps the identity (R-SEC-001, ADR-0023): the pairings' tag
+    //! secrets, and the local agent's key for `jcontrol mcp`.
 
     use std::sync::Arc;
 
     use jc_core::settings::{CREDENTIAL_SERVICE, SecretStore, SecretStoreError};
     use keyring_core::{CredentialStore, Entry, Error};
 
-    /// Windows Credential Manager: one generic credential per account, under
-    /// [`CREDENTIAL_SERVICE`].
+    /// The OS store: one generic credential (Windows) or generic password item (macOS) per
+    /// account, under [`CREDENTIAL_SERVICE`].
     #[derive(Debug, Default, Clone, Copy)]
-    pub(super) struct CredentialManager;
+    pub(crate) struct KeyringStore;
 
     /// A keyring error as text. `BadEncoding` and `BadDataFormat` carry the stored bytes:
     /// never copy them out.
@@ -889,15 +890,21 @@ mod windows_store {
         Box::new(Failed(text))
     }
 
+    /// Credential Manager, the user's own store.
+    #[cfg(windows)]
+    fn os_store() -> keyring_core::Result<Arc<CredentialStore>> {
+        Ok(windows_native_keyring_store::Store::new()?)
+    }
+
+    /// The login Keychain (the Apple store's `User` domain), where jc-net keeps the identity.
+    #[cfg(target_os = "macos")]
+    fn os_store() -> keyring_core::Result<Arc<CredentialStore>> {
+        Ok(apple_native_keyring_store::keychain::Store::new()?)
+    }
+
     fn entry(account: &str) -> Result<Entry, SecretStoreError> {
-        let store: Arc<CredentialStore> = windows_native_keyring_store::Store::new()
-            .map_err(|e| SecretStoreError::Unavailable(failed(&e)))?;
-        Entry::new_in_store(&store, CREDENTIAL_SERVICE, account).map_err(|e| {
-            SecretStoreError::Backend {
-                account: account.to_owned(),
-                source: failed(&e),
-            }
-        })
+        let store = os_store().map_err(|e| SecretStoreError::Unavailable(failed(&e)))?;
+        Entry::new_in_store(&store, CREDENTIAL_SERVICE, account).map_err(|e| backend(account, &e))
     }
 
     fn backend(account: &str, err: &Error) -> SecretStoreError {
@@ -907,7 +914,7 @@ mod windows_store {
         }
     }
 
-    impl SecretStore for CredentialManager {
+    impl SecretStore for KeyringStore {
         fn get(&self, account: &str) -> Result<Option<Vec<u8>>, SecretStoreError> {
             match entry(account)?.get_secret() {
                 Ok(secret) => Ok(Some(secret)),

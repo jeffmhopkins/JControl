@@ -79,6 +79,10 @@ tray-icon = { version = "0.27.0", default-features = false, optional = true }
 # The window's event loop starts as an accessory app, with no Dock icon (src/platform.rs):
 # the same winit eframe already uses, for its macOS builder extension.
 winit = { version = "0.30.13", default-features = false, optional = true }
+# M10-5: the pairings' tag secrets and the local agent's key in the login Keychain, through
+# the store jc-net already uses for the identity on macOS (ADR-0023).
+keyring-core = { version = "1.1", optional = true }
+apple-native-keyring-store = { version = "1.0.3", features = ["keychain"], optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 jc-platform-linux = { workspace = true, optional = true }
@@ -121,6 +125,7 @@ desktop = [
     "dep:tray-icon",
     "dep:keyring-core",
     "dep:windows-native-keyring-store",
+    "dep:apple-native-keyring-store",
     "dep:windows-registry",
     "dep:windows-result",
     "dep:jc-platform-linux",
