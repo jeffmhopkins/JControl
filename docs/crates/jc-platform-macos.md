@@ -21,10 +21,11 @@ depends_on = ["ADR-0014", "ADR-0023"]
 -->
 
 - **Owns:** the monitor list on macOS, the key map between scan codes and macOS's
-  virtual key codes, and input injection; input capture, the clipboard, screenshots and
-  drag follow (M10-7, M10-9 to M10-11), implementing `jc-core`'s traits.
+  virtual key codes, the clipboard and input injection; input capture, screenshots and
+  drag follow (M10-7, M10-10 and M10-11), implementing `jc-core`'s traits.
 - **Never:** holds session state.
-- **Depends on:** `jc-core` everywhere, and `objc2-core-graphics` only when building for
+- **Depends on:** `jc-core`, `png` and `tiff` everywhere, and the objc2 project's
+  `objc2-core-graphics`, `objc2-foundation` and `objc2-app-kit` only when building for
   macOS ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
@@ -53,6 +54,18 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   then left to right. A display is named "Built-in Display" or "Display" and its place,
   until the menu bar app can ask AppKit for its name (M10-12). Changes are found by reading
   the list every two seconds on a `jc-mac-displays` thread, stopped and joined on drop.
+- **Clipboard** (`src/clipboard/`): `MacClipboard` implements `Clipboard` on the general
+  `NSPasteboard`, with no `unsafe`. Text is `public.utf8-plain-text`. Images are read from
+  `public.png`, else from `public.tiff` decoded in pure Rust (grey or RGB, with or without
+  alpha, 8 or 16 bits; premultiplied alpha undone; 8K by 4K pixels at most), and written as
+  `public.png`. Files are one pasteboard item per file with its `public.file-url`, as
+  Finder copies them; a file reference URL is resolved through Foundation. Changes are
+  found by reading `changeCount` every 250 ms on a `jc-mac-clipboard` thread, stopped and
+  joined on drop. Each write keeps the count it left, with the watcher held off, and that
+  count is never reported, so a peer's copy isn't sent back. Moving files, the landing
+  folder and the size limit are `jc-core`'s, as on Windows and Linux. The conversions
+  (`src/clipboard/convert.rs`) and the change filter (`src/clipboard/change.rs`) are plain
+  functions, tested on every OS.
 - **Injection** (`src/inject/`): `MacInject` implements `InputInject` by posting Core
   Graphics events at the HID tap from a private event source, so each event carries only
   the peer's modifier flags. `events.rs` builds every event as plain data: a modifier key
