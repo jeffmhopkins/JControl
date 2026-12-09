@@ -131,8 +131,9 @@ feature:
 - Screen sharing or remote viewing: each PC keeps its own monitors. The one exception is a
   still screenshot a paired agent asks for ([Agent control](#agents)).
 - Syncing folders, or file transfer other than drag and drop and the clipboard.
-- Typing into Windows' secure desktop (the UAC and sign-in screens), which needs admin
-  rights ([never-rules](#never)).
+- Controlling a Windows PC before anyone signs in to it, after a restart or a sign-out.
+  The lock screen and UAC prompts are in scope, through the opt-in secure-desktop helper
+  ([ADR-0030](adr/0030-secure-desktop-helper.md)).
 
 <a id="never"></a>
 ## Never-rules
@@ -143,13 +144,15 @@ JControl never:
 - requires an account, a cloud service or a subscription;
 - sends anything off the local network, including telemetry or crash reports; the one
   exception is the update check and download the user asks for with a button, from this
-  repo's GitHub Releases ([ADR-0027](adr/0027-mac-updates.md));
+  repo's GitHub Releases ([ADR-0030](adr/0030-secure-desktop-helper.md));
 - sends anything unencrypted;
 - accepts input, clipboard data or files from a PC the user hasn't approved;
 - lets an agent see or control a PC unless that PC's user turned it on and approved the
   agent;
 - needs admin rights for everyday use (installing an update on Ubuntu asks for the
-  system password once).
+  system password once, and the Windows secure-desktop helper, off unless the user turns
+  it on, asks once to install and once per update:
+  [ADR-0030](adr/0030-secure-desktop-helper.md)).
 
 <a id="distribution"></a>
 ## Distribution
