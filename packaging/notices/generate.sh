@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Regenerates THIRD-PARTY-NOTICES.txt beside this script (M7-6): the licence texts and
-# copyright notices of every crate compiled into jcontrol, which both packages install.
+# copyright notices of every crate compiled into jcontrol, which every package installs.
 #
 #   packaging/notices/generate.sh
 #
