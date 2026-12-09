@@ -29,9 +29,9 @@ each one once, and everything between them is encrypted.
 > [release notes](docs/releases/README.md) list what doesn't work yet. Mac support is being
 > built ([Platforms](#platforms)) and isn't in a release yet.
 
-![A tour of JControl 0.1.4's window in the dark theme: Pairing, This PC, Layout, Transfers, MCP and About](docs/media/tour.gif)
+![A tour of JControl 0.1.5's window in the dark theme: Pairing, This PC, Layout, Transfers, MCP and About](docs/media/tour.gif)
 
-<sub>Every screenshot here is JControl 0.1.4's window in the dark theme, drawn by its own UI
+<sub>Every screenshot here is JControl 0.1.5's window in the dark theme, drawn by its own UI
 code with sample PCs: Desk-PC, Office-PC and Ubuntu-Box. The window looks the same on Windows
 and Ubuntu; only the title bar and the tray follow the OS.</sub>
 
@@ -47,11 +47,12 @@ Arrange your PCs on the **Layout** page the way they sit on your desk. Every mon
 PC is drawn to scale, and the edges where two PCs touch are where the pointer crosses. The
 arrangement is shared with your other PCs, so they all agree, and it stays after a restart.
 The keyboard follows the pointer, and pushing back across the same edge brings it home.
+Paired [AI agents](#mcp) show as badges under the PC each one runs on.
 
 If the pointer is ever stuck on another PC, `Ctrl+Alt+Esc` brings it straight home, and
 **Pause sharing** in the tray menu keeps your mouse and keyboard on one PC until you resume.
 
-![The Layout page: Desk-PC's two monitors in purple, Office-PC's landscape and portrait monitors in yellow and Ubuntu-Box's monitor in pink, side by side, with the two crossing edges drawn bold and listed below with how many pixels cross](docs/media/layout.png)
+![The Layout page: Desk-PC's two monitors in purple, Office-PC's landscape and portrait monitors in yellow and Ubuntu-Box's monitor in pink, side by side, with the two crossing edges drawn bold and listed below with how many pixels cross, and the paired agents as badges under the PC each runs on: Claude Desktop under Desk-PC and Claude Code under Ubuntu-Box](docs/media/layout.png)
 
 <a id="clipboard"></a>
 ### Shared clipboard and file drag and drop
@@ -69,12 +70,13 @@ Everything about pairing is on the **Pairing** page. Name each PC, turn on **Dis
 on one, and press **Connect** beside it on the other. The first PC asks you to approve,
 showing the other PC's fingerprint as eight characters and four colour squares, so you can
 check it's the right one. Paired PCs find each other again after every restart, until you
-remove the pairing on either PC.
+remove the pairing on either PC. Your paired [AI agents](#mcp) are listed there too, each
+with Remove.
 
 | | |
 |---|---|
-| ![Pairing: Ubuntu-Box and Office-PC connected, with their addresses and fingerprints, and under Nearby PCs, Den-Laptop with a Connect button](docs/media/pairing.png) | ![The approve prompt: "Den-Laptop wants to connect", with its address, its fingerprint E147 2B9C and colour squares, and Decline or Approve](docs/media/pair-prompt.png) |
-| <sub>Pairing: your paired PCs, then Nearby PCs</sub> | <sub>Approving a new PC once its fingerprint matches</sub> |
+| ![Pairing: Ubuntu-Box and Office-PC connected, with their addresses and fingerprints, then Paired agents, Claude Desktop on Desk-PC and Claude Code on Ubuntu-Box, and under Nearby PCs, Den-Laptop with a Connect button](docs/media/pairing.png) | ![The approve prompt: "Den-Laptop wants to connect", with its address, its fingerprint E147 2B9C and colour squares, and Decline or Approve](docs/media/pair-prompt.png) |
+| <sub>Pairing: your paired PCs and agents, then Nearby PCs</sub> | <sub>Approving a new PC once its fingerprint matches</sub> |
 
 <a id="app"></a>
 ### Tray icon and settings window
@@ -87,7 +89,7 @@ Without Borders is running, since the two fight over the pointer.
 
 | | |
 |---|---|
-| ![This PC: Desk-PC's name, its fingerprint, Appearance, Start at sign-in, and Version 0.1.4 with Check for updates](docs/media/this-pc.png) | ![Transfers: the landing folder with Change, 38 photos arriving from Ubuntu-Box with a progress bar and Cancel, and two finished files with Show in folder](docs/media/transfers.png) |
+| ![This PC: Desk-PC's name, its fingerprint, Appearance, Start at sign-in, and Version 0.1.5 with Check for updates](docs/media/this-pc.png) | ![Transfers: the landing folder with Change, 38 photos arriving from Ubuntu-Box with a progress bar and Cancel, and two finished files with Show in folder](docs/media/transfers.png) |
 | <sub>This PC</sub> | <sub>Transfers</sub> |
 
 <a id="update"></a>
@@ -100,7 +102,7 @@ asks nothing; on Ubuntu it asks for your password once. JControl only looks when
 the button. **About** shows the version you're running, whether it's up to date, and links to
 the source code and release notes.
 
-![About: JControl 0.1.4, "This is the newest version" with Check for updates, and links to the source code, the release notes and the licence](docs/media/about.png)
+![About: JControl 0.1.5, "This is the newest version" with Check for updates, and links to the source code, the release notes and the licence](docs/media/about.png)
 
 <a id="mcp"></a>
 ### AI agents over MCP
@@ -115,7 +117,7 @@ app see other apps' windows.
 
 | | |
 |---|---|
-| ![The MCP page: Allow agents to control this PC on, the switches for screenshots, mouse, keyboard, paste text, receive files and agents on my other PCs, Claude Desktop paired, and the activity log](docs/media/mcp.png) | ![The agent pairing prompt: "Claude Code wants to control your PCs", started by claude.exe signed by Anthropic, PBC, with the abilities it gets, its fingerprint, and Decline or Approve](docs/media/agent-prompt.png) |
+| ![The MCP page: Allow agents to control this PC on, the switches for screenshots, mouse, keyboard, paste text, receive files, agents on my other PCs and agents from other machines on my network, Claude Desktop and Claude Code paired, and the activity log](docs/media/mcp.png) | ![The agent pairing prompt: "Claude Code wants to control your PCs", started by claude.exe signed by Anthropic, PBC, with the abilities it gets, its fingerprint, and Decline or Approve](docs/media/agent-prompt.png) |
 | <sub>MCP: what agents may do on this PC, and what they did</sub> | <sub>Pairing an agent, bound to the program that started it</sub> |
 
 - **Off until you turn it on.** Each PC has its own **MCP** page, where **Allow agents to
