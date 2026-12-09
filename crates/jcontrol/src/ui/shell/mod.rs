@@ -61,6 +61,7 @@ pub(crate) fn run(link: ShellLink) -> eframe::Result {
                 width: icon.size,
                 height: icon.size,
             }),
+        event_loop_builder: crate::platform::event_loop_builder(),
         ..Default::default()
     };
     eframe::run_native(
