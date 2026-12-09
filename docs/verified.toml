@@ -1249,7 +1249,7 @@ stamp = { hash = "b3:a76af3ef4f29267a", by = "agent:drift-batch", note = "sweep.
 stamp = { hash = "b3:8d9e1c08e77c1a2c", by = "agent:drift-batch", note = "sweep.yml now takes stack items from the pack's [[sweep]] via stack sweep and checks the tool's own advisories and updates; the bullet now says so, the rest of the list matches the issue sections" }
 
 ["GETTING-STARTED#github"."body"]
-stamp = { hash = "b3:2de8ac53c950d81f", by = "agent:ops", note = "Re-read 'Things you'll do on GitHub' with the new release paragraph: the maintainer asks for a release in the project chat, and an agent builds it and publishes it once green, with no manual draft step. The other paragraphs (labels, deciding in chat, keys, template upgrades) are unchanged and still hold." }
+stamp = { hash = "b3:6638a177b821c82d", by = "agent:ops", note = "Re-read the release paragraph against release.yml's new publish input: the workflow now publishes the release itself once every build is green, so the paragraph says that instead of an agent publishing a draft. The rest of the section is unchanged since the earlier re-read." }
 
 ["GETTING-STARTED#github"."dep:ADR-0002"]
 stamp = { hash = "b3:3afd307de4726119", by = "agent:trust-batch", note = "New depends_on on ADR-0002, REVIEW#tiers and the coordinator stop, digest and marker-audit sections; re-read: reviewer ids, chat decisions and the two maintainer labels still match those sections and project-instructions." }

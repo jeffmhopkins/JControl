@@ -1,8 +1,8 @@
 # release: builds JControl's Windows installer and Ubuntu .deb from main and attaches them to
-# a draft GitHub release (M7-4, ADR-0013). Started by hand only (Actions > release > Run
-# workflow), with the tag the release will get. It never publishes: a draft creates no tag, and
-# publishing it, which creates the tag on the commit built here, is an outside action that waits
-# for the maintainer's own words (docs/agents/project-instructions.md).
+# a GitHub release (M7-4, ADR-0013). Started by hand only (Actions > release > Run workflow),
+# with the tag the release will get, by ops once the maintainer asks for that release
+# (docs/agents/project-instructions.md). With `publish` on, the default, the release is
+# published, which creates the tag on the commit built here; with it off, it stays a draft.
 #
 # - `windows` builds jcontrol.exe on the MSVC target; `installer` wraps it with
 #   packaging/windows/build.sh and Ubuntu's NSIS 3, giving JControl-<version>-setup.exe.
@@ -12,8 +12,9 @@
 #   x86-64 Linux with musl and no desktop feature, giving jcontrol-headless-<version>-x86_64-linux
 #   and its .sha256, so another project can install a pinned version with no Rust toolchain.
 # - `draft` checks the tag against the workspace version, takes the notes from
-#   docs/releases/<version>.md, and creates the draft with every file. It is the only job with
-#   write access, and it runs nothing it built: it uploads the two files as data.
+#   docs/releases/<version>.md, creates the draft with every file and, with `publish` on,
+#   publishes it once every file is attached. It is the only job with write access, and it runs
+#   nothing it built: it uploads the files as data.
 #
 # Every job checks out the same commit, main's head when the run starts, and the build jobs have
 # a read-only token. Editing this file is a maintainer-only change.
@@ -31,6 +32,11 @@ on:
         type: string
       prerelease:
         description: "Mark it as a pre-release (alpha, beta)"
+        required: true
+        type: boolean
+        default: true
+      publish:
+        description: "Publish the release once every file is attached (off: leave it a draft)"
         required: true
         type: boolean
         default: true
@@ -266,6 +272,7 @@ jobs:
           SHA: ${{ needs.check.outputs.sha }}
           VERSION: ${{ needs.check.outputs.version }}
           PRERELEASE: ${{ inputs.prerelease }}
+          PUBLISH: ${{ inputs.publish }}
         run: |
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             echo "::error::A release named $TAG already exists; delete the draft or pick another tag."; exit 1
@@ -280,11 +287,17 @@ jobs:
             "dist/jcontrol_${VERSION}-1_amd64.deb" \
             "dist/jcontrol-headless-${VERSION}-x86_64-linux" \
             "dist/jcontrol-headless-${VERSION}-x86_64-linux.sha256"
+          # Published only after every file is attached, so a failed upload leaves a draft,
+          # never a release missing a file.
+          if [ "$PUBLISH" = true ]; then
+            gh release edit "$TAG" --repo "$REPO" --draft=false
+            state="Published"
+          else
+            state="Draft"
+          fi
           {
-            echo "Draft release $TAG created at $SHA with:"
+            echo "$state release $TAG at $SHA with:"
             echo "- JControl-$VERSION-setup.exe"
             echo "- jcontrol_${VERSION}-1_amd64.deb"
             echo "- jcontrol-headless-${VERSION}-x86_64-linux and its .sha256"
-            echo
-            echo "It stays a draft until the maintainer publishes it."
           } >> "$GITHUB_STEP_SUMMARY"

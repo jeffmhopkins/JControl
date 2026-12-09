@@ -173,10 +173,10 @@ depends_on = ["RUNBOOK-WAVES#landing", "RUNBOOK-WAVES#when"]
 6. **Releases.** On a release request, relayed with the maintainer's message id as its
    `source:` ([project instructions](project-instructions.md)), check that `main` holds the
    version and its `docs/releases/<version>.md`. Then start the `release` workflow from `main`
-   with the tag `v<version>`, and with `prerelease` true while JControl is in alpha. Once every
-   job is green, publish the draft it made: `PATCH repos/<repo>/releases/<id>` with
-   `draft=false`. Send the coordinator the release's link. On a failed job, send it `BLOCKED`
-   with the job, and leave the draft unpublished.
+   with the tag `v<version>`, `prerelease` true while JControl is in alpha, and `publish` on:
+   the workflow publishes the release itself once every job is green, since agent sessions
+   can't edit releases. Send the coordinator the release's link. On a failed job, send it
+   `BLOCKED` with the job; nothing is published.
 
 <a id="state"></a>
 ## State

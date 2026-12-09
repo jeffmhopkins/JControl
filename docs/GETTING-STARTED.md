@@ -249,8 +249,8 @@ key into the project chat, a PR or an issue.
 
 **Publishing a release.** A release goes out only when you ask for it. When a version is
 ready, tell the coordinator to release it. An agent merges the version and its release
-notes, runs the `release` workflow, which builds the installers into a draft, and publishes
-that draft as soon as the build is green. You never publish a draft by hand. The coordinator
+notes and runs the `release` workflow, which builds the installers and publishes the release
+as soon as every build is green. You never publish a draft by hand. The coordinator
 posts the release's link.
 
 **Template upgrades.** The template gets new versions. When you ask the coordinator to
