@@ -1613,6 +1613,7 @@ name = "jc-platform-macos"
 version = "0.1.5"
 dependencies = [
  "jc-core",
+ "objc2-core-foundation",
  "objc2-core-graphics",
 ]
 

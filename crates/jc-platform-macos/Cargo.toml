@@ -20,7 +20,15 @@ objc2-core-graphics = { workspace = true, features = [
     "CGDisplayConfiguration",
     "CGError",
     "libc",
+    # Posting input (M10-8).
+    "CGEvent",
+    "CGEventSource",
+    "CGEventTypes",
+    "CGRemoteOperation",
 ] }
+# Core Foundation's types the Core Graphics calls take and return: CGPoint and CFRetained.
+# Already in the lockfile, as objc2-core-graphics' own dependency.
+objc2-core-foundation = { workspace = true, features = ["CFCGTypes"] }
 
 [lints]
 workspace = true

@@ -6,6 +6,7 @@
 //! Docs: CRATE-JC-PLATFORM-MACOS#overview
 
 pub mod geometry;
+pub mod inject;
 pub mod keymap;
 
 #[cfg(target_os = "macos")]
@@ -13,3 +14,5 @@ mod displays;
 
 #[cfg(target_os = "macos")]
 pub use displays::MacDisplays;
+#[cfg(target_os = "macos")]
+pub use inject::MacInject;

@@ -20,16 +20,17 @@ covers = ["crates/jc-platform-macos/src/**"]
 depends_on = ["ADR-0014", "ADR-0023"]
 -->
 
-- **Owns:** the monitor list on macOS, and the key map between scan codes and macOS's
-  virtual key codes; input capture and injection, the clipboard, screenshots and drag
-  follow (M10-7 to M10-11), implementing `jc-core`'s traits.
+- **Owns:** the monitor list on macOS, the key map between scan codes and macOS's
+  virtual key codes, and input injection; input capture, the clipboard, screenshots and
+  drag follow (M10-7, M10-9 to M10-11), implementing `jc-core`'s traits.
 - **Never:** holds session state.
 - **Depends on:** `jc-core` everywhere, and `objc2-core-graphics` only when building for
   macOS ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
 Unlike the Windows crate, the parts that are plain functions build on every OS, so Linux
-CI runs their tests: `src/keymap.rs` and `src/geometry.rs`. Everything that calls macOS
+CI runs their tests: `src/keymap.rs`, `src/geometry.rs`, `src/inject/events.rs` and
+`src/inject/position.rs`. Everything that calls macOS
 compiles only there (`#[cfg(target_os = "macos")]`), and the `test-macos` check lints and
 tests it on the hosted Apple Silicon runner. Nothing that needs a real display, event tap
 or permission is claimed as tested until it runs on a Mac (M10-18).
@@ -51,3 +52,19 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   then left to right. A display is named "Built-in Display" or "Display" and its place,
   until the menu bar app can ask AppKit for its name (M10-12). Changes are found by reading
   the list every two seconds on a `jc-mac-displays` thread, stopped and joined on drop.
+- **Injection** (`src/inject/`): `MacInject` implements `InputInject` by posting Core
+  Graphics events at the HID tap from a private event source, so each event carries only
+  the peer's modifier flags. `events.rs` builds every event as plain data: a modifier key
+  is a flags change that sets its side's device bit, Caps Lock toggles, a key pressed again
+  while held is a repeat, and keypad, arrow and function keys carry their class flags.
+  Every mouse and scroll event carries the modifiers held, so Shift-click and
+  Command-scroll work. A press of the same button within half a second and four points of
+  the last counts one more click in a row, and its release carries the same count. A move
+  while a button is held is a drag. Whole notches of the wheel scroll by lines; parts of a
+  notch scroll by pixels, Core Graphics' pixels per line to a notch, the rest kept for the
+  next turn. `position.rs` turns a place in the wire's pixels into points by the display
+  it is on, and a relative move by the display the pointer is on; a move off every
+  display stops at the edge of its own. Without the Accessibility permission each call
+  returns `Denied`, since Core Graphics drops the event silently. `jc-core`'s `HeldInput`
+  releases what a peer left held when control leaves (R-INPUT-001), and each release
+  clears its modifier flag.
