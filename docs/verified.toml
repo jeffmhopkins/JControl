@@ -856,7 +856,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:0f0101a61d81a0a8", by = "agent:m10-6-builder", note = "lane value only: PROTOCOL_VERSION 12 -> 13 for Message::Platform; the section names no version number" }
+stamp = { hash = "b3:5bcef73c4fb0ea55", by = "agent:builder", note = "re-read; edited: window id, ScreenshotWindow, FocusWindow, WindowScreenshot and NoSuchWindow (ADR-0025); lane value: PROTOCOL_VERSION 13 to 14 under the protocol slot; the section names no number, so it still holds" }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Landing line says ~/Downloads/JControl on macOS; downloads_dir already returns home/Downloads off Linux, only its doc comment changed" }
