@@ -20,17 +20,23 @@ covers = ["crates/jc-platform-macos/src/**"]
 depends_on = ["ADR-0014", "ADR-0023"]
 -->
 
-- **Owns:** the monitor list on macOS, and the key map between scan codes and macOS's
-  virtual key codes; input capture and injection, the clipboard, screenshots and drag
-  follow (M10-7 to M10-11), implementing `jc-core`'s traits.
+- **Owns:** the monitor list on macOS, the key map between scan codes and macOS's
+  virtual key codes, the clipboard, input injection, and screenshots and the window list
+  for agents; input capture and drag follow (M10-7 and M10-11), implementing `jc-core`'s
+  traits.
 - **Never:** holds session state.
-- **Depends on:** `jc-core` everywhere, and `objc2-core-graphics` only when building for
-  macOS ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
+- **Depends on:** `jc-core`, `png` and `tiff` everywhere, and only when building for macOS
+  the objc2 project's bindings: `objc2-core-graphics`, `objc2-core-foundation`,
+  `objc2-foundation`, `objc2-app-kit` and `objc2-screen-capture-kit`, with `objc2` and
+  `block2` for their objects and completion handlers
+  ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
 Unlike the Windows crate, the parts that are plain functions build on every OS, so Linux
-CI runs their tests: `src/keymap.rs` and `src/geometry.rs`. Everything that calls macOS
-compiles only there (`#[cfg(target_os = "macos")]`), and the `test-macos` check lints and
+CI runs their tests: `src/keymap.rs`, `src/geometry.rs`, `src/clipboard/convert.rs`,
+`src/clipboard/change.rs`, `src/inject/events.rs`, `src/inject/position.rs`,
+`src/screen/image.rs` and `src/screen/layout.rs`. Everything that calls macOS compiles only
+there (`#[cfg(target_os = "macos")]`), and the `test-macos` check lints and
 tests it on the hosted Apple Silicon runner. Nothing that needs a real display, event tap
 or permission is claimed as tested until it runs on a Mac (M10-18).
 
@@ -52,3 +58,48 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   then left to right. A display is named "Built-in Display" or "Display" and its place,
   until the menu bar app can ask AppKit for its name (M10-12). Changes are found by reading
   the list every two seconds on a `jc-mac-displays` thread, stopped and joined on drop.
+- **Clipboard** (`src/clipboard/`): `MacClipboard` implements `Clipboard` on the general
+  `NSPasteboard`, with no `unsafe`. Text is `public.utf8-plain-text`. Images are read from
+  `public.png`, else from `public.tiff` decoded in pure Rust (grey or RGB, with or without
+  alpha, 8 or 16 bits; premultiplied alpha undone; 8K by 4K pixels at most), and written as
+  `public.png`. Files are one pasteboard item per file with its `public.file-url`, as
+  Finder copies them; a file reference URL is resolved through Foundation. Changes are
+  found by reading `changeCount` every 250 ms on a `jc-mac-clipboard` thread, stopped and
+  joined on drop. Each write keeps the count it left, with the watcher held off, and that
+  count is never reported, so a peer's copy isn't sent back. Moving files, the landing
+  folder and the size limit are `jc-core`'s, as on Windows and Linux. The conversions
+  (`src/clipboard/convert.rs`) and the change filter (`src/clipboard/change.rs`) are plain
+  functions, tested on every OS.
+- **Injection** (`src/inject/`): `MacInject` implements `InputInject` by posting Core
+  Graphics events at the HID tap from a private event source, so each event carries only
+  the peer's modifier flags. `events.rs` builds every event as plain data: a modifier key
+  is a flags change that sets its side's device bit, Caps Lock toggles, a key pressed again
+  while held is a repeat, and keypad, arrow and function keys carry their class flags.
+  Every mouse and scroll event carries the modifiers held, so Shift-click and
+  Command-scroll work. A press of the same button within half a second and four points of
+  the last counts one more click in a row, and its release carries the same count. A move
+  while a button is held is a drag. Whole notches of the wheel scroll by lines; parts of a
+  notch scroll by pixels, Core Graphics' pixels per line to a notch, the rest kept for the
+  next turn. `position.rs` turns a place in the wire's pixels into points by the display
+  it is on, and a relative move by the display the pointer is on; a move off every
+  display stops at the edge of its own. It reads the displays as `MacDisplays` does, mirrors
+  left out, at most once a second. Without the Accessibility permission each call
+  returns `Denied`, since Core Graphics drops the event silently, and
+  the event builder goes back to how it was, so a refused press isn't held. `jc-core`'s `HeldInput`
+  releases what a peer left held when control leaves (R-INPUT-001), and each release
+  clears its modifier flag.
+- **Screen** (`src/screen/`): `MacScreen` implements `ScreenCapture`. Both calls first check
+  Screen Recording (`CGPreflightScreenCaptureAccess`); without it they answer `Denied` with
+  `layout::NO_SCREEN_RECORDING`, never an empty list, and the first refusal asks macOS
+  once, which lists JControl in System Settings for the user to turn on. A screenshot
+  finds the display the monitor was made from (`layout::display_of`), takes one image of
+  it at its size in pixels with ScreenCaptureKit's `SCScreenshotManager` (macOS 14),
+  without the pointer, waiting at most ten seconds, draws it into an sRGB buffer and
+  encodes an opaque RGB PNG (`src/screen/image.rs`). The window list is
+  `CGWindowListCopyWindowInfo`'s on-screen windows, front to back: those on the normal
+  layer, visible, titled and not JControl's own, the frontmost one focused, named by
+  their application. Their bounds, in points, are placed in pixels from the origin of the
+  display each is mostly on, by that display's scale, as the monitor list places
+  monitors (`src/screen/layout.rs`), so a window's pixels within its monitor are that
+  monitor's screenshot pixels on a Retina display too. A display mirroring another is left
+  out. Nothing is kept between calls.

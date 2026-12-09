@@ -11,6 +11,10 @@ publish.workspace = true
 [dependencies]
 # The key map and the monitor geometry are plain functions, built and tested on every OS.
 jc-core.workspace = true
+# Images on the pasteboard: TIFF in, read by the pure-Rust decoder so its tests run on every
+# OS, and PNG out, as on Windows and Linux. Screenshots are PNG too.
+png.workspace = true
+tiff = { workspace = true, features = ["deflate", "lzw"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Core Graphics, through the objc2 project's generated bindings (Apple publishes none for
@@ -20,7 +24,51 @@ objc2-core-graphics = { workspace = true, features = [
     "CGDisplayConfiguration",
     "CGError",
     "libc",
+    # Screenshots and the window list (M10-10).
+    "CGBitmapContext",
+    "CGColorSpace",
+    "CGContext",
+    "CGGeometry",
+    "CGImage",
+    "CGWindow",
+    # Posting input (M10-8).
+    "CGEvent",
+    "CGEventSource",
+    "CGEventTypes",
+    "CGRemoteOperation",
 ] }
+# Core Foundation: the window list's dictionaries, and the geometry types (CGPoint, CGRect)
+# and CFRetained the Core Graphics calls take and return.
+objc2-core-foundation = { workspace = true, features = [
+    "CFArray",
+    "CFCGTypes",
+    "CFDictionary",
+    "CFNumber",
+    "CFString",
+] }
+# The general pasteboard, for the clipboard, and ScreenCaptureKit's one-shot screenshot
+# (macOS 14) with its completion handlers: the objc2 project's bindings. All but
+# ScreenCaptureKit were already in the lockfile through eframe's macOS backend.
+objc2.workspace = true
+objc2-foundation = { workspace = true, features = [
+    "NSArray",
+    "NSData",
+    "NSEnumerator",
+    "NSError",
+    "NSString",
+    "NSURL",
+] }
+objc2-app-kit = { workspace = true, features = ["NSPasteboard", "NSPasteboardItem"] }
+objc2-screen-capture-kit = { workspace = true, features = [
+    "SCError",
+    "SCScreenshotManager",
+    "SCShareableContent",
+    "SCStream",
+    "block2",
+    "objc2-core-foundation",
+    "objc2-core-graphics",
+] }
+block2 = { workspace = true }
 
 # The M10-3 signing spike prints everything it runs, so it runs without the test harness.
 [[test]]

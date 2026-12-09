@@ -5,11 +5,21 @@
 //!
 //! Docs: CRATE-JC-PLATFORM-MACOS#overview
 
+pub mod clipboard;
 pub mod geometry;
+pub mod inject;
 pub mod keymap;
+pub mod screen;
 
 #[cfg(target_os = "macos")]
 mod displays;
 
 #[cfg(target_os = "macos")]
 pub use displays::MacDisplays;
+
+#[cfg(target_os = "macos")]
+pub use clipboard::MacClipboard;
+#[cfg(target_os = "macos")]
+pub use inject::MacInject;
+#[cfg(target_os = "macos")]
+pub use screen::MacScreen;
