@@ -115,7 +115,7 @@ stamp = { hash = "b3:2c653b981f118864", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:7576083d86d2ecde", by = "agent:builder", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations, and the review notes on X11 without a compositor and the Alt tap; nothing this section says changed" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
-stamp = { hash = "b3:9fb81901f665bba4", by = "agent:docs-staleness", note = "Mac row now lists the drag pasteboard and permissions (jc-platform-macos overview, src/drag, Permission in lib.rs) instead of 'so far'; jcontrol row names the menu bar on a Mac (tray-icon NSStatusItem); other rows unchanged" }
+stamp = { hash = "b3:6bebd0a70cb06993", by = "agent:docs-staleness", note = "Deps moved only in comment links (jcontrol overview's mockup refs, macos overview's spike ref); the component table's rows still hold" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:3c50f7019761baf6", by = "agent:builder", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations, and the review notes on X11 without a compositor and the Alt tap; nothing this section says changed" }
@@ -127,7 +127,7 @@ stamp = { hash = "b3:3ee3b46520b5a8fe", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Components table re-read: crate ownership and nevers unchanged by Mac Keychain store and folder paths" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6f06896eb395c980", by = "agent:builder-M10-17", note = "Re-read after ADR-0027's accept: its ADR-0021 citation now points at ADR-0027, which restates ADR-0021 with the Mac; the text still holds" }
+stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "Deps moved only in comment links (jcontrol overview's mockup refs, macos overview's spike ref); the component table's rows still hold" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -391,7 +391,7 @@ stamp = { hash = "b3:2c653b981f118864", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-net: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/identity/fingerprint.rs"]
-stamp = { hash = "b3:1304355b25c25d16", by = "agent:builder-pqc", note = "Re-read against the switch to aws-lc-rs: identity is now ECDSA P-384 and a stored P-256 (version 1) identity is replaced; transport narrowed in suite.rs to X25519MLKEM768, AES-256-GCM (AES-128-GCM for QUIC Initial only) and ECDSA P-384 signatures; fingerprint now via sha2. Edited the identity and transport bullets to match." }
+stamp = { hash = "b3:2955c7e8423a83d2", by = "agent:docs-staleness", note = "fingerprint.rs changed only its comment's cite to docs/design/gui-decisions.md decision 3; the fingerprint format the section describes is unchanged" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/identity/mod.rs"]
 stamp = { hash = "b3:e48f719f174ecb98", by = "agent:builder", note = "Re-read against #95: Identity::open reports Origin::Replaced for a replaced P-256 identity; rest unchanged" }
@@ -652,7 +652,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."body"]
-stamp = { hash = "b3:9fb81901f665bba4", by = "agent:docs-staleness", note = "Display naming no longer promises M10-12 reads AppKit names: displays.rs still names Built-in Display or Display, M10-12 merged without it; rest unchanged" }
+stamp = { hash = "b3:6bebd0a70cb06993", by = "agent:docs-staleness", note = "Dropped the pointer to design/m10-11/ in the project files, which outside readers can't open; the drag pasteboard description it followed is unchanged" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
@@ -892,7 +892,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:6f06896eb395c980", by = "agent:builder-M10-17", note = "Re-read after ADR-0027's accept: its ADR-0021 citation now points at ADR-0027, which restates ADR-0021 with the Mac; the text still holds; the Mac updater lines match install.rs" }
+stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -931,7 +931,7 @@ stamp = { hash = "b3:9834212c74b4229a", by = "agent:builder-M5-5", note = "Re-re
 stamp = { hash = "b3:710e0ab349fcc5c8", by = "agent:builder-M5-5", note = "Re-read against M5-5: added src/linux/ (StatusNotifierItem + dbusmenu over zbus 6, why not tray-icon on Linux, Secret Service store on secret-service 6) and pages/onboarding.rs; tray/ now says Linux uses src/linux and no tray area means close quits. Owns/Never/Depends lines still hold." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/sni.rs"]
-stamp = { hash = "b3:5dac02629f3457ed", by = "agent:claude-m9-7", note = "agents.rs now takes platform::agents (GNOME Wayland: RemoteDesktop session, Screenshot portal, idle watcher at 100 ms with 300 ms agent echo); banner on Wayland is an ordinary window without border; Linux tray dot and Stop agent menu item; platform.rs agents picker documented" }
+stamp = { hash = "b3:df861080b4e65911", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/linux/tray.rs"]
 stamp = { hash = "b3:0e4ba9baf8beb009", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
@@ -967,19 +967,19 @@ stamp = { hash = "b3:e774e31a2a8c97d0", by = "agent:m10-builder", note = "platfo
 stamp = { hash = "b3:641dd810fb2f28f2", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/menu.rs"]
-stamp = { hash = "b3:e88ae515a576544e", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
+stamp = { hash = "b3:e4d360f4bad82309", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/mod.rs"]
-stamp = { hash = "b3:85a2f5dbee3aea10", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
+stamp = { hash = "b3:7df633629d9c7aed", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/progress.rs"]
-stamp = { hash = "b3:8c247209ca1c11d8", by = "agent:m10-builder", note = "Formatting only in tray/progress.rs; the platform and tray paragraphs checked for M10-12 still hold" }
+stamp = { hash = "b3:dba1186b836e0a7b", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/windows.rs"]
 stamp = { hash = "b3:b240b0b486562dfd", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/banner/mod.rs"]
-stamp = { hash = "b3:e459ae823038bc89", by = "agent:builder-outline", note = "Re-read the banner bullet after dropping the cast suppression: the DPI is now read through u16, behaviour unchanged, the bullet still holds" }
+stamp = { hash = "b3:ff56ff00a1bb52df", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/about.rs"]
 stamp = { hash = "b3:baaf6925d3ec0a64", by = "agent:about-page", note = "Edited: src/update/ now describes open_page; About and This PC text still match. Round 1 B1 fix: What's new and About's links now open through update::open_page (explorer / xdg-open, repo pages only) instead of the no-op open_url; only CRATE-JCONTROL#overview's src/update/ text changed." }
@@ -988,7 +988,7 @@ stamp = { hash = "b3:baaf6925d3ec0a64", by = "agent:about-page", note = "Edited:
 stamp = { hash = "b3:128d82527d81deab", by = "agent:builder-agents-pairing-layout", note = "layout/ entry now says badges share their PC's width inside the drawing and a long name ends in an ellipsis with the full name on hover, as canvas.rs badges() and badge_widths do" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/mod.rs"]
-stamp = { hash = "b3:fbea6ab3f0163b18", by = "agent:builder-agents-pairing-layout", note = "paired.rs and layout/ entries now describe the paired agents on Pairing (mcp::show_agent_list, shared Remove confirm) and the Layout badges under each agent's PC, with off-layout agents on a line below; matches the code" }
+stamp = { hash = "b3:bc23049030071054", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/model.rs"]
 stamp = { hash = "b3:f181b99768c92412", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
@@ -997,40 +997,40 @@ stamp = { hash = "b3:f181b99768c92412", by = "agent:builder-M2-6", note = "Re-re
 stamp = { hash = "b3:130bd97e23186886", by = "agent:builder-agents-pairing-layout", note = "layout/ entry now says badges share their PC's width inside the drawing and a long name ends in an ellipsis with the full name on hover, as canvas.rs badges() and badge_widths do" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mcp.rs"]
-stamp = { hash = "b3:a1c80d62367fefc4", by = "agent:builder-agents-pairing-layout", note = "Branch: paired.rs and layout/ entries describe the paired agents on Pairing (mcp::show_agent_list, shared Remove confirm) and the Layout badges, off-layout agents on a line below. Merge brought #205, one doc comment line dropped in mcp.rs; nothing in this section changes" }
+stamp = { hash = "b3:7fb68aa3a85f59de", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mod.rs"]
 stamp = { hash = "b3:7e62ce15ad6eb54f", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/onboarding.rs"]
-stamp = { hash = "b3:986553826a1ee187", by = "agent:builder-nearby-pcs", note = "Page summary: this_pc.rs is name, fingerprint, Appearance and Start at sign-in; paired.rs is Pairing (renamed from Paired PCs): pairings, then Nearby PCs with the Discoverable switch and countdown above the nearby list; tray Make discoverable and onboarding Pair a PC open it; home with no pairings still This PC. Main's #164 Connect-failure wording in the wire bullet still holds" }
+stamp = { hash = "b3:dafec30e3970c2c9", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/paired.rs"]
-stamp = { hash = "b3:8182537c97bd72e2", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
+stamp = { hash = "b3:c254cc993cd1c5ea", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/permissions.rs"]
-stamp = { hash = "b3:bbb54a0ea9796951", by = "agent:builder-M10-13", note = "Earlier: re-read against M10-13 and the main merge. Round 1's N1 and N2 changed it: poll now reads on the frames the window draws, probes Local Network every ten seconds, and ticks the window only while Permissions shows; edited the shell line to say so" }
+stamp = { hash = "b3:71daab1981f4b6ee", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/this_pc.rs"]
-stamp = { hash = "b3:7c5dda985c06b018", by = "agent:about-page", note = "Edited: src/update/ now describes open_page; About and This PC text still match. Round 1 B1 fix: What's new and About's links now open through update::open_page (explorer / xdg-open, repo pages only) instead of the no-op open_url; only CRATE-JCONTROL#overview's src/update/ text changed." }
+stamp = { hash = "b3:2891b712cf268018", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/transfers.rs"]
-stamp = { hash = "b3:72ebbf7ad42403f1", by = "agent:builder-M7-11", note = "M7-11: the Transfers page bullet now says the shell turns Change folder into the OS picker parented to the window (FolderPick::over); transfer.rs's sentence says it awaits that picker, or its own without one, on a thread of its own. The shell bullet and the rest hold." }
+stamp = { hash = "b3:746422651f604576", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/prompt/mod.rs"]
-stamp = { hash = "b3:b7d87bbf7f6a9236", by = "agent:builder-M1-9", note = "Re-read against M1-9: added the This PC and Paired PCs pages, the prompt, src/wire/pairing.rs and the outbox to Layout; the secrets.rs line now says the wiring uses it; shell, theme, tray and onboarding lines still hold" }
+stamp = { hash = "b3:deb1215db4783d34", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/conflict.rs"]
-stamp = { hash = "b3:63ef54324b9287be", by = "agent:builder", note = "Re-read the shell paragraph on top of main's Pairing page: added the other-sharing-app watch and card; main's page summary still holds" }
+stamp = { hash = "b3:6b2d1d249ccf183d", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/link.rs"]
-stamp = { hash = "b3:a40ebdb141d98952", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
+stamp = { hash = "b3:869140f6f571bdb6", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
-stamp = { hash = "b3:08d2181f6354eeae", by = "agent:builder-M10-13", note = "Re-read against #242's fix: the shell now ticks the Permissions page only while the window is shown and not minimized; edited that line to say so, the rest holds" }
+stamp = { hash = "b3:68f69e27e666c2ab", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/paused.rs"]
-stamp = { hash = "b3:c7198ea90ad19606", by = "agent:builder-M7-12", note = "M7-12: re-read the shell bullet and the core's pause sentence against paused.rs, ShellState::resume (SetPaused(false) on the outbox) and the palette's warn/warn_ink; added the card to the shell bullet, the core sentence still holds." }
+stamp = { hash = "b3:886665d899c1c414", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/placeholder.rs"]
 stamp = { hash = "b3:d2fe40da768d0414", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
@@ -1039,10 +1039,10 @@ stamp = { hash = "b3:d2fe40da768d0414", by = "agent:builder-M10-13", note = "Re-
 stamp = { hash = "b3:30a4963faa64bfa3", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/state.rs"]
-stamp = { hash = "b3:e7295f297f41fe6a", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
+stamp = { hash = "b3:7b2aee49b9c99bf9", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/colour.rs"]
-stamp = { hash = "b3:6bd5701418eaa88b", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: Layout list (theme, shell, pages, tray, assets) matches the tree; Owns, Never, Depends on, Root hold. This push: fingerprint squares now come from jc-net via ShownFingerprint, the window derives none; the overview's 'fingerprints' widget line still holds" }
+stamp = { hash = "b3:bad100a56894dd89", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/fonts.rs"]
 stamp = { hash = "b3:d38868be480f0859", by = "agent:builder-M1-8", note = "Re-read after fonts.rs's doc comment cites ADR-0016: the overview's assets line (Figtree and Geist Mono, OFL-1.1, each with its licence) still holds; Layout list, Owns, Never, Root unchanged" }
@@ -1051,10 +1051,10 @@ stamp = { hash = "b3:d38868be480f0859", by = "agent:builder-M1-8", note = "Re-re
 stamp = { hash = "b3:78770051ea330c9a", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/mod.rs"]
-stamp = { hash = "b3:25cef97de359f76e", by = "agent:builder-M1-8", note = "Re-read against the M1-8 diff: added the Layout list (theme, shell, pages, tray, assets); Owns, Never, Depends on and Root still hold; tray-icon is Windows-only, egui via eframe" }
+stamp = { hash = "b3:754a771253223075", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/palette.rs"]
-stamp = { hash = "b3:492c2e92fcb16db8", by = "agent:builder-M7-12", note = "M7-12: re-read the shell bullet and the core's pause sentence against paused.rs, ShellState::resume (SetPaused(false) on the outbox) and the palette's warn/warn_ink; added the card to the shell bullet, the core sentence still holds." }
+stamp = { hash = "b3:1e22b15e04dee58f", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/theme/widgets.rs"]
 stamp = { hash = "b3:ed4f1ffc38d8e306", by = "agent:builder", note = "Re-read against both changes: the MCP pairing box restyle (fixed-width time left, two steps, command field with Copy) and the Discoverable note's countdown now in Geist Mono through a new rows helper in theme/widgets. The lines on the Agent pairing switch, the Discoverable switch with its countdown and the theme widgets still hold" }
@@ -1090,7 +1090,7 @@ stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-re
 stamp = { hash = "b3:29e6c600c5722f98", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
-stamp = { hash = "b3:f33a6813f320990c", by = "agent:m10-builder", note = "transfer.rs paragraph: macOS's drag reader reads the drag pasteboard; drag_os wires MacDragDrop through OffRuntime" }
+stamp = { hash = "b3:1f2039545294dcfc", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/x11.rs"]
 stamp = { hash = "b3:3accaac8a16888e1", by = "agent:claude-m9-8", note = "agents.rs and platform.rs paragraphs now cover KDE Plasma (KWin monitors, idle notifications, 90 ms echo) and X11 (XTest, GetImage, RandR); the gap check and watcher apply to all Wayland" }
@@ -1267,7 +1267,7 @@ stamp = { hash = "b3:a1860b6ac52d5d37", by = "agent:docs-staleness", note = "The
 stamp = { hash = "b3:0c7cd60fc114a801", by = "agent:planner-macos", note = "Matches ADR-0004: platform jobs run after review in after-review.yml; public repo hosted macOS runners free, 5 concurrent on Free plan" }
 
 ["DESIGN-MACOS#items"."body"]
-stamp = { hash = "b3:5f9ee1056dec4c02", by = "agent:planner-macos", note = "Re-read after ADR-0023 accepted: M10-1 lands with this PR; ids, deps and hardware match docs/progress.toml M10 items" }
+stamp = { hash = "b3:6f98854be84d1c38", by = "agent:docs-staleness", note = "M10-3's paths column now names crates/jc-platform-macos/tests/spike_signing.rs, the in-repo spike, instead of the project-files design/m10-3/ folder" }
 
 ["DESIGN-MACOS#items"."dep:AGENT-PLANNER#the-row"]
 stamp = { hash = "b3:d7d31ed88cc5e64d", by = "agent:planner-macos", note = "Each item carries id, deps, size, lanes and hardware per the planner row fields; rows themselves wait for ADR-0023 and progress.toml" }
@@ -1861,13 +1861,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6f06896eb395c980", by = "agent:builder-M10-17", note = "Re-read: dependency restamp for ADR-0027's accept (a citation moved from ADR-0021); nothing in this section changes" }
+stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the first-start-ubuntu section's steps and labels still match the pages it describes" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layout", note = "Added that a long agent name on a badge is cut short and shows whole on hover; the rest still holds" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6f06896eb395c980", by = "agent:builder-M10-17", note = "Re-read: dependency restamp for ADR-0027's accept (a citation moved from ADR-0021); nothing in this section changes" }
+stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the layout section's steps and labels still match the pages it describes" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:9f1328a0eaa7f3d1", by = "agent:docs-staleness", note = "Added that covered-window capture and focus come after 0.1.5: v0.1.5 tag is 5f404c2, ADR-0025 tools landed in #226 after it; rest of the section unchanged" }
@@ -1876,35 +1876,35 @@ stamp = { hash = "b3:9f1328a0eaa7f3d1", by = "agent:docs-staleness", note = "Add
 stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6f06896eb395c980", by = "agent:builder-M10-17", note = "Re-read: dependency restamp for ADR-0027's accept (a citation moved from ADR-0021); nothing in this section changes" }
+stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the mcp section's steps and labels still match the pages it describes" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6f06896eb395c980", by = "agent:builder-M10-17", note = "Re-read: dependency restamp for ADR-0027's accept (a citation moved from ADR-0021); nothing in this section changes" }
+stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the name section's steps and labels still match the pages it describes" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:18ee2fef7ee4523b", by = "agent:builder-agents-pairing-layout", note = "Added that Pairing lists paired agents under Paired agents between the PCs and Nearby PCs; the rest still holds" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6f06896eb395c980", by = "agent:builder-M10-17", note = "Re-read: dependency restamp for ADR-0027's accept (a citation moved from ADR-0021); nothing in this section changes" }
+stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the pair section's steps and labels still match the pages it describes" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6f06896eb395c980", by = "agent:builder-M10-17", note = "Re-read: dependency restamp for ADR-0027's accept (a citation moved from ADR-0021); nothing in this section changes" }
+stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the sign-in section's steps and labels still match the pages it describes" }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:945c61df85163a8e", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #203, which adds that PCs connect while their protocol versions match: both hold" }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6f06896eb395c980", by = "agent:builder-M10-17", note = "Re-read: dependency restamp for ADR-0027's accept (a citation moved from ADR-0021); nothing in this section changes" }
+stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the update section's steps and labels still match the pages it describes" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6f06896eb395c980", by = "agent:builder-M10-17", note = "Re-read: dependency restamp for ADR-0027's accept (a citation moved from ADR-0021); nothing in this section changes" }
+stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the use section's steps and labels still match the pages it describes" }
 

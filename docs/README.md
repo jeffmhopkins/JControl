@@ -81,6 +81,7 @@ How these docs are checked is in [DOCS.md](DOCS.md). The project's own pitch is 
 
 | Document | Purpose |
 |---|---|
+| [gui-decisions.md](design/gui-decisions.md) | How the window, tray menu and prompts look, as the maintainer picked them |
 | [macos.md](design/macos.md) | The plan for the Mac port: what each part needs on macOS, and the M10 items |
 | [Mac packaging](../packaging/macos/README.md) | How `JControl.app` is built and signed, and the signing secret |
 | [template-design.md](design/template-design.md) | How the template works, and the plan for building it |

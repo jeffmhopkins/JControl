@@ -9,7 +9,7 @@
 //! - **Sending.** Files the forwarding drops on a peer go to it with
 //!   [`send_dropped`], one stream each, on its session's connection.
 //! - **Receiving.** While a session is open, its connection's transfer streams are accepted,
-//!   and each file lands in the landing folder with no prompt (design/gui-decisions.md,
+//!   and each file lands in the landing folder with no prompt (docs/design/gui-decisions.md,
 //!   decision 5): the one the user chose, or else `Downloads/JControl`
 //!   ([`Landing::in_downloads`]). Only a paired PC has a session, and `jc-net`
 //!   refuses a stream from any other (R-NET-003).

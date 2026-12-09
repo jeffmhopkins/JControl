@@ -94,7 +94,8 @@ through MCP ([ADR-0025](adr/0025-agent-window-capture-and-focus.md)).
 
 The maintainer decides how every GUI looks: the settings window, the tray menu, the approve
 prompt and the layout editor. Each is shown to them as mockups before it is finalized, and
-the one they pick is built ([project instructions](agents/project-instructions.md)).
+the one they pick is built ([project instructions](agents/project-instructions.md)). The
+picks so far are in [GUI decisions](design/gui-decisions.md).
 
 <a id="closest"></a>
 ## Closest existing product

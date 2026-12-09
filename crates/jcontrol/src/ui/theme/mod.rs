@@ -2,7 +2,7 @@
 //!
 //! Figtree type, rounded cards, pill buttons and per-PC colours, the same on Windows and
 //! Ubuntu; light or dark follows the OS unless the Appearance setting overrides it
-//! (design/gui-decisions.md, decisions 1, 2 and 4).
+//! (docs/design/gui-decisions.md, decisions 1, 2 and 4).
 
 pub(crate) mod colour;
 pub(crate) mod fonts;

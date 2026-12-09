@@ -130,7 +130,7 @@ needs a run on a real Mac.
 |---|---|---|---|---|---|
 | M10-1 | Scope docs follow ADR-0023: PRODUCT, ROADMAP's M10, `progress.toml` items | ADR-0023 | S | this plan's PR | no |
 | M10-2 | `macos` check in `after-review.yml` on `macos-latest`: build, clippy, test | M10-1 | S | maintainer `/approve` | no |
-| M10-3 | Spike on the runner: self-signed certificate, stable designated requirement over two builds, LaunchAgent, `Info.plist` keys | M10-2 | S | `design/m10-3/` | no |
+| M10-3 | Spike on the runner: self-signed certificate, stable designated requirement over two builds, LaunchAgent, `Info.plist` keys | M10-2 | S | `crates/jc-platform-macos/tests/spike_signing.rs` | no |
 | M10-4 | `jc-platform-macos` crate, its package doc, `Displays`, and the scan code to `kVK_*` key map | M10-2 | M | `Cargo.toml` (shared append) | no |
 | M10-5 | Keychain store and macOS folders for settings and the landing folder | M10-2 | S | `jc-net` identity store, `jc-core` settings paths | no |
 | M10-6 | Hello carries the platform; Command and Ctrl swap with a per-PC switch in `jc-core` | M10-1 | M | `protocol`, `settings-schema` | no |

@@ -1,8 +1,8 @@
 //! This PC: how other PCs see this one (its name and fingerprint) and the Appearance setting,
-//! as in the approved mockup's "Pair: discover and connect" screen (design/gui-decisions.md).
+//! as in the approved mockup's "Pair: discover and connect" screen (docs/design/gui-decisions.md).
 //! M7-1 adds the Start at sign-in switch. The Discoverable switch and the discoverable PCs
 //! nearby are on Pairing, as the maintainer asked for 0.1.2. The Version row checks for and
-//! installs updates (ADR-0021), as the maintainer picked (design/one-click-update, option B).
+//! installs updates (ADR-0021), as the maintainer picked (docs/design/gui-decisions.md, decision 15).
 
 use eframe::egui::{
     Align, CornerRadius, Frame, Id, Label, Layout, Margin, Rect, RichText, Sense, Stroke, TextEdit,

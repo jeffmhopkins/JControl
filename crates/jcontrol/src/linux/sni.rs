@@ -1,7 +1,7 @@
 //! The tray icon as an `org.kde.StatusNotifierItem`: what GNOME's AppIndicator extension
 //! (on by default on Ubuntu) and KDE's panel show. A left click calls `Activate`, which
 //! opens the settings window; a right click opens the [dbusmenu](super::dbusmenu) menu
-//! (design/gui-decisions.md, decision 6).
+//! (docs/design/gui-decisions.md, decision 6).
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
