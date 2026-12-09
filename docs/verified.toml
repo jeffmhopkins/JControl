@@ -115,7 +115,7 @@ stamp = { hash = "b3:94bad35631e7af5a", by = "agent:builder-m10-5", note = "Comp
 stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
-stamp = { hash = "b3:c1b0b837079b8d47", by = "agent:m10-builder", note = "added the jc-platform-macos row (Core Graphics displays and the key map so far, never holds session state) and its overview to depends_on; boundaries bullet now says a platform crate's OS-calling code is built only for its OS while jc-platform-macos builds its plain functions everywhere" }
+stamp = { hash = "b3:e1334740bb2b8a3a", by = "agent:m10-builder", note = "jc-platform-macos row (Core Graphics displays and the key map) still holds after the mirror filter" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:491c1870000db4d0", by = "agent:planner-macos", note = "Earlier: this branch swaps the ADR-0020 clipboard citation for ADR-0023 (same decision). Merge of main (#199 never restart elevated, #202, #203): re-read; table rows still match the crate overviews; holds" }
@@ -646,7 +646,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."body"]
-stamp = { hash = "b3:c1b0b837079b8d47", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
+stamp = { hash = "b3:e1334740bb2b8a3a", by = "agent:m10-builder", note = "review N1: read_monitors now leaves out a display that mirrors another (CGDisplayMirrorsDisplay), added to the Monitors bullet; rest unchanged" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
@@ -655,7 +655,7 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new do
 stamp = { hash = "b3:85092b3df0174172", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/displays.rs"]
-stamp = { hash = "b3:2aa926b1c3c5b64e", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
+stamp = { hash = "b3:ec94df873a1687bf", by = "agent:m10-builder", note = "review N1: read_monitors now leaves out a display that mirrors another (CGDisplayMirrorsDisplay), added to the Monitors bullet; rest unchanged" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/geometry.rs"]
 stamp = { hash = "b3:2d72084802abe9f8", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
