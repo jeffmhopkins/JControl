@@ -955,7 +955,7 @@ stamp = { hash = "b3:e88ae515a576544e", by = "agent:m10-builder", note = "platfo
 stamp = { hash = "b3:85a2f5dbee3aea10", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/progress.rs"]
-stamp = { hash = "b3:3d55626ed6a15c5d", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
+stamp = { hash = "b3:8c247209ca1c11d8", by = "agent:m10-builder", note = "Formatting only in tray/progress.rs; the platform and tray paragraphs checked for M10-12 still hold" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/windows.rs"]
 stamp = { hash = "b3:b240b0b486562dfd", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
