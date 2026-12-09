@@ -110,10 +110,12 @@ impl Permission {
             Permission::ScreenRecording => CGRequestScreenCaptureAccess(),
             Permission::LocalNetwork => false,
         };
-        std::process::Command::new("/usr/bin/open")
+        let mut open = std::process::Command::new("/usr/bin/open")
             .arg(self.pane_url())
-            .spawn()
-            .map(drop)
+            .spawn()?;
+        // `open` returns at once; reaped off the caller's thread, so it leaves no zombie.
+        std::thread::spawn(move || open.wait());
+        Ok(())
     }
 }
 

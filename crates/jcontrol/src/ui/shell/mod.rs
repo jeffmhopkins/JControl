@@ -192,10 +192,11 @@ impl eframe::App for Shell {
             self.send(Some(ShellCommand::Mcp(action)));
         }
         // M10-13: a Mac reads its permissions, at most once a second, and opens the panes
-        // the Permissions page asked for.
+        // the Permissions page asked for; it ticks the window only while that page shows.
         #[cfg(target_os = "macos")]
         {
-            pages::permissions::poll(ctx);
+            let watching = self.state.page == state::Page::Permissions;
+            pages::permissions::poll(ctx, watching);
             self.state
                 .set_permissions_needed(pages::permissions::needs_attention(ctx));
         }
