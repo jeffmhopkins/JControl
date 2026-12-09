@@ -5,6 +5,7 @@
 //!
 //! Docs: CRATE-JC-PLATFORM-MACOS#overview
 
+pub mod capture;
 pub mod clipboard;
 pub mod geometry;
 pub mod inject;
@@ -17,6 +18,8 @@ mod displays;
 #[cfg(target_os = "macos")]
 pub use displays::MacDisplays;
 
+#[cfg(target_os = "macos")]
+pub use capture::MacCapture;
 #[cfg(target_os = "macos")]
 pub use clipboard::MacClipboard;
 #[cfg(target_os = "macos")]

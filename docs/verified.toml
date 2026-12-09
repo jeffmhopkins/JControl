@@ -97,7 +97,7 @@ stamp = { hash = "b3:219c1665e82c6d61", by = "agent:reviewer-fix", note = "Revie
 stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewrote: ops/maintainer.md and heads/<role>.txt added, hw/ files dropped for the hardware issue, every file's format and day-0 content; roster tables match plan.rs (role table skipped, row table read, merged/ended finished) per TOOL#plans" }
 
 ["ARCH#components"."body"]
-stamp = { hash = "b3:28df554b2ba4b1d8", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:bda7096d6433e37e", by = "agent:m10-builder", note = "jc-platform-macos row now names event-tap input capture, matching the crate doc's Owns line" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
 stamp = { hash = "b3:c965bf3fc07ef3db", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
@@ -115,7 +115,7 @@ stamp = { hash = "b3:74718ac1916bb954", by = "agent:m10-6-builder", note = "depe
 stamp = { hash = "b3:01c0235d2a4e2d93", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
-stamp = { hash = "b3:cd1a19a14154d2f0", by = "agent:m10-builder", note = "jc-platform-macos row unchanged by the #218 monitor placement fix: same responsibilities" }
+stamp = { hash = "b3:e8d812c481c42acb", by = "agent:m10-builder", note = "jc-platform-macos row now names event-tap input capture, matching the crate doc's Owns line" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:98c954cd2d17f250", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
@@ -649,13 +649,22 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."body"]
-stamp = { hash = "b3:cd1a19a14154d2f0", by = "agent:m10-builder", note = "Monitors bullet: origins scaled by the desktop's largest pixels per point (#218), far edge kept left/above; injection's Screen::of and screen layout's to_pixels/display_of now place by the same desktop scale, so their paragraphs (placed as the monitor list places monitors) still hold" }
+stamp = { hash = "b3:e8d812c481c42acb", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0023"]
 stamp = { hash = "b3:85092b3df0174172", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/capture/mod.rs"]
+stamp = { hash = "b3:92d47a6d7ca2fb0a", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/capture/route.rs"]
+stamp = { hash = "b3:0dfe3cba3afd86ed", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/capture/tap.rs"]
+stamp = { hash = "b3:1fcd146931436719", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/clipboard/change.rs"]
 stamp = { hash = "b3:06cdb867b293432a", by = "agent:builder-M10-9", note = "Re-read against M10-9: Owns now lists the clipboard, Depends on names png, tiff, objc2-foundation and objc2-app-kit, and the new Clipboard bullet matches src/clipboard (pasteboard types, TIFF decode limits, file-url items, 250 ms changeCount watcher, no-echo filter); the rest still holds" }
@@ -679,19 +688,19 @@ stamp = { hash = "b3:991d2daf3b650470", by = "agent:m10-builder", note = "Monito
 stamp = { hash = "b3:27151438d2a5ae40", by = "agent:builder-M10-8", note = "#222: Injection bullet now says a refused post puts the event builder back (EventBuilder::post_with), so a refused press isn't held; rest re-read, unchanged" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/inject/mod.rs"]
-stamp = { hash = "b3:627fb2b094f329ff", by = "agent:builder-M10-8", note = "#222: Injection bullet now says a refused post puts the event builder back (EventBuilder::post_with), so a refused press isn't held; rest re-read, unchanged" }
+stamp = { hash = "b3:17ba15eca46562d1", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/inject/position.rs"]
-stamp = { hash = "b3:65a7bf284af56ebe", by = "agent:m10-builder", note = "Monitors bullet: origins scaled by the desktop's largest pixels per point (#218), far edge kept left/above; injection's Screen::of and screen layout's to_pixels/display_of now place by the same desktop scale, so their paragraphs (placed as the monitor list places monitors) still hold" }
+stamp = { hash = "b3:e7350a5b6d446924", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/inject/sys.rs"]
-stamp = { hash = "b3:2bbb5d676a6b8450", by = "agent:m10-builder", note = "Monitors bullet: origins scaled by the desktop's largest pixels per point (#218), far edge kept left/above; injection's Screen::of and screen layout's to_pixels/display_of now place by the same desktop scale, so their paragraphs (placed as the monitor list places monitors) still hold" }
+stamp = { hash = "b3:84886a1aabbb229f", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/keymap.rs"]
 stamp = { hash = "b3:b4fd09a5788433ed", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/lib.rs"]
-stamp = { hash = "b3:d1fea4c4c2645673", by = "agent:builder-M10-10", note = "This PR: Owns includes screenshots and the window list, Depends on lists the screen bindings, plain-function list adds screen/image.rs and layout.rs, Screen bullet describes MacScreen. Merge of #219 (injection): Owns now lists injection too (capture and drag follow), plain-function list adds inject/events.rs and position.rs, Injection and Screen bullets both kept; Depends on unchanged by it." }
+stamp = { hash = "b3:e6ad4e7afba4ef93", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/active.rs"]
 stamp = { hash = "b3:aa0a64bacbc79f78", by = "agent:builder-M10-10", note = "Re-read against the screen module: Owns includes screenshots and the window list, Depends on lists png and the new objc2 bindings, plain-function list adds screen/image.rs and screen/layout.rs, Screen bullet describes MacScreen. Merge of main brought #214's Monitors change (mirrors left out via CGDisplayMirrorsDisplay), consistent with the Screen bullet's 'a display mirroring another is left out'; screen/active.rs now uses the same kCGNullDirectDisplay test." }
