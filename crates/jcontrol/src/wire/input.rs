@@ -20,6 +20,9 @@
 //!   the settings file and the page. Every PC builds it the same way from the same
 //!   arrangement and lists, so the edge one PC crosses at is the one the other comes back
 //!   across.
+//! - **Command and Ctrl** (M10-6). Each paired PC's switch is read from the settings as the
+//!   forwarding starts: a PC whose switch is off gets this PC's keys as typed, even when one
+//!   of the two is a Mac ([`jc_core::crossing::swap`]).
 //! - **Pause** (M7-9, M7-10). [`InputWire::set_paused`] pauses the crossing
 //!   ([`jc_core::crossing::Crossing::set_paused`]): the pointer comes home from a peer, or a
 //!   peer's pointer here goes home, with every key and button held released (R-INPUT-001);
@@ -189,7 +192,16 @@ where
             view,
         },
     ) {
-        Ok(wire) => Some(wire),
+        Ok(wire) => {
+            // Before any session event reaches the forwarding, so no key goes out swapped to
+            // a PC whose switch is off.
+            for pc in jc_core::pairing::PairingStore::paired(peers.store()) {
+                if !pc.swap_command_ctrl {
+                    wire.handle.set_command_ctrl_swap(pc.fingerprint, false);
+                }
+            }
+            Some(wire)
+        }
         Err(e) => {
             eprintln!("jcontrol: input sharing is off: {e}");
             None
@@ -637,6 +649,7 @@ mod tests {
         Event::Connected {
             peer,
             address: SocketAddr::from((Ipv4Addr::LOCALHOST, 1)),
+            platform: jc_core::msg::Platform::ours(),
         }
     }
 

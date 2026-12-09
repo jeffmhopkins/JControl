@@ -7,6 +7,10 @@
 //! Both messages are **frozen**: their encoding, and their place at the front of
 //! [`Message`](super::Message), never change, so builds of any two versions can read each
 //! other's hello and say why they can't talk.
+//!
+//! Right behind its [`Hello`], each PC sends its [`Platform`] (ADR-0023), so a Mac knows
+//! when to swap Command and Ctrl. It is a message of its own, not a field of the hello, so
+//! the hello stays frozen: a PC that refuses the hello never reads it.
 
 use core::fmt;
 
@@ -44,6 +48,37 @@ impl Hello {
                 theirs: self.protocol_version,
             })
         }
+    }
+}
+
+/// The operating system a PC runs, sent right behind its [`Hello`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Platform {
+    /// Windows.
+    Windows,
+    /// Linux, and any other desktop that isn't Windows or a Mac.
+    Linux,
+    /// macOS.
+    Mac,
+}
+
+impl Platform {
+    /// The platform this build runs on.
+    #[must_use]
+    pub const fn ours() -> Self {
+        if cfg!(target_os = "windows") {
+            Self::Windows
+        } else if cfg!(target_os = "macos") {
+            Self::Mac
+        } else {
+            Self::Linux
+        }
+    }
+
+    /// Whether this is a Mac, whose Command key does what Ctrl does elsewhere.
+    #[must_use]
+    pub const fn is_mac(self) -> bool {
+        matches!(self, Self::Mac)
     }
 }
 
@@ -111,6 +146,21 @@ mod tests {
         let hello = Hello::ours();
         let bytes = encode(&hello).expect("encodes");
         assert_eq!(decode::<Hello>(&bytes), Ok(hello));
+    }
+
+    #[test]
+    fn every_platform_round_trips() {
+        for platform in [Platform::Windows, Platform::Linux, Platform::Mac] {
+            let bytes = encode(&platform).expect("encodes");
+            assert_eq!(decode::<Platform>(&bytes), Ok(platform));
+        }
+    }
+
+    #[test]
+    fn this_build_names_its_own_platform() {
+        let ours = Platform::ours();
+        assert_eq!(ours.is_mac(), cfg!(target_os = "macos"));
+        assert_eq!(ours == Platform::Windows, cfg!(target_os = "windows"));
     }
 
     #[test]

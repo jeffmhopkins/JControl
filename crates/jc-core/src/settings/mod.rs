@@ -105,6 +105,31 @@ pub struct PairedPc {
     /// Where it was last reached, if it ever was.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_address: Option<SocketAddr>,
+    /// Whether Command and Ctrl swap while this PC's keyboard drives that one, when one of
+    /// the two is a Mac and the other isn't (ADR-0023). On unless the user turned it off.
+    #[serde(default = "on", skip_serializing_if = "is_on")]
+    pub swap_command_ctrl: bool,
+}
+
+const fn on() -> bool {
+    true
+}
+
+const fn is_on(value: &bool) -> bool {
+    *value
+}
+
+impl PairedPc {
+    /// A newly paired PC, never reached yet, with every per-PC switch as on install.
+    #[must_use]
+    pub fn new(fingerprint: Fingerprint, name: impl Into<String>) -> Self {
+        Self {
+            fingerprint,
+            name: name.into(),
+            last_address: None,
+            swap_command_ctrl: true,
+        }
+    }
 }
 
 /// The settings, as held in memory. Its `schema` is always [`SETTINGS_SCHEMA`].
@@ -428,6 +453,19 @@ impl Settings {
         address: SocketAddr,
     ) -> Result<(), PairingError> {
         self.paired_mut(fingerprint)?.last_address = Some(address);
+        Ok(())
+    }
+
+    /// Turns a paired PC's Command and Ctrl switch on or off.
+    ///
+    /// # Errors
+    /// [`PairingError::NotPaired`] when it isn't paired.
+    pub fn set_command_ctrl_swap(
+        &mut self,
+        fingerprint: &Fingerprint,
+        on: bool,
+    ) -> Result<(), PairingError> {
+        self.paired_mut(fingerprint)?.swap_command_ctrl = on;
         Ok(())
     }
 

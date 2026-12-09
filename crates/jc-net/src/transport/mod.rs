@@ -13,7 +13,9 @@
 //! On every connection the client opens one ordered **control stream**, and both sides
 //! exchange [`Hello`]s on it first (M1-2's handshake): a PC that doesn't speak the other's
 //! [`PROTOCOL_VERSION`](jc_proto::PROTOCOL_VERSION) sends [`HelloRefused`] and closes, and both
-//! sides return [`TransportError::VersionMismatch`]. After that the control stream carries
+//! sides return [`TransportError::VersionMismatch`]. Right behind its hello each side sends its
+//! [`Platform`], which a PC that refused the hello never reads ([`Connection::peer_platform`]).
+//! After that the control stream carries
 //! [`Message`]s in order. Each file transfer gets a **stream of its own**
 //! ([`Connection::open_transfer`], [`Connection::accept_transfer`]), so a large file never holds
 //! up the control stream.
@@ -48,7 +50,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
 use jc_proto::codec::CodecError;
-use jc_proto::msg::{AgentLinkHello, Hello, LinkMismatch, Message, VersionMismatch};
+use jc_proto::msg::{AgentLinkHello, Hello, LinkMismatch, Message, Platform, VersionMismatch};
 use quinn::crypto::rustls::{QuicClientConfig, QuicServerConfig};
 use rustls::crypto::CryptoProvider;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
@@ -60,7 +62,7 @@ pub use quinn::{ConnectionError, RecvStream, SendStream, VarInt};
 pub use verify::{PinSet, Pins};
 
 use crate::identity::{CERT_NAME, Fingerprint, Identity, fingerprint_of};
-use control::{ControlRecv, ControlSend, HelloOutcome, check_hello};
+use control::{ControlRecv, ControlSend, HelloOutcome, check_hello, recv_platform};
 use verify::{ExpectedServer, PinnedClients};
 
 /// The ALPN protocol id both sides require, so nothing else that speaks QUIC is mistaken for
@@ -320,8 +322,13 @@ impl Endpoint {
         addr: SocketAddr,
         peer: Fingerprint,
     ) -> Result<Connection, TransportError> {
-        self.connect_with_hello(addr, peer, Opened::ToPaired, Hello::ours())
-            .await
+        self.connect_with_hello(
+            addr,
+            peer,
+            Opened::ToPaired,
+            (Hello::ours(), Platform::ours()),
+        )
+        .await
     }
 
     /// Connects to the discoverable PC at `addr` to ask to pair, accepting only the certificate
@@ -337,8 +344,13 @@ impl Endpoint {
         addr: SocketAddr,
         advertised: Fingerprint,
     ) -> Result<Connection, TransportError> {
-        self.connect_with_hello(addr, advertised, Opened::ToPair, Hello::ours())
-            .await
+        self.connect_with_hello(
+            addr,
+            advertised,
+            Opened::ToPair,
+            (Hello::ours(), Platform::ours()),
+        )
+        .await
     }
 
     async fn connect_with_hello(
@@ -346,7 +358,7 @@ impl Endpoint {
         addr: SocketAddr,
         expected: Fingerprint,
         opened: Opened,
-        ours: Hello,
+        (ours, platform): (Hello, Platform),
     ) -> Result<Connection, TransportError> {
         self.check_local(addr)?;
         let verifier = ExpectedServer {
@@ -372,8 +384,13 @@ impl Endpoint {
         let (mut send, mut recv) = (ControlSend::new(send), ControlRecv::new(recv));
         let handshake = async {
             send.send(&Message::Hello(ours)).await?;
+            // Sent at once: a PC that refuses the hello closes without reading it.
+            send.send(&Message::Platform(platform)).await?;
             let first = recv.recv().await?;
-            check_hello(first, ours, &mut send).await
+            match check_hello(first, ours, &mut send).await? {
+                HelloOutcome::Agreed(_) => recv_platform(&mut recv).await,
+                refused @ HelloOutcome::Refused(_) => Ok(refused),
+            }
         };
         let outcome = handshake.await;
         let control = (send, recv);
@@ -390,6 +407,7 @@ impl Endpoint {
             incoming,
             endpoint: self.clone(),
             ours: Hello::ours(),
+            platform: Platform::ours(),
         })
     }
 
@@ -410,6 +428,7 @@ pub struct Incoming {
     incoming: quinn::Incoming,
     endpoint: Endpoint,
     ours: Hello,
+    platform: Platform,
 }
 
 impl Incoming {
@@ -454,6 +473,7 @@ impl Incoming {
             incoming,
             endpoint,
             ours,
+            platform,
         } = self;
         let addr = incoming.remote_address();
         if let Err(e) = endpoint.check_local(addr) {
@@ -499,10 +519,12 @@ impl Incoming {
         let handshake = async {
             let first = recv.recv().await?;
             let outcome = check_hello(first, ours, &mut send).await?;
-            if matches!(outcome, HelloOutcome::Agreed) {
-                send.send(&Message::Hello(ours)).await?;
+            if matches!(outcome, HelloOutcome::Refused(_)) {
+                return Ok(outcome);
             }
-            Ok(outcome)
+            send.send(&Message::Hello(ours)).await?;
+            send.send(&Message::Platform(platform)).await?;
+            recv_platform(&mut recv).await
         };
         let outcome = handshake.await;
         let control = (send, recv);
@@ -564,8 +586,13 @@ fn peer_fingerprint(conn: &quinn::Connection) -> Result<Fingerprint, TransportEr
 }
 
 /// Whether `message` belongs to the hello exchange, which only the handshake sends.
+/// Whether `message` belongs to the hello exchange, which only the handshake sends: a hello,
+/// its refusal, or the platform sent right behind it.
 const fn is_hello(message: &Message) -> bool {
-    matches!(message, Message::Hello(_) | Message::HelloRefused(_))
+    matches!(
+        message,
+        Message::Hello(_) | Message::HelloRefused(_) | Message::Platform(_)
+    )
 }
 
 /// A connection to another PC, after the hello exchange. Clones share the connection.
@@ -578,6 +605,7 @@ pub struct Connection {
 struct Inner {
     quinn: quinn::Connection,
     peer: Fingerprint,
+    platform: Platform,
     opened: Opened,
     pins: Arc<dyn Pins>,
     send: Mutex<ControlSend>,
@@ -605,10 +633,11 @@ impl Connection {
         outcome: Result<HelloOutcome, TransportError>,
     ) -> Result<Self, TransportError> {
         match outcome {
-            Ok(HelloOutcome::Agreed) => Ok(Self {
+            Ok(HelloOutcome::Agreed(platform)) => Ok(Self {
                 inner: Arc::new(Inner {
                     quinn,
                     peer,
+                    platform,
                     opened,
                     pins,
                     send: Mutex::new(send),
@@ -630,6 +659,12 @@ impl Connection {
     #[must_use]
     pub fn peer(&self) -> Fingerprint {
         self.inner.peer
+    }
+
+    /// The operating system the other PC runs, as it said right behind its hello.
+    #[must_use]
+    pub fn peer_platform(&self) -> Platform {
+        self.inner.platform
     }
 
     /// The other PC's address.
