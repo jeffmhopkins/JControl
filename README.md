@@ -26,7 +26,8 @@ each one once, and everything between them is encrypted.
 > [!NOTE]
 > JControl is in **alpha**. It works between Windows PCs, and between Windows and Ubuntu,
 > but expect rough edges, and install the same release on every PC. The
-> [release notes](docs/releases/README.md) list what doesn't work yet.
+> [release notes](docs/releases/README.md) list what doesn't work yet. Mac support is being
+> built ([Platforms](#platforms)) and isn't in a release yet.
 
 ![A tour of JControl 0.1.4's window in the dark theme: Pairing, This PC, Layout, Transfers, MCP and About](docs/media/tour.gif)
 
@@ -119,7 +120,8 @@ app see other apps' windows.
 
 - **Off until you turn it on.** Each PC has its own **MCP** page, where **Allow agents to
   control this PC** and the switches under it, **Screenshots**, **Mouse**, **Keyboard**,
-  **Paste text**, **Receive files** and **Agents on my other PCs**, all start off.
+  **Paste text**, **Receive files**, **Agents on my other PCs** and **Agents from other
+  machines on my network**, all start off.
 - **Agents pair like PCs.** Add `jcontrol mcp --name "Claude Desktop"` to the agent's MCP
   config, turn on **Agent pairing**, and approve the agent once its fingerprint matches.
   The agent stays bound to the program that started it, such as Claude Desktop.
@@ -128,17 +130,20 @@ app see other apps' windows.
   Moving your own mouse, pressing a key, **Stop** or `Ctrl+Alt+Esc` takes control back at
   once.
 - **Logged and local.** Each PC keeps a 30-day log of what agents did or were refused there,
-  without screenshots, typed or pasted text, files' names or content, or window titles. In
-  0.1.4 the agent runs on one of your own PCs and talks to JControl over a channel only your
-  OS account can open; JControl opens no network port for it.
+  without screenshots, typed or pasted text, files' names or content, or window titles. An
+  agent on one of your PCs talks to JControl over a channel only your OS account can open.
+  An agent on another machine on your network, such as a home server running the headless
+  Linux build, uses the same encrypted link your PCs use, and only where you allowed it.
+  JControl opens no extra network port for either.
 
 Your OS user account is the trust boundary: approving an agent keeps out other people and
 other PCs, but any program already running under your account can reach the agent channel
 as an agent you approved. A screenshot goes to the agent, and from there to its AI provider,
 so turn on **Screenshots** only where that's fine. Setup, including the Claude Desktop
 config, is in the [user guide](docs/USER-GUIDE.md#mcp); the design is
-[ADR-0025](docs/adr/0025-agent-window-capture-and-focus.md), whose agents on other machines on the network
-aren't in a release yet.
+[ADR-0025](docs/adr/0025-agent-window-capture-and-focus.md). Its last part, letting an agent
+see a window that others cover and bring a window to the front, is on `main` and comes in
+the next release.
 
 <a id="platforms"></a>
 ## Platforms
@@ -156,8 +161,12 @@ On Wayland, an app can't see a drag leaving the screen, so the pointer crosses b
 stay behind; dragging files onto a Wayland PC works. On Wayland, the first start explains
 the two questions the desktop asks before JControl may use the mouse and keyboard; Xorg
 asks nothing. Some hardware runs on real PCs are still to come, Xorg's and KDE Plasma's
-most of all ([release notes](docs/releases/0.1.5.md#limits)). Only Ubuntu is packaged,
-and macOS isn't supported.
+most of all ([release notes](docs/releases/0.1.5.md#limits)). Only Ubuntu is packaged.
+
+**macOS** 14 or later on Apple Silicon is being built, as a menu bar app
+([macOS support](docs/design/macos.md)). Its code is on `main` and passes its tests on
+GitHub's Mac runners, but no release offers a Mac download until it has passed the demos on
+a real Mac.
 
 <a id="install"></a>
 ## Get started
@@ -228,7 +237,9 @@ The Ubuntu package is built with `packaging/linux/build.sh`, which runs `cargo d
 ([Ubuntu package](docs/crates/jcontrol.md#package)), and the Windows installer with
 `packaging/windows/build.sh`, which needs NSIS 3. Both stop when
 `packaging/notices/THIRD-PARTY-NOTICES.txt` is stale; `packaging/notices/generate.sh`
-regenerates it.
+regenerates it. `cargo build --release -p jcontrol --no-default-features` builds the
+headless agent side with no desktop, and on a Mac `packaging/macos/build.sh` wraps the
+binary in a signed `JControl.app` ([Mac packaging](packaging/macos/README.md)).
 
 <a id="documentation"></a>
 ## Documentation
@@ -252,9 +263,10 @@ keyboard and clipboard (files included), file drag and drop, the Layout page, st
 sign-in, the two installers, one-click updates, the About page, and optional control by an
 AI agent over MCP on Windows and Ubuntu, from one of your PCs or another machine on your
 network ([above](#mcp)). Every release is in the
-[release notes](docs/releases/README.md). Next is the beta (M8):
-every feature across two Windows PCs and one Ubuntu PC, when outside contributions open
-([CONTRIBUTING.md](CONTRIBUTING.md)).
+[release notes](docs/releases/README.md), and [CHANGELOG.md](CHANGELOG.md) sums them up.
+Since 0.1.5, `main` has gained window capture and focus for agents and most of the Mac
+port. Next is the beta (M8): every feature across two Windows PCs and one Ubuntu PC, when
+outside contributions open ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 <a id="progress"></a>
 ## Progress

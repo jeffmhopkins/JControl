@@ -97,7 +97,7 @@ stamp = { hash = "b3:219c1665e82c6d61", by = "agent:reviewer-fix", note = "Revie
 stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewrote: ops/maintainer.md and heads/<role>.txt added, hw/ files dropped for the hardware issue, every file's format and day-0 content; roster tables match plan.rs (role table skipped, row table read, merged/ended finished) per TOOL#plans" }
 
 ["ARCH#components"."body"]
-stamp = { hash = "b3:889abe9b20136edb", by = "agent:builder-M10-17", note = "Re-read after ADR-0027's accept: its ADR-0021 citation now points at ADR-0027, which restates ADR-0021 with the Mac; the text still holds" }
+stamp = { hash = "b3:356bfa9f23b11af3", by = "agent:docs-staleness", note = "Mac row now lists the drag pasteboard and permissions (jc-platform-macos overview, src/drag, Permission in lib.rs) instead of 'so far'; jcontrol row names the menu bar on a Mac (tray-icon NSStatusItem); other rows unchanged" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
 stamp = { hash = "b3:8f82c418548dc5c7", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
@@ -115,7 +115,7 @@ stamp = { hash = "b3:2c653b981f118864", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:7576083d86d2ecde", by = "agent:builder", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations, and the review notes on X11 without a compositor and the Alt tap; nothing this section says changed" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
-stamp = { hash = "b3:24684cbe08373b7a", by = "agent:builder-M10-13", note = "Earlier: jc-platform-macos's and jcontrol's rows still hold after M10-13. The merge of main (#238, macOS drag) changed neither row here; both still hold" }
+stamp = { hash = "b3:9fb81901f665bba4", by = "agent:docs-staleness", note = "Mac row now lists the drag pasteboard and permissions (jc-platform-macos overview, src/drag, Permission in lib.rs) instead of 'so far'; jcontrol row names the menu bar on a Mac (tray-icon NSStatusItem); other rows unchanged" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:3c50f7019761baf6", by = "agent:builder", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations, and the review notes on X11 without a compositor and the Alt tap; nothing this section says changed" }
@@ -652,7 +652,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."body"]
-stamp = { hash = "b3:24684cbe08373b7a", by = "agent:builder-M10-13", note = "Earlier: added the Permissions part and its Owns line. The merge of main (#238, macOS drag) added the Drag part and changed the Owns line; I merged both Owns texts into one sentence and re-read the Drag bullet beside mine" }
+stamp = { hash = "b3:9fb81901f665bba4", by = "agent:docs-staleness", note = "Display naming no longer promises M10-12 reads AppKit names: displays.rs still names Built-in Display or Display, M10-12 merged without it; rest unchanged" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
@@ -1261,7 +1261,7 @@ stamp = { hash = "b3:24d059ced02301ec", by = "agent:drift-batch", note = "New de
 stamp = { hash = "b3:e43fb28ec900f55d", by = "agent:intake", note = "Re-read; added 'no extra approval for unattributed changes' to the main ruleset line so the design matches bootstrap and the runbook" }
 
 ["DESIGN-MACOS#ci"."body"]
-stamp = { hash = "b3:8d6011694d8a5b9e", by = "agent:planner-macos", note = "Matches ADR-0004: platform jobs run after review in after-review.yml; public repo hosted macOS runners free, 5 concurrent on Free plan" }
+stamp = { hash = "b3:a1860b6ac52d5d37", by = "agent:docs-staleness", note = "The check is named test-macos in after-review.yml (job and status context), so the two mentions of the macos check now say test-macos" }
 
 ["DESIGN-MACOS#ci"."dep:ADR-0004"]
 stamp = { hash = "b3:0c7cd60fc114a801", by = "agent:planner-macos", note = "Matches ADR-0004: platform jobs run after review in after-review.yml; public repo hosted macOS runners free, 5 concurrent on Free plan" }
@@ -1273,19 +1273,19 @@ stamp = { hash = "b3:5f9ee1056dec4c02", by = "agent:planner-macos", note = "Re-r
 stamp = { hash = "b3:d7d31ed88cc5e64d", by = "agent:planner-macos", note = "Each item carries id, deps, size, lanes and hardware per the planner row fields; rows themselves wait for ADR-0023 and progress.toml" }
 
 ["DESIGN-MACOS#maintainer"."body"]
-stamp = { hash = "b3:7814fd4f830dbcfb", by = "agent:planner-macos", note = "Re-read: /accept ADR-0023 done; remaining asks are the M10-16/17 ADRs, workflow /approve, signing secret, a Mac, mockups, any paid account" }
+stamp = { hash = "b3:6a4d799c0007a68c", by = "agent:docs-staleness", note = "Also moved the M10-13 Permissions page choice to done (#239 merged from design/m10-13-permissions), and the secret item now points at packaging/macos/README#secret, which says no agent makes the key; ADR-0026/0027 accepted and #190/#237 merged" }
 
 ["DESIGN-MACOS#maintainer"."dep:ADR-0003"]
 stamp = { hash = "b3:9f8bce207e2aff0c", by = "agent:planner-macos", note = "Lists only maintainer-tier asks per ADR-0003 and project rules: ADR accept, maintainer-only workflow paths, secret, hardware spending, mockups, paid account" }
 
 ["DESIGN-MACOS#platform"."body"]
-stamp = { hash = "b3:1a8bccf760d74ed7", by = "agent:builder-M10-17", note = "Re-read: the Updates row now cites ADR-0027 (accepted), which decides the Mac's check, signature requirement, swap and relaunch as the row says" }
+stamp = { hash = "b3:a49718526ed3f045", by = "agent:docs-staleness", note = "Drag row now says the drag pasteboard plus a posted Escape needing Accessibility, per M10-11's spike and jc-platform-macos src/drag; ARCH#processes gained the macOS main-thread event loop, which the Menu bar row already says" }
 
 ["DESIGN-MACOS#platform"."dep:ARCH#boundaries"]
 stamp = { hash = "b3:2db303522176ac3e", by = "agent:builder-M10-9", note = "Re-read the table against M10-9: the Clipboard row (NSPasteboard.general polled on changeCount, no permission, text, PNG and TIFF, public.file-url lists) matches what was built; the Boundaries edit only adds the clipboard conversions to the plain functions" }
 
 ["DESIGN-MACOS#platform"."dep:ARCH#processes"]
-stamp = { hash = "b3:395d34f942482e99", by = "agent:planner-macos", note = "Each row checked against ARCH boundaries (one new platform crate implementing jc-core traits) and the process model (tokio core, capture on its own thread; AppKit main thread noted)" }
+stamp = { hash = "b3:eecc9702c022f8b0", by = "agent:docs-staleness", note = "Drag row now says the drag pasteboard plus a posted Escape needing Accessibility, per M10-11's spike and jc-platform-macos src/drag; ARCH#processes gained the macOS main-thread event loop, which the Menu bar row already says" }
 
 ["DESIGN-MACOS#scope"."body"]
 stamp = { hash = "b3:7d4f987904fa8169", by = "agent:builder-window-tools", note = "re-read; the agent-control citation now names ADR-0025, which restates ADR-0024; macOS scope unchanged" }
@@ -1870,7 +1870,7 @@ stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layou
 stamp = { hash = "b3:6f06896eb395c980", by = "agent:builder-M10-17", note = "Re-read: dependency restamp for ADR-0027's accept (a citation moved from ADR-0021); nothing in this section changes" }
 
 ["USER-GUIDE#mcp"."body"]
-stamp = { hash = "b3:fce58ac109a40fb0", by = "agent:builder-window-tools", note = "re-read; edited: the tool list names seeing a covered window and bringing one to the front; What to keep in mind says Mouse gates focus and where the window tools work" }
+stamp = { hash = "b3:9f1328a0eaa7f3d1", by = "agent:docs-staleness", note = "Added that covered-window capture and focus come after 0.1.5: v0.1.5 tag is 5f404c2, ADR-0025 tools landed in #226 after it; rest of the section unchanged" }
 
 ["USER-GUIDE#mcp"."dep:ADR-0025"]
 stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }

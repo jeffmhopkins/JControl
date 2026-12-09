@@ -11,8 +11,7 @@ review_every = "30d"
 > What JControl is, who it is for, what it must reach and what it must never do. Intake
 > wrote it from the maintainer's answers.
 
-What JControl is and what it must never do. Intake wrote this doc from the maintainer's
-answers ([intake brief](agents/intake.md)). Scope and platform changes are maintainer tier
+Scope and platform changes are the maintainer's decision
 ([ADR-0023](adr/0023-macos-support.md)).
 
 <a id="pitch"></a>
@@ -83,7 +82,8 @@ through MCP ([ADR-0025](adr/0025-agent-window-capture-and-focus.md)).
   keyboard, clipboard and files each switched on separately too.
 - **Agents pair like PCs:** the user turns on Agent pairing, the agent asks, and the user
   approves its name and fingerprint. An agent reaches another PC only if that PC allows
-  agents from the user's other PCs.
+  agents from the user's other PCs, and an agent on a machine that isn't one of the user's
+  PCs connects only to a PC that allows agents from other machines on the network.
 - **Visible and interruptible:** a banner and border show while an agent acts; Stop, a
   shortcut or touching the mouse takes over. Every action goes in a local log.
 
@@ -105,7 +105,7 @@ the one they pick is built ([project instructions](agents/project-instructions.m
 - **Deskflow and Input Leap:** Windows and Linux, but no file drag and drop, and setup by
   host names and server or client roles.
 
-JControl's difference: Windows and Linux together, file drag and drop of any size, and
+JControl's difference: Windows, Linux and Mac together, file drag and drop of any size, and
 discovery with approve-once pairing instead of configuration.
 
 <a id="performance"></a>

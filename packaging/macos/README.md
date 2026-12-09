@@ -22,7 +22,7 @@ depends_on = ["ADR-0026", "ADR-0023"]
 | File | What it is |
 |---|---|
 | `Info.plist` | The bundle's `Info.plist`; `build.sh` fills `@VERSION@` with the workspace version's `MAJOR.MINOR.PATCH` |
-| `io.github.jeffmhopkins.jcontrol.plist` | The LaunchAgent that starts JControl at sign-in (M10-14 fills `@EXECUTABLE@`) |
+| `io.github.jeffmhopkins.jcontrol.plist` | The LaunchAgent that starts JControl at sign-in; JControl writes it with its own path in `@EXECUTABLE@` while Start at sign-in is on |
 | `build.sh` | Builds `JControl.app` from a release binary, signs it, checks the signature and zips it |
 | `make-signing-identity.sh` | Makes the self-signed code-signing key and certificate, once |
 

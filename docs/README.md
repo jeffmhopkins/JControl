@@ -8,8 +8,8 @@ review_every = "90d"
 
 # Documentation
 
-> Where every doc is and what it is for. Builders start at CLAUDE.md; agents start at their
-> brief.
+> Where every doc is and what it is for. People using JControl start at the user guide,
+> readers of the code at ARCHITECTURE.md, builders at CLAUDE.md and agents at their brief.
 
 How these docs are checked is in [DOCS.md](DOCS.md). The project's own pitch is in the
 [root README](../README.md).
@@ -26,6 +26,7 @@ How these docs are checked is in [DOCS.md](DOCS.md). The project's own pitch is 
 | [DOCS.md](DOCS.md) | How docs, sections, the ledger and the repo tool work |
 | [USER-GUIDE.md](USER-GUIDE.md) | For people using JControl: install, pair, arrange and use it |
 | [releases/](releases/README.md) | One page of release notes per release |
+| [CHANGELOG.md](../CHANGELOG.md) | One paragraph per release, and what's on `main` since the last |
 | [PRODUCT.md](PRODUCT.md) | What the product is, who it is for, and what it must never do |
 | [ROADMAP.md](ROADMAP.md) | The milestones, each with its demo |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the product is built: components, boundaries, data model, processes |
@@ -80,6 +81,8 @@ How these docs are checked is in [DOCS.md](DOCS.md). The project's own pitch is 
 
 | Document | Purpose |
 |---|---|
+| [macos.md](design/macos.md) | The plan for the Mac port: what each part needs on macOS, and the M10 items |
+| [Mac packaging](../packaging/macos/README.md) | How `JControl.app` is built and signed, and the signing secret |
 | [template-design.md](design/template-design.md) | How the template works, and the plan for building it |
 | [The repo tool](../tools/repo/README.md) | The command reference for `scripts/repo` |
 | [Stack packs](../stacks/README.md) | How a language plugs in, and the steps to add a new one |
