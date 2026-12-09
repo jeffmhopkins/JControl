@@ -117,11 +117,17 @@ stamp = { hash = "b3:156f9092d8385e98", by = "agent:builder", note = "Re-read th
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
 stamp = { hash = "b3:fb8692de62c21465", by = "agent:builder", note = "Re-read the crate table against the crossing rework: jc-proto still owns messages and PROTOCOL_VERSION, jc-core edge crossing; nothing in the table changes" }
 
+["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
+stamp = { hash = "b3:adba481513f7588f", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): components row lists the secure-desktop helper (ADR-0030); main's shared-pointer change adds no component; holds" }
+
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:2853f86f82407445", by = "agent:builder", note = "Re-read the crate table against the crossing rework: jc-proto still owns messages and PROTOCOL_VERSION, jc-core edge crossing; nothing in the table changes" }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Components table re-read: crate ownership and nevers unchanged by Mac Keychain store and folder paths" }
+
+["ARCH#components"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e3dea9d9335cdf57", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): components row lists the secure-desktop helper (ADR-0030); main's shared-pointer change adds no component; holds" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -723,6 +729,9 @@ stamp = { hash = "b3:40d25de8bc00b13e", by = "agent:docs-staleness", note = "Hea
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/windows.rs"]
 stamp = { hash = "b3:206db7da86fe7b1a", by = "agent:builder-window-tools", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now" }
 
+["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
+stamp = { hash = "b3:adba481513f7588f", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): kept main's Capture and Hiding bullets, added the secure-desktop helper bullet and the desktop-switch WinEvent hook to Capture; matches secure/ and capture/hooks.rs" }
+
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
@@ -905,6 +914,9 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
+
+["CRATE-JCONTROL#overview"."body"]
+stamp = { hash = "b3:e3dea9d9335cdf57", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): main's clipboard routing by Active plus this branch's secure.rs (helper toggle, secure-service/helper args) and for_peers injection both described and match the code" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -1875,8 +1887,14 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 ["USER-GUIDE#first-start-ubuntu"."body"]
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
+["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e3dea9d9335cdf57", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): jcontrol overview changed only by this branch's secure helper wiring and main's clipboard Active routing; nothing in this section depends on either (update notes the helper prompt, as before)" }
+
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layout", note = "Added that a long agent name on a badge is cut short and shows whole on hover; the rest still holds" }
+
+["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e3dea9d9335cdf57", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): jcontrol overview changed only by this branch's secure helper wiring and main's clipboard Active routing; nothing in this section depends on either (update notes the helper prompt, as before)" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:fd1a3541b45d6e29", by = "agent:ops", note = "Re-read for the 0.1.6 cut: window capture and focus now say they need 0.1.6 or later instead of 'the release after 0.1.5'; tool list, switches and platforms unchanged" }
@@ -1884,11 +1902,20 @@ stamp = { hash = "b3:fd1a3541b45d6e29", by = "agent:ops", note = "Re-read for th
 ["USER-GUIDE#mcp"."dep:ADR-0025"]
 stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
 
+["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e3dea9d9335cdf57", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): jcontrol overview changed only by this branch's secure helper wiring and main's clipboard Active routing; nothing in this section depends on either (update notes the helper prompt, as before)" }
+
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
+["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e3dea9d9335cdf57", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): jcontrol overview changed only by this branch's secure helper wiring and main's clipboard Active routing; nothing in this section depends on either (update notes the helper prompt, as before)" }
+
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:18ee2fef7ee4523b", by = "agent:builder-agents-pairing-layout", note = "Added that Pairing lists paired agents under Paired agents between the PCs and Nearby PCs; the rest still holds" }
+
+["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e3dea9d9335cdf57", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): jcontrol overview changed only by this branch's secure helper wiring and main's clipboard Active routing; nothing in this section depends on either (update notes the helper prompt, as before)" }
 
 ["USER-GUIDE#secure-desktop"."body"]
 stamp = { hash = "b3:9f546e352a62d3b6", by = "agent:builder-M2-10", note = "New section, checked against secure.rs (switch text, Turn on/Cancel, Update helper, admin prompt via run_elevated), service.rs (helper only while a user is signed in to the console), inject/sas.rs (Ctrl+Alt+Del), WindowsInject::new for agents, hooks.rs desktop-switch CaptureLost, and ADR-0030's warning" }
@@ -1896,12 +1923,24 @@ stamp = { hash = "b3:9f546e352a62d3b6", by = "agent:builder-M2-10", note = "New 
 ["USER-GUIDE#secure-desktop"."dep:ADR-0030"]
 stamp = { hash = "b3:3bdede0a81585591", by = "agent:builder-M2-10", note = "New section, checked against secure.rs (switch text, Turn on/Cancel, Update helper, admin prompt via run_elevated), service.rs (helper only while a user is signed in to the console), inject/sas.rs (Ctrl+Alt+Del), WindowsInject::new for agents, hooks.rs desktop-switch CaptureLost, and ADR-0030's warning" }
 
+["USER-GUIDE#secure-desktop"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e3dea9d9335cdf57", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): CaptureLost now returns this PC to itself under one shared pointer (crossing come_home), so 'they come back to this PC' still holds; toggle, warning and update text match secure.rs" }
+
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
+
+["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e3dea9d9335cdf57", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): jcontrol overview changed only by this branch's secure helper wiring and main's clipboard Active routing; nothing in this section depends on either (update notes the helper prompt, as before)" }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:6fe87c1267f1a3c7", by = "agent:builder-M2-10", note = "Re-read with the new line: setup /S, which the updater runs, now runs 'jcontrol secure install' elevated when the JControlSecure service exists (jcontrol.nsi SecureHelper), one admin prompt; otherwise unchanged" }
 
+["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e3dea9d9335cdf57", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): jcontrol overview changed only by this branch's secure helper wiring and main's clipboard Active routing; nothing in this section depends on either (update notes the helper prompt, as before)" }
+
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:bb6e532a512f2917", by = "agent:builder", note = "Mouse and keyboard bullet now says one pointer for all PCs and Ctrl+Alt+Esc on any keyboard brings it to that PC; Pause sharing also stops other PCs' input driving this one; rest re-read" }
+
+["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:e3dea9d9335cdf57", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): jcontrol overview changed only by this branch's secure helper wiring and main's clipboard Active routing; nothing in this section depends on either (update notes the helper prompt, as before)" }
 
