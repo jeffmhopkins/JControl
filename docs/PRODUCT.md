@@ -12,7 +12,7 @@ review_every = "30d"
 > wrote it from the maintainer's answers.
 
 Scope and platform changes are the maintainer's decision
-([ADR-0023](adr/0023-macos-support.md)).
+([ADR-0028](adr/0028-macos-preview-download.md)).
 
 <a id="pitch"></a>
 ## Pitch
@@ -31,8 +31,8 @@ network, with drag-and-drop file transfer, automatic discovery and approve-once 
   reference setup is the maintainer's: two Windows PCs and one Ubuntu PC.
 - **Operating systems, in build order:** Windows 10 and 11 (x64), working Windows to Windows
   first; then Ubuntu's current release on GNOME Wayland; then Linux on X11; then KDE Plasma
-  on Wayland; then macOS 14 Sonoma and later on Apple Silicon, released once it passes the
-  demos on a real Mac ([macOS support](design/macos.md)). Intel Macs are out of scope.
+  on Wayland; then macOS 14 Sonoma and later on Apple Silicon, released as an untested
+  preview until it passes the demos on a real Mac ([macOS support](design/macos.md)). Intel Macs are out of scope.
 - **Hardware:** ordinary desktop PCs, any number of monitors each, on wired or Wi-Fi LAN.
   No special hardware.
 - **Setting:** a home or office LAN the user trusts enough to put their PCs on. JControl
@@ -157,8 +157,8 @@ JControl never:
 -->
 
 JControl is free, forever. It ships through the repo's GitHub Releases: a Windows installer
-and an Ubuntu `.deb`, unsigned, since nothing is paid for, and, once a Mac has passed the
-demos, a Mac app in a `.zip`, signed with a free self-signed certificate and not notarized. No domain, store or package
-registry. Releases are **alpha** until every feature works across the maintainer's three PCs
+and an Ubuntu `.deb`, unsigned, since nothing is paid for, and a Mac app in a `.zip`, signed
+with a free self-signed certificate and not notarized, an untested preview until a Mac has
+passed the demos. No domain, store or package registry. Releases are **alpha** until every feature works across the maintainer's three PCs
 (two Windows, one Ubuntu), then **beta**. Nothing promises compatibility before 1.0; from
-1.0, PCs on the same major version always work together ([ADR-0026](adr/0026-mac-release-file.md)).
+1.0, PCs on the same major version always work together ([ADR-0029](adr/0029-mac-release-file-preview.md)).

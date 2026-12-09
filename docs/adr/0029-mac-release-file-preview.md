@@ -2,14 +2,14 @@
 id = "ADR-0029"
 title = "Distribution and compatibility: the Mac release file, as a preview"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0029: Distribution and compatibility: the Mac release file, as a preview
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > ADR-0026's decision, restated with one change: every release carries the signed Mac `.zip`,

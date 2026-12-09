@@ -2,14 +2,14 @@
 id = "ADR-0028"
 title = "Product scope and platforms: macOS, with a preview download"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0028: Product scope and platforms: macOS, with a preview download
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > ADR-0023's decision, restated with one change: releases offer the Mac download before a Mac

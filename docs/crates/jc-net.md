@@ -27,7 +27,7 @@ depends_on = ["ADR-0014"]
 - **Identity** (`src/identity/`): on first run, an ECDSA P-384 key pair and a self-signed
   certificate (`rcgen`), both kept in the OS credential store (R-SEC-001) and loaded on every
   later run: Windows Credential Manager and the macOS login Keychain through `keyring-core`
-  (its Windows store, and its Apple store's `keychain` module, ADR-0023), and the Secret
+  (its Windows store, and its Apple store's `keychain` module, ADR-0028), and the Secret
   Service through `secret-service` 6, since `keyring`'s Linux store still pulls in unmaintained `zbus` 5 crates.
   All three are behind the default `os-store` feature; the workspace depends on jc-net without it,
   and only `jcontrol`'s `desktop` build turns it on, so the headless `jcontrol mcp --remote`

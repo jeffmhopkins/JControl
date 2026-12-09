@@ -2,14 +2,15 @@
 id = "ADR-0026"
 title = "Distribution and compatibility: the Mac release file"
 kind = "adr"
-status = "accepted"
+status = "superseded"
+superseded_by = "ADR-0029"
 tier = "maintainer"
 -->
 
 # ADR-0026: Distribution and compatibility: the Mac release file
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0029](0029-mac-release-file-preview.md)
 <!-- @generated end adr-status -->
 
 > ADR-0013's decision, restated with one change: a release may also carry `JControl.app` in a

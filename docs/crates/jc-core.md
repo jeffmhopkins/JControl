@@ -222,7 +222,7 @@ paused PC anyway is answered with `Leave`, which sends that pointer home. Pointe
 while controlled, the OS's own rule while at home; no message hides or shows a pointer. Moves
 this PC injected are remembered so their echo from the capture never counts as a push at an
 edge. While away at a peer of the other kind, one of the two a Mac
-([ADR-0023](../adr/0023-macos-support.md)), keys going to it swap Command (the `Win` key's
+([ADR-0028](../adr/0028-macos-preview-download.md)), keys going to it swap Command (the `Win` key's
 scan code) and Ctrl, left with left and right with right, unless that peer's switch is off
 (`crossing::swap`; `set_peer_platform`, `set_command_ctrl_swap`). The PC typing swaps, the
 PC injecting never does, and agents' keys are never swapped. A held key keeps the swap of
@@ -268,7 +268,7 @@ landing, and is never sent on. `Outgoing::send` sends a copy's messages one fram
 session; input waits behind chunks already buffered on that ordered stream, so the wiring
 paces a large copy. A chunk over `CLIPBOARD_CHUNK_LEN` drops the copy.
 
-Copied files ([ADR-0023](../adr/0023-macos-support.md)) are read before
+Copied files ([ADR-0028](../adr/0028-macos-preview-download.md)) are read before
 text, since a Linux file manager offers their paths as text too. The only I/O the sync
 does itself is reading their sizes: folders and unreadable files are left out, and a copy
 over `MAX_CLIPBOARD_FILES` files or `MAX_CLIPBOARD_FILES_LEN` bytes isn't sent. The copy

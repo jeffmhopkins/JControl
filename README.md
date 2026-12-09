@@ -26,8 +26,8 @@ each one once, and everything between them is encrypted.
 > [!NOTE]
 > JControl is in **alpha**. It works between Windows PCs, and between Windows and Ubuntu,
 > but expect rough edges, and install the same release on every PC. The
-> [release notes](docs/releases/README.md) list what doesn't work yet. Mac support is being
-> built ([Platforms](#platforms)) and isn't in a release yet.
+> [release notes](docs/releases/README.md) list what doesn't work yet. Releases after 0.1.5
+> include a Mac download as an untested preview ([Platforms](#platforms)).
 
 ![A tour of JControl 0.1.4's window in the dark theme: Pairing, This PC, Layout, Transfers, MCP and About](docs/media/tour.gif)
 

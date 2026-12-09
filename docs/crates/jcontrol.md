@@ -226,7 +226,7 @@ depends_on = ["ADR-0014", "ADR-0027", "ADR-0025"]
     clipboard backend, clipboard sharing is off and the rest runs. `for_agents` hands the
     agent wiring a writer for `set_clipboard`, which writes on the sync thread through
     `ClipboardSync::write_unshared`, so it is never shared on. `connect_files` joins it to
-    `transfer.rs` for copied files ([ADR-0023](../adr/0023-macos-support.md)):
+    `transfer.rs` for copied files ([ADR-0028](../adr/0028-macos-preview-download.md)):
     once a copy's list has gone out, its paced task hands the files to the transfer wiring,
     and each file a peer sent is reported back once it has landed or failed, so the landed
     files of a peer's copy go on the clipboard once all are settled. A newer local copy
@@ -447,14 +447,14 @@ depends_on = ["ADR-0014", "ADR-0027", "ADR-0025"]
 ## Ubuntu package
 <!-- @section
 covers = ["packaging/linux/**"]
-depends_on = ["ADR-0026", "ADR-0016"]
+depends_on = ["ADR-0029", "ADR-0016"]
 -->
 
 The `.deb` is built with [`cargo-deb`](https://github.com/kornelski/cargo-deb):
 `packaging/linux/build.sh` on Ubuntu runs `cargo deb -p jcontrol --locked`, from
 `[package.metadata.deb]` in the crate's `Cargo.toml`, once `packaging/notices/check.sh` has
 passed (below). It is unsigned and goes out only as a GitHub Releases asset
-([ADR-0026](../adr/0026-mac-release-file.md)). `packaging/linux/` holds what it
+([ADR-0029](../adr/0029-mac-release-file-preview.md)). `packaging/linux/` holds what it
 installs besides the binary:
 
 - `jcontrol.desktop` → `/usr/share/applications/`: the launcher entry. Its name matches the

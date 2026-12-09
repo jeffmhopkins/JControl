@@ -97,10 +97,10 @@ stamp = { hash = "b3:219c1665e82c6d61", by = "agent:reviewer-fix", note = "Revie
 stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewrote: ops/maintainer.md and heads/<role>.txt added, hw/ files dropped for the hardware issue, every file's format and day-0 content; roster tables match plan.rs (role table skipped, row table read, merged/ended finished) per TOOL#plans" }
 
 ["ARCH#components"."body"]
-stamp = { hash = "b3:356bfa9f23b11af3", by = "agent:docs-staleness", note = "Mac row now lists the drag pasteboard and permissions (jc-platform-macos overview, src/drag, Permission in lib.rs) instead of 'so far'; jcontrol row names the menu bar on a Mac (tray-icon NSStatusItem); other rows unchanged" }
+stamp = { hash = "b3:d8ef074a4aec32a3", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:8f82c418548dc5c7", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
+stamp = { hash = "b3:f36ef21af1310e7e", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -109,7 +109,7 @@ stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:306e60593852f3ed", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
-stamp = { hash = "b3:2c653b981f118864", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
+stamp = { hash = "b3:bbe33d7b2aec7364", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:7576083d86d2ecde", by = "agent:builder", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations, and the review notes on X11 without a compositor and the Alt tap; nothing this section says changed" }
@@ -118,16 +118,16 @@ stamp = { hash = "b3:7576083d86d2ecde", by = "agent:builder", note = "re-read; t
 stamp = { hash = "b3:6bebd0a70cb06993", by = "agent:docs-staleness", note = "Deps moved only in comment links (jcontrol overview's mockup refs, macos overview's spike ref); the component table's rows still hold" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:3c50f7019761baf6", by = "agent:builder", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations, and the review notes on X11 without a compositor and the Alt tap; nothing this section says changed" }
+stamp = { hash = "b3:fc877bd89928ecbc", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:3ee3b46520b5a8fe", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
+stamp = { hash = "b3:4e8ee469fa79c01b", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Components table re-read: crate ownership and nevers unchanged by Mac Keychain store and folder paths" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "Deps moved only in comment links (jcontrol overview's mockup refs, macos overview's spike ref); the component table's rows still hold" }
+stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -169,7 +169,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:8f82c418548dc5c7", by = "agent:builder-window-tools", note = "re-read against the diff; edited: DesktopWindow id, WindowShot, capture_window and focus_window with NoSuchWindow and Minimized, screenshot_window behind screenshots and focus_window behind mouse taking control, the audit entries; plain ADR-0024 mentions now ADR-0025" }
+stamp = { hash = "b3:f36ef21af1310e7e", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -385,7 +385,7 @@ stamp = { hash = "b3:110f9eac44b9fdbb", by = "agent:part3-builder", note = "run.
 stamp = { hash = "b3:c66665f6e07e5ed7", by = "agent:builder-window-tools", note = "re-read; edited: fourteen tools, screenshot_window and focus_window and list_windows' id; the rest (crop, keys, channel, relay) unchanged; ADR mentions now ADR-0025" }
 
 ["CRATE-JC-NET#overview"."body"]
-stamp = { hash = "b3:2c653b981f118864", by = "agent:builder-window-tools", note = "re-read; only the plain-text ADR-0024 mentions became ADR-0025, which restates the network-agent decision; the text still holds" }
+stamp = { hash = "b3:bbe33d7b2aec7364", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["CRATE-JC-NET#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-net: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -577,7 +577,7 @@ stamp = { hash = "b3:53c1831361bc6f82", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:bb4e936091005106", by = "agent:builder-window-tools", note = "re-read; edited: XID ids, windows::find, Composite capture of the frame, _NET_ACTIVE_WINDOW focus, Wayland Unsupported for both" }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-clipboard"."body"]
-stamp = { hash = "b3:97e8752cf908fb35", by = "agent:planner-macos", note = "Re-read: ADR link moved from superseded ADR-0020 to ADR-0023, whose files-on-the-clipboard decision is ADR-0020's word for word; the described behaviour is unchanged" }
+stamp = { hash = "b3:96a8dbd93dcc4aa1", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-clipboard"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M5-3", note = "New section, checked line by line against clipboard/mod.rs, mime.rs, pipe.rs and selection.rs: start order, thread and 15 s answer wait, echo suppression via session_is_owner, text-then-PNG read order and type list, 32 MiB and 5 s limits, SetSelection types and transfer handling." }
@@ -622,7 +622,7 @@ stamp = { hash = "b3:203de61498adb006", by = "agent:builder-M5-3", note = "Re-re
 stamp = { hash = "b3:93789fa28d15a198", by = "agent:builder-M5-2", note = "Session bullet rewritten for B1: token in the credential store under remote-desktop-token, unreadable counts as none; checked against token.rs and portal.rs. Other bullets unchanged and still match ei.rs, pointer.rs and keys.rs." }
 
 ["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."body"]
-stamp = { hash = "b3:a41f895943abf869", by = "agent:planner-macos", note = "Re-read: ADR link moved from superseded ADR-0020 to ADR-0023, whose files-on-the-clipboard decision is ADR-0020's word for word; the described behaviour is unchanged" }
+stamp = { hash = "b3:cbb90e0e401a5e89", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["CRATE-JC-PLATFORM-LINUX#x11-clipboard"."file:crates/jc-platform-linux/src/x11/clipboard/files.rs"]
 stamp = { hash = "b3:b6c9ef20d8b4b813", by = "agent:m3-7-builder", note = "Added Files bullet: write_files answers gnome-copied-files and text/uri-list in TARGETS/convert_for, read_files asks TARGETS then the first file list offered; own files read as no text; checked against mod.rs, files.rs and the Xvfb test" }
@@ -657,8 +657,8 @@ stamp = { hash = "b3:6bebd0a70cb06993", by = "agent:docs-staleness", note = "Dro
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
 
-["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0023"]
-stamp = { hash = "b3:85092b3df0174172", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
+["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0028"]
+stamp = { hash = "b3:b60f2a1bf2a65daa", by = "agent:builder-mac-preview", note = "Re-read against ADR-0028 replacing ADR-0023: depends_on and the summary link moved; the crate's scope, owns and never lines are unchanged by the preview decision" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/capture/mod.rs"]
 stamp = { hash = "b3:92d47a6d7ca2fb0a", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
@@ -730,7 +730,7 @@ stamp = { hash = "b3:40d25de8bc00b13e", by = "agent:docs-staleness", note = "Hea
 stamp = { hash = "b3:206db7da86fe7b1a", by = "agent:builder-window-tools", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:3c50f7019761baf6", by = "agent:builder", note = "re-read; edited: window id, find, WGC with PrintWindow fallback, focus_window; review N2: the Alt tap holds F22 between press and release" }
+stamp = { hash = "b3:fc877bd89928ecbc", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -820,7 +820,7 @@ stamp = { hash = "b3:0d4910f8046ef5c4", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:b0c399659d78548e", by = "agent:builder-window-tools", note = "re-read; edited: HWND ids, find, WGC capture with PrintWindow fallback cut to the extended frame bounds, focus with AttachThreadInput and an Alt tap, the windows crate; ADR citation now ADR-0025" }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:3ee3b46520b5a8fe", by = "agent:builder-window-tools", note = "re-read; edited: ScreenshotWindow and FocusWindow actions, AgentWindow::window, WindowScreenshot with WindowPlace, NoSuchWindow refusal; ADR mentions now ADR-0025" }
+stamp = { hash = "b3:4e8ee469fa79c01b", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -892,7 +892,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
+stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -1096,13 +1096,13 @@ stamp = { hash = "b3:e0f1d4f2357c32b8", by = "agent:docs-staleness", note = "Hea
 stamp = { hash = "b3:3accaac8a16888e1", by = "agent:claude-m9-8", note = "agents.rs and platform.rs paragraphs now cover KDE Plasma (KWin monitors, idle notifications, 90 ms echo) and X11 (XTest, GetImage, RandR); the gap check and watcher apply to all Wayland" }
 
 ["CRATE-JCONTROL#package"."body"]
-stamp = { hash = "b3:000372f4745a6387", by = "agent:builder-M10-16", note = "Re-read against ADR-0026 superseding ADR-0013: the Ubuntu package text still holds; link and depends_on now cite ADR-0026" }
+stamp = { hash = "b3:69e3381ac8e22d45", by = "agent:builder-mac-preview", note = "Re-read against ADR-0029 replacing ADR-0026: depends_on and link moved; the package text names the release files, which ADR-0029 keeps, the Mac .zip now in every release" }
 
 ["CRATE-JCONTROL#package"."dep:ADR-0016"]
 stamp = { hash = "b3:483494aa6886aca2", by = "agent:builder-M7-3", note = "New section: packaging/linux files and their install paths match the built .deb (dpkg-deb -c), depends list matches the binary's dlopen'd libraries, recommends and licence notices as in Cargo.toml" }
 
-["CRATE-JCONTROL#package"."dep:ADR-0026"]
-stamp = { hash = "b3:b8a1fb4682ff20fe", by = "agent:builder-M10-16", note = "Re-read against ADR-0026 superseding ADR-0013: the Ubuntu package text still holds; link and depends_on now cite ADR-0026" }
+["CRATE-JCONTROL#package"."dep:ADR-0029"]
+stamp = { hash = "b3:25bc3d1c1c6df6e9", by = "agent:builder-mac-preview", note = "Re-read against ADR-0029 replacing ADR-0026: depends_on and link moved; the package text names the release files, which ADR-0029 keeps, the Mac .zip now in every release" }
 
 ["CRATE-JCONTROL#package"."file:packaging/linux/build.sh"]
 stamp = { hash = "b3:3bfbe3a9c7509d2b", by = "agent:builder-M7-6", note = "Re-read against M7-6: build is now packaging/linux/build.sh (check.sh, then cargo deb --locked); THIRD-PARTY-NOTICES.txt goes to /usr/share/doc/jcontrol/ (seen in dpkg-deb --contents of a local build) and the installer's licences folder; copyright gained the rust-crates stanza pointing at it. The main merge (#109, autostart) changes nothing here." }
@@ -1273,13 +1273,13 @@ stamp = { hash = "b3:6f98854be84d1c38", by = "agent:docs-staleness", note = "M10
 stamp = { hash = "b3:d7d31ed88cc5e64d", by = "agent:planner-macos", note = "Each item carries id, deps, size, lanes and hardware per the planner row fields; rows themselves wait for ADR-0023 and progress.toml" }
 
 ["DESIGN-MACOS#maintainer"."body"]
-stamp = { hash = "b3:e9d574a830c1b290", by = "agent:builder-mac-preview", note = "Re-read against ADR-0028/0029: the signing secret now gates every release run with the Mac download on, and without a Mac the download stays an untested preview instead of unreleased" }
+stamp = { hash = "b3:d96560760f3744d1", by = "agent:builder-mac-preview", note = "Re-read after ADR-0028/0029 acceptance: done list now names ADR-0026, 0027, 0028 and 0029 accepted; signing secret gates release runs; without a Mac the download stays a preview" }
 
 ["DESIGN-MACOS#maintainer"."dep:ADR-0003"]
 stamp = { hash = "b3:9f8bce207e2aff0c", by = "agent:planner-macos", note = "Lists only maintainer-tier asks per ADR-0003 and project rules: ADR accept, maintainer-only workflow paths, secret, hardware spending, mockups, paid account" }
 
 ["DESIGN-MACOS#platform"."body"]
-stamp = { hash = "b3:a49718526ed3f045", by = "agent:docs-staleness", note = "Drag row now says the drag pasteboard plus a posted Escape needing Accessibility, per M10-11's spike and jc-platform-macos src/drag; ARCH#processes gained the macOS main-thread event loop, which the Menu bar row already says" }
+stamp = { hash = "b3:1cdefe5f5fa22b08", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["DESIGN-MACOS#platform"."dep:ARCH#boundaries"]
 stamp = { hash = "b3:2db303522176ac3e", by = "agent:builder-M10-9", note = "Re-read the table against M10-9: the Clipboard row (NSPasteboard.general polled on changeCount, no permission, text, PNG and TIFF, public.file-url lists) matches what was built; the Boundaries edit only adds the clipboard conversions to the plain functions" }
@@ -1288,19 +1288,19 @@ stamp = { hash = "b3:2db303522176ac3e", by = "agent:builder-M10-9", note = "Re-r
 stamp = { hash = "b3:eecc9702c022f8b0", by = "agent:docs-staleness", note = "Drag row now says the drag pasteboard plus a posted Escape needing Accessibility, per M10-11's spike and jc-platform-macos src/drag; ARCH#processes gained the macOS main-thread event loop, which the Menu bar row already says" }
 
 ["DESIGN-MACOS#scope"."body"]
-stamp = { hash = "b3:7d4f987904fa8169", by = "agent:builder-window-tools", note = "re-read; the agent-control citation now names ADR-0025, which restates ADR-0024; macOS scope unchanged" }
+stamp = { hash = "b3:12bad102699a6166", by = "agent:builder-mac-preview", note = "Re-read against ADR-0028: the 'released only once tested' bullet now says releases offer the Mac file as an untested preview until the M10 demo passes" }
 
-["DESIGN-MACOS#scope"."dep:ADR-0023"]
-stamp = { hash = "b3:85092b3df0174172", by = "agent:planner-macos", note = "This branch: ADR-0023 and the design doc now cite ADR-0024 (which restates ADR-0022 plus network agents, merged from main) for agent control; macOS scope otherwise unchanged; re-read, holds" }
+["DESIGN-MACOS#scope"."dep:ADR-0028"]
+stamp = { hash = "b3:b60f2a1bf2a65daa", by = "agent:builder-mac-preview", note = "Re-read against ADR-0028: the 'released only once tested' bullet now says releases offer the Mac file as an untested preview until the M10 demo passes" }
 
 ["DESIGN-MACOS#signing"."body"]
-stamp = { hash = "b3:6694221119e4e166", by = "agent:builder-M10-16", note = "Re-read against ADR-0026 and packaging/macos: self-signed route marked chosen, secret now a release-macos environment secret readable only from main, build.sh and the runbook linked" }
+stamp = { hash = "b3:e5a8e6d2a6377e3d", by = "agent:builder-mac-preview", note = "Re-read against ADR-0028/0029: links and depends_on moved; the self-signed route, secret and runbook text are unchanged by the preview decision" }
 
-["DESIGN-MACOS#signing"."dep:ADR-0023"]
-stamp = { hash = "b3:85092b3df0174172", by = "agent:planner-macos", note = "This branch: ADR-0023 and the design doc now cite ADR-0024 (which restates ADR-0022 plus network agents, merged from main) for agent control; macOS scope otherwise unchanged; re-read, holds; signing text unaffected" }
+["DESIGN-MACOS#signing"."dep:ADR-0028"]
+stamp = { hash = "b3:b60f2a1bf2a65daa", by = "agent:builder-mac-preview", note = "Re-read against ADR-0028/0029: links and depends_on moved; the self-signed route, secret and runbook text are unchanged by the preview decision" }
 
-["DESIGN-MACOS#signing"."dep:ADR-0026"]
-stamp = { hash = "b3:b8a1fb4682ff20fe", by = "agent:builder-M10-16", note = "Re-read against ADR-0026 and packaging/macos: self-signed route marked chosen, secret now a release-macos environment secret readable only from main, build.sh and the runbook linked" }
+["DESIGN-MACOS#signing"."dep:ADR-0029"]
+stamp = { hash = "b3:25bc3d1c1c6df6e9", by = "agent:builder-mac-preview", note = "Re-read against ADR-0028/0029: links and depends_on moved; the self-signed route, secret and runbook text are unchanged by the preview decision" }
 
 ["DOCS#governance"."body"]
 stamp = { hash = "b3:cfa1c0473dde5557", by = "agent:builder-issue-50", note = "added that a suppression split over several lines is found, linking the pack-toml section; the rest of the list and the command text still hold" }
@@ -1543,10 +1543,10 @@ stamp = { hash = "b3:87c1cc3a2e963e56", by = "agent:reviewer-fix", note = "Secur
 stamp = { hash = "b3:d660821ebeafff46", by = "agent:reviewer-fix", note = "Short form now offers pass for an unchanged bot rebase after a pass, names the forged-trailer commit for recuse; the template test expects recuse, pass and fail" }
 
 ["ROADMAP#m10"."body"]
-stamp = { hash = "b3:1389b983abb6f112", by = "agent:planner-macos", note = "New M10 section matches ADR-0023 (macOS 14+, Apple Silicon, self-signed, release gated on a real Mac) and the progress.toml milestone demo" }
+stamp = { hash = "b3:d92fbfa03d46e466", by = "agent:builder-mac-preview", note = "Re-read against ADR-0028: releases now offer the Mac file as an untested preview until the demo passes on a real Mac, instead of no Mac file" }
 
-["ROADMAP#m10"."dep:ADR-0023"]
-stamp = { hash = "b3:85092b3df0174172", by = "agent:planner-macos", note = "This branch: ADR-0023 and the design doc now cite ADR-0024 (which restates ADR-0022 plus network agents, merged from main) for agent control; macOS scope otherwise unchanged; re-read, holds" }
+["ROADMAP#m10"."dep:ADR-0028"]
+stamp = { hash = "b3:b60f2a1bf2a65daa", by = "agent:builder-mac-preview", note = "Re-read against ADR-0028: releases now offer the Mac file as an untested preview until the demo passes on a real Mac, instead of no Mac file" }
 
 ["RULES#documentation"."body"]
 stamp = { hash = "b3:394a989a0f31d62b", by = "agent:trust-batch", note = "R-DOC-008 now says status changes only to superseded with superseded_by and that governance fails any other edit whatever the labels; the section's dependency DOCS#gate is unchanged and the group still holds." }
@@ -1861,13 +1861,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the first-start-ubuntu section's steps and labels still match the pages it describes" }
+stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layout", note = "Added that a long agent name on a badge is cut short and shows whole on hover; the rest still holds" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the layout section's steps and labels still match the pages it describes" }
+stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:9f1328a0eaa7f3d1", by = "agent:docs-staleness", note = "Added that covered-window capture and focus come after 0.1.5: v0.1.5 tag is 5f404c2, ADR-0025 tools landed in #226 after it; rest of the section unchanged" }
@@ -1876,35 +1876,35 @@ stamp = { hash = "b3:9f1328a0eaa7f3d1", by = "agent:docs-staleness", note = "Add
 stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the mcp section's steps and labels still match the pages it describes" }
+stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the name section's steps and labels still match the pages it describes" }
+stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:18ee2fef7ee4523b", by = "agent:builder-agents-pairing-layout", note = "Added that Pairing lists paired agents under Paired agents between the PCs and Nearby PCs; the rest still holds" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the pair section's steps and labels still match the pages it describes" }
+stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the sign-in section's steps and labels still match the pages it describes" }
+stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:945c61df85163a8e", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #203, which adds that PCs connect while their protocol versions match: both hold" }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the update section's steps and labels still match the pages it describes" }
+stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:716fea0556ab5517", by = "agent:docs-staleness", note = "jcontrol overview changed only where it cites the maintainer's GUI picks (now docs/design/gui-decisions.md); the use section's steps and labels still match the pages it describes" }
+stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
 

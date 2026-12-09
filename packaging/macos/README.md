@@ -10,13 +10,13 @@ review_every = "180d"
 
 > How JControl.app is built, signed and zipped for a release, and the maintainer's one-time
 > steps to make the signing certificate and store it where only a release can read it
-> ([ADR-0026](../../docs/adr/0026-mac-release-file.md)).
+> ([ADR-0029](../../docs/adr/0029-mac-release-file-preview.md)).
 
 <a id="files"></a>
 ## Files
 <!-- @section
 covers = ["packaging/macos/**"]
-depends_on = ["ADR-0026", "ADR-0023"]
+depends_on = ["ADR-0029", "ADR-0028"]
 -->
 
 | File | What it is |
@@ -40,7 +40,7 @@ checks that the binary is arm64, that `Info.plist` lints, that
 `codesign --verify --deep --strict` passes, and that the designated requirement is
 `identifier "io.github.jeffmhopkins.jcontrol" and certificate leaf = H"<certificate SHA-1>"`;
 then it unpacks the `.zip` and checks that copy again. Gatekeeper still rejects the app, as
-ADR-0026 expects: the user's first launch needs "Open Anyway".
+ADR-0029 expects: the user's first launch needs "Open Anyway".
 
 The release workflow's `macos` input, on by default, adds the `.zip` to a release, and its
 `dry_run` input builds every file from any branch without making a release. Until a Mac
@@ -51,7 +51,7 @@ fails at the Mac job until the [signing secret](#secret) exists.
 <a id="secret"></a>
 ## Making the signing secret (maintainer, once)
 <!-- @section
-depends_on = ["ADR-0026"]
+depends_on = ["ADR-0029"]
 -->
 
 The key and certificate are made once and used for every Mac release, for 20 years. macOS

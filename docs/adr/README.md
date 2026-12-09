@@ -48,11 +48,11 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0020](0020-files-on-the-shared-clipboard.md) | Product scope: files on the shared clipboard | maintainer | superseded by ADR-0023 |
 | [ADR-0021](0021-updates-from-github-releases.md) | Security and privacy: updates from the repo's releases | maintainer | superseded by ADR-0027 |
 | [ADR-0022](0022-agent-regions-and-windows.md) | Agent control over MCP: regions and windows | maintainer | superseded by ADR-0024 |
-| [ADR-0023](0023-macos-support.md) | Product scope and platforms: macOS | maintainer | accepted |
+| [ADR-0023](0023-macos-support.md) | Product scope and platforms: macOS | maintainer | superseded by ADR-0028 |
 | [ADR-0024](0024-network-agents.md) | Agent control over MCP: agents on other machines on the LAN | maintainer | superseded by ADR-0025 |
 | [ADR-0025](0025-agent-window-capture-and-focus.md) | Agent control over MCP: window capture and focus | maintainer | accepted |
-| [ADR-0026](0026-mac-release-file.md) | Distribution and compatibility: the Mac release file | maintainer | accepted |
+| [ADR-0026](0026-mac-release-file.md) | Distribution and compatibility: the Mac release file | maintainer | superseded by ADR-0029 |
 | [ADR-0027](0027-mac-updates.md) | Security and privacy: updates from the repo's releases, macOS | maintainer | accepted |
-| [ADR-0028](0028-macos-preview-download.md) | Product scope and platforms: macOS, with a preview download | maintainer | proposed |
-| [ADR-0029](0029-mac-release-file-preview.md) | Distribution and compatibility: the Mac release file, as a preview | maintainer | proposed |
+| [ADR-0028](0028-macos-preview-download.md) | Product scope and platforms: macOS, with a preview download | maintainer | accepted |
+| [ADR-0029](0029-mac-release-file-preview.md) | Distribution and compatibility: the Mac release file, as a preview | maintainer | accepted |
 <!-- @generated end adr-index -->
