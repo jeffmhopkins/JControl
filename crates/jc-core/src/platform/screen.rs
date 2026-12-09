@@ -50,13 +50,30 @@ pub struct DesktopWindow {
     pub width: u32,
     /// Its height in pixels.
     pub height: u32,
+    /// The platform's own id for it (ADR-0025): the `HWND` on Windows, the `XID` on X11,
+    /// the `CGWindowID` on macOS, the same while the window exists.
+    /// [`ScreenCapture::capture_window`] and [`ScreenCapture::focus_window`] take it.
+    pub id: u64,
+}
+
+/// One still image of one window's own pixels (ADR-0025), and where it lies.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WindowShot {
+    /// The image, as PNG.
+    pub shot: Screenshot,
+    /// The image's top-left corner on this PC's virtual desktop, in the physical pixels of
+    /// [`Displays::monitors`](super::Displays::monitors). The image covers `shot.width` by
+    /// `shot.height` pixels from there.
+    pub origin: Position,
 }
 
 impl fmt::Debug for DesktopWindow {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "DesktopWindow {{ {}x{} at ({}, {}), focused: {}, title: {} bytes, program: {} bytes }}",
+            "DesktopWindow {{ {:#x}: {}x{} at ({}, {}), focused: {}, title: {} bytes, program: \
+             {} bytes }}",
+            self.id,
             self.width,
             self.height,
             self.origin.x,
@@ -98,6 +115,33 @@ pub trait ScreenCapture: Send {
     /// Every implementation answers this itself, with no default, so a wrapper that boxes a
     /// backend can't forget to pass it through and fall back to `Unsupported`.
     fn windows(&mut self) -> Result<Vec<DesktopWindow>, PlatformError>;
+
+    /// One still image of window `id`'s own pixels, as the window draws them, even where
+    /// other windows cover it (ADR-0025). Only a window [`ScreenCapture::windows`] would
+    /// list now is captured. Taken once; nothing is kept.
+    ///
+    /// # Errors
+    /// - [`PlatformError::NoSuchWindow`] when `id` isn't a window `windows` would list now,
+    ///   nor one of those minimized.
+    /// - [`PlatformError::Minimized`] when it is minimized.
+    /// - [`PlatformError::Unsupported`] as for [`ScreenCapture::windows`].
+    /// - [`PlatformError::Os`] when the capture or the encoding failed.
+    ///
+    /// No default, as for `windows`.
+    fn capture_window(&mut self, id: u64) -> Result<WindowShot, PlatformError>;
+
+    /// Restores window `id` if it is minimized and brings it to the front with the keyboard
+    /// focus (ADR-0025). `jc-core` calls it only for an agent whose act this PC's switches
+    /// allow, while that agent holds control.
+    ///
+    /// # Errors
+    /// - [`PlatformError::NoSuchWindow`] when `id` isn't a window `windows` would list now,
+    ///   nor one of those minimized.
+    /// - [`PlatformError::Unsupported`] as for [`ScreenCapture::windows`].
+    /// - [`PlatformError::Os`] when the OS refused, such as Windows' foreground lock.
+    ///
+    /// No default, as for `windows`.
+    fn focus_window(&mut self, id: u64) -> Result<(), PlatformError>;
 }
 
 /// Why [`ScreenCapture::windows`] is unsupported on a desktop, such as Wayland, that gives
@@ -117,6 +161,9 @@ struct FakeScreenState {
     results: std::collections::VecDeque<Result<Screenshot, PlatformError>>,
     asked: Vec<Monitor>,
     windows: Option<Result<Vec<DesktopWindow>, PlatformError>>,
+    window_shots: std::collections::VecDeque<Result<WindowShot, PlatformError>>,
+    focused: Vec<u64>,
+    focus_result: Option<PlatformError>,
 }
 
 #[cfg(any(test, feature = "fakes"))]
@@ -135,6 +182,23 @@ impl FakeScreen {
     /// Answers every window list with `windows`, instead of the default `Unsupported`.
     pub fn set_windows(&self, windows: Result<Vec<DesktopWindow>, PlatformError>) {
         self.state().windows = Some(windows);
+    }
+
+    /// Answers the next window capture with `result`, after any given before it. With none
+    /// left, a capture answers [`PlatformError::NoSuchWindow`].
+    pub fn answer_window(&self, result: Result<WindowShot, PlatformError>) {
+        self.state().window_shots.push_back(result);
+    }
+
+    /// Fails every later focus with `error`, or lets it succeed again with `None`.
+    pub fn fail_focus(&self, error: Option<PlatformError>) {
+        self.state().focus_result = error;
+    }
+
+    /// The windows focused so far, oldest first.
+    #[must_use]
+    pub fn focused(&self) -> Vec<u64> {
+        self.state().focused.clone()
     }
 
     /// The monitors captured so far, oldest first.
@@ -163,6 +227,24 @@ impl ScreenCapture for FakeScreen {
             .windows
             .clone()
             .unwrap_or(Err(PlatformError::Unsupported(NO_WINDOW_LIST)))
+    }
+
+    fn capture_window(&mut self, _id: u64) -> Result<WindowShot, PlatformError> {
+        self.state()
+            .window_shots
+            .pop_front()
+            .unwrap_or(Err(PlatformError::NoSuchWindow))
+    }
+
+    fn focus_window(&mut self, id: u64) -> Result<(), PlatformError> {
+        let mut state = self.state();
+        match state.focus_result.clone() {
+            Some(error) => Err(error),
+            None => {
+                state.focused.push(id);
+                Ok(())
+            }
+        }
     }
 }
 
