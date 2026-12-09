@@ -144,7 +144,8 @@ impl Drop for PartFile {
 }
 
 /// The user's Downloads folder: on Linux, `XDG_DOWNLOAD_DIR` from `user-dirs.dirs` if it is
-/// set there, else `~/Downloads`; on Windows, `%USERPROFILE%\Downloads`.
+/// set there, else `~/Downloads`; on Windows, `%USERPROFILE%\Downloads`; on macOS,
+/// `~/Downloads` (ADR-0023).
 fn downloads_dir() -> Option<PathBuf> {
     let home = std::env::home_dir()?;
     #[cfg(target_os = "linux")]

@@ -30,7 +30,9 @@ depends_on = ["ADR-0014", "ADR-0024"]
 Changing the settings file's `schema` goes through the `settings-schema` serial lane.
 
 The settings file and the pairing store are in `src/settings/`: `Settings` loads and saves the
-TOML file, migrating an older `schema` forward and refusing a newer one untouched, and holds
+TOML file (`settings.toml` in `%APPDATA%\JControl`, `~/Library/Application Support/JControl`
+on macOS, or `~/.config/jcontrol`; `src/settings/paths.rs` picks the folder by the OS's
+convention, `Folders`, which the audit log's folder follows too), migrating an older `schema` forward and refusing a newer one untouched, and holds
 this PC's name, one entry per paired PC and the screen layout, from which unpairing drops
 the PC. `Settings::transfers` (`src/settings/transfers.rs`) holds the landing folder the user
 picked, written under `[transfers]` only once they pick one; `checked_landing` refuses a
@@ -61,7 +63,8 @@ appends one tab-separated line per agent request acted on or refused (time, agen
 PC, action, target, outcome, and for a network agent its machine's name and address in two
 trailing fields), and one per connection refused (`connect`, `wrong_launcher`,
 `wrong_machine`, or `wrong_version` for a network link whose protocol differs) to `agent-audit.log` in the user's data folder
-(`%LOCALAPPDATA%\JControl`, or `~/.local/share/jcontrol`), `0600` on Unix. An entry holds a
+(`%LOCALAPPDATA%\JControl`, `~/Library/Application Support/JControl` on macOS, or
+`~/.local/share/jcontrol`), `0600` on Unix. An entry holds a
 screenshot's or pasted image's size, the number of characters typed or put on the
 clipboard, a sent file's length, and how many windows were listed (`list_windows:<n>`,
 ADR-0024), never pixels, text, a file's name or content, or a window's title or program. `latest` reads

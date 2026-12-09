@@ -33,7 +33,7 @@
 
 mod agents;
 mod migrate;
-mod paths;
+pub(crate) mod paths;
 pub mod schema;
 mod secrets;
 mod transfers;
