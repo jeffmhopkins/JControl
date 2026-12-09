@@ -9,8 +9,10 @@
 //! **Hiding the pointer.** While swallowing, the pointer is parked at the centre of the
 //! primary monitor. To hide it, a 1-by-1 pixel, nearly transparent, topmost window owned by
 //! the hook thread sits under it and sets no cursor: on the park while swallowing, and
-//! otherwise where the pointer stands, for a pointer a peer's left behind. Nothing
-//! system-wide is changed, so the pointer can never be left hidden:
+//! otherwise where the pointer stands, for a pointer a peer's left behind. A parked pointer
+//! is always hidden, and never drawn on the park: the window goes there before the pointer
+//! does, and the pointer leaves it before the window goes. Nothing system-wide is changed,
+//! so the pointer can never be left hidden:
 //! - it shows again as soon as it is anywhere but on that pixel, so anything that moves it
 //!   (the pointer coming back, a hook Windows timed out, a touch screen) shows it;
 //! - the window is hidden on return, and destroyed on [`InputCapture::stop`], on drop, and
