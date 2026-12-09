@@ -127,7 +127,7 @@ stamp = { hash = "b3:4e8ee469fa79c01b", by = "agent:builder-mac-preview", note =
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Components table re-read: crate ownership and nevers unchanged by Mac Keychain store and folder paths" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read the table; jc-platform-windows' row now names the opt-in secure-desktop helper (ADR-0030); jcontrol's row still holds" }
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Upstream CRATE-JCONTROL#overview gained one sentence: platform.rs gives paired PCs WindowsInject::for_peers() and agents new(); re-read this section, already checked earlier in this PR, and nothing in it depends on which constructor is used" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -730,13 +730,13 @@ stamp = { hash = "b3:40d25de8bc00b13e", by = "agent:docs-staleness", note = "Hea
 stamp = { hash = "b3:206db7da86fe7b1a", by = "agent:builder-window-tools", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:6ae3077b4b059c3b", by = "agent:builder", note = "Re-read the overview against the hiding-window reorder: added that a parked pointer is always hidden, the window goes on the park before the pointer and clears the cursor at once, and the pointer is put back before the window hides; the rest still holds" }
+stamp = { hash = "b3:e669fd3eb75362e1", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/hooks.rs"]
-stamp = { hash = "b3:11222d05658f5f6b", by = "agent:builder", note = "Re-read the overview against the hiding-window reorder: added that a parked pointer is always hidden, the window goes on the park before the pointer and clears the cursor at once, and the pointer is put back before the window hides; the rest still holds" }
+stamp = { hash = "b3:dfcd4e87f6fb3450", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/mod.rs"]
 stamp = { hash = "b3:3c11af177463b197", by = "agent:builder", note = "Re-read the overview against the hiding-window reorder: added that a parked pointer is always hidden, the window goes on the park before the pointer and clears the cursor at once, and the pointer is put back before the window hides; the rest still holds" }
@@ -787,13 +787,16 @@ stamp = { hash = "b3:f01768b9830ffc79", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:80e8319e49a8c1a4", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/mod.rs"]
-stamp = { hash = "b3:5600379e1cf204d3", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
+stamp = { hash = "b3:6b6fbd297195c5c3", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/pointer.rs"]
 stamp = { hash = "b3:4ca91a6084eccc00", by = "agent:builder-pointer", note = "re-read the pointer bullet after B1: a failed turn-back-on now leaves the user's settings owed to restore like any change of ours; the bullet's recount description (off then on, once per control, nothing to put back when it succeeds) still holds" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/record.rs"]
 stamp = { hash = "b3:aa536d6db101cec1", by = "agent:builder", note = "Re-read against #48: motion counts from GetCursorPos read in the hook, anchor only as fallback; the Mouse Keys record is written whole" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/sas.rs"]
+stamp = { hash = "b3:36d018b93cbdc419", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/sys.rs"]
 stamp = { hash = "b3:f1c15c00a6bca8c6", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
@@ -802,7 +805,7 @@ stamp = { hash = "b3:f1c15c00a6bca8c6", by = "agent:builder-M2-8", note = "Re-re
 stamp = { hash = "b3:c5d3b933fdb4b4a9", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/lib.rs"]
-stamp = { hash = "b3:e3588114b51b0b56", by = "agent:docs-staleness", note = "lib.rs header now lists the monitor list and screenshots the crate owns (displays.rs, screen/); no code changed" }
+stamp = { hash = "b3:711f4bf0e38375eb", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/focus.rs"]
 stamp = { hash = "b3:52fa7e7054229e69", by = "agent:builder", note = "re-read; edited: window id, find, WGC with PrintWindow fallback, focus_window; review N2: the Alt tap holds F22 between press and release" }
@@ -818,6 +821,27 @@ stamp = { hash = "b3:0d4910f8046ef5c4", by = "agent:builder-window-tools", note 
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/windows.rs"]
 stamp = { hash = "b3:b0c399659d78548e", by = "agent:builder-window-tools", note = "re-read; edited: HWND ids, find, WGC capture with PrintWindow fallback cut to the extended frame bounds, focus with AttachThreadInput and an Alt tap, the windows crate; ADR citation now ADR-0025" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/secure/client.rs"]
+stamp = { hash = "b3:f65aae6cf6560edd", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/secure/helper.rs"]
+stamp = { hash = "b3:54da2cd68d5ecda0", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/secure/install.rs"]
+stamp = { hash = "b3:41e0cd435e9dcce1", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/secure/mod.rs"]
+stamp = { hash = "b3:a95c66b06a1122e7", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/secure/service.rs"]
+stamp = { hash = "b3:b0370cfc2f7653c1", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/secure/sys.rs"]
+stamp = { hash = "b3:fdff4b7324655931", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/secure/wire.rs"]
+stamp = { hash = "b3:8997cc3aa750e21e", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
 
 ["CRATE-JC-PROTO#overview"."body"]
 stamp = { hash = "b3:4e8ee469fa79c01b", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
@@ -892,7 +916,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:46bd4631e531715e", by = "agent:builder-secure-desktop", note = "Re-read; the updater paragraphs now cite ADR-0030, which restates ADR-0027's update rules word for word (Windows /S, Ubuntu pkexec, macOS bundle swap). The helper's update prompt applies only once the helper exists, which a later PR adds" }
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Re-read; the secure.rs bullet now says platform.rs gives paired PCs WindowsInject::for_peers() and agents WindowsInject::new(), as the one-line change does" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -937,13 +961,13 @@ stamp = { hash = "b3:df861080b4e65911", by = "agent:docs-staleness", note = "Onl
 stamp = { hash = "b3:0e4ba9baf8beb009", by = "agent:one-click-update", note = "Added the updater to Owns and src/update/ to Layout (check, pinned repo, digest check, redirects to GitHub file stores only, /S on Windows, pkexec apt-get on Ubuntu), and the Version row to this_pc.rs; tray line covered" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/main.rs"]
-stamp = { hash = "b3:1365bf8fea36dd37", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
+stamp = { hash = "b3:96b63299a4fcacae", by = "agent:builder-M2-10", note = "Re-read against the diff: src/secure.rs bullet (command lines answered before the tray app, This PC row option A with confirm box, elevated install/remove, Update helper) and this_pc.rs now naming the Windows switch" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/mcp_cmd.rs"]
 stamp = { hash = "b3:25b0669c44ebfd5c", by = "agent:builder-m10-5", note = "Pairing wiring and mcp_cmd paragraphs re-read: both now say macOS keeps tag secrets and the agent key in the login Keychain via the shared wire::pairing::os_keyring store; OffRuntime and other text unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
-stamp = { hash = "b3:8b42058f3e801a59", by = "agent:builder", note = "re-read; edited: the activity log's lines for a window screenshot and a focus; the boxed screen passes the two new calls through; ADR mentions now ADR-0025. Merge: main's #231 added the macOS wiring and the menu bar tray; the Mac screen answers Unsupported for both window tools, so the pass-through still holds" }
+stamp = { hash = "b3:e595e886cfeacafc", by = "agent:builder-M2-10", note = "Re-read; the secure.rs bullet now says platform.rs gives paired PCs WindowsInject::for_peers() and agents WindowsInject::new(), as the one-line change does" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/remote/find.rs"]
 stamp = { hash = "b3:4d905071b6346a7a", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
@@ -959,6 +983,9 @@ stamp = { hash = "b3:d2f2ba6d3d8cedd0", by = "agent:part3-builder", note = "Re-r
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/remote/relay.rs"]
 stamp = { hash = "b3:1ade49e9ccd0e859", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
+
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/secure.rs"]
+stamp = { hash = "b3:974591c2449c0f0b", by = "agent:builder-M2-10", note = "Re-read against the diff: src/secure.rs bullet (command lines answered before the tray app, This PC row option A with confirm box, elevated install/remove, Update helper) and this_pc.rs now naming the Windows switch" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/tray/agent.rs"]
 stamp = { hash = "b3:2394a60c9afed8ae", by = "agent:docs-staleness", note = "Header comments only: tray menu/theme say every OS, Mac tray reads the agent dot, placeholder describes today's fallback, updater cites ADR-0027 and About, agents and Change folder name macOS; section's claims unchanged" }
@@ -1012,7 +1039,7 @@ stamp = { hash = "b3:c254cc993cd1c5ea", by = "agent:docs-staleness", note = "Onl
 stamp = { hash = "b3:71daab1981f4b6ee", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/this_pc.rs"]
-stamp = { hash = "b3:2891b712cf268018", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
+stamp = { hash = "b3:434b3d92796fe152", by = "agent:builder-M2-10", note = "Re-read against the diff: src/secure.rs bullet (command lines answered before the tray app, This PC row option A with confirm box, elevated install/remove, Update helper) and this_pc.rs now naming the Windows switch" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/transfers.rs"]
 stamp = { hash = "b3:746422651f604576", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
@@ -1861,13 +1888,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read; only CRATE-JCONTROL#overview changed upstream, adding src/secure.rs and the Windows-only helper switch on This PC; nothing this section says about Ubuntu's first start changes" }
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Upstream CRATE-JCONTROL#overview gained one sentence: platform.rs gives paired PCs WindowsInject::for_peers() and agents new(); re-read this section, already checked earlier in this PR, and nothing in it depends on which constructor is used" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layout", note = "Added that a long agent name on a badge is cut short and shows whole on hover; the rest still holds" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read; only CRATE-JCONTROL#overview changed upstream, adding src/secure.rs and the Windows-only helper switch on This PC; nothing this section says about the Layout page changes" }
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Upstream CRATE-JCONTROL#overview gained one sentence: platform.rs gives paired PCs WindowsInject::for_peers() and agents new(); re-read this section, already checked earlier in this PR, and nothing in it depends on which constructor is used" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:fd1a3541b45d6e29", by = "agent:ops", note = "Re-read for the 0.1.6 cut: window capture and focus now say they need 0.1.6 or later instead of 'the release after 0.1.5'; tool list, switches and platforms unchanged" }
@@ -1876,19 +1903,19 @@ stamp = { hash = "b3:fd1a3541b45d6e29", by = "agent:ops", note = "Re-read for th
 stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read; only CRATE-JCONTROL#overview changed upstream, adding src/secure.rs and the Windows-only helper switch on This PC; nothing this section says about agents changes: agents' injector is built with WindowsInject::new, which never uses the helper" }
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Upstream now states agents' injector is WindowsInject::new(), which never uses the helper; this section's promises (agents act only where allowed) hold, and the secure-desktop section says agents never reach the lock screen" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read; only CRATE-JCONTROL#overview changed upstream, adding src/secure.rs and the Windows-only helper switch on This PC; nothing this section says about naming a PC on This PC changes" }
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Upstream CRATE-JCONTROL#overview gained one sentence: platform.rs gives paired PCs WindowsInject::for_peers() and agents new(); re-read this section, already checked earlier in this PR, and nothing in it depends on which constructor is used" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:18ee2fef7ee4523b", by = "agent:builder-agents-pairing-layout", note = "Added that Pairing lists paired agents under Paired agents between the PCs and Nearby PCs; the rest still holds" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read; only CRATE-JCONTROL#overview changed upstream, adding src/secure.rs and the Windows-only helper switch on This PC; nothing this section says about pairing changes" }
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Upstream CRATE-JCONTROL#overview gained one sentence: platform.rs gives paired PCs WindowsInject::for_peers() and agents new(); re-read this section, already checked earlier in this PR, and nothing in it depends on which constructor is used" }
 
 ["USER-GUIDE#secure-desktop"."body"]
 stamp = { hash = "b3:9f546e352a62d3b6", by = "agent:builder-M2-10", note = "New section, checked against secure.rs (switch text, Turn on/Cancel, Update helper, admin prompt via run_elevated), service.rs (helper only while a user is signed in to the console), inject/sas.rs (Ctrl+Alt+Del), WindowsInject::new for agents, hooks.rs desktop-switch CaptureLost, and ADR-0030's warning" }
@@ -1897,23 +1924,23 @@ stamp = { hash = "b3:9f546e352a62d3b6", by = "agent:builder-M2-10", note = "New 
 stamp = { hash = "b3:3bdede0a81585591", by = "agent:builder-M2-10", note = "New section, checked against secure.rs (switch text, Turn on/Cancel, Update helper, admin prompt via run_elevated), service.rs (helper only while a user is signed in to the console), inject/sas.rs (Ctrl+Alt+Del), WindowsInject::new for agents, hooks.rs desktop-switch CaptureLost, and ADR-0030's warning" }
 
 ["USER-GUIDE#secure-desktop"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "New section, checked against secure.rs (switch text, Turn on/Cancel, Update helper, admin prompt via run_elevated), service.rs (helper only while a user is signed in to the console), inject/sas.rs (Ctrl+Alt+Del), WindowsInject::new for agents, hooks.rs desktop-switch CaptureLost, and ADR-0030's warning" }
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Re-read; its claims that paired PCs reach the lock screen and agents never do now match platform.rs (for_peers for input, new for agents)" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read; only CRATE-JCONTROL#overview changed upstream, adding src/secure.rs and the Windows-only helper switch on This PC; nothing this section says about the Start at sign-in switch changes" }
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Upstream CRATE-JCONTROL#overview gained one sentence: platform.rs gives paired PCs WindowsInject::for_peers() and agents new(); re-read this section, already checked earlier in this PR, and nothing in it depends on which constructor is used" }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:6fe87c1267f1a3c7", by = "agent:builder-M2-10", note = "Re-read with the new line: setup /S, which the updater runs, now runs 'jcontrol secure install' elevated when the JControlSecure service exists (jcontrol.nsi SecureHelper), one admin prompt; otherwise unchanged" }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read with the new line: setup /S, which the updater runs, now runs 'jcontrol secure install' elevated when the JControlSecure service exists (jcontrol.nsi SecureHelper), one admin prompt; otherwise unchanged" }
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Upstream CRATE-JCONTROL#overview gained one sentence: platform.rs gives paired PCs WindowsInject::for_peers() and agents new(); re-read this section, already checked earlier in this PR, and nothing in it depends on which constructor is used" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read; only CRATE-JCONTROL#overview changed upstream, adding src/secure.rs and the Windows-only helper switch on This PC; nothing this section says about crossing, clipboard, files, tray or Appearance changes; the secure-desktop behaviour has its own section" }
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Upstream CRATE-JCONTROL#overview gained one sentence: platform.rs gives paired PCs WindowsInject::for_peers() and agents new(); re-read this section, already checked earlier in this PR, and nothing in it depends on which constructor is used" }
 

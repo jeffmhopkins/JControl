@@ -148,6 +148,8 @@ depends_on = ["ADR-0014", "ADR-0030", "ADR-0025"]
     through Windows' admin prompt on a thread of its own (`install::run_elevated`), with a
     spinner meanwhile; switching it off runs `secure remove` the same way. No at the prompt
     changes nothing. A helper that answers at another version shows **Update helper**.
+    `platform.rs` builds paired PCs' injector with `WindowsInject::for_peers()`, which may
+    use the helper, and agents' with `WindowsInject::new()`, which never does.
   - `src/update/`: one-click updates from this repo's GitHub Releases (ADR-0030), only when
     the user presses This PC's Version row or the tray's update line ("Check for updates…",
     then "Update to <version>"). `Updater` runs one check or update at a time on a thread of
