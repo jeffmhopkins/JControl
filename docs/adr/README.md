@@ -55,4 +55,5 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0027](0027-mac-updates.md) | Security and privacy: updates from the repo's releases, macOS | maintainer | accepted |
 | [ADR-0028](0028-macos-preview-download.md) | Product scope and platforms: macOS, with a preview download | maintainer | accepted |
 | [ADR-0029](0029-mac-release-file-preview.md) | Distribution and compatibility: the Mac release file, as a preview | maintainer | accepted |
+| [ADR-0031](0031-one-shared-pointer.md) | One shared pointer: every PC's input drives the active PC | agent | accepted |
 <!-- @generated end adr-index -->

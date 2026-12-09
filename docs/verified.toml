@@ -208,7 +208,7 @@ stamp = { hash = "b3:7ad35c2f01db1324", by = "agent:docs-staleness", note = "Hea
 stamp = { hash = "b3:91d599235439cb96", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/mod.rs"]
-stamp = { hash = "b3:ddbbb5395989c9ed", by = "agent:builder", note = "Rewrote the crossing paragraph for one shared pointer (ADR-0031: Active/Current/Leave, stamps, released Ups, home key on any keyboard, InjectedAt) and the InputCapture/InputInject line; re-read session::input and drag paragraphs, which still hold" }
+stamp = { hash = "b3:c8d5e6e01bb3350e", by = "agent:builder", note = "Re-read the crossing paragraph against the module's Sessions doc change: Current on session open is described the same way" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/swap.rs"]
 stamp = { hash = "b3:2a2ab46f9dc07f3f", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
@@ -862,7 +862,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:042c9d1a4c4eb644", by = "agent:docs-staleness", note = "Comments only: agent.rs says a network agent's host is the PC it connected to (ADR-0024), transfer.rs cites ARCHITECTURE Process model instead of a missing Runtime section; encoding untouched, no protocol bump" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:0e71615f4f845b4e", by = "agent:builder", note = "Rewrote msg::input for Active, Stamp, Current and unit Leave (protocol 15); rest of the overview unchanged and still holds" }
+stamp = { hash = "b3:5bcef73c4fb0ea55", by = "agent:builder", note = "PROTOCOL_VERSION stays 14 on the branch until the protocol lane slot is held; the overview names no number" }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Landing line says ~/Downloads/JControl on macOS; downloads_dir already returns home/Downloads off Linux, only its doc comment changed" }
