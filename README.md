@@ -156,7 +156,7 @@ On Wayland, an app can't see a drag leaving the screen, so the pointer crosses b
 stay behind; dragging files onto a Wayland PC works. On Wayland, the first start explains
 the two questions the desktop asks before JControl may use the mouse and keyboard; Xorg
 asks nothing. Some hardware runs on real PCs are still to come, Xorg's and KDE Plasma's
-most of all ([release notes](docs/releases/0.1.4.md#limits)). Only Ubuntu is packaged,
+most of all ([release notes](docs/releases/0.1.5.md#limits)). Only Ubuntu is packaged,
 and macOS isn't supported.
 
 <a id="install"></a>
@@ -247,10 +247,11 @@ regenerates it.
 <!-- @section
 -->
 
-The latest alpha is [0.1.4](docs/releases/0.1.4.md). It covers pairing, sharing the mouse,
+The latest alpha is [0.1.5](docs/releases/0.1.5.md). It covers pairing, sharing the mouse,
 keyboard and clipboard (files included), file drag and drop, the Layout page, start at
 sign-in, the two installers, one-click updates, the About page, and optional control by an
-AI agent over MCP on Windows and Ubuntu ([above](#mcp)). Every release is in the
+AI agent over MCP on Windows and Ubuntu, from one of your PCs or another machine on your
+network ([above](#mcp)). Every release is in the
 [release notes](docs/releases/README.md). Next is the beta (M8):
 every feature across two Windows PCs and one Ubuntu PC, when outside contributions open
 ([CONTRIBUTING.md](CONTRIBUTING.md)).
