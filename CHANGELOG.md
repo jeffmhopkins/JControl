@@ -3,6 +3,11 @@
 Notable changes to JControl, by release. Each release's full notes are in
 [docs/releases/](docs/releases/README.md).
 
+## 0.1.7 (alpha)
+
+Fixes the pointer flashing in the middle of a Windows PC's screen as it crosses to another
+PC. [Release notes](docs/releases/0.1.7.md).
+
 ## 0.1.6 (alpha)
 
 A first Mac download, as an untested preview: a menu bar app for macOS 14 or later on Apple

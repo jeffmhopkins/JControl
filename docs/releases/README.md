@@ -24,6 +24,7 @@ users to report what works ([ADR-0029](../adr/0029-mac-release-file-preview.md))
 
 | Release | Stage |
 |---|---|
+| [0.1.7](0.1.7.md) | alpha |
 | [0.1.6](0.1.6.md) | alpha |
 | [0.1.5](0.1.5.md) | alpha |
 | [0.1.4](0.1.4.md) | alpha |
