@@ -67,15 +67,28 @@ trailing fields), and one per connection refused (`connect`, `wrong_launcher`,
 (`%LOCALAPPDATA%\JControl`, `~/Library/Application Support/JControl` on macOS, or
 `~/.local/share/jcontrol`), `0600` on Unix. An entry holds a
 screenshot's or pasted image's size, the number of characters typed or put on the
-clipboard, a sent file's length, and how many windows were listed (`list_windows:<n>`,
-ADR-0024), never pixels, text, a file's name or content, or a window's title or program. `latest` reads
+clipboard, a sent file's length, how many windows were listed (`list_windows:<n>`,
+ADR-0025), and a window screenshot's size (`screenshot_window:<w>x<h>`, as is
+`focus_window`), never pixels, text, a file's name or content, or a window's title, program
+or id. `latest` reads
 the newest entries for the MCP page, and `prune` deletes those older than 30 days.
 `ScreenCapture::windows` lists the windows on screen on the virtual desktop
-(`DesktopWindow`), where a platform can (ADR-0024); on Wayland it is `Unsupported`, with
+(`DesktopWindow`), where a platform can (ADR-0025); on Wayland it is `Unsupported`, with
 `NO_WINDOW_LIST`. It has no default, so a wrapper that boxes a backend must pass it through. For `list_windows`, behind the screenshots switch and taking no control,
 `src/agents/windows.rs` places each on the monitor it overlaps most, cut to it, in that
 monitor's pixels, keeps at most `MAX_AGENT_WINDOWS` with titles and program names cut to
-`MAX_WINDOW_TEXT_LEN` bytes, and refuses a peer's list over those limits.
+`MAX_WINDOW_TEXT_LEN` bytes, and refuses a peer's list over those limits. Each
+`DesktopWindow` carries the platform's own `id` (`HWND`, `XID`, `CGWindowID`), passed on as
+`AgentWindow::window` (ADR-0025). `ScreenCapture::capture_window` returns one window's own
+pixels (`WindowShot`, with its corner on the virtual desktop) and `focus_window` restores and
+raises one; both answer `PlatformError::NoSuchWindow` for an id `windows` wouldn't list now
+(nor one of those minimized), capture answers `PlatformError::Minimized` for a minimized
+one, and neither has a default. `screenshot_window` is behind the screenshots switch and
+`windows::locate` places its image on the monitor it overlaps most, its corner in that
+monitor's pixels and possibly off it; `focus_window` is an act behind the mouse switch that
+takes control like the pointer tools. A `NoSuchWindow` becomes the refusal
+`AgentRefusal::NoSuchWindow`; `FakeScreen` answers window captures and records focuses for
+tests.
 
 The agent service is `AgentService` in `src/agents/`, which holds the rules and no I/O and
 answers with `Output`s (messages for a peer, finished requests for `jcontrol mcp`, control
@@ -137,7 +150,7 @@ transport checking the pin either way; when two PCs reach each other at once, bo
 connection opened by the greater fingerprint, and a closed session is always replaced. `unpair` deletes the pairing and sends
 `Unpair`, and the other PC deletes it too and refuses this one from then on.
 `Event::Connected` names the platform the peer sent behind its hello. Sessions pass
-every other message on as `Event::Received`. Network agents (ADR-0024) reach the same
+every other message on as `Event::Received`. Network agents (ADR-0025) reach the same
 endpoint: `take_agent_links` hands the agent wiring each agent link accepted, or each one
 refused for its version (`AgentIncoming`), and `set_agent_pairing` lets an unknown machine
 connect to ask to pair and names this PC in the advert while on (`Event::AgentPairing`).

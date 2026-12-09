@@ -8,11 +8,17 @@
 //! program the instance part of `WM_CLASS`; its rectangle the client area's place on the
 //! root, grown by `_NET_FRAME_EXTENTS` to take in the window manager's frame. Any client of
 //! the session can read these; nothing is kept between calls.
+//!
+//! A window's id is its client window's XID (ADR-0025). [`find`] tells the window tools
+//! whether an id is one the list would give now, or one of those minimized, and [`focus`]
+//! asks the window manager to bring it to the front with `_NET_ACTIVE_WINDOW`.
 
 use jc_core::msg::Position;
 use jc_core::platform::{DesktopWindow, PlatformError};
 use x11rb::connection::Connection;
-use x11rb::protocol::xproto::{Atom, AtomEnum, ConnectionExt as _, MapState, Window};
+use x11rb::protocol::xproto::{
+    Atom, AtomEnum, ClientMessageEvent, ConnectionExt as _, EventMask, MapState, Window,
+};
 
 use crate::x11::input::os_error;
 
@@ -68,15 +74,7 @@ pub(crate) fn list(
     own_pid: u32,
 ) -> Result<Vec<DesktopWindow>, PlatformError> {
     let atoms = Atoms::intern(conn)?;
-    let mut clients = cardinals(conn, root, atoms.stacking, AtomEnum::WINDOW.into())?;
-    if clients.is_empty() {
-        clients = cardinals(conn, root, atoms.clients, AtomEnum::WINDOW.into())?;
-        if clients.is_empty() {
-            return Err(PlatformError::Unsupported(
-                "listing windows: no window manager lists this desktop's windows",
-            ));
-        }
-    }
+    let clients = client_list(conn, root, &atoms)?;
     let active = cardinals(conn, root, atoms.active, AtomEnum::WINDOW.into())?
         .first()
         .copied();
@@ -88,6 +86,136 @@ pub(crate) fn list(
         }
     }
     Ok(windows)
+}
+
+/// The window manager's client list, bottom to top.
+///
+/// # Errors
+/// - [`PlatformError::Unsupported`] when no window manager publishes one.
+/// - [`PlatformError::Os`] when the X server refuses a request.
+fn client_list(
+    conn: &impl Connection,
+    root: Window,
+    atoms: &Atoms,
+) -> Result<Vec<Window>, PlatformError> {
+    let mut clients = cardinals(conn, root, atoms.stacking, AtomEnum::WINDOW.into())?;
+    if clients.is_empty() {
+        clients = cardinals(conn, root, atoms.clients, AtomEnum::WINDOW.into())?;
+        if clients.is_empty() {
+            return Err(PlatformError::Unsupported(
+                "listing windows: no window manager lists this desktop's windows",
+            ));
+        }
+    }
+    Ok(clients)
+}
+
+/// What a window id names, for the window tools (ADR-0025).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Found {
+    /// A window [`list`] gives now.
+    Shown,
+    /// One of those, minimized (`_NET_WM_STATE_HIDDEN`).
+    Minimized,
+}
+
+/// Whether `window` is a window [`list`] would give now, or one of those minimized.
+///
+/// # Errors
+/// - [`PlatformError::NoSuchWindow`] when it is neither: not in the window manager's list,
+///   gone, this process's own (`own_pid`), or unmapped without being minimized, as on
+///   another workspace.
+/// - [`PlatformError::Unsupported`] when no window manager publishes a client list.
+/// - [`PlatformError::Os`] when the X server refuses a request.
+pub(crate) fn find(
+    conn: &impl Connection,
+    root: Window,
+    window: Window,
+    own_pid: u32,
+) -> Result<Found, PlatformError> {
+    let atoms = Atoms::intern(conn)?;
+    if !client_list(conn, root, &atoms)?.contains(&window) {
+        return Err(PlatformError::NoSuchWindow);
+    }
+    // A window that went away since the list was read is no such window.
+    let gone = |_| PlatformError::NoSuchWindow;
+    let pid = cardinals(conn, window, atoms.pid, AtomEnum::CARDINAL.into()).map_err(gone)?;
+    if pid.first() == Some(&own_pid) {
+        return Err(PlatformError::NoSuchWindow);
+    }
+    let state = cardinals(conn, window, atoms.state, AtomEnum::ATOM.into()).map_err(gone)?;
+    if state.contains(&atoms.hidden) {
+        return Ok(Found::Minimized);
+    }
+    let attributes = conn
+        .get_window_attributes(window)
+        .map_err(os_error("GetWindowAttributes"))?
+        .reply()
+        .map_err(|_| PlatformError::NoSuchWindow)?;
+    if attributes.map_state == MapState::VIEWABLE {
+        Ok(Found::Shown)
+    } else {
+        Err(PlatformError::NoSuchWindow)
+    }
+}
+
+/// Asks the window manager to bring `window` to the front with the keyboard focus, mapping
+/// it again first when it is minimized (ICCCM: a client maps an iconic window to restore
+/// it). The request says it comes from a pager, as a taskbar's does, so the window manager
+/// doesn't hold it back as a stray program's focus steal.
+///
+/// # Errors
+/// As for [`find`], and [`PlatformError::Os`] when the X server refuses the request.
+pub(crate) fn focus(
+    conn: &impl Connection,
+    root: Window,
+    window: Window,
+    own_pid: u32,
+) -> Result<(), PlatformError> {
+    let found = find(conn, root, window, own_pid)?;
+    if found == Found::Minimized {
+        conn.map_window(window).map_err(os_error("MapWindow"))?;
+    }
+    let atoms = Atoms::intern(conn)?;
+    // _NET_ACTIVE_WINDOW: source 2 (a pager), the current time, no window of ours active.
+    let event = ClientMessageEvent::new(32, window, atoms.active, [2, 0, 0, 0, 0]);
+    conn.send_event(
+        false,
+        root,
+        EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+        event,
+    )
+    .map_err(os_error("SendEvent"))?
+    .check()
+    .map_err(os_error("SendEvent"))?;
+    conn.flush().map_err(os_error("XFlush"))?;
+    Ok(())
+}
+
+/// The top-level window that holds `window`: the window manager's frame around it, or the
+/// window itself when it isn't reparented. Its pixels take in the frame.
+///
+/// # Errors
+/// [`PlatformError::NoSuchWindow`] when the window went away.
+pub(crate) fn frame_of(
+    conn: &impl Connection,
+    root: Window,
+    window: Window,
+) -> Result<Window, PlatformError> {
+    let mut current = window;
+    // Window managers nest a client a few windows deep at most.
+    for _ in 0..16 {
+        let tree = conn
+            .query_tree(current)
+            .map_err(os_error("QueryTree"))?
+            .reply()
+            .map_err(|_| PlatformError::NoSuchWindow)?;
+        if tree.parent == root || tree.parent == x11rb::NONE {
+            return Ok(current);
+        }
+        current = tree.parent;
+    }
+    Ok(current)
 }
 
 /// One client window as a [`DesktopWindow`], or `None` when it isn't on screen or is this
@@ -157,6 +285,7 @@ fn describe(
         origin,
         width,
         height,
+        id: u64::from(window),
     }))
 }
 
@@ -292,6 +421,71 @@ mod tests {
         .expect("class");
         conn.map_window(id).expect("map");
         id
+    }
+
+    /// Lists `windows` bottom to top as the window manager would.
+    fn stack(conn: &impl Connection, root: Window, windows: &[Window]) {
+        let atoms = Atoms::intern(conn).expect("atoms");
+        conn.change_property32(
+            PropMode::REPLACE,
+            root,
+            atoms.stacking,
+            AtomEnum::WINDOW,
+            windows,
+        )
+        .expect("stacking");
+        conn.sync().expect("sync");
+    }
+
+    #[test]
+    fn a_window_id_is_found_shown_or_minimized_and_nothing_else_is() {
+        let x = Xvfb::start();
+        let (conn, root) = open(Some(&x.display)).expect("connects");
+        let atoms = Atoms::intern(&conn).expect("atoms");
+        let shown = window(&conn, root, 10, 20, "Shown");
+        let minimized = window(&conn, root, 10, 20, "Minimized");
+        conn.change_property32(
+            PropMode::REPLACE,
+            minimized,
+            atoms.state,
+            AtomEnum::ATOM,
+            &[atoms.hidden],
+        )
+        .expect("state");
+        let own = window(&conn, root, 0, 0, "JControl");
+        conn.change_property32(
+            PropMode::REPLACE,
+            own,
+            atoms.pid,
+            AtomEnum::CARDINAL,
+            &[4242],
+        )
+        .expect("pid");
+        let unlisted = window(&conn, root, 0, 0, "Unlisted");
+        stack(&conn, root, &[shown, minimized, own]);
+
+        assert_eq!(find(&conn, root, shown, 4242), Ok(Found::Shown));
+        assert_eq!(find(&conn, root, minimized, 4242), Ok(Found::Minimized));
+        for other in [own, unlisted, 0x7fff_fff0] {
+            assert_eq!(
+                find(&conn, root, other, 4242),
+                Err(PlatformError::NoSuchWindow)
+            );
+        }
+        // The listed id is the one find takes.
+        let listed = list(&conn, root, 4242).expect("listed");
+        assert_eq!(
+            listed.iter().map(|w| w.id).collect::<Vec<_>>(),
+            [u64::from(shown)]
+        );
+        // An unreparented window is its own frame.
+        assert_eq!(frame_of(&conn, root, shown), Ok(shown));
+        // Focusing asks the window manager; with none here, the request still goes out.
+        assert_eq!(focus(&conn, root, minimized, 4242), Ok(()));
+        assert_eq!(
+            focus(&conn, root, unlisted, 4242),
+            Err(PlatformError::NoSuchWindow)
+        );
     }
 
     #[test]
