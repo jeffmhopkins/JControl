@@ -118,7 +118,7 @@ stamp = { hash = "b3:7576083d86d2ecde", by = "agent:builder", note = "re-read; t
 stamp = { hash = "b3:6bebd0a70cb06993", by = "agent:docs-staleness", note = "Deps moved only in comment links (jcontrol overview's mockup refs, macos overview's spike ref); the component table's rows still hold" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:6ae3077b4b059c3b", by = "agent:builder", note = "Re-read the components table: jc-platform-windows' one-line role (input hooks and injection, capture, clipboard, drag, monitors) still holds; the change only reorders how the hiding window parks the pointer" }
+stamp = { hash = "b3:1a0ccdd187bfdc6a", by = "agent:builder", note = "Re-read the components table: jc-platform-windows' role line is unchanged by the park order; nothing to edit" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:4e8ee469fa79c01b", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
@@ -730,16 +730,16 @@ stamp = { hash = "b3:40d25de8bc00b13e", by = "agent:docs-staleness", note = "Hea
 stamp = { hash = "b3:206db7da86fe7b1a", by = "agent:builder-window-tools", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:6ae3077b4b059c3b", by = "agent:builder", note = "Re-read the overview against the hiding-window reorder: added that a parked pointer is always hidden, the window goes on the park before the pointer and clears the cursor at once, and the pointer is put back before the window hides; the rest still holds" }
+stamp = { hash = "b3:1a0ccdd187bfdc6a", by = "agent:builder", note = "Re-read the overview against the two-window park: replaced the hiding-order sentence with hiding the pointer where it stands, waiting for GetCursorInfo to report it hidden (bounded), then moving it onto the park's window; the rest still holds" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/hooks.rs"]
-stamp = { hash = "b3:11222d05658f5f6b", by = "agent:builder", note = "Re-read the overview against the hiding-window reorder: added that a parked pointer is always hidden, the window goes on the park before the pointer and clears the cursor at once, and the pointer is put back before the window hides; the rest still holds" }
+stamp = { hash = "b3:128c2bfd6213dcf3", by = "agent:builder", note = "Re-read the overview against the two-window park: replaced the hiding-order sentence with hiding the pointer where it stands, waiting for GetCursorInfo to report it hidden (bounded), then moving it onto the park's window; the rest still holds" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/mod.rs"]
-stamp = { hash = "b3:3c11af177463b197", by = "agent:builder", note = "Re-read the overview against the hiding-window reorder: added that a parked pointer is always hidden, the window goes on the park before the pointer and clears the cursor at once, and the pointer is put back before the window hides; the rest still holds" }
+stamp = { hash = "b3:716747afd8a34ee5", by = "agent:builder", note = "Re-read the overview against the two-window park: replaced the hiding-order sentence with hiding the pointer where it stands, waiting for GetCursorInfo to report it hidden (bounded), then moving it onto the park's window; the rest still holds" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/route.rs"]
 stamp = { hash = "b3:70cb7c016cfc3eb9", by = "agent:builder", note = "Capture bullet: local key releases while swallowing are now reported too (not just buttons), so a press that reached the peer during the crossing race is released there; edited the bullet to say so." }

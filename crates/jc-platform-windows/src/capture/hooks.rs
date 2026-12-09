@@ -3,6 +3,7 @@
 
 use std::cell::RefCell;
 use std::ptr::null_mut;
+use std::time::Duration;
 
 use jc_core::msg::Position;
 use jc_core::platform::{CapturedEvent, PlatformError, Sink};
@@ -14,14 +15,15 @@ use windows_sys::Win32::Graphics::Gdi::{
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, CreateWindowExW, DefWindowProcW, DestroyWindow, GetCursorPos, HC_ACTION, HHOOK,
-    HOOKPROC, HWND_TOPMOST, KBDLLHOOKSTRUCT, LLKHF_EXTENDED, LLKHF_INJECTED,
-    LLKHF_LOWER_IL_INJECTED, LLKHF_UP, LLMHF_INJECTED, LLMHF_LOWER_IL_INJECTED, LWA_ALPHA,
-    MA_NOACTIVATE, MSLLHOOKSTRUCT, RegisterClassExW, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW,
-    SetCursor, SetCursorPos, SetLayeredWindowAttributes, SetWindowPos, SetWindowsHookExW,
-    ShowWindow, UnhookWindowsHookEx, WH_KEYBOARD_LL, WH_MOUSE_LL, WINDOWS_HOOK_ID,
-    WM_MOUSEACTIVATE, WM_SETCURSOR, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    WS_EX_TOPMOST, WS_POPUP,
+    CURSOR_SHOWING, CURSORINFO, CallNextHookEx, CreateWindowExW, DefWindowProcW, DestroyWindow,
+    DispatchMessageW, GetCursorInfo, GetCursorPos, HC_ACTION, HHOOK, HOOKPROC, HWND_TOPMOST,
+    KBDLLHOOKSTRUCT, LLKHF_EXTENDED, LLKHF_INJECTED, LLKHF_LOWER_IL_INJECTED, LLKHF_UP,
+    LLMHF_INJECTED, LLMHF_LOWER_IL_INJECTED, LWA_ALPHA, MA_NOACTIVATE, MSG, MSLLHOOKSTRUCT,
+    PM_REMOVE, PeekMessageW, RegisterClassExW, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetCursor,
+    SetCursorPos, SetLayeredWindowAttributes, SetWindowPos, SetWindowsHookExW, ShowWindow,
+    UnhookWindowsHookEx, WH_KEYBOARD_LL, WH_MOUSE_LL, WINDOWS_HOOK_ID, WM_MOUSEACTIVATE,
+    WM_SETCURSOR, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+    WS_POPUP,
 };
 
 use super::Command;
@@ -220,9 +222,9 @@ impl HidingWindow {
         Ok(window)
     }
 
-    /// Shows the window over `at`, above every window, without activating it, so the
-    /// pointer there is hidden.
-    fn show_at(&self, at: Position) {
+    /// Puts the window over `at`, above every window, without activating it. The pointer
+    /// there hides once Windows asks the window for a cursor ([`Self::settle`]).
+    fn place(&self, at: Position) {
         // SAFETY: `self.0` is this thread's own live window.
         unsafe {
             SetWindowPos(
@@ -235,24 +237,67 @@ impl HidingWindow {
                 SWP_NOACTIVATE | SWP_SHOWWINDOW,
             )
         };
+    }
+
+    /// Shows the window under the pointer at `at`, so it hides there.
+    fn show_at(&self, at: Position) {
+        self.place(at);
         // Moving the pointer onto the spot it is already on makes Windows ask the window now
-        // under it for a cursor at once.
+        // under it for a cursor.
         set_cursor(at);
-        // That asking waits for this thread's message loop, after the command that called
-        // this. The pointer is over this thread's window now, so clearing the cursor here
-        // hides it before it is drawn on the new spot.
-        // SAFETY: a null cursor hides the pointer while it is over this thread's window only.
-        unsafe { SetCursor(null_mut()) };
+    }
+
+    /// Hides the window, leaving the pointer as it is.
+    fn remove(&self) {
+        // SAFETY: `self.0` is this thread's own live window.
+        unsafe { ShowWindow(self.0, SW_HIDE) };
     }
 
     /// Hides the window, and makes whatever is now under the pointer show it.
     fn hide(&self) {
-        // SAFETY: `self.0` is this thread's own live window.
-        unsafe { ShowWindow(self.0, SW_HIDE) };
+        self.remove();
         if let Some(at) = cursor() {
             set_cursor(at);
         }
     }
+
+    /// Lets the window answer Windows' ask for a cursor now, rather than once the command
+    /// that moved the pointer onto it has returned, and waits for the pointer to be hidden:
+    /// until then Windows goes on drawing the cursor the pointer had before, wherever it is
+    /// now. Gives up after [`SETTLE_TRIES`] milliseconds or so, as the pointer stands.
+    ///
+    /// Only this window's messages are taken, so the thread's own wake-ups stay queued for
+    /// its loop. The hooks run meanwhile, since peeking runs them.
+    fn settle(&self) {
+        for _ in 0..SETTLE_TRIES {
+            let mut msg = MSG::default();
+            // SAFETY: `msg` is a valid MSG to write into, and `self.0` is this thread's window.
+            while unsafe { PeekMessageW(&raw mut msg, self.0, 0, 0, PM_REMOVE) } != 0 {
+                // SAFETY: `msg` came from PeekMessageW on this thread.
+                unsafe { DispatchMessageW(&raw const msg) };
+            }
+            if pointer_hidden() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+}
+
+/// How many times [`HidingWindow::settle`] looks, a millisecond apart, before it gives up.
+const SETTLE_TRIES: u32 = 25;
+
+/// Whether Windows draws no pointer now.
+fn pointer_hidden() -> bool {
+    let mut info = CURSORINFO {
+        cbSize: u32::try_from(size_of::<CURSORINFO>()).unwrap_or(0),
+        ..CURSORINFO::default()
+    };
+    // SAFETY: `info` is a CURSORINFO with its size set, as the call requires.
+    if unsafe { GetCursorInfo(&raw mut info) } == 0 {
+        return false;
+    }
+    info.flags & CURSOR_SHOWING == 0 || info.hCursor.is_null()
 }
 
 impl Drop for HidingWindow {
@@ -298,7 +343,11 @@ fn primary_centre() -> Option<Position> {
 /// Dropping it, on that thread, shows the pointer, puts it back where it was before
 /// swallowing began, and removes the hooks.
 pub(super) struct Installed {
-    window: HidingWindow,
+    /// Hides the pointer where it stands: before it is parked, and for a pointer a peer's
+    /// left behind.
+    here: HidingWindow,
+    /// Hides the parked pointer.
+    park: HidingWindow,
     /// Where the pointer was when swallowing began.
     return_to: Option<Position>,
     // Hooks are dropped, so removed, after `drop` below has put things back.
@@ -309,7 +358,8 @@ pub(super) struct Installed {
 impl Installed {
     /// Installs the hooks on this thread, handing events to `sink`, input not swallowed.
     pub(super) fn new(sink: Sink<CapturedEvent>) -> Result<Self, PlatformError> {
-        let window = HidingWindow::new()?;
+        let here = HidingWindow::new()?;
+        let park = HidingWindow::new()?;
         let mouse = Hook::new(WH_MOUSE_LL, Some(mouse_proc))?;
         let keyboard = Hook::new(WH_KEYBOARD_LL, Some(keyboard_proc))?;
         // Until this runs, the hooks let everything through.
@@ -320,7 +370,8 @@ impl Installed {
             });
         });
         Ok(Self {
-            window,
+            here,
+            park,
             return_to: None,
             _mouse: mouse,
             _keyboard: keyboard,
@@ -345,40 +396,45 @@ impl Installed {
                 };
                 with_state(|state| state.router.park(park, here));
                 self.return_to = here;
-                // The window goes on the park first, then the pointer onto it, so it is
-                // never drawn there. A parked pointer is always hidden, whether or not
-                // hiding was asked for yet: the swallow and the hide arrive as two
-                // commands, which may be applied on two wakes.
-                self.window.show_at(park);
+                // The pointer is never drawn on the park. First it is hidden where it
+                // stands, and Windows has drawn it so, then it moves onto the park's window,
+                // hidden all the way. A parked pointer is always hidden, whether or not
+                // hiding was asked for yet: the swallow and the hide arrive as two commands.
+                if let Some(here) = here.filter(|&here| here != park) {
+                    self.here.show_at(here);
+                    self.here.settle();
+                }
+                self.park.place(park);
+                set_cursor(park);
+                self.park.settle();
+                self.here.remove();
             }
             Command::Swallow(false) if self.parked().is_some() => {
                 let back = self.return_to.take();
                 with_state(|state| state.router.unpark(back));
-                // The pointer leaves the window's pixel first, which shows it where it
-                // lands, and never on the park.
+                // The pointer leaves the park's window first, which shows it where it lands,
+                // and never on the park.
                 if let Some(back) = back {
                     set_cursor(back);
                 }
-                // Then the window, which hid only the parked pointer, goes.
-                self.window.hide();
+                self.park.hide();
             }
             Command::Swallow(_) => {}
             Command::Hide(true) => {
-                // Parked, the window is on the park already. Not parked, this is a pointer
-                // left behind by a peer's: the window goes under it where it stands, so it
-                // shows again as soon as anything moves it off that pixel. A later park
-                // moves the window there.
+                // Parked, the pointer is hidden already. Not parked, this is a pointer left
+                // behind by a peer's: the window goes under it where it stands, so it shows
+                // again as soon as anything moves it off that pixel.
                 if self.parked().is_none()
                     && let Some(at) = cursor()
                 {
-                    self.window.show_at(at);
+                    self.here.show_at(at);
                 }
             }
             Command::Hide(false) => {
                 // A parked pointer stays hidden until the park ends, which puts it back
-                // first: hiding the window now would show it on the park.
+                // first: showing it now would show it on the park.
                 if self.parked().is_none() {
-                    self.window.hide();
+                    self.here.hide();
                 }
             }
         }

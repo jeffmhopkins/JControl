@@ -10,9 +10,14 @@
 //! primary monitor. To hide it, a 1-by-1 pixel, nearly transparent, topmost window owned by
 //! the hook thread sits under it and sets no cursor: on the park while swallowing, and
 //! otherwise where the pointer stands, for a pointer a peer's left behind. A parked pointer
-//! is always hidden, and never drawn on the park: the window goes there before the pointer
-//! does, and the pointer leaves it before the window goes. Nothing system-wide is changed,
-//! so the pointer can never be left hidden:
+//! is always hidden, and never drawn on the park. Windows draws a moved pointer with the
+//! cursor it had until the window under it answers `WM_SETCURSOR`, so parking first hides
+//! the pointer where it stands, with a second such window, and waits, for a few
+//! milliseconds at most, until Windows reports it hidden (`GetCursorInfo`); only then does
+//! it move onto the park's window, hidden all the way. That wait takes only the windows'
+//! own messages, and the hooks still run during it. Coming back, the pointer leaves the
+//! park before its window hides. Nothing system-wide is changed, so the pointer can never
+//! be left hidden:
 //! - it shows again as soon as it is anywhere but on that pixel, so anything that moves it
 //!   (the pointer coming back, a hook Windows timed out, a touch screen) shows it;
 //! - the window is hidden on return, and destroyed on [`InputCapture::stop`], on drop, and
