@@ -2481,11 +2481,20 @@ mod tests {
         let idle = FakeIdle::new();
         let pc = Pc::start_watching(&[&agent], Some(Box::new(idle.clone())));
         pc.switches(everything());
-        // The user presses a key a moment into the agent's typing.
+        // The user starts typing a moment into the agent's typing, and keeps on until the
+        // agent stops. Idle time only knows the latest input, so a lone press that lands
+        // within the echo after the agent's own key is hidden behind it; a typing user's
+        // next press is seen. One touch at a fixed moment raced the agent's keys, and lost
+        // when a slower runner's sleeps put it inside an echo.
         let user = idle.clone();
+        let typing = Arc::new(AtomicBool::new(true));
+        let still = Arc::clone(&typing);
         let hand = std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(300));
-            user.touch();
+            while still.load(Ordering::SeqCst) {
+                user.touch();
+                std::thread::sleep(Duration::from_millis(5));
+            }
         });
         let text = "a".repeat(200);
         let reply = pc.act(
@@ -2495,6 +2504,7 @@ mod tests {
                 text: jc_core::msg::AgentText(text),
             },
         );
+        typing.store(false, Ordering::SeqCst);
         hand.join().expect("the hand");
         assert!(
             matches!(&reply, Reply::Failed(why) if why.contains("the user's own input")),
