@@ -391,6 +391,38 @@ change that, use the **Start at sign-in** switch on **This PC**. Once you turn i
 JControl leaves it off. If you move JControl or install it after running a downloaded copy,
 the next time it starts, sign-in starts that copy instead of the old one.
 
+<a id="secure-desktop"></a>
+## Lock screen and admin prompts (Windows)
+<!-- @section
+depends_on = ["CRATE-JCONTROL#overview", "ADR-0030"]
+-->
+
+Windows keeps ordinary apps away from its lock screen, its sign-in screen and its admin
+(UAC) prompts, and from windows that run as administrator. Without help, your other PCs'
+pointer stops when one of those is showing on this PC.
+
+To let your other PCs use them, turn on **Control the lock screen and admin prompts** on
+**This PC**. JControl says what this allows; press **Turn on**, then **Yes** in Windows' admin
+prompt. That installs a small helper, which runs as a Windows service. Then, from your other
+PCs, you can:
+
+- unlock this PC and sign back in to it, as long as you're signed in to it (after a restart
+  or signing out, use its own keyboard);
+- answer its admin prompts, and type into apps running as administrator;
+- press `Ctrl+Alt+Del`, which reaches it as the real one.
+
+> [!WARNING]
+> With the helper on, any program running as you on this PC could also answer its admin
+> prompts, not only your other PCs. Turn it on only if that's acceptable for this PC.
+
+AI agents never reach the lock screen or admin prompts, helper or not. When this PC's own lock
+screen or an admin prompt appears while its mouse and keyboard are on another PC, they come
+back to this PC.
+
+To turn it off, switch it off and press **Yes** in the admin prompt: the helper is removed.
+Updating JControl updates the helper too, with one admin prompt; if it says the helper is
+from another version, press **Update helper**.
+
 <a id="update"></a>
 ## Update
 <!-- @section
@@ -407,8 +439,10 @@ same. Press it and JControl:
 1. downloads that release's installer from the
    [JControl releases page](https://github.com/jeffmhopkins/JControl/releases), and refuses it
    unless it matches the SHA-256 checksum GitHub lists for it;
-2. installs it: on **Windows** with no questions, keeping your firewall rule; on **Ubuntu**
-   the system asks for your password once;
+2. installs it: on **Windows** with no questions, keeping your firewall rule (if you turned
+   on [the lock screen and admin prompts](#secure-desktop), Windows asks once for admin
+   permission to update that helper too); on **Ubuntu** the system asks for your password
+   once;
 3. closes and starts again on the new version, with your settings and pairings. On
    Windows the new version runs as your normal account, even if the old one ran as
    administrator.
@@ -422,7 +456,9 @@ works only for JControl installed from the `.deb`; a copy built from source says
 <!-- @section
 -->
 
-- **Windows:** **Settings › Apps › Installed apps**, then **Uninstall** next to JControl.
+- **Windows:** **Settings › Apps › Installed apps**, then **Uninstall** next to JControl. If
+  you turned on [the lock screen and admin prompts](#secure-desktop), Windows asks for admin
+  permission to remove that helper too.
 - **Ubuntu:** `sudo apt remove jcontrol`.
 
 Uninstalling keeps your settings and pairings, so reinstalling picks up where you left off.

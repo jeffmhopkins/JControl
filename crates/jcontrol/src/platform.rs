@@ -80,7 +80,8 @@ pub(crate) fn input() -> Result<Input, PlatformError> {
         use jc_platform_windows::{WindowsCapture, WindowsDisplays, WindowsInject};
         Ok(Input::new(
             WindowsCapture::new(),
-            WindowsInject::new(),
+            // A paired PC's input may use the secure-desktop helper; agents' never does.
+            WindowsInject::for_peers(),
             WindowsDisplays::new(),
         ))
     }

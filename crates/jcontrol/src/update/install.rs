@@ -9,7 +9,7 @@
 //! - **Ubuntu:** installs the `.deb` with `pkexec apt-get install --no-remove`, which shows the system's
 //!   own password prompt, then starts the new version once this one has quit. Only an install
 //!   from the `.deb` (`/usr/bin/jcontrol`) updates this way.
-//! - **macOS** (ADR-0027): unzips the `.zip` beside the running `JControl.app`, requires the
+//! - **macOS** (ADR-0030): unzips the `.zip` beside the running `JControl.app`, requires the
 //!   new bundle to satisfy the running app's own designated requirement
 //!   (`codesign --verify --deep --strict`), swaps the bundles with two renames, and starts the
 //!   new one with `open` once this one has quit, as the same user. Any failure leaves the
@@ -126,7 +126,7 @@ fn pkexec_failure(code: Option<i32>) -> Option<String> {
     }
 }
 
-/// The Mac's bundle swap (ADR-0027), in steps that take the unzip and the signature check as
+/// The Mac's bundle swap (ADR-0030), in steps that take the unzip and the signature check as
 /// arguments, so the tests run them on a temp folder on any OS.
 #[cfg(any(target_os = "macos", test))]
 mod mac {

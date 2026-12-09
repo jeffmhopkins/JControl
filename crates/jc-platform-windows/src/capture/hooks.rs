@@ -13,15 +13,16 @@ use windows_sys::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, CreateWindowExW, DefWindowProcW, DestroyWindow, GetCursorPos, HC_ACTION, HHOOK,
-    HOOKPROC, HWND_TOPMOST, KBDLLHOOKSTRUCT, LLKHF_EXTENDED, LLKHF_INJECTED,
-    LLKHF_LOWER_IL_INJECTED, LLKHF_UP, LLMHF_INJECTED, LLMHF_LOWER_IL_INJECTED, LWA_ALPHA,
-    MA_NOACTIVATE, MSLLHOOKSTRUCT, RegisterClassExW, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW,
-    SetCursor, SetCursorPos, SetLayeredWindowAttributes, SetWindowPos, SetWindowsHookExW,
-    ShowWindow, UnhookWindowsHookEx, WH_KEYBOARD_LL, WH_MOUSE_LL, WINDOWS_HOOK_ID,
-    WM_MOUSEACTIVATE, WM_SETCURSOR, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    WS_EX_TOPMOST, WS_POPUP,
+    CallNextHookEx, CreateWindowExW, DefWindowProcW, DestroyWindow, EVENT_SYSTEM_DESKTOPSWITCH,
+    GetCursorPos, HC_ACTION, HHOOK, HOOKPROC, HWND_TOPMOST, KBDLLHOOKSTRUCT, LLKHF_EXTENDED,
+    LLKHF_INJECTED, LLKHF_LOWER_IL_INJECTED, LLKHF_UP, LLMHF_INJECTED, LLMHF_LOWER_IL_INJECTED,
+    LWA_ALPHA, MA_NOACTIVATE, MSLLHOOKSTRUCT, RegisterClassExW, SW_HIDE, SWP_NOACTIVATE,
+    SWP_SHOWWINDOW, SetCursor, SetCursorPos, SetLayeredWindowAttributes, SetWindowPos,
+    SetWindowsHookExW, ShowWindow, UnhookWindowsHookEx, WH_KEYBOARD_LL, WH_MOUSE_LL,
+    WINDOWS_HOOK_ID, WINEVENT_OUTOFCONTEXT, WM_MOUSEACTIVATE, WM_SETCURSOR, WNDCLASSEXW,
+    WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 
 use super::Command;
@@ -32,6 +33,8 @@ use super::thread::os_error;
 struct State {
     router: Router,
     sink: Sink<CapturedEvent>,
+    /// The hiding window, which [`Installed`] owns, for the desktop-switch hook.
+    window: HWND,
 }
 
 thread_local! {
@@ -113,6 +116,65 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
     }
     // SAFETY: as in `mouse_proc`.
     unsafe { CallNextHookEx(null_mut(), code, wparam, lparam) }
+}
+
+/// Called when another desktop takes input. When the lock screen, the sign-in screen or a
+/// UAC prompt does, the low-level hooks see nothing more until it goes, so a pointer that
+/// is on another PC comes home: the park ends, the hiding window goes, and the capture
+/// reports [`CapturedEvent::CaptureLost`] (ADR-0030). The peer releases what it held.
+unsafe extern "system" fn desktop_switched(
+    _hook: HWINEVENTHOOK,
+    _event: u32,
+    _window: HWND,
+    _object: i32,
+    _child: i32,
+    _thread: u32,
+    _time: u32,
+) {
+    if crate::secure::input_on_default_desktop() {
+        return;
+    }
+    with_state(|state| {
+        if state.router.parked().is_some() {
+            state.router.unpark(None);
+            // SAFETY: `state.window` is this thread's own live window, as `Installed` keeps
+            // it until after the state is cleared.
+            unsafe { ShowWindow(state.window, SW_HIDE) };
+            state.sink.push(CapturedEvent::CaptureLost);
+        }
+    });
+}
+
+/// The desktop-switch hook, removed on drop.
+struct DesktopHook(HWINEVENTHOOK);
+
+impl DesktopHook {
+    fn new() -> Result<Self, PlatformError> {
+        // SAFETY: an out-of-context hook for one event, on every process and thread, whose
+        // procedure lives as long as the process; Windows calls it on this thread.
+        let hook = unsafe {
+            SetWinEventHook(
+                EVENT_SYSTEM_DESKTOPSWITCH,
+                EVENT_SYSTEM_DESKTOPSWITCH,
+                null_mut(),
+                Some(desktop_switched),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            )
+        };
+        if hook.is_null() {
+            return Err(os_error("SetWinEventHook"));
+        }
+        Ok(Self(hook))
+    }
+}
+
+impl Drop for DesktopHook {
+    fn drop(&mut self) {
+        // SAFETY: `self.0` is a hook this value installed and nothing else removes.
+        unsafe { UnhookWinEvent(self.0) };
+    }
 }
 
 /// An installed low-level hook, removed on drop.
@@ -304,6 +366,7 @@ pub(super) struct Installed {
     // Hooks are dropped, so removed, after `drop` below has put things back.
     _mouse: Hook,
     _keyboard: Hook,
+    _desktop: DesktopHook,
 }
 
 impl Installed {
@@ -312,11 +375,13 @@ impl Installed {
         let window = HidingWindow::new()?;
         let mouse = Hook::new(WH_MOUSE_LL, Some(mouse_proc))?;
         let keyboard = Hook::new(WH_KEYBOARD_LL, Some(keyboard_proc))?;
+        let desktop = DesktopHook::new()?;
         // Until this runs, the hooks let everything through.
         STATE.with(|cell| {
             *cell.borrow_mut() = Some(State {
                 router: Router::default(),
                 sink,
+                window: window.0,
             });
         });
         Ok(Self {
@@ -324,6 +389,7 @@ impl Installed {
             return_to: None,
             _mouse: mouse,
             _keyboard: keyboard,
+            _desktop: desktop,
         })
     }
 
