@@ -97,22 +97,27 @@ mod mac {
         }
 
         fn button(&mut self, event: ButtonEvent) -> Result<(), PlatformError> {
-            let posted = self.events.button(event, sys::cursor()?, Instant::now());
-            self.poster.post(&posted)
+            let at = sys::cursor()?;
+            let poster = &self.poster;
+            self.events.post_with(
+                |b| Ok(Some(b.button(event, at, Instant::now()))),
+                |posted| poster.post(posted),
+            )
         }
 
         fn wheel(&mut self, wheel: Wheel) -> Result<(), PlatformError> {
-            match self.events.wheel(wheel, self.poster.pixels_per_line()) {
-                Some(posted) => self.poster.post(&posted),
-                None => Ok(()),
-            }
+            let poster = &self.poster;
+            let per_line = poster.pixels_per_line();
+            self.events.post_with(
+                |b| Ok(b.wheel(wheel, per_line)),
+                |posted| poster.post(posted),
+            )
         }
 
         fn key(&mut self, event: KeyEvent) -> Result<(), PlatformError> {
-            match self.events.key(event)? {
-                Some(posted) => self.poster.post(&posted),
-                None => Ok(()),
-            }
+            let poster = &self.poster;
+            self.events
+                .post_with(|b| b.key(event), |posted| poster.post(posted))
         }
 
         /// macOS shows the pointer whether or not a mouse is plugged in, so there is
