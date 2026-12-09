@@ -63,14 +63,16 @@ use jc_proto::msg::{
     ApprovedMachine, Button, ButtonEvent, KeyEvent, MAX_AGENT_CLIPBOARD_LEN,
     MAX_AGENT_FILE_NAME_LEN, MAX_CHORD_KEYS, MAX_CLIPBOARD_LEN, MAX_SCREENSHOT_LEN,
     MAX_TYPED_TEXT_LEN, Message, Monitor, MonitorPoint, Monitors, Position, Press,
-    SCREENSHOT_CHUNK_LEN, ScreenshotChunk, ScreenshotStart,
+    SCREENSHOT_CHUNK_LEN, ScreenshotChunk, ScreenshotStart, WindowPlace,
 };
 
 use crate::audit::{
     AuditAction, AuditEntry, AuditLog, AuditMachine, AuditOutcome, AuditTarget, ImageSize,
 };
 use crate::pairing::StoreError;
-use crate::platform::{HeldInput, InputInject, PlatformError, ScreenCapture, Screenshot};
+use crate::platform::{
+    HeldInput, InputInject, PlatformError, ScreenCapture, Screenshot, WindowShot,
+};
 use crate::settings::{
     AgentAbility, AgentLauncher, AgentMachine, AgentSettings, AgentSwitch, Fingerprint, PairedAgent,
 };
@@ -278,6 +280,13 @@ pub enum AgentResult {
     Monitors(Monitors),
     /// The screenshot.
     Screenshot(Screenshot),
+    /// One window's screenshot, and where it lies (ADR-0025).
+    WindowShot {
+        /// The image.
+        shot: Screenshot,
+        /// Where it lies on the target's monitors.
+        place: WindowPlace,
+    },
     /// The target's windows, topmost first (ADR-0022).
     Windows(Vec<AgentWindow>),
     /// Refused, naming the switch when one refused.
@@ -362,6 +371,8 @@ struct Pending {
 struct Incoming {
     width: u32,
     height: u32,
+    /// Where it lies, for a window's screenshot; `None` for a monitor's.
+    place: Option<WindowPlace>,
     len: usize,
     bytes: Vec<u8>,
 }
@@ -941,7 +952,11 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
                 },
             ),
             AgentReply::Screenshot(start) => {
-                self.screenshot_started(from, start, out);
+                self.screenshot_started(from, start, None, out);
+                return;
+            }
+            AgentReply::WindowScreenshot { start, place } => {
+                self.screenshot_started(from, start, Some(place), out);
                 return;
             }
             AgentReply::Windows { id, windows } => {
@@ -967,6 +982,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         &mut self,
         from: Fingerprint,
         start: ScreenshotStart,
+        place: Option<WindowPlace>,
         out: &mut Vec<Output>,
     ) {
         let Some(pending) = self.pending.get_mut(&(from, start.id)) else {
@@ -980,6 +996,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         pending.image = Some(Incoming {
             width: start.width,
             height: start.height,
+            place,
             len,
             bytes: Vec::with_capacity(len.min(SCREENSHOT_CHUNK_LEN * 16)),
         });
@@ -1019,14 +1036,16 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             ..
         }) = self.pending.remove(&(from, id))
         {
-            out.push(Output::Completed {
-                ticket,
-                result: AgentResult::Screenshot(Screenshot {
-                    width: image.width,
-                    height: image.height,
-                    png: image.bytes,
-                }),
-            });
+            let shot = Screenshot {
+                width: image.width,
+                height: image.height,
+                png: image.bytes,
+            };
+            let result = match image.place {
+                Some(place) => AgentResult::WindowShot { shot, place },
+                None => AgentResult::Screenshot(shot),
+            };
+            out.push(Output::Completed { ticket, result });
         }
     }
 
@@ -1101,10 +1120,12 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         }
         let result = self.perform(&action);
         let size = match &result {
-            AgentResult::Screenshot(shot) => Some(ImageSize {
-                width: shot.width,
-                height: shot.height,
-            }),
+            AgentResult::Screenshot(shot) | AgentResult::WindowShot { shot, .. } => {
+                Some(ImageSize {
+                    width: shot.width,
+                    height: shot.height,
+                })
+            }
             _ => None,
         };
         let count = match &result {
@@ -1115,6 +1136,7 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
             AgentResult::Done
             | AgentResult::Monitors(_)
             | AgentResult::Screenshot(_)
+            | AgentResult::WindowShot { .. }
             | AgentResult::Windows(_)
             | AgentResult::FileAccepted { .. } => AuditOutcome::Done,
             AgentResult::Refused(_) | AgentResult::Failed(_) => AuditOutcome::Failed,
@@ -1270,7 +1292,10 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
         };
         let too_large = Err(AgentResult::Refused(AgentRefusal::TooLarge));
         match action {
-            AgentAction::ListMonitors | AgentAction::ListWindows => Ok(()),
+            AgentAction::ListMonitors
+            | AgentAction::ListWindows
+            | AgentAction::ScreenshotWindow { .. }
+            | AgentAction::FocusWindow { .. } => Ok(()),
             AgentAction::Screenshot { monitor } => self
                 .monitor(*monitor)
                 .map(|_| ())
@@ -1350,6 +1375,13 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
                 return match self.screen.windows() {
                     Ok(listed) => AgentResult::Windows(windows::place(listed, &self.monitors.0)),
                     Err(e) => failed(&e),
+                };
+            }
+            AgentAction::ScreenshotWindow { window } => return self.window_shot(*window),
+            AgentAction::FocusWindow { window } => {
+                return match self.screen.focus_window(*window) {
+                    Ok(()) => AgentResult::Done,
+                    Err(e) => window_failed(&e),
                 };
             }
             AgentAction::Screenshot { monitor } => {
@@ -1444,6 +1476,21 @@ impl<I: InputInject, S: ScreenCapture> AgentService<I, S> {
                 let _released = self.inject.release_all();
                 failed(&e)
             }
+        }
+    }
+
+    /// Captures window `id` and places its image on this PC's monitors (ADR-0025).
+    fn window_shot(&mut self, id: u64) -> AgentResult {
+        let WindowShot { shot, origin } = match self.screen.capture_window(id) {
+            Ok(captured) => captured,
+            Err(e) => return window_failed(&e),
+        };
+        if shot.png.len() > MAX_SCREENSHOT_LEN as usize {
+            return AgentResult::Failed(String::from("the screenshot is too large to send"));
+        }
+        match windows::locate(origin, shot.width, shot.height, &self.monitors.0) {
+            Some(place) => AgentResult::WindowShot { shot, place },
+            None => AgentResult::Failed(String::from("the window is on no monitor")),
         }
     }
 
@@ -1595,38 +1642,60 @@ fn reply(to: Fingerprint, id: u32, result: AgentResult, out: &mut Vec<Output>) {
             folder: cap(&folder, MAX_FOLDER_LEN),
         },
         AgentResult::Screenshot(shot) => {
-            // `perform` refuses an image over MAX_SCREENSHOT_LEN, so the length fits.
-            let len = u32::try_from(shot.png.len()).unwrap_or(MAX_SCREENSHOT_LEN);
-            send(
-                out,
-                Agent::Reply(AgentReply::Screenshot(ScreenshotStart {
-                    id,
-                    width: shot.width,
-                    height: shot.height,
-                    len,
-                })),
-            );
-            for bytes in shot.png.chunks(SCREENSHOT_CHUNK_LEN) {
-                send(
-                    out,
-                    Agent::ScreenshotChunk(ScreenshotChunk {
-                        id,
-                        bytes: bytes.to_vec(),
-                    }),
-                );
-            }
+            send_image(out, id, &shot, None, send);
+            return;
+        }
+        AgentResult::WindowShot { shot, place } => {
+            send_image(out, id, &shot, Some(place), send);
             return;
         }
     };
     send(out, Agent::Reply(reply));
 }
 
+/// A screenshot's start, a monitor's or (with `place`) a window's, then its chunks.
+fn send_image(
+    out: &mut Vec<Output>,
+    id: u32,
+    shot: &Screenshot,
+    place: Option<WindowPlace>,
+    send: impl Fn(&mut Vec<Output>, Agent),
+) {
+    // `perform` refuses an image over MAX_SCREENSHOT_LEN, so the length fits.
+    let len = u32::try_from(shot.png.len()).unwrap_or(MAX_SCREENSHOT_LEN);
+    let start = ScreenshotStart {
+        id,
+        width: shot.width,
+        height: shot.height,
+        len,
+    };
+    send(
+        out,
+        Agent::Reply(match place {
+            Some(place) => AgentReply::WindowScreenshot { start, place },
+            None => AgentReply::Screenshot(start),
+        }),
+    );
+    for bytes in shot.png.chunks(SCREENSHOT_CHUNK_LEN) {
+        send(
+            out,
+            Agent::ScreenshotChunk(ScreenshotChunk {
+                id,
+                bytes: bytes.to_vec(),
+            }),
+        );
+    }
+}
+
 /// The ability behind `action`'s switch.
 const fn ability(action: &AgentAction) -> AgentAbility {
     match action {
         AgentAction::ListMonitors => AgentAbility::List,
-        AgentAction::Screenshot { .. } | AgentAction::ListWindows => AgentAbility::Screenshot,
+        AgentAction::Screenshot { .. }
+        | AgentAction::ListWindows
+        | AgentAction::ScreenshotWindow { .. } => AgentAbility::Screenshot,
         AgentAction::MouseMove { .. }
+        | AgentAction::FocusWindow { .. }
         | AgentAction::MouseClick { .. }
         | AgentAction::MouseDrag { .. }
         | AgentAction::Scroll { .. } => AgentAbility::Mouse,
@@ -1677,11 +1746,22 @@ fn audit_action(action: &AgentAction, size: Option<ImageSize>) -> (AuditAction, 
         AgentAction::SendFile { len, .. } => (AuditAction::SendFile { bytes: *len }, None),
         AgentAction::SetClipboardImage { .. } => (AuditAction::SetClipboardImage { size }, None),
         AgentAction::ListWindows => (AuditAction::ListWindows { count: None }, None),
+        AgentAction::ScreenshotWindow { .. } => (AuditAction::ScreenshotWindow { size }, None),
+        AgentAction::FocusWindow { .. } => (AuditAction::FocusWindow, None),
     }
 }
 
 fn failed(error: &PlatformError) -> AgentResult {
     AgentResult::Failed(cap(&error.to_string(), MAX_REASON_LEN))
+}
+
+/// [`failed`] for a window tool: a window the platform wouldn't list is refused as
+/// [`AgentRefusal::NoSuchWindow`].
+fn window_failed(error: &PlatformError) -> AgentResult {
+    match error {
+        PlatformError::NoSuchWindow => AgentResult::Refused(AgentRefusal::NoSuchWindow),
+        _ => failed(error),
+    }
 }
 
 /// `text` cut to at most `max` bytes at a character boundary, with control characters

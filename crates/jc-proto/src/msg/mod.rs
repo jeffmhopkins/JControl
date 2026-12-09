@@ -20,7 +20,7 @@ pub use agent::{
     Agent, AgentAction, AgentRefusal, AgentReply, AgentRequest, AgentText, AgentWindow,
     ApprovedAgent, ApprovedMachine, MAX_AGENT_CLIPBOARD_LEN, MAX_AGENT_FILE_NAME_LEN,
     MAX_AGENT_WINDOWS, MAX_CHORD_KEYS, MAX_SCREENSHOT_LEN, MAX_TYPED_TEXT_LEN, MAX_WINDOW_TEXT_LEN,
-    MonitorPoint, SCREENSHOT_CHUNK_LEN, ScreenshotChunk, ScreenshotStart,
+    MonitorPoint, SCREENSHOT_CHUNK_LEN, ScreenshotChunk, ScreenshotStart, WindowPlace,
 };
 pub use agent_link::{
     AgentLinkHello, AgentLinkOpen, LinkMismatch, MAX_LINK_NAME_LEN, MAX_RELEASE_LEN,

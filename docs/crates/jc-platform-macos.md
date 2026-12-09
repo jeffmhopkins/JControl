@@ -68,7 +68,8 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   `Denied`. Swallowing needs an active tap, which macOS allows only with Accessibility;
   with Input Monitoring alone the tap listens, and a request to swallow is answered with
   `CaptureLost`. The callback never waits (R-INPUT-002): whether to swallow and whether the
-  pointer is hidden are atomics, and a new sink comes through a channel it drains.
+  pointer is hidden are atomics, and a new sink comes through a channel it drains. A panic
+  in it passes the event rather than unwinding into Core Graphics.
   `route.rs` decodes each event and routes it by the same rules as Windows, so a key or
   button comes up where it went down: a modifier is down while its side's bit is set (its
   flag on a keyboard without side bits), Caps Lock's one flags change is a press and a
@@ -141,5 +142,7 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   their application. Their bounds, in points, are placed in pixels from the origin of the
   display each is mostly on, by that display's scale, as the monitor list places
   monitors (`src/screen/layout.rs`), so a window's pixels within its monitor are that
-  monitor's screenshot pixels on a Retina display too. A display mirroring another is left
-  out. Nothing is kept between calls.
+  monitor's screenshot pixels on a Retina display too. Each window's id is its
+  `kCGWindowNumber` (`CGWindowID`, ADR-0025). `screenshot_window` and `focus_window` answer
+  `Unsupported` on a Mac for now. A display mirroring another is left out. Nothing is kept
+  between calls.

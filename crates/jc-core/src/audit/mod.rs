@@ -83,6 +83,14 @@ pub enum AuditAction {
         /// The number of windows, or `None` when none were listed (refused or failed).
         count: Option<u32>,
     },
+    /// `screenshot_window`, with the image's size once one was taken; never the window's
+    /// title, program or id (ADR-0025).
+    ScreenshotWindow {
+        /// The image's size, or `None` when none was taken (refused or failed).
+        size: Option<ImageSize>,
+    },
+    /// `focus_window`; never the window's title, program or id (ADR-0025).
+    FocusWindow,
 }
 
 /// Where the request was aimed.

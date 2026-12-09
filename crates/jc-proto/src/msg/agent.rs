@@ -97,14 +97,36 @@ pub struct AgentWindow {
     pub width: u32,
     /// Its height in pixels, cut to that monitor.
     pub height: u32,
+    /// The target's own id for it (ADR-0025): the `HWND` on Windows, the `XID` on X11, the
+    /// `CGWindowID` on macOS. The same while the window exists; it means nothing on
+    /// another PC. [`AgentAction::ScreenshotWindow`] and [`AgentAction::FocusWindow`] name
+    /// a window by it.
+    pub window: u64,
+}
+
+/// Where the image a [`AgentAction::ScreenshotWindow`] returns lies (ADR-0025): the window's
+/// whole rectangle, its top-left corner given in the pixels of the monitor it is mostly on,
+/// with the image's own width and height. A pixel `(px, py)` of the image is the point
+/// `(x + px, y + py)` of that monitor, which may lie off it where the window does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct WindowPlace {
+    /// The index, in the target's [`Monitors`] list, of the monitor it is mostly on.
+    pub monitor: u16,
+    /// Its left edge, in pixels from that monitor's left edge; negative when it starts left
+    /// of it.
+    pub x: i32,
+    /// Its top edge, in pixels from that monitor's top edge; negative when it starts above
+    /// it.
+    pub y: i32,
 }
 
 impl fmt::Debug for AgentWindow {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "AgentWindow {{ monitor {}: {}x{} at ({}, {}), focused: {}, title: {} bytes, \
-             program: {} bytes }}",
+            "AgentWindow {{ window {}, monitor {}: {}x{} at ({}, {}), focused: {}, title: {} \
+             bytes, program: {} bytes }}",
+            self.window,
             self.monitor,
             self.width,
             self.height,
@@ -214,6 +236,19 @@ pub enum AgentAction {
     /// [`AgentReply::Windows`] (ADR-0022). Needs the screenshots switch, since a title can
     /// say as much as the window shows.
     ListWindows,
+    /// One still image of one window's own pixels, even where other windows cover it,
+    /// answered with an [`AgentReply::WindowScreenshot`] and its chunks (ADR-0025). Needs
+    /// the screenshots switch.
+    ScreenshotWindow {
+        /// The window's id from [`AgentWindow::window`].
+        window: u64,
+    },
+    /// Restores a window if it is minimized and brings it to the front with the keyboard
+    /// focus (ADR-0025). An act: needs the mouse switch, since a click on it does the same.
+    FocusWindow {
+        /// The window's id from [`AgentWindow::window`].
+        window: u64,
+    },
 }
 
 impl AgentAction {
@@ -223,8 +258,11 @@ impl AgentAction {
     pub const fn ability(&self) -> Option<AgentRefusal> {
         match self {
             Self::ListMonitors => None,
-            Self::Screenshot { .. } | Self::ListWindows => Some(AgentRefusal::ScreenshotsOff),
+            Self::Screenshot { .. } | Self::ListWindows | Self::ScreenshotWindow { .. } => {
+                Some(AgentRefusal::ScreenshotsOff)
+            }
             Self::MouseMove { .. }
+            | Self::FocusWindow { .. }
             | Self::MouseClick { .. }
             | Self::MouseDrag { .. }
             | Self::Scroll { .. } => Some(AgentRefusal::MouseOff),
@@ -282,6 +320,9 @@ pub enum AgentRefusal {
     FilesOff,
     /// The target's "Agents from other machines on my network" switch is off (ADR-0024).
     NetworkOff,
+    /// The request names a window the target wouldn't list now, nor one of those minimized
+    /// (ADR-0025): it closed, or it is one an agent isn't shown.
+    NoSuchWindow,
 }
 
 impl AgentRefusal {
@@ -298,7 +339,11 @@ impl AgentRefusal {
             Self::ClipboardOff => Some("Clipboard"),
             Self::FilesOff => Some("Files"),
             Self::NetworkOff => Some("Agents from other machines on my network"),
-            Self::NotApproved | Self::StoppedByUser | Self::NoSuchMonitor | Self::TooLarge => None,
+            Self::NotApproved
+            | Self::StoppedByUser
+            | Self::NoSuchMonitor
+            | Self::TooLarge
+            | Self::NoSuchWindow => None,
         }
     }
 }
@@ -312,6 +357,7 @@ impl fmt::Display for AgentRefusal {
             Self::NotApproved => "this agent is not approved on that PC",
             Self::StoppedByUser => "the user took control back on that PC",
             Self::NoSuchMonitor => "that PC has no such monitor, or the point is off it",
+            Self::NoSuchWindow => "that PC has no such window: list its windows again",
             _ => "the request is over a limit",
         })
     }
@@ -399,6 +445,14 @@ pub enum AgentReply {
         id: u32,
         /// The windows, topmost first, at most [`MAX_AGENT_WINDOWS`].
         windows: Vec<AgentWindow>,
+    },
+    /// A window's screenshot begins, in answer to [`AgentAction::ScreenshotWindow`]
+    /// (ADR-0025); its [`Agent::ScreenshotChunk`]s follow, as a monitor's do.
+    WindowScreenshot {
+        /// The image's size and length, and the request it answers.
+        start: ScreenshotStart,
+        /// Where the image lies on the target's monitors.
+        place: WindowPlace,
     },
 }
 
@@ -500,6 +554,12 @@ mod tests {
             },
             AgentAction::SetClipboardImage { len: 4 },
             AgentAction::ListWindows,
+            AgentAction::ScreenshotWindow {
+                window: 0x0003_04a2,
+            },
+            AgentAction::FocusWindow {
+                window: u64::from(u32::MAX) + 1,
+            },
         ];
         for (id, action) in (1..).zip(actions) {
             round_trip(&Agent::Request(AgentRequest { id, agent, action }));
@@ -521,6 +581,7 @@ mod tests {
             AgentRefusal::ClipboardOff,
             AgentRefusal::FilesOff,
             AgentRefusal::NetworkOff,
+            AgentRefusal::NoSuchWindow,
         ];
         for refusal in refusals {
             round_trip(&Agent::Reply(AgentReply::Refused { id: 9, refusal }));
@@ -563,6 +624,19 @@ mod tests {
             id: 7,
             windows: vec![window()],
         }));
+        round_trip(&Agent::Reply(AgentReply::WindowScreenshot {
+            start: ScreenshotStart {
+                id: 8,
+                width: 1296,
+                height: 736,
+                len: 4,
+            },
+            place: WindowPlace {
+                monitor: 1,
+                x: -8,
+                y: 12,
+            },
+        }));
     }
 
     fn window() -> AgentWindow {
@@ -575,6 +649,7 @@ mod tests {
             y: 20,
             width: 1280,
             height: 720,
+            window: 0x0003_04a2,
         }
     }
 
@@ -582,8 +657,8 @@ mod tests {
     fn a_window_never_debugs_its_title() {
         assert_eq!(
             format!("{:?}", window()),
-            "AgentWindow { monitor 1: 1280x720 at (10, 20), focused: true, title: 14 bytes, \
-             program: 11 bytes }"
+            "AgentWindow { window 197794, monitor 1: 1280x720 at (10, 20), focused: true, \
+             title: 14 bytes, program: 11 bytes }"
         );
     }
 
@@ -592,6 +667,23 @@ mod tests {
         assert_eq!(
             AgentAction::ListWindows.ability(),
             Some(AgentRefusal::ScreenshotsOff)
+        );
+    }
+
+    #[test]
+    fn a_window_screenshot_needs_screenshots_and_focusing_one_needs_the_mouse() {
+        assert_eq!(
+            AgentAction::ScreenshotWindow { window: 1 }.ability(),
+            Some(AgentRefusal::ScreenshotsOff)
+        );
+        assert_eq!(
+            AgentAction::FocusWindow { window: 1 }.ability(),
+            Some(AgentRefusal::MouseOff)
+        );
+        assert_eq!(AgentRefusal::NoSuchWindow.switch(), None);
+        assert_eq!(
+            AgentRefusal::NoSuchWindow.to_string(),
+            "that PC has no such window: list its windows again"
         );
     }
 
