@@ -1,5 +1,5 @@
 # release: builds JControl's Windows installer and Ubuntu .deb from main and attaches them to
-# a GitHub release (M7-4, ADR-0013). Started by hand only (Actions > release > Run workflow),
+# a GitHub release (M7-4, ADR-0026), with the Mac .zip when the run asks for it (M10-16). Started by hand only (Actions > release > Run workflow),
 # with the tag the release will get, by ops once the maintainer asks for that release
 # (docs/agents/project-instructions.md). With `publish` on, the default, the release is
 # published, which creates the tag on the commit built here; with it off, it stays a draft.
@@ -11,10 +11,21 @@
 # - `headless` builds the headless `jcontrol mcp --remote` (ADR-0024), statically linked for
 #   x86-64 Linux with musl and no desktop feature, giving jcontrol-headless-<version>-x86_64-linux
 #   and its .sha256, so another project can install a pinned version with no Rust toolchain.
+# - `macos`, only with `macos` on, builds jcontrol for Apple Silicon and runs
+#   packaging/macos/build.sh, giving JControl-<version>-macos-arm64.zip: JControl.app signed with
+#   the self-signed certificate (ADR-0026). Its key and certificate are the MACOS_SIGNING_IDENTITY
+#   secret of the `release-macos` environment, which deploys from main only, so no branch can
+#   read it. ADR-0023 keeps every Mac file out of releases until a Mac passes the M10 demos
+#   (M10-18): until then, leave `macos` off for a release.
 # - `draft` checks the tag against the workspace version, takes the notes from
 #   docs/releases/<version>.md, creates the draft with every file and, with `publish` on,
 #   publishes it once every file is attached. It is the only job with write access, and it runs
 #   nothing it built: it uploads the files as data.
+#
+# With `dry_run` on, the run may start from any branch, builds every file it would attach and
+# keeps them as workflow artifacts, and creates no tag or release: `draft` doesn't run. The
+# `macos` job then uses no environment, never reads the signing secret, and signs with a
+# throwaway identity that build.sh makes and deletes.
 #
 # Every job checks out the same commit, main's head when the run starts, and the build jobs have
 # a read-only token. Editing this file is a maintainer-only change.
@@ -40,12 +51,22 @@ on:
         required: true
         type: boolean
         default: true
+      macos:
+        description: "Also build and attach the signed Mac .zip (ADR-0023: not before M10-18 passes)"
+        required: true
+        type: boolean
+        default: false
+      dry_run:
+        description: "Dry run: build the files from any branch, keep them as artifacts, create no release"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: release
+  group: release${{ inputs.dry_run && '-dry-run' || '' }}
   cancel-in-progress: false
 
 env:
@@ -70,8 +91,11 @@ jobs:
         env:
           REF: ${{ github.ref }}
           SHA: ${{ github.sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          if [ "$REF" != refs/heads/main ]; then
+          if [ "$DRY_RUN" = true ]; then
+            echo "::notice::Dry run from $REF: builds the files, creates no release."
+          elif [ "$REF" != refs/heads/main ]; then
             echo "::error::Run the release workflow from main, not $REF."; exit 1
           fi
           version="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version *= *"\([^"]*\)".*/\1/p' Cargo.toml)"
@@ -228,8 +252,48 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # ADR-0026: JControl.app in a .zip, signed with the self-signed certificate. Only a run from
+  # main (check refuses any other ref unless it's a dry run) gets the release-macos environment
+  # and its secret; a dry run gets neither, and build.sh signs with a throwaway identity.
+  macos:
+    needs: check
+    if: inputs.macos
+    runs-on: macos-latest
+    timeout-minutes: 60
+    environment: ${{ !inputs.dry_run && 'release-macos' || '' }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/rust-setup
+        with:
+          cache-name: release-macos
+      - name: Build jcontrol
+        run: cargo build --release --locked -p jcontrol --target aarch64-apple-darwin
+      - name: Build, sign and zip JControl.app
+        env:
+          MACOS_SIGNING_IDENTITY: ${{ !inputs.dry_run && secrets.MACOS_SIGNING_IDENTITY || '' }}
+          JC_MACOS_DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: packaging/macos/build.sh target/aarch64-apple-darwin/release/jcontrol dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos
+          path: dist/JControl-${{ needs.check.outputs.version }}-macos-arm64.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  # Runs once every file the run asked for is built; the Mac job counts only when `macos` is on.
   draft:
-    needs: [check, installer, ubuntu, headless]
+    needs: [check, installer, ubuntu, headless, macos]
+    if: >-
+      !cancelled() && !inputs.dry_run
+      && needs.installer.result == 'success'
+      && needs.ubuntu.result == 'success'
+      && needs.headless.result == 'success'
+      && (inputs.macos && needs.macos.result == 'success' || !inputs.macos && needs.macos.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create the draft release and upload its files
@@ -273,6 +337,7 @@ jobs:
           VERSION: ${{ needs.check.outputs.version }}
           PRERELEASE: ${{ inputs.prerelease }}
           PUBLISH: ${{ inputs.publish }}
+          MACOS: ${{ inputs.macos }}
         run: |
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             echo "::error::A release named $TAG already exists; delete the draft or pick another tag."; exit 1
@@ -282,11 +347,14 @@ jobs:
           fi
           flags=(--draft --target "$SHA" --title "JControl $TAG" --notes-file notes.md)
           if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
-          gh release create "$TAG" --repo "$REPO" "${flags[@]}" \
-            "dist/JControl-$VERSION-setup.exe" \
-            "dist/jcontrol_${VERSION}-1_amd64.deb" \
-            "dist/jcontrol-headless-${VERSION}-x86_64-linux" \
+          files=(
+            "dist/JControl-$VERSION-setup.exe"
+            "dist/jcontrol_${VERSION}-1_amd64.deb"
+            "dist/jcontrol-headless-${VERSION}-x86_64-linux"
             "dist/jcontrol-headless-${VERSION}-x86_64-linux.sha256"
+          )
+          if [ "$MACOS" = true ]; then files+=("dist/JControl-$VERSION-macos-arm64.zip"); fi
+          gh release create "$TAG" --repo "$REPO" "${flags[@]}" "${files[@]}"
           # Published only after every file is attached, so a failed upload leaves a draft,
           # never a release missing a file.
           if [ "$PUBLISH" = true ]; then
@@ -300,4 +368,5 @@ jobs:
             echo "- JControl-$VERSION-setup.exe"
             echo "- jcontrol_${VERSION}-1_amd64.deb"
             echo "- jcontrol-headless-${VERSION}-x86_64-linux and its .sha256"
+            if [ "$MACOS" = true ]; then echo "- JControl-$VERSION-macos-arm64.zip"; fi
           } >> "$GITHUB_STEP_SUMMARY"
