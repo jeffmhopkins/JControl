@@ -166,7 +166,7 @@ On Wayland, an app can't see a drag leaving the screen, so the pointer crosses b
 stay behind; dragging files onto a Wayland PC works. On Wayland, the first start explains
 the two questions the desktop asks before JControl may use the mouse and keyboard; Xorg
 asks nothing. Some hardware runs on real PCs are still to come, Xorg's and KDE Plasma's
-most of all ([release notes](docs/releases/0.1.7.md#limits)). Only Ubuntu is packaged.
+most of all ([release notes](docs/releases/0.1.8.md#limits)). Only Ubuntu is packaged.
 
 **macOS** 14 or later on Apple Silicon, as a menu bar app
 ([macOS support](docs/design/macos.md)), is an **untested preview**. Since 0.1.6, releases
@@ -272,12 +272,12 @@ binary in a signed `JControl.app` ([Mac packaging](packaging/macos/README.md)).
 <!-- @section
 -->
 
-The latest alpha is [0.1.7](docs/releases/0.1.7.md). It covers pairing, sharing the mouse,
+The latest alpha is [0.1.8](docs/releases/0.1.8.md). It covers pairing, sharing the mouse,
 keyboard and clipboard (files included), file drag and drop, the Layout page, start at
 sign-in, the two installers, one-click updates, the About page, and optional control by an
 AI agent over MCP, including seeing and focusing a single window, on Windows and Ubuntu,
-from one of your PCs or another machine on your network ([above](#mcp)). It also carries a
-Mac download as an untested preview ([Platforms](#platforms)). Every release is in the
+from one of your PCs or another machine on your network ([above](#mcp)), and on Windows the
+lock screen and admin prompts through an opt-in helper. It also carries a Mac download as an untested preview ([Platforms](#platforms)). Every release is in the
 [release notes](docs/releases/README.md), and [CHANGELOG.md](CHANGELOG.md) sums them up.
 Next is the beta (M8): every feature across two Windows PCs and one Ubuntu PC, when outside
 contributions open ([CONTRIBUTING.md](CONTRIBUTING.md)).
