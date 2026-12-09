@@ -90,6 +90,9 @@ BrandingText "${APP} ${VERSION}"
 
 ; The wizard: welcome, progress, finish.
 !define MUI_ABORTWARNING
+; The installer and uninstaller show the app's own icon, the one built into jcontrol.exe.
+!define MUI_ICON "${__FILEDIR__}\jcontrol.ico"
+!define MUI_UNICON "${__FILEDIR__}\jcontrol.ico"
 !define MUI_WELCOMEPAGE_TITLE "Install ${APP} ${VERSION}"
 !define MUI_WELCOMEPAGE_TEXT "${APP} shares one mouse, keyboard and clipboard between your PCs.$\r$\n$\r$\nIt installs for your Windows account only, in $INSTDIR. Windows then asks once for admin permission to let your other PCs connect to ${APP} through its firewall. If ${APP} is running, setup closes it first.$\r$\n$\r$\nPress Install to continue."
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeShow

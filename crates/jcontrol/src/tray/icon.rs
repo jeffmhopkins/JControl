@@ -110,6 +110,71 @@ fn segment(px: f32, py: f32, a: (f32, f32), b: (f32, f32)) -> f32 {
     (dx * dx + dy * dy).sqrt()
 }
 
+/// The sizes `packaging/windows/jcontrol.ico` holds: those Windows asks for in Explorer, the
+/// Start menu, the taskbar and Settings > Apps, at 100% to 200% scaling.
+#[cfg(test)]
+const ICO_SIZES: [u32; 8] = [16, 20, 24, 32, 40, 48, 64, 256];
+
+/// The app icon as a Windows `.ico` file, one 32-bit bitmap per size, with straight alpha
+/// and an AND mask that marks the fully transparent pixels. `crates/jcontrol/build.rs`
+/// embeds the checked-in file in jcontrol.exe, and the installer uses it for itself.
+#[cfg(test)]
+fn ico(fill: [u8; 3]) -> Vec<u8> {
+    let images: Vec<Vec<u8>> = ICO_SIZES.iter().map(|&s| dib(&app_icon(s, fill))).collect();
+    let mut out = Vec::new();
+    out.extend_from_slice(&[0, 0, 1, 0]);
+    out.extend_from_slice(&(images.len() as u16).to_le_bytes());
+    let mut offset = 6 + 16 * images.len();
+    for (&size, image) in ICO_SIZES.iter().zip(&images) {
+        // A width or height of 256 is written as 0.
+        let side = (size % 256) as u8;
+        out.extend_from_slice(&[side, side, 0, 0]);
+        out.extend_from_slice(&1u16.to_le_bytes());
+        out.extend_from_slice(&32u16.to_le_bytes());
+        out.extend_from_slice(&(image.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(offset as u32).to_le_bytes());
+        offset += image.len();
+    }
+    for image in images {
+        out.extend_from_slice(&image);
+    }
+    out
+}
+
+/// One icon image: a BITMAPINFOHEADER whose height counts the colour rows and the mask's,
+/// then the BGRA rows and the 1-bit mask rows, each bottom-up.
+#[cfg(test)]
+fn dib(img: &Rgba) -> Vec<u8> {
+    let size = img.size as usize;
+    let mask_row = size.div_ceil(32) * 4;
+    let image_bytes = size * size * 4 + mask_row * size;
+    let mut out = Vec::with_capacity(40 + image_bytes);
+    for field in [40, img.size, img.size * 2] {
+        out.extend_from_slice(&field.to_le_bytes());
+    }
+    out.extend_from_slice(&1u16.to_le_bytes());
+    out.extend_from_slice(&32u16.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&(image_bytes as u32).to_le_bytes());
+    out.extend_from_slice(&[0; 16]);
+    let rows = || img.pixels.chunks(size * 4).rev();
+    for row in rows() {
+        for p in row.chunks(4) {
+            out.extend_from_slice(&[p[2], p[1], p[0], p[3]]);
+        }
+    }
+    for row in rows() {
+        let mut bits = vec![0u8; mask_row];
+        for (x, p) in row.chunks(4).enumerate() {
+            if p[3] == 0 {
+                bits[x / 8] |= 0x80 >> (x % 8);
+            }
+        }
+        out.extend_from_slice(&bits);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -162,5 +227,40 @@ mod tests {
         assert!((segment(3.0, 0.0, (-1.0, 0.0), (1.0, 0.0)) - 2.0).abs() < 1e-6);
         assert!(rounded_box(0.0, 0.0, 2.0, 2.0, 0.5) < 0.0);
         assert!((rounded_box(3.0, 0.0, 2.0, 2.0, 0.5) - 1.0).abs() < 1e-6);
+    }
+
+    /// The checked-in `.ico` is the app icon in the light theme's accent, as the window and
+    /// packaging/linux/jcontrol.svg show it. After changing the mark, rewrite the file with
+    /// `JCONTROL_WRITE_ICO=1 cargo test -p jcontrol windows_icon_file`.
+    #[test]
+    fn the_windows_icon_file_is_the_app_icon() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../packaging/windows/jcontrol.ico");
+        let want = ico([0x0a, 0x5c, 0xff]);
+        if std::env::var_os("JCONTROL_WRITE_ICO").is_some() {
+            std::fs::write(&path, &want).expect("write jcontrol.ico");
+        }
+        let have = std::fs::read(&path).expect("read packaging/windows/jcontrol.ico");
+        assert!(
+            have == want,
+            "packaging/windows/jcontrol.ico isn't the app icon: rewrite it with \
+             JCONTROL_WRITE_ICO=1 cargo test -p jcontrol windows_icon_file"
+        );
+    }
+
+    #[test]
+    fn an_icon_image_is_a_bottom_up_bitmap_with_a_mask() {
+        let img = app_icon(16, [10, 92, 255]);
+        let d = dib(&img);
+        assert_eq!(d.len(), 40 + 16 * 16 * 4 + 4 * 16);
+        assert_eq!(&d[4..12], &[16, 0, 0, 0, 32, 0, 0, 0]);
+        // The first colour row is the image's last: its middle is the tile's blue.
+        let mid = 40 + 8 * 4;
+        assert_eq!(&d[mid..mid + 4], &[255, 92, 10, 255]);
+        // The mask marks the transparent corners of the bottom row, and nothing of a middle
+        // row, which the tile fills edge to edge.
+        let mask = 40 + 16 * 16 * 4;
+        assert_eq!((d[mask] & 0x80, d[mask + 1] & 0x01), (0x80, 0x01));
+        assert_eq!(&d[mask + 8 * 4..mask + 8 * 4 + 2], &[0, 0]);
     }
 }
