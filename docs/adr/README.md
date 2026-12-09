@@ -50,4 +50,5 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0022](0022-agent-regions-and-windows.md) | Agent control over MCP: regions and windows | maintainer | superseded by ADR-0024 |
 | [ADR-0023](0023-macos-support.md) | Product scope and platforms: macOS | maintainer | accepted |
 | [ADR-0024](0024-network-agents.md) | Agent control over MCP: agents on other machines on the LAN | maintainer | accepted |
+| [ADR-0025](0025-agent-window-capture-and-focus.md) | Agent control over MCP: window capture and focus | maintainer | proposed |
 <!-- @generated end adr-index -->
