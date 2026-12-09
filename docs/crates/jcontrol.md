@@ -93,7 +93,7 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
   - `src/ui/pages/mcp.rs`: the MCP page (ADR-0019): "Allow agents to control this PC",
     then, dimmed until it is on, the screenshot, mouse, keyboard, "Paste text", "Receive
     files" (ADR-0019) switches, then the "Where agents may connect from" card with "Agents on
-    my other PCs" and "Agents from other machines on my network" (ADR-0024), the paired
+    my other PCs" and "Agents from other machines on my network" (ADR-0025), the paired
     agents (a network agent "on <machine> · <address>") with Remove behind a confirm, the Agent pairing switch
     with its two-minute countdown (off once an agent pairs), and the latest log entries.
     The paired agents' line says approval keeps out other people and other PCs, not
@@ -274,7 +274,7 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     error, is also noted with its reason and time in `agent-connections.log` beside the
     audit log (started over at 256 KiB), since the Windows window has no stderr.
     An agent paired here before launchers were recorded counts as not paired, so it pairs
-    again. Network agents (ADR-0024) come over `Peers::take_agent_links` instead and are
+    again. Network agents (ADR-0025) come over `Peers::take_agent_links` instead and are
     served by `serve_network`: they need "Agents from other machines on my network" (else
     `NetworkOff`, and turning it off closes every open link), must connect from the machine
     they were approved from (else refused and logged as `wrong_machine`), and are named
@@ -285,7 +285,9 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     over that PC's session, every peer message from one sending task so a screenshot's
     chunks stay in order. The page's switches are saved through the pairing store, its list
     shows when each agent last acted here (from the audit log), and its log shows the
-    latest entries (a window list as "Listed <n> windows on <PC>", never their titles) in the PC's time zone (`jiff`), re-read at most once a second; entries
+    latest entries (a window list as "Listed <n> windows on <PC>", a window's screenshot as
+    "Screenshot of a window on <PC>" and a focus as "Brought a window to the front on <PC>",
+    never their titles) in the PC's time zone (`jiff`), re-read at most once a second; entries
     past the log's retention are pruned hourly. While an agent is in control the window
     shows the banner and border and the Windows tray the dot. The capture's relay passes
     each local event to `agents::user_input`, which never waits (R-INPUT-002): a key, a

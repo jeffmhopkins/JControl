@@ -32,7 +32,7 @@ pub use clipboard::{Clipboard, ClipboardChanged, ClipboardContent};
 pub use displays::{Displays, DisplaysChanged};
 pub use dragdrop::DragDrop;
 pub use inject::{HeldInput, InputInject};
-pub use screen::{DesktopWindow, NO_WINDOW_LIST, ScreenCapture, Screenshot};
+pub use screen::{DesktopWindow, NO_WINDOW_LIST, ScreenCapture, Screenshot, WindowShot};
 pub use sink::{Sink, sink};
 
 /// Why a platform call failed.
@@ -47,6 +47,14 @@ pub enum PlatformError {
     /// Capture was not started, or was stopped.
     #[error("capture is not running")]
     NotRunning,
+    /// The window an agent named isn't one it would be listed now, nor one of those
+    /// minimized (ADR-0025): it closed, or it is one an agent isn't shown.
+    #[error("no such window")]
+    NoSuchWindow,
+    /// The window an agent asked to capture is minimized, so it has nothing drawn to capture
+    /// (ADR-0025).
+    #[error("window is minimized")]
+    Minimized,
     /// An OS call failed.
     #[error("{op} failed: {message}")]
     Os {

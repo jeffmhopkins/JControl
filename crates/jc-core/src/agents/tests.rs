@@ -1415,6 +1415,7 @@ fn desktop_window(title: &str, x: i32, y: i32) -> crate::platform::DesktopWindow
         origin: Position { x, y },
         width: 800,
         height: 600,
+        id: 0x0003_04a2,
     }
 }
 
@@ -1441,6 +1442,7 @@ fn a_relayed_window_list_arrives_in_monitor_pixels_and_logs_only_its_count() {
             y: 100,
             width: 800,
             height: 600,
+            window: 0x0003_04a2,
         }])
     );
     let logged = target.audit.entries().expect("log reads");
@@ -1507,6 +1509,7 @@ fn a_peers_window_list_over_the_limits_fails() {
         y: 0,
         width: 1,
         height: 1,
+        window: 1,
     };
     let mut answer = Vec::new();
     host.service.received(
@@ -1524,6 +1527,195 @@ fn a_peers_window_list_over_the_limits_fails() {
             "the other PC sent a bad window list"
         ))]
     );
+}
+
+// ---- window capture and focus (ADR-0025) ----
+
+#[test]
+fn a_relayed_window_screenshot_arrives_whole_with_its_place() {
+    let (mut host, mut target) = connected_pair(ALL_ON, ALL_ON);
+    let png: Vec<u8> = (0..SCREENSHOT_CHUNK_LEN + 10)
+        .map(|i| u8::try_from(i % 251).expect("small"))
+        .collect();
+    // Mostly on the left monitor, its frame starting 8 pixels above it.
+    target.screen.answer_window(Ok(crate::platform::WindowShot {
+        shot: Screenshot {
+            width: 816,
+            height: 616,
+            png: png.clone(),
+        },
+        origin: Position { x: -1808, y: -8 },
+    }));
+    let result = relayed(
+        &mut host,
+        &mut target,
+        AgentAction::ScreenshotWindow {
+            window: 0x0003_04a2,
+        },
+        Instant::now(),
+    );
+    assert_eq!(
+        result,
+        AgentResult::WindowShot {
+            shot: Screenshot {
+                width: 816,
+                height: 616,
+                png,
+            },
+            place: WindowPlace {
+                monitor: 0,
+                x: 112,
+                y: -8,
+            },
+        }
+    );
+    let logged = target.audit.entries().expect("log reads");
+    assert_eq!(logged.len(), 1);
+    assert_eq!(
+        logged[0].action,
+        AuditAction::ScreenshotWindow {
+            size: Some(ImageSize {
+                width: 816,
+                height: 616
+            })
+        }
+    );
+    assert_eq!(logged[0].target.monitor, None);
+}
+
+#[test]
+fn a_window_screenshot_needs_the_screenshots_switch_and_a_window_that_is_shown() {
+    let now = Instant::now();
+    let mut off = pc(
+        HOST,
+        &[],
+        AgentSwitches {
+            screenshots: false,
+            ..ALL_ON
+        },
+        Some(HOST),
+    );
+    let (result, _) = local(&mut off, AgentAction::ScreenshotWindow { window: 1 }, now);
+    assert_eq!(result, AgentResult::Refused(AgentRefusal::ScreenshotsOff));
+
+    let mut on = pc(HOST, &[], ALL_ON, Some(HOST));
+    on.screen.answer_window(Err(PlatformError::Minimized));
+    let (result, _) = local(&mut on, AgentAction::ScreenshotWindow { window: 1 }, now);
+    assert_eq!(
+        result,
+        AgentResult::Failed(String::from("window is minimized"))
+    );
+    // With nothing to answer, the fake knows no such window.
+    let (result, _) = local(&mut on, AgentAction::ScreenshotWindow { window: 2 }, now);
+    assert_eq!(result, AgentResult::Refused(AgentRefusal::NoSuchWindow));
+    let logged = on.audit.entries().expect("log reads");
+    assert_eq!(logged.len(), 2);
+    assert!(
+        logged
+            .iter()
+            .all(|e| e.action == AuditAction::ScreenshotWindow { size: None }
+                && e.outcome == AuditOutcome::Failed)
+    );
+}
+
+#[test]
+fn a_window_off_every_monitor_fails_and_says_so() {
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    host.screen.answer_window(Ok(crate::platform::WindowShot {
+        shot: Screenshot {
+            width: 10,
+            height: 10,
+            png: Vec::new(),
+        },
+        origin: Position { x: 9000, y: 9000 },
+    }));
+    let (result, _) = local(
+        &mut host,
+        AgentAction::ScreenshotWindow { window: 1 },
+        Instant::now(),
+    );
+    assert_eq!(
+        result,
+        AgentResult::Failed(String::from("the window is on no monitor"))
+    );
+}
+
+#[test]
+fn focusing_a_window_is_an_act_behind_the_mouse_switch() {
+    let now = Instant::now();
+    let mut off = pc(
+        HOST,
+        &[],
+        AgentSwitches {
+            mouse: false,
+            ..ALL_ON
+        },
+        Some(HOST),
+    );
+    let (result, out) = local(&mut off, AgentAction::FocusWindow { window: 9 }, now);
+    assert_eq!(result, AgentResult::Refused(AgentRefusal::MouseOff));
+    assert!(off.screen.focused().is_empty());
+    assert!(
+        !out.iter()
+            .any(|o| matches!(o, Output::ControlStarted { .. }))
+    );
+    let logged = off.audit.entries().expect("log reads");
+    assert_eq!(logged[0].action, AuditAction::FocusWindow);
+    assert_eq!(logged[0].outcome, AuditOutcome::Refused(AgentSwitch::Mouse));
+
+    let mut on = pc(HOST, &[], ALL_ON, Some(HOST));
+    let (result, out) = local(&mut on, AgentAction::FocusWindow { window: 9 }, now);
+    assert_eq!(result, AgentResult::Done);
+    assert_eq!(on.screen.focused(), vec![9]);
+    // It takes control, so the banner shows and the user's own input ends it.
+    assert!(
+        out.iter()
+            .any(|o| matches!(o, Output::ControlStarted { agent, .. } if *agent == AGENT))
+    );
+    assert_eq!(on.service.controlled_by(), Some(AGENT));
+    let logged = on.audit.entries().expect("log reads");
+    assert_eq!(logged[0].action, AuditAction::FocusWindow);
+    assert_eq!(logged[0].outcome, AuditOutcome::Done);
+
+    // Once the user takes control back, focusing is refused like any act.
+    on.service.user_input(now, &mut Vec::new());
+    let (result, _) = local(&mut on, AgentAction::FocusWindow { window: 9 }, now);
+    assert_eq!(result, AgentResult::Refused(AgentRefusal::StoppedByUser));
+    assert_eq!(on.screen.focused(), vec![9]);
+}
+
+#[test]
+fn focusing_a_window_that_went_away_or_that_windows_refuses_fails() {
+    let now = Instant::now();
+    let mut host = pc(HOST, &[], ALL_ON, Some(HOST));
+    host.screen.fail_focus(Some(PlatformError::NoSuchWindow));
+    let (result, _) = local(&mut host, AgentAction::FocusWindow { window: 9 }, now);
+    assert_eq!(result, AgentResult::Refused(AgentRefusal::NoSuchWindow));
+    host.screen.fail_focus(Some(PlatformError::Os {
+        op: "SetForegroundWindow",
+        message: String::from("the foreground lock refused"),
+    }));
+    let (result, _) = local(&mut host, AgentAction::FocusWindow { window: 9 }, now);
+    assert_eq!(
+        result,
+        AgentResult::Failed(String::from(
+            "SetForegroundWindow failed: the foreground lock refused"
+        ))
+    );
+}
+
+#[test]
+fn a_relayed_focus_reaches_the_target() {
+    let (mut host, mut target) = connected_pair(ALL_ON, ALL_ON);
+    let result = relayed(
+        &mut host,
+        &mut target,
+        AgentAction::FocusWindow { window: 41 },
+        Instant::now(),
+    );
+    assert_eq!(result, AgentResult::Done);
+    assert_eq!(target.screen.focused(), vec![41]);
+    assert!(host.screen.focused().is_empty());
 }
 
 // ---- network agents (ADR-0024) ----
