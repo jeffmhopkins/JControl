@@ -1658,6 +1658,7 @@ dependencies = [
  "windows-registry",
  "windows-result",
  "zbus",
+ "zeroize",
  "zruntime",
 ]
 

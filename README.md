@@ -168,6 +168,7 @@ and macOS isn't supported.
 |---|---|---|
 | **Windows 10 or 11**, 64-bit | `JControl-<version>-setup.exe`: installs for your account only; one admin prompt adds its firewall rule | [Windows](docs/USER-GUIDE.md#install) |
 | **Ubuntu**, current release, 64-bit | `jcontrol_<version>-1_amd64.deb` | [Ubuntu](docs/USER-GUIDE.md#install) |
+| **An AI agent's machine** on your network, any 64-bit Linux, no desktop needed | `jcontrol-headless-<version>-x86_64-linux` and its `.sha256` | [Agents](docs/USER-GUIDE.md#mcp) |
 
 1. **Download** the file for each PC from the
    [releases page](https://github.com/jeffmhopkins/JControl/releases). Neither is signed,

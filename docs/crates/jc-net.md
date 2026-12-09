@@ -27,7 +27,11 @@ depends_on = ["ADR-0014"]
 - **Identity** (`src/identity/`): on first run, an ECDSA P-384 key pair and a self-signed
   certificate (`rcgen`), both kept in the OS credential store (R-SEC-001) and loaded on every
   later run: Windows Credential Manager through `keyring-core`, and the Secret Service through
-  `secret-service` 6, since `keyring`'s Linux store still pulls in unmaintained `zbus` 5 crates. A malformed stored entry is an error, never replaced, since a new
+  `secret-service` 6, since `keyring`'s Linux store still pulls in unmaintained `zbus` 5 crates.
+  Both are behind the default `os-store` feature; the workspace depends on jc-net without it,
+  and only `jcontrol`'s `desktop` build turns it on, so the headless `jcontrol mcp --remote`
+  links no keyring client and hands `Identity::open` its own file store instead (ADR-0024).
+  Without the feature `OsKeyStore` answers that the build has no credential store. A malformed stored entry is an error, never replaced, since a new
   certificate would change the PC's id. The one exception is an older P-256 identity (stored
   encoding version 1): the transport no longer accepts P-256, so it is replaced with a new
   P-384 one, and that PC's pairings have to be made again: `Identity::open` says so

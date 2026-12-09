@@ -143,6 +143,9 @@ there. Pairings last through restarts: paired PCs find each other again by thems
 To pair another PC, pair it the same way: **Discoverable** and **Nearby PCs** stay at the
 bottom of **Pairing**.
 
+Once an AI agent is paired ([MCP](#mcp)), **Pairing** also lists it under **Paired agents**,
+between your PCs and **Nearby PCs**, with the PC it runs on.
+
 **Removing a pairing.** On **Pairing**, press **Remove** next to the PC and confirm. This
 ends the pairing on both PCs; to use them together again, pair them again.
 
@@ -163,6 +166,10 @@ other PCs, so every PC crosses at the same edges, and it stays after a restart.
 Until you first move a PC, they sit in a row, left to right, in the order of their
 fingerprints: the PC whose fingerprint comes first (`0` to `9`, then `A` to `F`) is on the
 left. A newly paired PC joins to the right of the rest until you move it.
+
+Each paired AI agent shows as a small badge under the monitors of the PC it runs on. A long
+name is cut short; hover over the badge to see it whole. An
+agent on a machine that isn't one of your PCs is named on a line under the drawing.
 
 <a id="use"></a>
 ## Use it
@@ -241,6 +248,24 @@ banner names the agent with its machine, and the log records the machine's name 
 If the agent and the PC run different JControl versions, both refuse, naming the two
 versions.
 
+**Install the agent side on Linux.** Each release has
+`jcontrol-headless-<version>-x86_64-linux`, a single program for any 64-bit Linux, with a
+`.sha256` file beside it. Download both, check the sum, and make it runnable:
+
+```sh
+sha256sum -c jcontrol-headless-<version>-x86_64-linux.sha256
+install -m 755 jcontrol-headless-<version>-x86_64-linux ~/.local/bin/jcontrol
+```
+
+With the PC offering to pair, `jcontrol mcp --remote --list` lists it with its short
+fingerprint and colour squares, to compare with its **This PC** page. The agent's MCP client
+starts `jcontrol mcp --remote "<PC name>" --name "<agent name>"`; on the first start the
+prompt appears on that PC, and the agent's log shows the fingerprint it should show. Its keys
+are files in `~/.config/jcontrol/`, or in the folder the `JCONTROL_KEY_DIR` variable names,
+readable by your account only: it refuses to start if another user could read them, and says
+which file to fix. Anyone who copies them can act as the agent until you remove it on the
+MCP page.
+
 **Add JControl to the agent.** The agent starts JControl's MCP server itself, with the
 command `jcontrol mcp`. For Claude Desktop on Windows, open **Settings › Developer › Edit
 Config** and add JControl to `claude_desktop_config.json`, with your own user name in the
@@ -310,7 +335,8 @@ and the size of a screenshot or image, how many characters were typed or pasted,
 large a sent file was, or how many windows were listed, never the picture, the text, the
 file's name or content, or a window's title.
 
-**Remove an agent.** Press **Remove** beside it on the **MCP** page. It's removed on all your
+**Remove an agent.** Press **Remove** beside it on the **MCP** page, or under **Paired
+agents** on **Pairing**. It's removed on all your
 PCs, and its key is never accepted again; to use the agent again, pair it again.
 
 **What to keep in mind.**

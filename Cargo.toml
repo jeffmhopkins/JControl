@@ -17,7 +17,8 @@ publish = false
 [workspace.dependencies]
 # Workspace crates, so every crate names its siblings the same way.
 jc-proto = { path = "crates/jc-proto" }
-jc-net = { path = "crates/jc-net" }
+# Without `os-store`: only `jcontrol`'s desktop build turns on the OS credential store (ADR-0024).
+jc-net = { path = "crates/jc-net", default-features = false }
 jc-discovery = { path = "crates/jc-discovery" }
 jc-transfer = { path = "crates/jc-transfer" }
 jc-core = { path = "crates/jc-core" }

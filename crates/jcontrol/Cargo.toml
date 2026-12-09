@@ -12,13 +12,13 @@ publish.workspace = true
 jc-proto.workspace = true
 jc-net.workspace = true
 jc-discovery.workspace = true
-jc-transfer.workspace = true
+jc-transfer = { workspace = true, optional = true }
 jc-core.workspace = true
 jc-mcp.workspace = true
 # The settings window (ADR-0014). Default features off: no wgpu (glow is enough), and no
 # default_fonts, whose Ubuntu font is under a licence ADR-0011 doesn't list; the window
 # ships its own Figtree and Geist Mono from assets/ (OFL-1.1).
-eframe = { version = "0.38.0", default-features = false, features = ["glow", "wayland", "x11"] }
+eframe = { version = "0.38.0", default-features = false, features = ["glow", "wayland", "x11"], optional = true }
 # M1-9 pairing wiring: the core thread runs jc-core's Peers on the tokio runtime jc-net and
 # jc-core already use, on two workers so sessions run on while the core waits on the
 # credential store; its errors are typed like the rest of the workspace.
@@ -28,11 +28,11 @@ thiserror.workspace = true
 # item dialog on Windows, the desktop portal's FileChooser on Linux, over rfd's own D-Bus
 # client, so no GTK. The `wayland` feature only parents the dialog to a window, which the
 # wiring has none of.
-rfd = { version = "0.18.0", default-features = false, features = ["xdg-portal"] }
+rfd = { version = "0.18.0", default-features = false, features = ["xdg-portal"], optional = true }
 # M9-6: the MCP page's activity log shows each entry's time in the PC's own time zone. Already
 # in the tree through rmcp; `tz-system` reads the zone from the OS, and on Windows, which has
 # no zoneinfo files, the bundled tz database names it (Unlicense OR MIT).
-jiff = { version = "1.1.0", default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
+jiff = { version = "1.1.0", default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"], optional = true }
 # One-click updates (ADR-0021): a blocking HTTPS client for the releases API and the download,
 # on rustls with the OS's own root certificates (rustls-native-certs, Apache-2.0 OR ISC OR
 # MIT) rather than webpki-roots or rustls-platform-verifier, which bring in CDLA-licensed
@@ -40,12 +40,15 @@ jiff = { version = "1.1.0", default-features = false, features = ["std", "tz-sys
 # uses, so no second crypto library. `sha2` checks the download against GitHub's digest;
 # `serde_json` reads the API's answer and `semver` orders versions. All but ureq and
 # rustls-native-certs were already in the tree.
-ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider"] }
-rustls-native-certs = "0.8"
-rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider"], optional = true }
+rustls-native-certs = { version = "0.8", optional = true }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"], optional = true }
 sha2.workspace = true
-serde_json = "1"
-semver = "1"
+serde_json = { version = "1", optional = true }
+semver = { version = "1", optional = true }
+# ADR-0024: the headless agent's key files are read into buffers zeroed on drop, as jc-net and
+# jc-mcp already do with keys (Apache-2.0 OR MIT, already in the tree).
+zeroize = "1.8"
 
 # M2-7: the input wiring's tests run on jc-core's in-memory platform fakes.
 [dev-dependencies]
@@ -55,36 +58,67 @@ jc-core = { workspace = true, features = ["fakes"] }
 tempfile = "3.27.0"
 
 [target.'cfg(windows)'.dependencies]
-jc-platform-windows.workspace = true
+jc-platform-windows = { workspace = true, optional = true }
 # The Windows tray icon (ADR-0014). The Linux tray is M5-5's, so the GTK backend stays off.
-tray-icon = { version = "0.27.0", default-features = false }
+tray-icon = { version = "0.27.0", default-features = false, optional = true }
 # M1-9: the pairings' tag secrets in Credential Manager, through the store jc-net already
 # uses for the identity.
-keyring-core = "1.1"
-windows-native-keyring-store = "1.1"
+keyring-core = { version = "1.1", optional = true }
+windows-native-keyring-store = { version = "1.1", optional = true }
 # M7-1: the Run key entry that starts JControl at sign-in. Microsoft's safe registry API
 # (MIT OR Apache-2.0) keeps this crate free of `unsafe`; it shares `windows-link` 0.2 with
 # the crates already locked. `windows-result` names its error type.
-windows-registry = "0.6.1"
-windows-result = "0.4.1"
+windows-registry = { version = "0.6.1", optional = true }
+windows-result = { version = "0.4.1", optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-jc-platform-linux.workspace = true
+jc-platform-linux = { workspace = true, optional = true }
 # M5-5: the Linux tray speaks StatusNotifierItem and dbusmenu over zbus 6 itself, since
 # `tray-icon`'s Linux backend pulls in `ksni` (Unlicense) and `zbus` 5, and the Secret Service
 # store uses `secret-service` 6, as jc-net already does (src/linux/mod.rs says why).
-zbus = { version = "6", default-features = false, features = ["default-rt", "service"] }
-zruntime = { version = "0.2", default-features = false, features = ["runtime", "helper"] }
-secret-service = { version = "6", default-features = false, features = ["crypto-rust", "rt-default"] }
-serde.workspace = true
+zbus = { version = "6", default-features = false, features = ["default-rt", "service"], optional = true }
+zruntime = { version = "0.2", default-features = false, features = ["runtime", "helper"], optional = true }
+secret-service = { version = "6", default-features = false, features = ["crypto-rust", "rt-default"], optional = true }
+serde = { workspace = true, optional = true }
 # M5-6: the Wayland wiring opens `ashpd`'s session-bus connection off any tokio runtime, so
 # zbus drives it for the life of the process (src/wire/linux.rs says why). Already in the
 # tree through jc-platform-linux, with the same features.
-ashpd = { workspace = true, features = ["remote_desktop", "screencast"] }
+ashpd = { workspace = true, features = ["remote_desktop", "screencast"], optional = true }
 
 # The tray's tests serve it over a socket pair, with no bus (src/linux/tray.rs).
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 zbus = { version = "6", default-features = false, features = ["default-rt", "service", "p2p"] }
+
+# ADR-0024: `desktop` is the tray app, its settings window and the local `jcontrol mcp`, with
+# the OS credential store. Without it (`--no-default-features`), the binary is only the
+# headless `jcontrol mcp --remote`: no display, tray or keyring libraries, for a machine on
+# the LAN that runs no JControl desktop.
+[features]
+default = ["desktop"]
+desktop = [
+    "jc-net/os-store",
+    "dep:jc-transfer",
+    "dep:eframe",
+    "dep:rfd",
+    "dep:jiff",
+    "dep:ureq",
+    "dep:rustls-native-certs",
+    "dep:rustls",
+    "dep:serde_json",
+    "dep:semver",
+    "dep:jc-platform-windows",
+    "dep:tray-icon",
+    "dep:keyring-core",
+    "dep:windows-native-keyring-store",
+    "dep:windows-registry",
+    "dep:windows-result",
+    "dep:jc-platform-linux",
+    "dep:zbus",
+    "dep:zruntime",
+    "dep:secret-service",
+    "dep:serde",
+    "dep:ashpd",
+]
 
 [lints]
 workspace = true
