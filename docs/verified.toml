@@ -114,6 +114,9 @@ stamp = { hash = "b3:74718ac1916bb954", by = "agent:m10-6-builder", note = "depe
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
+["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
+stamp = { hash = "b3:9a56002884d35bac", by = "agent:builder-M10-9", note = "Re-read after merging main. This branch: the jc-platform-macos row names the pasteboard clipboard. The merge changed the jc-platform-macos package doc (mirrored displays) and jc-core/jc-proto/jc-net/jcontrol package docs for the Command and Ctrl swap (#212); none changes what a crate owns in this table" }
+
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:491c1870000db4d0", by = "agent:planner-macos", note = "Earlier: this branch swaps the ADR-0020 clipboard citation for ADR-0023 (same decision). Merge of main (#199 never restart elevated, #202, #203): re-read; table rows still match the crate overviews; holds" }
 
@@ -644,6 +647,9 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 
 ["CRATE-JC-PLATFORM-LINUX#x11-drag"."file:crates/jc-platform-linux/src/x11/drag/uri.rs"]
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."body"]
+stamp = { hash = "b3:9a56002884d35bac", by = "agent:builder-M10-9", note = "Re-read after merging main. This branch: Owns lists the clipboard, Depends on names png, tiff, objc2-foundation and objc2-app-kit, and the Clipboard bullet matches src/clipboard. The merge (#214) only adds mirrored displays being left out to the Monitors bullet, which matches displays.rs; the rest holds" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
