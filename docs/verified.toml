@@ -114,6 +114,9 @@ stamp = { hash = "b3:74718ac1916bb954", by = "agent:m10-6-builder", note = "depe
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
+["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
+stamp = { hash = "b3:25500b64f56df5f2", by = "agent:builder-M10-8", note = "#222 only changes how injection handles a refused post. Merge of main (#217): the jc-platform-macos row now also lists ScreenCaptureKit screenshots and the window list; matches the overview" }
+
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:491c1870000db4d0", by = "agent:planner-macos", note = "Earlier: this branch swaps the ADR-0020 clipboard citation for ADR-0023 (same decision). Merge of main (#199 never restart elevated, #202, #203): re-read; table rows still match the crate overviews; holds" }
 
@@ -644,6 +647,9 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 
 ["CRATE-JC-PLATFORM-LINUX#x11-drag"."file:crates/jc-platform-linux/src/x11/drag/uri.rs"]
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."body"]
+stamp = { hash = "b3:25500b64f56df5f2", by = "agent:builder-M10-8", note = "#222: Injection bullet says a refused post puts the event builder back (EventBuilder::post_with). Merge of main (#217 screenshots): its Screen bullet and Owns line came in clean beside Injection; holds" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
