@@ -45,7 +45,8 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   Scroll Lock and Pause read as F13 to F15, one way only. Fn has no scan code. Swapping
   Command and Ctrl is `jc-core`'s (M10-6).
 - **Monitors** (`src/displays.rs`, `src/geometry.rs`): `MacDisplays` implements `Displays`
-  from `CGGetActiveDisplayList`, each display placed by `CGDisplayBounds` (points, top-left
+  from `CGGetActiveDisplayList`, leaving out a display that mirrors another
+  (`CGDisplayMirrorsDisplay`), each display placed by `CGDisplayBounds` (points, top-left
   origin) and sized in pixels; its origin is scaled by its own pixels per point, which is
   exact while the displays share a scale. The main display is primary and listed first,
   then left to right. A display is named "Built-in Display" or "Display" and its place,

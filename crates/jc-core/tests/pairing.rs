@@ -165,11 +165,13 @@ async fn paired() -> (Pc, Pc) {
     let prompt = discoverable.prompt().await;
     discoverable.peers.answer(prompt.id, true).expect("answers");
     asked.await.expect("task").expect("paired");
+    // Each session names the platform the other PC said it runs: this build's, on both.
+    let ours = jc_proto::msg::Platform::ours();
     discoverable
-        .wait_for(|e| matches!(e, Event::Connected { .. }))
+        .wait_for(|e| matches!(e, Event::Connected { platform, .. } if *platform == ours))
         .await;
     asker
-        .wait_for(|e| matches!(e, Event::Connected { .. }))
+        .wait_for(|e| matches!(e, Event::Connected { platform, .. } if *platform == ours))
         .await;
     (asker, discoverable)
 }
@@ -436,6 +438,7 @@ async fn unpairing_on_one_side_ends_it_on_both_and_the_other_refuses_from_then_o
                 fingerprint: discoverable.id(),
                 name: String::from("Office-PC"),
                 last_address: Some(discoverable.addr()),
+                swap_command_ctrl: true,
             },
             &TagSecret::from_bytes([1; 32]),
         )

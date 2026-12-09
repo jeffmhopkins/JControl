@@ -51,16 +51,23 @@
 //! all the same, sent before the peer heard, is answered with [`Input::Leave`], which sends
 //! that pointer home.
 //!
+//! **Command and Ctrl.** While this PC's keyboard drives a peer of the other kind, one a Mac
+//! and the other not, Command and Ctrl swap on their way to it, unless that peer's switch is
+//! off ([`swap`], ADR-0023).
+//!
 //! **Races.** An [`Input::Enter`] always wins: a PC away at a peer, or controlled by another
 //! one, first tells that PC with [`Input::Leave`] and then takes the new controller. Two PCs
 //! that cross into each other at once therefore both end up at home. A session that opens or
 //! closes resets whatever this PC had with that peer: away, the pointer comes home where it
 //! left; controlled, everything injected is released and the pointer is this PC's again.
 
+pub mod swap;
 #[cfg(test)]
 mod tests;
 
 use std::collections::{HashSet, VecDeque};
+
+use jc_proto::msg::Platform;
 
 use jc_proto::msg::{
     Button, ButtonEvent, Input, KeyEvent, Monitor, PointerMotion, Position, Press, ScanCode, Wheel,
@@ -69,6 +76,7 @@ use jc_proto::msg::{
 use crate::layout::{Layout, Side};
 use crate::platform::CapturedEvent;
 use crate::settings::Fingerprint;
+use swap::KeySwap;
 
 /// How many of the pointer moves this PC injected are remembered, to recognise their echo
 /// from the local capture. A capture reports injected motion as a position like any other
@@ -255,6 +263,8 @@ pub struct Crossing {
     /// While [`Holder::Here`], where a peer's pointer left this PC's pointer, hidden until
     /// it moves ([module docs](self)).
     left_behind: Option<Position>,
+    /// Command and Ctrl for the keys going to peers.
+    keys: KeySwap,
 }
 
 impl Crossing {
@@ -273,7 +283,37 @@ impl Crossing {
             paused: false,
             paused_peers: HashSet::new(),
             left_behind: None,
+            keys: KeySwap::new(Platform::ours()),
         }
+    }
+
+    /// The same state machine on a PC running `platform`, rather than this build's own.
+    #[must_use]
+    pub fn on_platform(mut self, platform: Platform) -> Self {
+        self.keys = KeySwap::new(platform);
+        self
+    }
+
+    /// The platform this PC runs.
+    #[must_use]
+    pub const fn platform(&self) -> Platform {
+        self.keys.mine()
+    }
+
+    /// `peer` runs `platform`, as it said behind its hello. Call it as its session opens.
+    pub fn set_peer_platform(&mut self, peer: Fingerprint, platform: Platform) {
+        self.keys.set_platform(peer, platform);
+    }
+
+    /// Turns `peer`'s Command and Ctrl switch on or off. It is on until turned off.
+    pub fn set_command_ctrl_swap(&mut self, peer: Fingerprint, on: bool) {
+        self.keys.set_on(peer, on);
+    }
+
+    /// Whether Command and Ctrl swap on their way to `peer` now.
+    #[must_use]
+    pub fn swaps_command_ctrl(&self, peer: &Fingerprint) -> bool {
+        self.keys.swaps(peer)
     }
 
     /// Whether this PC paused sharing.
@@ -360,7 +400,9 @@ impl Crossing {
         let input = match event {
             CapturedEvent::Motion(motion) => Input::Motion(motion),
             CapturedEvent::Wheel(wheel) => Input::Wheel(wheel),
-            CapturedEvent::Key(key) if self.pressed.key(key) => Input::Key(key),
+            CapturedEvent::Key(key) if self.pressed.key(key) => {
+                Input::Key(self.keys.going_to(&peer, key))
+            }
             CapturedEvent::Button(button) if self.pressed.button(button) => Input::Button(button),
             CapturedEvent::PointerAt(at) => {
                 self.take_echo(at);
@@ -504,6 +546,7 @@ impl Crossing {
                     input: Input::Leave(self.home_point()),
                 });
                 self.pressed.clear();
+                self.keys.clear();
             }
             Holder::Controlled { by, at: here } => {
                 effects.push(Effect::ReleaseInjected);
@@ -534,6 +577,7 @@ impl Crossing {
         effects: &mut Vec<Effect>,
     ) {
         self.pressed.clear();
+        self.keys.clear();
         let landing = self.layout.pc(&peer).and_then(|pc| {
             let x = i64::from(at.x) + i64::from(pc.offset().x);
             let y = i64::from(at.y) + i64::from(pc.offset().y);
@@ -568,6 +612,7 @@ impl Crossing {
         self.holder = Holder::Here;
         self.left_behind = None;
         self.pressed.clear();
+        self.keys.clear();
         effects.push(Effect::ApplyVisibility);
         self.move_to(at, effects);
         self.last_at = Some(at);

@@ -288,6 +288,33 @@ impl PairingStore {
         self.save(&settings)
     }
 
+    /// Turns a paired PC's Command and Ctrl switch on or off, and saves if that changed it.
+    ///
+    /// # Errors
+    ///
+    /// [`PairingError::NotPaired`] if it isn't paired; [`StoreError::Save`] if the file can't
+    /// be written, in which case the switch is restored.
+    pub fn set_command_ctrl_swap(
+        &self,
+        fingerprint: &Fingerprint,
+        on: bool,
+    ) -> Result<(), StoreError> {
+        let mut settings = self.write();
+        let before = settings
+            .paired_pc(fingerprint)
+            .map(|pc| pc.swap_command_ctrl)
+            .ok_or(PairingError::NotPaired(*fingerprint))?;
+        if before == on {
+            return Ok(());
+        }
+        settings.set_command_ctrl_swap(fingerprint, on)?;
+        if let Err(e) = self.save(&settings) {
+            settings.set_command_ctrl_swap(fingerprint, before)?;
+            return Err(e);
+        }
+        Ok(())
+    }
+
     /// The tag secret shared with a paired PC.
     ///
     /// # Errors

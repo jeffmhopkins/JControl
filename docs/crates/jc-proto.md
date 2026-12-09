@@ -35,7 +35,11 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
 - `msg::hello`: `Hello` and `HelloRefused` open every connection. Each side sends its
   `PROTOCOL_VERSION`; a side that doesn't speak the other's answers `HelloRefused`, and
   both show a message naming the two versions. Both messages, and their positions 0 and 1
-  in `Message`, are frozen so any two versions can read them.
+  in `Message`, are frozen so any two versions can read them. Right behind its `Hello` each
+  side sends `Message::Platform`: `Windows`, `Linux` (any other desktop too) or `Mac`
+  (`Platform::ours`), so a Mac knows when Command and Ctrl swap
+  ([ADR-0023](../adr/0023-macos-support.md)). It is a message of its own so the hello stays
+  frozen.
 - `msg::pairing`: the request (name, fingerprint), approve, decline and unpair. They carry
   no trust by themselves ([R-NET-003](../RULES.md#R-NET-003)).
 - `msg::input`: pointer motion (a relative move), buttons, the wheel (in 120ths of a notch,
