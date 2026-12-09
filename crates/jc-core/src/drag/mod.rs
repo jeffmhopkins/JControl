@@ -104,7 +104,7 @@ impl<D: DragDrop> FileDrag<D> {
         let mut dropped = None;
         match before {
             Holder::Away { .. } => dropped = self.while_away(event, after),
-            Holder::Here | Holder::Controlled { .. } => {
+            Holder::Here => {
                 if let CapturedEvent::Button(button) = event {
                     match button.press {
                         Press::Down if !self.held.contains(&button.button) => {
@@ -173,7 +173,7 @@ impl<D: DragDrop> FileDrag<D> {
                         to: peer,
                         files: carried.files,
                     }),
-                    Holder::Here | Holder::Controlled { .. } => None,
+                    Holder::Here => None,
                 }
             }
             CapturedEvent::Key(key) if key.key == ESCAPE && key.press == Press::Down => {
