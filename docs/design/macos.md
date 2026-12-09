@@ -60,33 +60,36 @@ platform, so a Mac knows when to swap Command and Ctrl.
 | LAN discovery | mDNS-SD next to the system's `mDNSResponder` | Local Network, from `NSLocalNetworkUsageDescription` and `NSBonjourServices` (`_jcontrol._udp`) in `Info.plist` | The application firewall, when on, asks once to accept incoming connections |
 | MCP channel | the existing Unix socket (`0600`), in a folder only the user can open | none | Binding an agent to its launcher reads the parent process through `libproc` |
 | Updates | [ADR-0021](../adr/0021-updates-from-github-releases.md)'s check and digest, then swap the `.app` and relaunch | none | Refuse a bundle whose signature isn't the running app's. Needs an ADR that supersedes ADR-0021 |
-| Packaging | an `.app` bundle in a `.zip`, signed with the self-signed certificate | Gatekeeper's "Open Anyway", once per download | Needs an ADR that supersedes [ADR-0013](../adr/0013-distribution-and-compatibility.md) |
+| Packaging | an `.app` bundle in a `.zip`, signed with the self-signed certificate | Gatekeeper's "Open Anyway", once per download | [ADR-0026](../adr/0026-mac-release-file.md); built by `packaging/macos/build.sh` |
 
 <a id="signing"></a>
 ## Signing and notarization
 <!-- @section
-depends_on = ["ADR-0023", "ADR-0013"]
+depends_on = ["ADR-0023", "ADR-0026"]
 -->
 
 Apple Silicon runs only signed code, and macOS keeps every permission grant (Input
 Monitoring, Accessibility, Screen Recording) and the Keychain's trust against the app's
 signature. Three ways to sign:
 
-| | Ad-hoc | Self-signed certificate (proposed) | Developer ID, notarized |
+| | Ad-hoc | Self-signed certificate (chosen) | Developer ID, notarized |
 |---|---|---|---|
 | Cost and accounts | none | none | the paid Apple Developer Program and an Apple account |
 | First launch of a download | blocked until "Open Anyway" in Privacy & Security | the same | opens normally |
 | Permissions after an update | asked again every update | kept | kept |
 | What CI holds | nothing | the certificate's key, as a release secret | the Developer ID key and a notary credential |
 
-The self-signed route keeps ADR-0013's "nothing paid" and makes updates quiet. Its cost is
+The self-signed route keeps "nothing paid" ([ADR-0026](../adr/0026-mac-release-file.md)) and
+makes updates quiet. Its cost is
 one "Open Anyway" per download, and a lost key means every Mac user grants the permissions
 again. The M10-3 spike confirmed on the hosted runner that two builds signed this way share
 one designated requirement: the bundle id and the certificate's own hash
 (`certificate leaf = H"..."`). So the certificate, not just its key, must never change: it
-is made once with a long life and kept with its key as a release secret. Its `test-macos`
-test keeps checking this, and `packaging/macos/` holds the `Info.plist` and LaunchAgent
-templates it checked. Switching to Developer ID later is one
+is made once with a long life and kept with its key in a secret of the `release-macos`
+environment, which only `main` can read. Its `test-macos` test keeps checking this.
+`packaging/macos/build.sh` builds, signs, verifies and zips the app from the `Info.plist`
+template, and its [runbook](../../packaging/macos/README.md#secret) has the maintainer's steps
+for the secret. Switching to Developer ID later is one
 new ADR and a packaging change; the code is the same.
 
 <a id="ci"></a>

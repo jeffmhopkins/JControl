@@ -2,14 +2,15 @@
 id = "ADR-0013"
 title = "Distribution and compatibility"
 kind = "adr"
-status = "accepted"
+status = "superseded"
+superseded_by = "ADR-0026"
 tier = "maintainer"
 -->
 
 # ADR-0013: Distribution and compatibility
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0026](0026-mac-release-file.md)
 <!-- @generated end adr-status -->
 
 > JControl ships free and unsigned on GitHub Releases, as alpha then beta, with no

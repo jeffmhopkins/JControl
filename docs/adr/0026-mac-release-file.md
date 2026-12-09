@@ -2,14 +2,14 @@
 id = "ADR-0026"
 title = "Distribution and compatibility: the Mac release file"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0026: Distribution and compatibility: the Mac release file
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > ADR-0013's decision, restated with one change: a release may also carry `JControl.app` in a
