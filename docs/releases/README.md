@@ -21,6 +21,7 @@ two Windows PCs and one Ubuntu PC, then **beta** ([ADR-0013](../adr/0013-distrib
 
 | Release | Stage |
 |---|---|
+| [0.1.5](0.1.5.md) | alpha |
 | [0.1.4](0.1.4.md) | alpha |
 | [0.1.3](0.1.3.md) | alpha |
 | [0.1.2](0.1.2.md) | alpha, not published |

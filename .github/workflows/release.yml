@@ -8,8 +8,11 @@
 #   packaging/windows/build.sh and Ubuntu's NSIS 3, giving JControl-<version>-setup.exe.
 # - `ubuntu` builds the .deb with cargo-deb from [package.metadata.deb] in
 #   crates/jcontrol/Cargo.toml, giving jcontrol_<version>-1_amd64.deb.
+# - `headless` builds the headless `jcontrol mcp --remote` (ADR-0024), statically linked for
+#   x86-64 Linux with musl and no desktop feature, giving jcontrol-headless-<version>-x86_64-linux
+#   and its .sha256, so another project can install a pinned version with no Rust toolchain.
 # - `draft` checks the tag against the workspace version, takes the notes from
-#   docs/releases/<version>.md, and creates the draft with both files. It is the only job with
+#   docs/releases/<version>.md, and creates the draft with every file. It is the only job with
 #   write access, and it runs nothing it built: it uploads the two files as data.
 #
 # Every job checks out the same commit, main's head when the run starts, and the build jobs have
@@ -175,8 +178,52 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # ADR-0024: the agent side for a machine with no JControl desktop. Statically linked, so it
+  # runs on any x86-64 Linux; checked to be static and to answer --version before upload.
+  headless:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/rust-setup
+        with:
+          cache-name: release-headless
+      - name: musl
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q musl-tools
+          rustup target add x86_64-unknown-linux-musl
+      - name: Build the headless binary
+        run: >-
+          cargo build --release --locked -p jcontrol --no-default-features
+          --target x86_64-unknown-linux-musl
+      - name: Check it, name it and sum it
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          name="jcontrol-headless-${VERSION}-x86_64-linux"
+          mkdir -p dist
+          cp target/x86_64-unknown-linux-musl/release/jcontrol "dist/$name"
+          strip "dist/$name"
+          file "dist/$name"
+          file "dist/$name" | grep -q 'statically linked\|static-pie linked'
+          test "$("dist/$name" --version 2>&1)" = "jcontrol $VERSION"
+          (cd dist && sha256sum "$name" > "$name.sha256" && cat "$name.sha256")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: headless
+          path: dist/jcontrol-headless-${{ needs.check.outputs.version }}-x86_64-linux*
+          if-no-files-found: error
+          retention-days: 7
+
   draft:
-    needs: [check, installer, ubuntu]
+    needs: [check, installer, ubuntu, headless]
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create the draft release and upload its files
@@ -230,11 +277,14 @@ jobs:
           if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
           gh release create "$TAG" --repo "$REPO" "${flags[@]}" \
             "dist/JControl-$VERSION-setup.exe" \
-            "dist/jcontrol_${VERSION}-1_amd64.deb"
+            "dist/jcontrol_${VERSION}-1_amd64.deb" \
+            "dist/jcontrol-headless-${VERSION}-x86_64-linux" \
+            "dist/jcontrol-headless-${VERSION}-x86_64-linux.sha256"
           {
             echo "Draft release $TAG created at $SHA with:"
             echo "- JControl-$VERSION-setup.exe"
             echo "- jcontrol_${VERSION}-1_amd64.deb"
+            echo "- jcontrol-headless-${VERSION}-x86_64-linux and its .sha256"
             echo
             echo "It stays a draft until the maintainer publishes it."
           } >> "$GITHUB_STEP_SUMMARY"

@@ -248,6 +248,24 @@ banner names the agent with its machine, and the log records the machine's name 
 If the agent and the PC run different JControl versions, both refuse, naming the two
 versions.
 
+**Install the agent side on Linux.** Each release has
+`jcontrol-headless-<version>-x86_64-linux`, a single program for any 64-bit Linux, with a
+`.sha256` file beside it. Download both, check the sum, and make it runnable:
+
+```sh
+sha256sum -c jcontrol-headless-<version>-x86_64-linux.sha256
+install -m 755 jcontrol-headless-<version>-x86_64-linux ~/.local/bin/jcontrol
+```
+
+With the PC offering to pair, `jcontrol mcp --remote --list` lists it with its short
+fingerprint and colour squares, to compare with its **This PC** page. The agent's MCP client
+starts `jcontrol mcp --remote "<PC name>" --name "<agent name>"`; on the first start the
+prompt appears on that PC, and the agent's log shows the fingerprint it should show. Its keys
+are files in `~/.config/jcontrol/`, or in the folder the `JCONTROL_KEY_DIR` variable names,
+readable by your account only: it refuses to start if another user could read them, and says
+which file to fix. Anyone who copies them can act as the agent until you remove it on the
+MCP page.
+
 **Add JControl to the agent.** The agent starts JControl's MCP server itself, with the
 command `jcontrol mcp`. For Claude Desktop on Windows, open **Settings › Developer › Edit
 Config** and add JControl to `claude_desktop_config.json`, with your own user name in the
