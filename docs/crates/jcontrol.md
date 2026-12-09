@@ -33,6 +33,12 @@ depends_on = ["ADR-0014", "ADR-0030", "ADR-0025"]
   doesn't know (`src/cli.rs`), which answer and exit without starting the tray app; the
   tray app itself never borrows it, so closing a terminal it was started from doesn't end
   it. `packaging/windows/build.sh` refuses a console-subsystem `jcontrol.exe`.
+- **Windows icon:** `build.rs` builds `packaging/windows/jcontrol.ico` into `jcontrol.exe` as
+  its icon group resource, written as a `.res` file the MSVC linker takes, so Explorer, the
+  Start menu entry, the taskbar and Settings > Apps show the app icon. The `.ico` holds
+  `app_icon` (`src/tray/icon.rs`) in the light accent at the sizes Windows asks for, from 16
+  to 256 pixels; a test there fails when the file and the drawing differ and says how to
+  rewrite it.
 - **Layout:**
   - `src/ui/theme/`: direction C, "Friendly", the look every page shares: the light and
     dark palettes, Figtree and Geist Mono, the rail's line icons, the widgets pages build
