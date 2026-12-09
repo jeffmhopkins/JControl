@@ -253,7 +253,7 @@ impl Router {
 
     /// Decides where `raw` goes. An event software posted, ours or another program's,
     /// always reaches the local apps, and only its pointer position is reported, while
-    /// input is local.
+    /// input is local, as [`CapturedEvent::InjectedAt`], so it never crosses an edge.
     pub fn route(&mut self, raw: Raw, injected: bool) -> Verdict {
         let pass = |report| Verdict { pass: true, report };
         let swallow = |report| Verdict {
@@ -262,7 +262,7 @@ impl Router {
         };
         if injected {
             return pass(match raw {
-                Raw::Move { at, .. } if !self.swallowing => Some(CapturedEvent::PointerAt(at)),
+                Raw::Move { at, .. } if !self.swallowing => Some(CapturedEvent::InjectedAt(at)),
                 _ => None,
             });
         }
@@ -514,7 +514,7 @@ mod tests {
         let mut router = Router::default();
         assert_eq!(
             router.route(moved(4, 4, (1.0, 0.0)), true),
-            passed(Some(CapturedEvent::PointerAt(Position { x: 4, y: 4 })))
+            passed(Some(CapturedEvent::InjectedAt(Position { x: 4, y: 4 })))
         );
         assert_eq!(router.route(left(Press::Down), true), passed(None));
         router.set_swallowing(true);

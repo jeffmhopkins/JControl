@@ -461,7 +461,7 @@ pub(crate) fn user_input(event: &CapturedEvent) {
         match event {
             // Each position goes on its own, so the service thread can match it against the
             // agent's moves; an unbounded std channel never waits.
-            CapturedEvent::PointerAt(at) => {
+            CapturedEvent::PointerAt(at) | CapturedEvent::InjectedAt(at) => {
                 let _ = notes.send(Note::Pointer(*at));
             }
             CapturedEvent::CaptureLost => {}
@@ -487,15 +487,13 @@ impl AgentWire {
                 from,
                 message: Message::Agent(message),
             } => Note::Received(*from, message.clone()),
-            // A paired PC's user is using this PC: an agent gives way.
+            // A paired PC's user is using this PC: an agent gives way. An `Active` alone
+            // doesn't count, since every PC hears every crossing; the input that follows one
+            // onto this PC does.
             Event::Received {
                 message:
                     Message::Input(
-                        Input::Enter(_)
-                        | Input::Motion(_)
-                        | Input::Button(_)
-                        | Input::Wheel(_)
-                        | Input::Key(_),
+                        Input::Motion(_) | Input::Button(_) | Input::Wheel(_) | Input::Key(_),
                     ),
                 ..
             } => {

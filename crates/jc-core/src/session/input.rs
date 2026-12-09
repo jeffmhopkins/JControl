@@ -516,9 +516,12 @@ where
 #[cfg(test)]
 mod tests {
     //! Two or three PCs' forwarding on the in-memory platform fakes, joined by an in-memory
-    //! network whose delivery order, losses and session resets each test picks. After each
-    //! scenario, exactly one PC shows each pointer, and each PC's platform state is the one
-    //! its own crossing needs.
+    //! network whose delivery order, losses and session resets each test picks. They play
+    //! the ways a user ends up with mice and keyboards on several PCs: plugged into one or
+    //! both, unplugged and plugged in again, moved between them, used at once. After each
+    //! scenario every PC agrees which one is active, the PC the pointer is on is the only one
+    //! not swallowing its input, nothing is left held, and every mouse and keyboard still
+    //! reaches every PC ([`Net::check`] and [`Net::probe`]).
 
     use std::collections::VecDeque;
 
@@ -559,6 +562,21 @@ mod tests {
     }
 
     const SHIFT: ScanCode = ScanCode(0x002A);
+    const LETTER: ScanCode = ScanCode(0x001E);
+    const CTRL: ScanCode = ScanCode(0x001D);
+    const ALT: ScanCode = ScanCode(0x0038);
+    const ESC: ScanCode = ScanCode(0x0001);
+
+    fn key(key: ScanCode, press: Press) -> CapturedEvent {
+        CapturedEvent::Key(KeyEvent { key, press })
+    }
+
+    fn left(press: Press) -> CapturedEvent {
+        CapturedEvent::Button(ButtonEvent {
+            button: Button::Left,
+            press,
+        })
+    }
 
     struct Pc {
         me: Fingerprint,
@@ -567,8 +585,16 @@ mod tests {
         inject: FakeInject,
         /// The last [`InputInject::set_pointer_shown`] the fake accepted.
         shown: bool,
-        /// Keys the fake injector holds down, from what it recorded.
-        held: Vec<ScanCode>,
+        /// Keys and buttons the fake injector holds down, from what it recorded.
+        held: Vec<Injected>,
+        /// Every key a peer's keyboard typed here, from what the injector recorded.
+        typed: Vec<ScanCode>,
+        /// Where the local pointer is, as the user's mouse and the injector put it.
+        pointer: Position,
+        /// Whether a mouse is plugged in.
+        mouse: bool,
+        /// Whether a keyboard is plugged in.
+        keyboard: bool,
     }
 
     impl Pc {
@@ -585,6 +611,10 @@ mod tests {
                 inject,
                 shown: false,
                 held: Vec::new(),
+                typed: Vec::new(),
+                pointer: pos(960, 540),
+                mouse: true,
+                keyboard: true,
             };
             pc.observe();
             pc
@@ -595,28 +625,44 @@ mod tests {
             for call in self.inject.take() {
                 match call {
                     Injected::PointerShown(shown) => self.shown = shown,
-                    Injected::Key(KeyEvent { key, press }) => match press {
-                        Press::Down if !self.held.contains(&key) => self.held.push(key),
-                        Press::Down => {}
-                        Press::Up => self.held.retain(|k| *k != key),
-                    },
+                    Injected::MoveTo(at) => self.pointer = at,
+                    Injected::Key(KeyEvent { key, press }) => {
+                        let down = Injected::Key(KeyEvent {
+                            key,
+                            press: Press::Down,
+                        });
+                        match press {
+                            Press::Down => {
+                                self.typed.push(key);
+                                if !self.held.contains(&down) {
+                                    self.held.push(down);
+                                }
+                            }
+                            Press::Up => self.held.retain(|k| *k != down),
+                        }
+                    }
+                    Injected::Button(ButtonEvent { button, press }) => {
+                        let down = Injected::Button(ButtonEvent {
+                            button,
+                            press: Press::Down,
+                        });
+                        match press {
+                            Press::Down if !self.held.contains(&down) => self.held.push(down),
+                            Press::Down => {}
+                            Press::Up => self.held.retain(|b| *b != down),
+                        }
+                    }
                     _ => {}
                 }
             }
         }
 
-        /// Whether this PC shows the pointer of the PC `owner`'s mouse: its owner shows it
-        /// while not hidden there, any other PC while it is kept shown there.
-        fn shows_pointer_of(&self, owner: Fingerprint) -> bool {
-            if self.me == owner {
-                // A pointer left behind at home is hidden only until its own mouse moves it,
-                // so it is in reach there: it counts as shown.
-                !self.capture.is_pointer_hidden()
-                    || matches!(self.forwarding.holder(), Holder::Here)
-            } else {
-                self.shown
-                    && matches!(self.forwarding.holder(), Holder::Controlled { by, .. } if by == owner)
-            }
+        fn holder(&self) -> Holder {
+            self.forwarding.holder()
+        }
+
+        fn crossing(&self) -> &Crossing {
+            self.forwarding.crossing()
         }
     }
 
@@ -624,6 +670,8 @@ mod tests {
     struct Net {
         pcs: Vec<Pc>,
         flight: Vec<(usize, usize, VecDeque<Input>)>,
+        /// Ordered pairs whose session is closed.
+        down: Vec<(usize, usize)>,
     }
 
     impl Net {
@@ -645,10 +693,15 @@ mod tests {
                         let mut out = Vec::new();
                         pc.forwarding.connected(*peer, &mut out);
                         assert!(out.is_empty());
+                        pc.observe();
                     }
                 }
             }
-            Self { pcs, flight }
+            Self {
+                pcs,
+                flight,
+                down: Vec::new(),
+            }
         }
 
         fn index(&self, who: Fingerprint) -> usize {
@@ -658,6 +711,9 @@ mod tests {
         fn post(&mut self, from: usize, out: Vec<Outgoing>) {
             for (to, input) in out {
                 let to = self.index(to);
+                if self.down.contains(&(from, to)) {
+                    continue;
+                }
                 let lane = self
                     .flight
                     .iter_mut()
@@ -667,11 +723,48 @@ mod tests {
             }
         }
 
+        /// The local capture of `pc` reports `event`, whatever is plugged in.
         fn captured(&mut self, pc: usize, event: CapturedEvent) {
             let mut out = Vec::new();
             self.pcs[pc].forwarding.captured(event, &mut out);
             self.pcs[pc].observe();
             self.post(pc, out);
+        }
+
+        /// `pc`'s mouse moves by `dx, dy`, if one is plugged in: swallowed, it is motion;
+        /// local, the pointer moves and the capture reports where, past the edge as the
+        /// Windows hook does.
+        fn mouse(&mut self, pc: usize, dx: i32, dy: i32) {
+            if !self.pcs[pc].mouse {
+                return;
+            }
+            if self.pcs[pc].capture.is_swallowing() {
+                self.captured(pc, CapturedEvent::Motion(PointerMotion { dx, dy }));
+            } else {
+                let at = self.pcs[pc].pointer;
+                let to = pos(at.x.saturating_add(dx), at.y.saturating_add(dy));
+                self.pcs[pc].pointer = pos(to.x.clamp(0, 1919), to.y.clamp(0, 1079));
+                self.captured(pc, CapturedEvent::PointerAt(to));
+            }
+        }
+
+        /// `pc`'s keyboard presses and releases `code`, if one is plugged in.
+        fn tap(&mut self, pc: usize, code: ScanCode) {
+            if !self.pcs[pc].keyboard {
+                return;
+            }
+            self.captured(pc, key(code, Press::Down));
+            self.captured(pc, key(code, Press::Up));
+        }
+
+        /// `Ctrl+Alt+Esc` on `pc`'s keyboard.
+        fn home_key(&mut self, pc: usize) {
+            for code in [CTRL, ALT, ESC] {
+                self.captured(pc, key(code, Press::Down));
+            }
+            for code in [ESC, ALT, CTRL] {
+                self.captured(pc, key(code, Press::Up));
+            }
         }
 
         /// Delivers the oldest message from `from` to `to`; returns whether there was one.
@@ -692,25 +785,25 @@ mod tests {
             true
         }
 
+        /// Delivers one message on a lane `seed` picks; returns whether there was one.
+        fn step(&mut self, seed: &mut u64) -> bool {
+            let busy: Vec<(usize, usize)> = self
+                .flight
+                .iter()
+                .filter(|(_, _, q)| !q.is_empty())
+                .map(|(f, t, _)| (*f, *t))
+                .collect();
+            if busy.is_empty() {
+                return false;
+            }
+            let pick = usize::try_from(next(seed) >> 33).expect("fits") % busy.len();
+            let (from, to) = busy[pick];
+            self.deliver(from, to)
+        }
+
         /// Delivers everything, each stream in order, the streams interleaved by `seed`.
         fn drain(&mut self, mut seed: u64) {
-            loop {
-                let busy: Vec<(usize, usize)> = self
-                    .flight
-                    .iter()
-                    .filter(|(_, _, q)| !q.is_empty())
-                    .map(|(f, t, _)| (*f, *t))
-                    .collect();
-                if busy.is_empty() {
-                    return;
-                }
-                seed = seed
-                    .wrapping_mul(6_364_136_223_846_793_005)
-                    .wrapping_add(1_442_695_040_888_963_407);
-                let pick = usize::try_from(seed >> 33).expect("fits") % busy.len();
-                let (from, to) = busy[pick];
-                self.deliver(from, to);
-            }
+            while self.step(&mut seed) {}
         }
 
         /// Drops everything in flight between `a` and `b`, and tells each its session with
@@ -720,6 +813,11 @@ mod tests {
                 if (*f == a && *t == b) || (*f == b && *t == a) {
                     q.clear();
                 }
+            }
+            self.down.retain(|pair| *pair != (a, b) && *pair != (b, a));
+            if !reconnect {
+                self.down.push((a, b));
+                self.down.push((b, a));
             }
             for (me, other) in [(a, b), (b, a)] {
                 let peer = self.pcs[other].me;
@@ -734,46 +832,119 @@ mod tests {
             }
         }
 
-        /// After everything is delivered: exactly one PC shows each PC's pointer, each PC's
-        /// platform is as its crossing needs, and the PCs agree on who controls whom.
-        fn check(&self) {
-            for owner in &self.pcs {
-                let showing: Vec<usize> = (0..self.pcs.len())
-                    .filter(|i| self.pcs[*i].shows_pointer_of(owner.me))
-                    .collect();
-                assert_eq!(
-                    showing.len(),
-                    1,
-                    "exactly one PC shows the pointer; holders: {:?}",
-                    self.pcs
-                        .iter()
-                        .map(|p| p.forwarding.holder())
-                        .collect::<Vec<_>>()
-                );
-            }
-            for pc in &self.pcs {
-                assert!(!pc.forwarding.needs_retry());
-                let want = pc.forwarding.crossing().visibility();
-                assert_eq!(pc.capture.is_swallowing(), want.swallow);
-                assert_eq!(pc.capture.is_pointer_hidden(), want.hidden);
-                assert_eq!(pc.shown, want.shown);
-                match pc.forwarding.holder() {
-                    Holder::Away { peer, .. } => {
-                        let other = &self.pcs[self.index(peer)];
-                        assert!(
-                            matches!(other.forwarding.holder(), Holder::Controlled { by, .. } if by == pc.me)
-                        );
-                    }
-                    Holder::Controlled { by, .. } => {
-                        let other = &self.pcs[self.index(by)];
-                        assert!(
-                            matches!(other.forwarding.holder(), Holder::Away { peer, .. } if peer == pc.me)
-                        );
-                    }
-                    Holder::Here => assert!(pc.held.is_empty(), "nothing left held"),
-                }
+        /// The PC `pc`'s input goes to: itself, or the active PC it is away at.
+        fn input_of(&self, pc: usize) -> usize {
+            match self.pcs[pc].holder() {
+                Holder::Here => pc,
+                Holder::Away { peer, .. } => self.index(peer),
             }
         }
+
+        /// After everything is delivered: the PCs agree on the active PC, every PC whose
+        /// input goes elsewhere sends it to that PC, which is active, each platform is as
+        /// its crossing needs, and nothing is held anywhere.
+        fn check(&self) {
+            let holders: Vec<Holder> = self.pcs.iter().map(Pc::holder).collect();
+            let stamps: Vec<_> = self.pcs.iter().map(|p| p.crossing().stamp()).collect();
+            let all_up = self.down.is_empty();
+            if all_up && stamps.iter().any(Option::is_some) {
+                assert!(
+                    stamps.windows(2).all(|w| w[0] == w[1]),
+                    "every PC holds the same activation: {stamps:?}"
+                );
+            }
+            for (i, pc) in self.pcs.iter().enumerate() {
+                assert!(!pc.forwarding.needs_retry());
+                let want = pc.crossing().visibility();
+                assert_eq!(pc.capture.is_swallowing(), want.swallow, "PC {i}");
+                assert_eq!(pc.capture.is_pointer_hidden(), want.hidden, "PC {i}");
+                assert_eq!(pc.shown, want.shown, "PC {i}");
+                if let Holder::Away { peer, .. } = pc.holder() {
+                    let target = &self.pcs[self.index(peer)];
+                    assert!(
+                        target.crossing().is_active(),
+                        "PC {i} sends its input to a PC that plays it: {holders:?}"
+                    );
+                    assert_eq!(Some(peer), pc.crossing().active());
+                }
+                assert!(
+                    pc.held.is_empty(),
+                    "nothing left held on PC {i}: {:?} {holders:?}",
+                    pc.held
+                );
+            }
+            let active: Vec<usize> = (0..self.pcs.len())
+                .filter(|i| self.pcs[*i].crossing().is_active())
+                .collect();
+            assert!(
+                active.len() <= 1 || !all_up,
+                "at most one active PC: {holders:?}"
+            );
+        }
+
+        /// Every keyboard types on the PC its input goes to, and every mouse reaches every
+        /// PC: pushed right off the last PC's edge and then left off the first's, the
+        /// pointer passes through every screen. Ends with everything delivered and checked.
+        fn probe(&mut self, seed: u64) {
+            let n = self.pcs.len();
+            for pc in 0..n {
+                if !self.pcs[pc].keyboard {
+                    continue;
+                }
+                let lands = self.input_of(pc);
+                let before = self.pcs[lands].typed.len();
+                self.tap(pc, LETTER);
+                self.drain(seed);
+                if lands != pc {
+                    assert_eq!(
+                        self.pcs[lands].typed.len(),
+                        before + 1,
+                        "PC {pc}'s keyboard types on PC {lands}"
+                    );
+                }
+            }
+            for pc in 0..n {
+                if !self.pcs[pc].mouse || self.pcs[pc].crossing().is_paused() {
+                    continue;
+                }
+                let mut seen = vec![false; n];
+                for dx in [600, -600] {
+                    for _ in 0..(4 * n) {
+                        self.mouse(pc, dx, 0);
+                        self.drain(seed);
+                        let on = self.input_of(pc);
+                        seen[on] = true;
+                    }
+                }
+                // Left and right of it, as far as each next PC can be entered.
+                let up = |a: usize, b: usize| !self.down.contains(&(a, b));
+                let open = |j: usize, from: usize| {
+                    up(pc, j) && up(from, j) && !self.pcs[j].crossing().is_paused()
+                };
+                let mut reachable = vec![pc];
+                let mut j = pc;
+                while j + 1 < n && open(j + 1, j) {
+                    j += 1;
+                    reachable.push(j);
+                }
+                let mut j = pc;
+                while j > 0 && open(j - 1, j) {
+                    j -= 1;
+                    reachable.push(j);
+                }
+                for other in reachable {
+                    assert!(seen[other], "PC {pc}'s mouse reaches PC {other}");
+                }
+            }
+            self.check();
+        }
+    }
+
+    fn next(seed: &mut u64) -> u64 {
+        *seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        *seed
     }
 
     const A: usize = 0;
@@ -786,13 +957,8 @@ mod tests {
         net.captured(A, CapturedEvent::PointerAt(pos(1930, 500)));
     }
 
-    /// A's user, away at B, moves the pointer left by `dx`.
-    fn a_moves(net: &mut Net, dx: i32) {
-        net.captured(A, CapturedEvent::Motion(PointerMotion { dx, dy: 0 }));
-    }
-
     #[test]
-    fn a_crossing_shows_the_pointer_only_where_it_is() {
+    fn a_crossing_makes_the_peer_active_and_swallows_here() {
         let mut net = Net::new(&['a', 'b']);
         net.check();
         a_crosses_to_b(&mut net);
@@ -805,83 +971,441 @@ mod tests {
         );
         net.drain(1);
         net.check();
+        assert!(net.pcs[B].crossing().is_active());
         assert!(net.pcs[B].shown);
-        a_moves(&mut net, -40);
+        assert_eq!(net.pcs[B].pointer, pos(0, 500));
+        net.mouse(A, -40, 0);
         net.drain(2);
-        assert_eq!(net.pcs[A].forwarding.holder(), Holder::Here);
+        assert_eq!(net.pcs[A].holder(), Holder::Here);
+        assert!(net.pcs[A].crossing().is_active());
         net.check();
     }
 
     #[test]
-    fn repeated_fast_crossings_end_with_one_pointer_shown() {
-        for seed in 0..20 {
+    fn both_mice_drive_the_one_pointer_and_either_takes_it_anywhere() {
+        // A mouse and keyboard on both PCs. Each mouse in turn moves the pointer, which
+        // stays one pointer, and each keyboard types where it is.
+        for seed in 0..10 {
             let mut net = Net::new(&['a', 'b']);
-            for round in 0..25 {
-                // Cross, wiggle, and come back before anything is delivered, sometimes
-                // delivering part of it in between.
-                a_crosses_to_b(&mut net);
-                a_moves(&mut net, 5);
-                if round % 3 == 0 {
-                    net.deliver(A, B);
-                }
-                a_moves(&mut net, -400);
-                if round % 2 == 0 {
-                    net.drain(seed * 100 + round);
-                }
-                // A's capture reports where its pointer is once it is home.
-                if net.pcs[A].forwarding.holder() == Holder::Here {
-                    net.captured(A, CapturedEvent::PointerAt(pos(1900, 500)));
+            net.probe(seed);
+            for round in 0..20 {
+                let pc = if (seed + round) % 2 == 0 { A } else { B };
+                let dx = if round % 3 == 0 { 700 } else { -500 };
+                net.mouse(pc, dx, 0);
+                net.tap(1 - pc, LETTER);
+                if round % 4 == 0 {
+                    net.drain(seed * 31 + round);
                 }
             }
             net.drain(seed);
             net.check();
+            net.probe(seed);
         }
     }
 
     #[test]
-    fn enters_crossing_in_flight_leave_both_pointers_at_home() {
-        // Both users cross onto each other at once: each Enter arrives while its receiver is
-        // away, so the hide on one side and the show on the other arrive out of order.
+    fn a_mouse_unplugged_while_its_pc_is_away_leaves_nothing_stuck() {
+        // Jeff's case: the pointer is on B from A's mouse, then A's mouse is unplugged and
+        // plugged into B. B's own mouse and A's keyboard still work, and the pointer still
+        // comes back to A.
         for seed in 0..10 {
             let mut net = Net::new(&['a', 'b']);
+            net.pcs[B].mouse = false;
             a_crosses_to_b(&mut net);
-            net.captured(B, CapturedEvent::PointerAt(pos(20, 300)));
-            net.captured(B, CapturedEvent::PointerAt(pos(-6, 300)));
-            assert!(matches!(
-                net.pcs[B].forwarding.holder(),
-                Holder::Away { .. }
-            ));
             net.drain(seed);
-            assert_eq!(net.pcs[A].forwarding.holder(), Holder::Here);
-            assert_eq!(net.pcs[B].forwarding.holder(), Holder::Here);
+            net.pcs[A].mouse = false;
+            net.pcs[B].mouse = true;
+            // A's keyboard types on B, where the pointer is.
+            let before = net.pcs[B].typed.len();
+            net.tap(A, LETTER);
+            net.drain(seed);
+            assert_eq!(net.pcs[B].typed.len(), before + 1);
+            // B's mouse takes the pointer back to A, and A's keyboard follows it.
+            for _ in 0..4 {
+                net.mouse(B, -700, 0);
+                net.drain(seed);
+            }
+            assert!(net.pcs[A].crossing().is_active());
+            assert!(matches!(net.pcs[B].holder(), Holder::Away { peer, .. } if peer == fp('a')));
             net.check();
+            net.probe(seed);
         }
     }
 
     #[test]
-    fn a_new_controller_arriving_out_of_order_still_leaves_one_pointer_each() {
+    fn a_keyboard_moved_between_pcs_types_where_the_pointer_is() {
+        for seed in 0..10 {
+            let mut net = Net::new(&['a', 'b']);
+            // The mouse on A, the keyboard on B.
+            net.pcs[A].keyboard = false;
+            net.pcs[B].mouse = false;
+            a_crosses_to_b(&mut net);
+            net.drain(seed);
+            net.mouse(A, -800, 0);
+            net.drain(seed);
+            assert!(net.pcs[A].crossing().is_active());
+            // B's keyboard types on A, where the pointer is now.
+            let before = net.pcs[A].typed.len();
+            net.tap(B, LETTER);
+            net.drain(seed);
+            assert_eq!(net.pcs[A].typed.len(), before + 1);
+            // Then the keyboard moves to A and the mouse to B.
+            net.pcs[A].keyboard = true;
+            net.pcs[B].keyboard = false;
+            net.pcs[A].mouse = false;
+            net.pcs[B].mouse = true;
+            net.probe(seed);
+        }
+    }
+
+    #[test]
+    fn the_pointer_moves_through_every_screen_from_any_mouse() {
+        for seed in 0..10 {
+            let mut net = Net::new(&['a', 'b', 'c']);
+            for pc in [A, B, C] {
+                for _ in 0..12 {
+                    net.mouse(pc, 600, 0);
+                    net.drain(seed);
+                }
+                assert!(
+                    net.pcs[C].crossing().is_active(),
+                    "PC {pc}'s mouse reaches C"
+                );
+                for _ in 0..12 {
+                    net.mouse(pc, -600, 0);
+                    net.drain(seed);
+                }
+                assert!(
+                    net.pcs[A].crossing().is_active(),
+                    "PC {pc}'s mouse reaches A"
+                );
+                net.check();
+            }
+            net.probe(seed);
+        }
+    }
+
+    #[test]
+    fn mice_on_two_pcs_crossing_at_once_still_agree() {
+        // Both users cross onto each other's PC before either hears the other.
         for seed in 0..20 {
+            let mut net = Net::new(&['a', 'b']);
+            a_crosses_to_b(&mut net);
+            net.drain(seed);
+            net.mouse(A, -700, 0);
+            net.drain(seed);
+            // A is active. B's mouse moves A's pointer while A's own mouse also does, both
+            // pushing off opposite edges.
+            net.pcs[A].pointer = pos(1900, 500);
+            net.mouse(A, 50, 0);
+            net.mouse(B, -2000, 0);
+            net.mouse(B, 3000, 0);
+            net.drain(seed);
+            net.check();
+            net.probe(seed);
+        }
+    }
+
+    #[test]
+    fn a_three_pc_race_converges_on_the_latest_activation() {
+        for seed in 0..30 {
+            let mut net = Net::new(&['a', 'b', 'c']);
+            a_crosses_to_b(&mut net);
+            let mut s = seed;
+            // Some of it delivered, then C's user takes the pointer with the home key while
+            // A's mouse moves it on toward C.
+            for _ in 0..(seed % 4) {
+                net.step(&mut s);
+            }
+            net.home_key(C);
+            net.mouse(A, 2500, 0);
+            for _ in 0..(seed % 3) {
+                net.step(&mut s);
+            }
+            net.mouse(B, -300, 0);
+            net.drain(seed);
+            net.check();
+            net.probe(seed);
+        }
+    }
+
+    #[test]
+    fn the_home_key_on_any_keyboard_makes_its_pc_active() {
+        for seed in 0..10 {
             let mut net = Net::new(&['a', 'b', 'c']);
             a_crosses_to_b(&mut net);
             net.drain(seed);
-            // A keeps typing on B while C's user crosses onto B from the right.
-            net.captured(
-                A,
-                CapturedEvent::Key(KeyEvent {
-                    key: SHIFT,
-                    press: Press::Down,
-                }),
-            );
-            a_moves(&mut net, 3);
-            net.captured(C, CapturedEvent::PointerAt(pos(30, 200)));
-            net.captured(C, CapturedEvent::PointerAt(pos(-2, 200)));
-            a_moves(&mut net, 3);
+            net.home_key(C);
+            net.drain(seed);
+            assert!(net.pcs[C].crossing().is_active());
+            for pc in [A, B] {
+                assert!(
+                    matches!(net.pcs[pc].holder(), Holder::Away { peer, .. } if peer == fp('c'))
+                );
+            }
+            net.check();
+            // The Esc wasn't typed anywhere, and Ctrl and Alt were let go.
+            assert!(!net.pcs.iter().any(|p| p.typed.contains(&ESC)));
+            net.home_key(A);
+            net.drain(seed);
+            assert!(net.pcs[A].crossing().is_active());
+            net.check();
+            net.probe(seed);
+        }
+    }
+
+    #[test]
+    fn keys_held_on_the_active_pc_are_released_when_it_stops_being_active() {
+        let mut net = Net::new(&['a', 'b', 'c']);
+        a_crosses_to_b(&mut net);
+        net.drain(1);
+        net.captured(A, key(SHIFT, Press::Down));
+        net.captured(C, key(CTRL, Press::Down));
+        net.captured(C, left(Press::Down));
+        net.drain(1);
+        assert_eq!(net.pcs[B].held.len(), 3);
+        // A's mouse takes the pointer on to C: B lets go of everything (R-INPUT-001).
+        net.mouse(A, 2500, 0);
+        net.drain(1);
+        assert!(net.pcs[C].crossing().is_active());
+        assert!(net.pcs[B].held.is_empty());
+        // The keys still physically down come up later, and nothing goes down anywhere.
+        net.captured(A, key(SHIFT, Press::Up));
+        net.captured(C, key(CTRL, Press::Up));
+        net.captured(C, left(Press::Up));
+        net.drain(1);
+        net.check();
+    }
+
+    #[test]
+    fn a_pc_that_drops_releases_what_it_pressed_on_the_active_pc() {
+        let mut net = Net::new(&['a', 'b', 'c']);
+        a_crosses_to_b(&mut net);
+        net.drain(1);
+        net.captured(A, key(SHIFT, Press::Down));
+        net.captured(C, key(CTRL, Press::Down));
+        net.drain(1);
+        assert_eq!(net.pcs[B].held.len(), 2);
+        // A's JControl goes away: only what A pressed comes up on B; C's Ctrl stays down
+        // until C lets go of it.
+        net.drop_session(A, B, false);
+        net.drop_session(A, C, false);
+        assert_eq!(
+            net.pcs[B].held,
+            [Injected::Key(KeyEvent {
+                key: CTRL,
+                press: Press::Down
+            })]
+        );
+        assert_eq!(net.pcs[A].holder(), Holder::Here);
+        assert!(!net.pcs[A].capture.is_swallowing());
+        net.captured(C, key(CTRL, Press::Up));
+        net.drain(1);
+        net.check();
+        // A and the others each still work: A on its own, B and C together.
+        net.probe(1);
+    }
+
+    #[test]
+    fn the_active_pc_dropping_brings_every_input_home() {
+        for seed in 0..10 {
+            let mut net = Net::new(&['a', 'b', 'c']);
+            a_crosses_to_b(&mut net);
+            net.drain(seed);
+            net.captured(A, key(SHIFT, Press::Down));
+            net.drain(seed);
+            net.drop_session(A, B, false);
+            net.drop_session(C, B, false);
+            for pc in [A, C] {
+                assert_eq!(net.pcs[pc].holder(), Holder::Here);
+                assert!(!net.pcs[pc].capture.is_swallowing());
+                assert!(!net.pcs[pc].capture.is_pointer_hidden());
+            }
+            assert!(net.pcs[B].held.is_empty());
             net.drain(seed);
             net.check();
-            assert_eq!(net.pcs[A].forwarding.holder(), Holder::Here);
-            assert!(
-                matches!(net.pcs[B].forwarding.holder(), Holder::Controlled { by, .. } if by == fp('c'))
-            );
+            // A and C carry on together: A's mouse makes C active, past B's gap.
+            net.probe(seed);
+            // B comes back, and joins at the next crossing.
+            net.drop_session(A, B, true);
+            net.drop_session(C, B, true);
+            net.drain(seed);
+            net.probe(seed);
+        }
+    }
+
+    #[test]
+    fn a_reconnect_mid_crossing_starts_afresh_and_works_again() {
+        for seed in 0..10 {
+            let mut net = Net::new(&['a', 'b']);
+            a_crosses_to_b(&mut net);
+            net.mouse(A, 10, 0);
+            if seed % 2 == 0 {
+                net.deliver(A, B);
+            }
+            // The session is replaced with what was in flight lost.
+            net.drop_session(A, B, true);
+            net.drain(seed);
+            net.check();
+            net.probe(seed);
+        }
+    }
+
+    #[test]
+    fn a_lost_capture_works_locally_and_releases_what_it_pressed() {
+        let mut net = Net::new(&['a', 'b']);
+        a_crosses_to_b(&mut net);
+        net.drain(1);
+        net.captured(A, key(SHIFT, Press::Down));
+        net.drain(1);
+        assert_eq!(net.pcs[B].held.len(), 1);
+        // The secure desktop, or the compositor, takes A's input back.
+        // The fake's own sink is gone, so the report is played here.
+        net.pcs[A].capture.lose();
+        net.captured(A, CapturedEvent::CaptureLost);
+        net.drain(1);
+        assert_eq!(net.pcs[A].holder(), Holder::Here);
+        assert!(net.pcs[B].held.is_empty());
+        net.check();
+        // A's mouse still crosses, and makes B active again.
+        net.probe(1);
+    }
+
+    #[test]
+    fn pausing_a_pc_lets_its_devices_work_locally_and_the_rest_carry_on() {
+        for seed in 0..10 {
+            let mut net = Net::new(&['a', 'b', 'c']);
+            a_crosses_to_b(&mut net);
+            net.drain(seed);
+            let mut out = Vec::new();
+            net.pcs[B].forwarding.set_paused(true, &mut out);
+            net.pcs[B].observe();
+            net.post(B, out);
+            net.drain(seed);
+            for pc in [A, C] {
+                assert_eq!(net.pcs[pc].holder(), Holder::Here);
+            }
+            assert!(!net.pcs[B].crossing().is_active());
+            net.check();
+            net.probe(seed);
+            let mut out = Vec::new();
+            net.pcs[B].forwarding.set_paused(false, &mut out);
+            net.pcs[B].observe();
+            net.post(B, out);
+            net.drain(seed);
+            net.probe(seed);
+        }
+    }
+
+    #[test]
+    fn input_from_a_pc_that_missed_an_activation_catches_it_up() {
+        let mut net = Net::new(&['a', 'b', 'c']);
+        a_crosses_to_b(&mut net);
+        net.drain(1);
+        // C hears nothing of C's own home key's activation reaching A: the message to A is
+        // lost, and B, which passes it on, hears it after A has typed.
+        net.home_key(C);
+        net.flight
+            .iter_mut()
+            .filter(|(f, t, _)| *f == C && *t == A)
+            .for_each(|(_, _, q)| q.clear());
+        net.deliver(C, B);
+        net.flight
+            .iter_mut()
+            .filter(|(f, t, _)| *f == B && *t == A)
+            .for_each(|(_, _, q)| q.clear());
+        // A still sends to B, which tells A where things stand.
+        net.tap(A, LETTER);
+        net.drain(1);
+        assert!(matches!(net.pcs[A].holder(), Holder::Away { peer, .. } if peer == fp('c')));
+        net.check();
+        net.probe(1);
+    }
+
+    #[test]
+    fn random_use_of_every_device_never_sticks() {
+        // Mice and keyboards on every PC, unplugged and plugged in, used at once, with the
+        // home key, lost captures, pauses and session drops, every message delivered in a
+        // random order: once it settles, everything agrees and everything still works.
+        for seed in 0..60_u64 {
+            let mut net = Net::new(&['a', 'b', 'c']);
+            let mut s = seed.wrapping_add(17);
+            for _ in 0..300 {
+                let pc = usize::try_from(next(&mut s) >> 60).expect("fits") % 3;
+                match next(&mut s) >> 59 {
+                    0..=9 => {
+                        let dx = i32::try_from(next(&mut s) >> 54).expect("fits") - 512;
+                        net.mouse(pc, dx * 4, 0);
+                    }
+                    10..=14 => net.tap(pc, LETTER),
+                    15..=16 => {
+                        let press = if next(&mut s).is_multiple_of(2) {
+                            Press::Down
+                        } else {
+                            Press::Up
+                        };
+                        if net.pcs[pc].keyboard {
+                            net.captured(pc, key(SHIFT, press));
+                        }
+                    }
+                    17..=18 => {
+                        if net.pcs[pc].mouse {
+                            let press = if next(&mut s).is_multiple_of(2) {
+                                Press::Down
+                            } else {
+                                Press::Up
+                            };
+                            net.captured(pc, left(press));
+                        }
+                    }
+                    19 => net.pcs[pc].mouse = !net.pcs[pc].mouse,
+                    20 => net.pcs[pc].keyboard = !net.pcs[pc].keyboard,
+                    21 => {
+                        if net.pcs[pc].keyboard {
+                            net.home_key(pc);
+                        }
+                    }
+                    22 => {
+                        if net.pcs[pc].capture.is_swallowing() {
+                            net.pcs[pc].capture.lose();
+                            net.captured(pc, CapturedEvent::CaptureLost);
+                        }
+                    }
+                    23 => {
+                        let other = (pc + 1) % 3;
+                        net.drop_session(pc, other, true);
+                    }
+                    24 => {
+                        let paused = !net.pcs[pc].crossing().is_paused();
+                        let mut out = Vec::new();
+                        net.pcs[pc].forwarding.set_paused(paused, &mut out);
+                        net.pcs[pc].observe();
+                        net.post(pc, out);
+                    }
+                    _ => {
+                        for _ in 0..(next(&mut s) % 6) {
+                            net.step(&mut s);
+                        }
+                    }
+                }
+            }
+            // Everything settles: every key and button comes up, every device is plugged
+            // in again, every pause ends.
+            for pc in 0..3 {
+                net.pcs[pc].mouse = true;
+                net.pcs[pc].keyboard = true;
+                net.captured(pc, key(SHIFT, Press::Up));
+                net.captured(pc, left(Press::Up));
+                if net.pcs[pc].crossing().is_paused() {
+                    let mut out = Vec::new();
+                    net.pcs[pc].forwarding.set_paused(false, &mut out);
+                    net.pcs[pc].observe();
+                    net.post(pc, out);
+                }
+            }
+            net.drain(seed);
+            net.check();
+            net.probe(seed);
         }
     }
 
@@ -901,99 +1425,12 @@ mod tests {
     }
 
     #[test]
-    fn a_lost_leave_and_a_dropped_session_bring_the_pointer_home() {
+    fn stopping_takes_the_input_home_and_tells_the_active_pc() {
         let mut net = Net::new(&['a', 'b']);
         a_crosses_to_b(&mut net);
+        net.captured(A, key(SHIFT, Press::Down));
         net.drain(1);
-        // B sends the pointer back, but the Leave is lost with the session.
-        a_moves(&mut net, -1000);
-        net.deliver(A, B);
-        assert_eq!(net.pcs[B].forwarding.holder(), Holder::Here);
-        net.drop_session(A, B, false);
-        assert_eq!(net.pcs[A].forwarding.holder(), Holder::Here);
-        net.check();
-    }
-
-    #[test]
-    fn a_peer_dropping_while_it_holds_the_pointer_shows_it_at_home() {
-        let mut net = Net::new(&['a', 'b']);
-        a_crosses_to_b(&mut net);
-        net.captured(
-            A,
-            CapturedEvent::Key(KeyEvent {
-                key: SHIFT,
-                press: Press::Down,
-            }),
-        );
-        net.captured(
-            A,
-            CapturedEvent::Button(ButtonEvent {
-                button: Button::Left,
-                press: Press::Down,
-            }),
-        );
-        net.drain(1);
-        assert_eq!(net.pcs[B].held, [SHIFT]);
-        // B goes away: A takes its pointer back and shows it, B lets go of what A pressed
-        // (R-INPUT-001).
-        net.drop_session(A, B, false);
-        assert_eq!(net.pcs[A].forwarding.holder(), Holder::Here);
-        assert!(!net.pcs[A].capture.is_pointer_hidden());
-        assert!(!net.pcs[A].capture.is_swallowing());
-        assert!(net.pcs[B].held.is_empty());
-        net.check();
-    }
-
-    #[test]
-    fn the_hand_over_releases_what_the_controller_pressed() {
-        let mut net = Net::new(&['a', 'b']);
-        a_crosses_to_b(&mut net);
-        net.captured(
-            A,
-            CapturedEvent::Key(KeyEvent {
-                key: SHIFT,
-                press: Press::Down,
-            }),
-        );
-        net.drain(1);
-        assert_eq!(net.pcs[B].held, [SHIFT]);
-        a_moves(&mut net, -100);
-        net.drain(1);
-        assert!(net.pcs[B].held.is_empty());
-        assert_eq!(net.pcs[A].forwarding.holder(), Holder::Here);
-        net.check();
-    }
-
-    #[test]
-    fn a_reconnect_mid_crossing_starts_both_sides_afresh() {
-        for seed in 0..10 {
-            let mut net = Net::new(&['a', 'b']);
-            a_crosses_to_b(&mut net);
-            a_moves(&mut net, 10);
-            if seed % 2 == 0 {
-                net.deliver(A, B);
-            }
-            // The session is replaced with what was in flight lost.
-            net.drop_session(A, B, true);
-            net.drain(seed);
-            net.check();
-            // And crossing works again on the new session.
-            net.captured(A, CapturedEvent::PointerAt(pos(1919, 500)));
-            a_crosses_to_b(&mut net);
-            net.drain(seed);
-            net.check();
-            assert!(matches!(
-                net.pcs[A].forwarding.holder(),
-                Holder::Away { .. }
-            ));
-        }
-    }
-
-    #[test]
-    fn stopping_takes_the_pointer_home_and_tells_the_peer() {
-        let mut net = Net::new(&['a', 'b']);
-        a_crosses_to_b(&mut net);
-        net.drain(1);
+        assert_eq!(net.pcs[B].held.len(), 1);
         let mut out = Vec::new();
         net.pcs[A].forwarding.stop(&mut out);
         net.pcs[A].observe();
@@ -1001,8 +1438,21 @@ mod tests {
         assert!(!net.pcs[A].capture.is_pointer_hidden());
         net.post(A, out);
         net.drain(1);
-        assert_eq!(net.pcs[B].forwarding.holder(), Holder::Here);
-        assert!(!net.pcs[B].shown);
+        assert!(net.pcs[B].held.is_empty());
+    }
+
+    #[test]
+    fn stopping_the_active_pc_sends_every_input_home() {
+        let mut net = Net::new(&['a', 'b']);
+        a_crosses_to_b(&mut net);
+        net.drain(1);
+        let mut out = Vec::new();
+        net.pcs[B].forwarding.stop(&mut out);
+        net.pcs[B].observe();
+        net.post(B, out);
+        net.drain(1);
+        assert_eq!(net.pcs[A].holder(), Holder::Here);
+        assert!(!net.pcs[A].capture.is_swallowing());
     }
 
     #[test]
@@ -1022,12 +1472,6 @@ mod tests {
             ),
         );
         net.pcs[A].forwarding = forwarding.with_drag(Box::new(fake.clone()), drops);
-        let left = |press| {
-            CapturedEvent::Button(ButtonEvent {
-                button: Button::Left,
-                press,
-            })
-        };
 
         net.captured(A, left(Press::Down));
         let files = vec![std::path::PathBuf::from("C:/Users/me/report.pdf")];
@@ -1052,6 +1496,7 @@ mod tests {
         // A drag carried away and brought home without a release drops nothing.
         net.pcs[A].forwarding.come_home_now(&mut Vec::new());
         net.drain(1);
+        net.captured(A, CapturedEvent::PointerAt(pos(1800, 500)));
         net.captured(A, left(Press::Down));
         fake.user_drags(Some(files));
         a_crosses_to_b(&mut net);

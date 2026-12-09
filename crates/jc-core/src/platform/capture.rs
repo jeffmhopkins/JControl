@@ -7,9 +7,14 @@ use super::{PlatformError, Sink};
 /// One event from the local mouse or keyboard.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CapturedEvent {
-    /// The local pointer is now here on this PC's desktop. Reported while input is local, so
-    /// the crossing can see the pointer reach an edge.
+    /// The local mouse moved the pointer here on this PC's desktop. Reported while input is
+    /// local, so the crossing can see the pointer reach an edge.
     PointerAt(Position),
+    /// Software moved the pointer here on this PC's desktop: JControl itself, playing a
+    /// peer's motion, or another program. Reported while input is local. It never crosses an
+    /// edge, so another program moving the pointer can't send it to a peer, and it never
+    /// takes the pointer back from the PC it is on.
+    InjectedAt(Position),
     /// The mouse moved by this much. Reported while input is swallowed, since the local
     /// pointer then stays put.
     Motion(PointerMotion),

@@ -683,9 +683,17 @@ mod tests {
         .expect("delivered in time");
     }
 
-    fn crossed(log: &[(Fingerprint, Message)], to: Fingerprint) -> bool {
+    /// Whether `to` was made active.
+    fn entered(log: &[(Fingerprint, Message)], to: Fingerprint) -> usize {
         log.iter()
-            .any(|(t, m)| *t == to && matches!(m, Message::Input(Input::Enter(_))))
+            .filter(|(t, m)| {
+                *t == to && matches!(m, Message::Input(Input::Active(a)) if a.pc == to)
+            })
+            .count()
+    }
+
+    fn crossed(log: &[(Fingerprint, Message)], to: Fingerprint) -> bool {
+        entered(log, to) > 0
     }
 
     fn monitors_to(log: &[(Fingerprint, Message)], to: Fingerprint) -> usize {
@@ -783,6 +791,18 @@ mod tests {
         })
         .await;
 
+        // A key held on A is down on B.
+        let down = KeyEvent {
+            key: ScanCode(0x2A),
+            press: Press::Down,
+        };
+        a.capture.emit(CapturedEvent::Key(down));
+        deliver_until(&[&a, &b], &mut net, &mut log, |log| {
+            log.iter()
+                .any(|(t, m)| *t == high && *m == Message::Input(Input::Key(down)))
+        })
+        .await;
+
         let capture = a.capture.clone();
         a.wire.stop().await;
         assert!(!capture.is_running(), "capture stopped");
@@ -790,9 +810,13 @@ mod tests {
             !capture.is_pointer_hidden(),
             "the local pointer shows again"
         );
+        // B is told to let it go.
+        let up = Message::Input(Input::Key(KeyEvent {
+            press: Press::Up,
+            ..down
+        }));
         deliver_until(&[&b], &mut net, &mut log, |log| {
-            log.iter()
-                .any(|(t, m)| *t == high && matches!(m, Message::Input(Input::Leave(_))))
+            log.iter().any(|(t, m)| *t == high && *m == up)
         })
         .await;
         b.wire.stop().await;
@@ -844,12 +868,11 @@ mod tests {
         .expect("B presses the key");
 
         a.wire.set_paused(true);
-        let leaves = |log: &[(Fingerprint, Message)]| {
+        let told = |log: &[(Fingerprint, Message)]| {
             log.iter()
-                .filter(|(t, m)| *t == high && matches!(m, Message::Input(Input::Leave(_))))
-                .count()
+                .any(|(t, m)| *t == high && *m == Message::Input(Input::Paused(true)))
         };
-        deliver_until(&[&a, &b], &mut net, &mut log, |log| leaves(log) == 1).await;
+        deliver_until(&[&a, &b], &mut net, &mut log, told).await;
         tokio::time::timeout(GUARD, async {
             while a.capture.is_pointer_hidden() || a.capture.is_swallowing() {
                 tokio::time::sleep(Duration::from_millis(5)).await;
@@ -871,11 +894,7 @@ mod tests {
         .expect("B releases what A held");
 
         // Paused, pushing at the edge goes nowhere.
-        let entered = |log: &[(Fingerprint, Message)]| {
-            log.iter()
-                .filter(|(t, m)| *t == high && matches!(m, Message::Input(Input::Enter(_))))
-                .count()
-        };
+        let entered = |log: &[(Fingerprint, Message)]| entered(log, high);
         for _ in 0..20 {
             a.capture.emit(CapturedEvent::PointerAt(edge));
             a.capture.emit(CapturedEvent::PointerAt(past));
@@ -931,7 +950,7 @@ mod tests {
         a.wire.set_paused(true);
         deliver_until(&[&a, &b], &mut net, &mut log, |log| {
             log.iter()
-                .any(|(t, m)| *t == high && matches!(m, Message::Input(Input::Leave(_))))
+                .any(|(t, m)| *t == high && *m == Message::Input(Input::Leave))
         })
         .await;
         tokio::time::timeout(GUARD, async {
