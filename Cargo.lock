@@ -1613,7 +1613,12 @@ name = "jc-platform-macos"
 version = "0.1.5"
 dependencies = [
  "jc-core",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
  "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+ "png",
+ "tiff",
 ]
 
 [[package]]

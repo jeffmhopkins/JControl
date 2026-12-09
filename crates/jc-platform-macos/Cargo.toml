@@ -11,6 +11,10 @@ publish.workspace = true
 [dependencies]
 # The key map and the monitor geometry are plain functions, built and tested on every OS.
 jc-core.workspace = true
+# Images on the pasteboard: TIFF in, read by the pure-Rust decoder so its tests run on every
+# OS, and PNG out, as on Windows and Linux.
+png.workspace = true
+tiff = { workspace = true, features = ["deflate", "lzw"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Core Graphics, through the objc2 project's generated bindings (Apple publishes none for
@@ -21,6 +25,11 @@ objc2-core-graphics = { workspace = true, features = [
     "CGError",
     "libc",
 ] }
+# The general pasteboard, for the clipboard: the objc2 project's AppKit and Foundation
+# bindings, already in the lockfile through eframe's macOS backend.
+objc2.workspace = true
+objc2-foundation = { workspace = true, features = ["NSArray", "NSData", "NSEnumerator", "NSString", "NSURL"] }
+objc2-app-kit = { workspace = true, features = ["NSPasteboard", "NSPasteboardItem"] }
 
 [lints]
 workspace = true
