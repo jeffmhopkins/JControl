@@ -114,6 +114,9 @@ stamp = { hash = "b3:2c653b981f118864", by = "agent:builder-window-tools", note 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:67893d74335ccb8e", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
 
+["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
+stamp = { hash = "b3:ed0aa83c4a096caa", by = "agent:builder", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed. Merge: main's macOS scale fix (#225) changes no row here" }
+
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:6bcc23da3589659d", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
 
@@ -648,6 +651,9 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 ["CRATE-JC-PLATFORM-LINUX#x11-drag"."file:crates/jc-platform-linux/src/x11/drag/uri.rs"]
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
+["CRATE-JC-PLATFORM-MACOS#overview"."body"]
+stamp = { hash = "b3:ed0aa83c4a096caa", by = "agent:builder", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now. Merge: main's #225 rewrote the Monitors bullet for shared scaling; the window and screen bullets still hold" }
+
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
 
@@ -698,6 +704,9 @@ stamp = { hash = "b3:ba333739b286c4a7", by = "agent:builder-M10-10", note = "Re-
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/image.rs"]
 stamp = { hash = "b3:1ee5a78e73ec5548", by = "agent:builder-M10-10", note = "Re-read against the screen module: Owns now includes screenshots and the window list, Depends on lists png and the new objc2 bindings, the plain-function list adds screen/image.rs and screen/layout.rs, and a Screen bullet describes MacScreen (permission check, ScreenCaptureKit capture, CGWindowList list, point-to-pixel placement matching geometry.rs)." }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/layout.rs"]
+stamp = { hash = "b3:d2595e5e551c6531", by = "agent:builder", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now. Merge: main's #225 rewrote the Monitors bullet for shared scaling; the window and screen bullets still hold" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/mod.rs"]
 stamp = { hash = "b3:04734879e0f80b4d", by = "agent:builder-window-tools", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now" }
