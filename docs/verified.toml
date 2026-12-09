@@ -115,7 +115,7 @@ stamp = { hash = "b3:74718ac1916bb954", by = "agent:m10-6-builder", note = "depe
 stamp = { hash = "b3:01c0235d2a4e2d93", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
-stamp = { hash = "b3:e8d812c481c42acb", by = "agent:m10-builder", note = "jc-platform-macos row now names event-tap input capture, matching the crate doc's Owns line" }
+stamp = { hash = "b3:bf89f84f69b48494", by = "agent:m10-builder", note = "jc-platform-macos row unchanged by the tap context and panic guard fix" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:98c954cd2d17f250", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
@@ -649,7 +649,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."body"]
-stamp = { hash = "b3:e8d812c481c42acb", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
+stamp = { hash = "b3:bf89f84f69b48494", by = "agent:m10-builder", note = "Capture bullet: added that a panic in the callback passes the event (catch_unwind); the context is now Box::into_raw and freed after the tap is invalidated, which the text's lifetime claims already covered" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
@@ -664,7 +664,7 @@ stamp = { hash = "b3:92d47a6d7ca2fb0a", by = "agent:m10-builder", note = "Added 
 stamp = { hash = "b3:0dfe3cba3afd86ed", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/capture/tap.rs"]
-stamp = { hash = "b3:1fcd146931436719", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
+stamp = { hash = "b3:2a566828de384fc5", by = "agent:m10-builder", note = "Capture bullet: added that a panic in the callback passes the event (catch_unwind); the context is now Box::into_raw and freed after the tap is invalidated, which the text's lifetime claims already covered" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/clipboard/change.rs"]
 stamp = { hash = "b3:06cdb867b293432a", by = "agent:builder-M10-9", note = "Re-read against M10-9: Owns now lists the clipboard, Depends on names png, tiff, objc2-foundation and objc2-app-kit, and the new Clipboard bullet matches src/clipboard (pasteboard types, TIFF decode limits, file-url items, 250 ms changeCount watcher, no-echo filter); the rest still holds" }

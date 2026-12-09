@@ -67,7 +67,8 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   `Denied`. Swallowing needs an active tap, which macOS allows only with Accessibility;
   with Input Monitoring alone the tap listens, and a request to swallow is answered with
   `CaptureLost`. The callback never waits (R-INPUT-002): whether to swallow and whether the
-  pointer is hidden are atomics, and a new sink comes through a channel it drains.
+  pointer is hidden are atomics, and a new sink comes through a channel it drains. A panic
+  in it passes the event rather than unwinding into Core Graphics.
   `route.rs` decodes each event and routes it by the same rules as Windows, so a key or
   button comes up where it went down: a modifier is down while its side's bit is set (its
   flag on a keyboard without side bits), Caps Lock's one flags change is a press and a
