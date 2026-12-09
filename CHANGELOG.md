@@ -11,6 +11,12 @@ macOS port, as a menu bar app with a Permissions page, start at sign-in and one-
 updates ([ADR-0023](docs/adr/0023-macos-support.md)). No release offers a Mac download
 until it passes on a real Mac.
 
+## 0.1.6 (alpha)
+
+A first Mac download, as an untested preview: a menu bar app for macOS 14 or later on Apple
+Silicon that has never run on a real Mac. AI agents can see a covered window and bring a
+window to the front. [Release notes](docs/releases/0.1.6.md).
+
 ## 0.1.5 (alpha)
 
 AI agents on another machine on the network, with a headless Linux build; paired agents on

@@ -1870,7 +1870,7 @@ stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layou
 stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
 
 ["USER-GUIDE#mcp"."body"]
-stamp = { hash = "b3:9f1328a0eaa7f3d1", by = "agent:docs-staleness", note = "Added that covered-window capture and focus come after 0.1.5: v0.1.5 tag is 5f404c2, ADR-0025 tools landed in #226 after it; rest of the section unchanged" }
+stamp = { hash = "b3:fd1a3541b45d6e29", by = "agent:ops", note = "Re-read for the 0.1.6 cut: window capture and focus now say they need 0.1.6 or later instead of 'the release after 0.1.5'; tool list, switches and platforms unchanged" }
 
 ["USER-GUIDE#mcp"."dep:ADR-0025"]
 stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
