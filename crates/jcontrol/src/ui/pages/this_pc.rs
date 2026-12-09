@@ -3,6 +3,8 @@
 //! M7-1 adds the Start at sign-in switch. The Discoverable switch and the discoverable PCs
 //! nearby are on Pairing, as the maintainer asked for 0.1.2. The Version row checks for and
 //! installs updates (ADR-0021), as the maintainer picked (docs/design/gui-decisions.md, decision 15).
+//! On Windows, the secure-desktop helper's switch follows Start at sign-in (ADR-0030,
+//! `crate::secure`).
 
 use eframe::egui::{
     Align, CornerRadius, Frame, Id, Label, Layout, Margin, Rect, RichText, Sense, Stroke, TextEdit,
@@ -48,6 +50,8 @@ pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &mut ShellState) -> bool {
         }
         appearance_row(ui, pal, state);
         sign_in_row(ui, pal);
+        #[cfg(windows)]
+        crate::secure::row_on_this_pc(ui, pal);
         row_separator(ui, pal);
         version_row(ui, pal, state);
     });

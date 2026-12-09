@@ -14,6 +14,7 @@ mod drag;
 pub mod elevation;
 pub mod inject;
 mod screen;
+pub mod secure;
 
 pub use capture::WindowsCapture;
 pub use clipboard::WindowsClipboard;

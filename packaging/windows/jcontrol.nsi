@@ -44,6 +44,14 @@
 ; Block rules are cleaned only when the rule is first added: a later Block rule, such as one
 ; a cancelled alert leaves on a Public network, stays until the user removes it.
 ;
+; Secure-desktop helper (ADR-0030): off unless the user turns it on from This PC, which
+; installs a service with a copy of jcontrol.exe in %ProgramFiles%\JControl. The installer
+; never adds it. When it is installed already (`sc query JControlSecure` succeeds), the
+; installer replaces it with the new version through one UAC prompt (`jcontrol secure
+; install`), a silent run (/S, as the updater uses) included, since the old helper refuses
+; the new JControl. The uninstaller removes it the same way (`jcontrol secure remove`). Saying
+; no leaves it as it was.
+;
 ; Starting JControl: always at the user's normal level. An installer run as administrator,
 ; from an elevated prompt say, would hand that to JControl, whose local channel then refuses
 ; every `jcontrol mcp` an agent starts normally. So when the installer is elevated
@@ -175,6 +183,20 @@ Function AllowThroughFirewall
   ExecShellWait "runas" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command $\"$$p = '$1'; Get-NetFirewallApplicationFilter | Where-Object { $$_.Program -eq $$p } | Get-NetFirewallRule | Where-Object { $$_.Action -eq 'Block' } | Remove-NetFirewallRule; New-NetFirewallRule -DisplayName '${FIREWALL_RULE}' -Direction Inbound -Action Allow -Program $$p -Protocol UDP -Profile Private,Domain | Out-Null$\"" SW_HIDE
 FunctionEnd
 
+; Runs `jcontrol secure <verb>` elevated when the helper's service is installed (Secure-desktop
+; helper, above). Pass the verb in $R0.
+!macro SecureHelper un
+  Function ${un}SecureHelper
+    nsExec::Exec '"$SYSDIR\sc.exe" query JControlSecure'
+    Pop $0
+    ${If} $0 == 0
+      ExecShellWait "runas" "$INSTDIR\${EXE}" "secure $R0" SW_HIDE
+    ${EndIf}
+  FunctionEnd
+!macroend
+!insertmacro SecureHelper ""
+!insertmacro SecureHelper "un."
+
 ; Starts the installed JControl, never elevated (Starting JControl, above).
 Function StartJControl
   System::Call 'shell32::IsUserAnAdmin() i .r0'
@@ -228,6 +250,10 @@ Section "Install"
   ; Before the finish page can start JControl, so its first start finds the rule.
   Call AllowThroughFirewall
 
+  ; An installed helper moves to this version too, or it refuses the new JControl.
+  StrCpy $R0 "install"
+  Call SecureHelper
+
   ; The wizard starts JControl from its finish page; a silent run starts it here, unless
   ; it was given /NOLAUNCH.
   ${If} ${Silent}
@@ -249,6 +275,10 @@ Section "Uninstall"
     SetErrorLevel 2
     Quit
   ${EndIf}
+
+  ; The helper's service goes first, while jcontrol.exe is still here to remove it.
+  StrCpy $R0 "remove"
+  Call un.SecureHelper
 
   Delete "$INSTDIR\${EXE}"
   Delete "$INSTDIR\licences\LICENSE-MIT"

@@ -97,7 +97,7 @@ stamp = { hash = "b3:219c1665e82c6d61", by = "agent:reviewer-fix", note = "Revie
 stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewrote: ops/maintainer.md and heads/<role>.txt added, hw/ files dropped for the hardware issue, every file's format and day-0 content; roster tables match plan.rs (role table skipped, row table read, merged/ended finished) per TOOL#plans" }
 
 ["ARCH#components"."body"]
-stamp = { hash = "b3:0d15a63f18fd3646", by = "agent:builder-secure-desktop", note = "Re-read the table; jcontrol's row now cites ADR-0030 for the updater, whose rules are unchanged from ADR-0027" }
+stamp = { hash = "b3:fc7b1526e64df57d", by = "agent:builder-M2-10", note = "Re-read the table; jc-platform-windows' row now names the opt-in secure-desktop helper (ADR-0030); jcontrol's row still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
 stamp = { hash = "b3:f36ef21af1310e7e", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
@@ -118,7 +118,7 @@ stamp = { hash = "b3:7576083d86d2ecde", by = "agent:builder", note = "re-read; t
 stamp = { hash = "b3:6bebd0a70cb06993", by = "agent:docs-staleness", note = "Deps moved only in comment links (jcontrol overview's mockup refs, macos overview's spike ref); the component table's rows still hold" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:6ae3077b4b059c3b", by = "agent:builder", note = "Re-read the components table: jc-platform-windows' one-line role (input hooks and injection, capture, clipboard, drag, monitors) still holds; the change only reorders how the hiding window parks the pointer" }
+stamp = { hash = "b3:e669fd3eb75362e1", by = "agent:builder-M2-10", note = "Re-read the table; jc-platform-windows' row now names the opt-in secure-desktop helper (ADR-0030); jcontrol's row still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:4e8ee469fa79c01b", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
@@ -127,7 +127,7 @@ stamp = { hash = "b3:4e8ee469fa79c01b", by = "agent:builder-mac-preview", note =
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Components table re-read: crate ownership and nevers unchanged by Mac Keychain store and folder paths" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:46bd4631e531715e", by = "agent:builder-secure-desktop", note = "Re-read the table; jcontrol's row now cites ADR-0030 for the updater, whose rules are unchanged from ADR-0027" }
+stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read the table; jc-platform-windows' row now names the opt-in secure-desktop helper (ADR-0030); jcontrol's row still holds" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -1861,13 +1861,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:46bd4631e531715e", by = "agent:builder-secure-desktop", note = "Only change upstream: CRATE-JCONTROL#overview now cites ADR-0030 instead of the superseded ADR-0027, which restates the update rules unchanged; this section describes nothing ADR-0030 changes (the helper isn't built yet)" }
+stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read; only CRATE-JCONTROL#overview changed upstream, adding src/secure.rs and the Windows-only helper switch on This PC; nothing this section says about Ubuntu's first start changes" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layout", note = "Added that a long agent name on a badge is cut short and shows whole on hover; the rest still holds" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:46bd4631e531715e", by = "agent:builder-secure-desktop", note = "Only change upstream: CRATE-JCONTROL#overview now cites ADR-0030 instead of the superseded ADR-0027, which restates the update rules unchanged; this section describes nothing ADR-0030 changes (the helper isn't built yet)" }
+stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read; only CRATE-JCONTROL#overview changed upstream, adding src/secure.rs and the Windows-only helper switch on This PC; nothing this section says about the Layout page changes" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:fd1a3541b45d6e29", by = "agent:ops", note = "Re-read for the 0.1.6 cut: window capture and focus now say they need 0.1.6 or later instead of 'the release after 0.1.5'; tool list, switches and platforms unchanged" }
@@ -1876,35 +1876,44 @@ stamp = { hash = "b3:fd1a3541b45d6e29", by = "agent:ops", note = "Re-read for th
 stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:46bd4631e531715e", by = "agent:builder-secure-desktop", note = "Only change upstream: CRATE-JCONTROL#overview now cites ADR-0030 instead of the superseded ADR-0027, which restates the update rules unchanged; this section describes nothing ADR-0030 changes (the helper isn't built yet)" }
+stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read; only CRATE-JCONTROL#overview changed upstream, adding src/secure.rs and the Windows-only helper switch on This PC; nothing this section says about agents changes: agents' injector is built with WindowsInject::new, which never uses the helper" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:46bd4631e531715e", by = "agent:builder-secure-desktop", note = "Only change upstream: CRATE-JCONTROL#overview now cites ADR-0030 instead of the superseded ADR-0027, which restates the update rules unchanged; this section describes nothing ADR-0030 changes (the helper isn't built yet)" }
+stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read; only CRATE-JCONTROL#overview changed upstream, adding src/secure.rs and the Windows-only helper switch on This PC; nothing this section says about naming a PC on This PC changes" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:18ee2fef7ee4523b", by = "agent:builder-agents-pairing-layout", note = "Added that Pairing lists paired agents under Paired agents between the PCs and Nearby PCs; the rest still holds" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:46bd4631e531715e", by = "agent:builder-secure-desktop", note = "Only change upstream: CRATE-JCONTROL#overview now cites ADR-0030 instead of the superseded ADR-0027, which restates the update rules unchanged; this section describes nothing ADR-0030 changes (the helper isn't built yet)" }
+stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read; only CRATE-JCONTROL#overview changed upstream, adding src/secure.rs and the Windows-only helper switch on This PC; nothing this section says about pairing changes" }
+
+["USER-GUIDE#secure-desktop"."body"]
+stamp = { hash = "b3:9f546e352a62d3b6", by = "agent:builder-M2-10", note = "New section, checked against secure.rs (switch text, Turn on/Cancel, Update helper, admin prompt via run_elevated), service.rs (helper only while a user is signed in to the console), inject/sas.rs (Ctrl+Alt+Del), WindowsInject::new for agents, hooks.rs desktop-switch CaptureLost, and ADR-0030's warning" }
+
+["USER-GUIDE#secure-desktop"."dep:ADR-0030"]
+stamp = { hash = "b3:3bdede0a81585591", by = "agent:builder-M2-10", note = "New section, checked against secure.rs (switch text, Turn on/Cancel, Update helper, admin prompt via run_elevated), service.rs (helper only while a user is signed in to the console), inject/sas.rs (Ctrl+Alt+Del), WindowsInject::new for agents, hooks.rs desktop-switch CaptureLost, and ADR-0030's warning" }
+
+["USER-GUIDE#secure-desktop"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "New section, checked against secure.rs (switch text, Turn on/Cancel, Update helper, admin prompt via run_elevated), service.rs (helper only while a user is signed in to the console), inject/sas.rs (Ctrl+Alt+Del), WindowsInject::new for agents, hooks.rs desktop-switch CaptureLost, and ADR-0030's warning" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:46bd4631e531715e", by = "agent:builder-secure-desktop", note = "Only change upstream: CRATE-JCONTROL#overview now cites ADR-0030 instead of the superseded ADR-0027, which restates the update rules unchanged; this section describes nothing ADR-0030 changes (the helper isn't built yet)" }
+stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read; only CRATE-JCONTROL#overview changed upstream, adding src/secure.rs and the Windows-only helper switch on This PC; nothing this section says about the Start at sign-in switch changes" }
 
 ["USER-GUIDE#update"."body"]
-stamp = { hash = "b3:945c61df85163a8e", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #203, which adds that PCs connect while their protocol versions match: both hold" }
+stamp = { hash = "b3:6fe87c1267f1a3c7", by = "agent:builder-M2-10", note = "Re-read with the new line: setup /S, which the updater runs, now runs 'jcontrol secure install' elevated when the JControlSecure service exists (jcontrol.nsi SecureHelper), one admin prompt; otherwise unchanged" }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:46bd4631e531715e", by = "agent:builder-secure-desktop", note = "Only change upstream: CRATE-JCONTROL#overview now cites ADR-0030 instead of the superseded ADR-0027, which restates the update rules unchanged; this section describes nothing ADR-0030 changes (the helper isn't built yet)" }
+stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read with the new line: setup /S, which the updater runs, now runs 'jcontrol secure install' elevated when the JControlSecure service exists (jcontrol.nsi SecureHelper), one admin prompt; otherwise unchanged" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:46bd4631e531715e", by = "agent:builder-secure-desktop", note = "Only change upstream: CRATE-JCONTROL#overview now cites ADR-0030 instead of the superseded ADR-0027, which restates the update rules unchanged; this section describes nothing ADR-0030 changes (the helper isn't built yet)" }
+stamp = { hash = "b3:913963f8c3c04c90", by = "agent:builder-M2-10", note = "Re-read; only CRATE-JCONTROL#overview changed upstream, adding src/secure.rs and the Windows-only helper switch on This PC; nothing this section says about crossing, clipboard, files, tray or Appearance changes; the secure-desktop behaviour has its own section" }
 

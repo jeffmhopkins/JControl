@@ -63,8 +63,8 @@ depends_on = ["ADR-0014", "ADR-0030", "ADR-0025"]
   - `src/ui/pages/`: one module per page; `pages/mod.rs` sends each page to its module.
     `onboarding.rs` is the first-start page on a Wayland desktop, explaining GNOME's two
     portal prompts (input capture, then remote desktop) before the user asks for each.
-    `this_pc.rs` holds the name, fingerprint, Appearance, the Start at sign-in switch and the
-    Version row: Check for updates, then Update to <version> with What's new, then the
+    `this_pc.rs` holds the name, fingerprint, Appearance, the Start at sign-in switch, on
+    Windows the secure-desktop helper's switch (`src/secure.rs`), and the Version row: Check for updates, then Update to <version> with What's new, then the
     download's bar, or why it failed with Try again (`src/update/`). `about.rs` is About:
     the JControl mark and name, the same Version row on the same state, and rows that open
     the repo and its releases page on GitHub in the browser, and the licence.
@@ -138,6 +138,16 @@ depends_on = ["ADR-0014", "ADR-0030", "ADR-0025"]
   - `src/ui/prompt/`: the approve prompt over the window, "<name> wants to connect" with
     the asking PC's fingerprint and Approve or Decline, then its result. Only a button
     answers it. A request brings the window up from the tray.
+  - `src/secure.rs`: the Windows secure-desktop helper (ADR-0030), from the app's side. It
+    answers the command lines `secure-service` (the service), `secure-helper` (the helper the
+    service starts) and `secure install` / `secure remove` (run elevated), before the tray
+    app starts, with exit code 0 or the failed step's OS error code. This PC's row
+    **Control the lock screen and admin prompts** (option A of the maintainer's mockups) shows
+    whether the service is installed; switching it on first shows the warning in an amber
+    box with **Turn on** and **Cancel**, and **Turn on** runs `jcontrol secure install`
+    through Windows' admin prompt on a thread of its own (`install::run_elevated`), with a
+    spinner meanwhile; switching it off runs `secure remove` the same way. No at the prompt
+    changes nothing. A helper that answers at another version shows **Update helper**.
   - `src/update/`: one-click updates from this repo's GitHub Releases (ADR-0030), only when
     the user presses This PC's Version row or the tray's update line ("Check for updates…",
     then "Update to <version>"). `Updater` runs one check or update at a time on a thread of

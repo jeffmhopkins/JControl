@@ -85,7 +85,10 @@ JControl lives in the tray. Left click opens the window; right click shows each 
 **Pause sharing**, **Make discoverable**, **Settings…**, **Check for updates…** and **Quit
 JControl**. The window follows your OS's light or dark setting, or the one you pick, and
 JControl starts at sign-in unless you turn that off. On Windows it warns you while Mouse
-Without Borders is running, since the two fight over the pointer.
+Without Borders is running, since the two fight over the pointer. Also on Windows, if you
+turn on **Control the lock screen and admin prompts**, your other PCs can unlock it, answer
+its admin (UAC) prompts and press Ctrl+Alt+Del on it, through a small helper service
+([Lock screen and admin prompts](docs/USER-GUIDE.md#secure-desktop)).
 
 | | |
 |---|---|
@@ -222,8 +225,11 @@ PCs you used, what you did and what happened. Report a security problem privatel
   kept in Windows Credential Manager or the Linux desktop's keyring. A PC is accepted only
   by the fingerprint you approved, never through a certificate authority, and only while
   you keep it paired.
-- **No admin rights to run.** JControl runs as you, with no service and no driver. On Windows
-  the installer asks for admin once, only to add its firewall rule.
+- **No admin rights to run.** JControl runs as you, with no driver. On Windows the installer
+  asks for admin once, only to add its firewall rule. The one service is the optional
+  lock-screen helper, off until you turn it on with an admin prompt; with it on, any program
+  running as you could answer that PC's admin prompts too
+  ([ADR-0030](docs/adr/0030-secure-desktop-helper.md)).
 
 The details are in [jc-net](docs/crates/jc-net.md) and
 [ADR-0030](docs/adr/0030-secure-desktop-helper.md).
