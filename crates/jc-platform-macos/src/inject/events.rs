@@ -205,7 +205,7 @@ struct LastPress {
 }
 
 /// Turns a peer's input into [`Posted`] events, keeping the state a Mac's own driver keeps.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct EventBuilder {
     /// The device bits of the modifiers held down.
     modifiers: u64,
@@ -226,6 +226,26 @@ impl EventBuilder {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Builds an event with `build` and posts it with `post`. If posting fails, the builder
+    /// goes back to how it was, so a press the OS refused, such as one made without the
+    /// Accessibility permission, isn't held here. `HeldInput` doesn't hold it either, and
+    /// a modifier held only here would stay in every later event's flags.
+    ///
+    /// # Errors
+    /// What `build` or `post` returned.
+    pub fn post_with(
+        &mut self,
+        build: impl FnOnce(&mut Self) -> Result<Option<Posted>, PlatformError>,
+        post: impl FnOnce(&Posted) -> Result<(), PlatformError>,
+    ) -> Result<(), PlatformError> {
+        let before = self.clone();
+        let result = build(self).and_then(|posted| posted.as_ref().map_or(Ok(()), post));
+        if result.is_err() {
+            *self = before;
+        }
+        result
     }
 
     /// The modifier flags held down now, as every event carries them.
@@ -638,6 +658,44 @@ mod tests {
             key(&mut b, code, Press::Up);
         }
         assert_eq!(b.flags(), flag::NON_COALESCED);
+    }
+
+    #[test]
+    fn a_refused_post_leaves_nothing_held() {
+        let mut b = EventBuilder::new();
+        let denied = |_: &Posted| Err(PlatformError::Denied("no Accessibility"));
+        let shift = |b: &mut EventBuilder| {
+            b.key(KeyEvent {
+                key: SHIFT,
+                press: Press::Down,
+            })
+        };
+        assert!(b.post_with(shift, denied).is_err());
+        assert_eq!(b.flags(), flag::NON_COALESCED);
+        let now = Instant::now();
+        let click =
+            |b: &mut EventBuilder| Ok(Some(press(b, Button::Left, Press::Down, ORIGIN, now)));
+        assert!(b.post_with(click, denied).is_err());
+        assert_eq!(
+            b.pointer_moved(ORIGIN, ORIGIN),
+            EventBuilder::new().pointer_moved(ORIGIN, ORIGIN)
+        );
+
+        // Once posting works, the same presses are held.
+        assert!(b.post_with(shift, |_| Ok(())).is_ok());
+        assert_eq!(
+            b.flags(),
+            flag::NON_COALESCED | flag::SHIFT | flag::LEFT_SHIFT
+        );
+        assert!(b.post_with(click, |_| Ok(())).is_ok());
+        assert!(matches!(
+            b.pointer_moved(ORIGIN, ORIGIN),
+            Posted::Mouse {
+                kind: kind::LEFT_DRAGGED,
+                clicks: 1,
+                ..
+            }
+        ));
     }
 
     #[test]
