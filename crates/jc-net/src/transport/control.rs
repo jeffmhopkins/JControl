@@ -2,7 +2,7 @@
 //! exchange that opens it.
 
 use jc_proto::codec::{decode_frame, encode_frame};
-use jc_proto::msg::{Hello, Message};
+use jc_proto::msg::{Hello, Message, Platform};
 
 use super::TransportError;
 
@@ -73,8 +73,9 @@ impl ControlRecv {
 
 /// What the other side's hello said.
 pub(crate) enum HelloOutcome {
-    /// Its version is ours.
-    Agreed,
+    /// Its version is ours. The platform is the one it sent right behind its hello, once
+    /// read ([`recv_platform`]); until then, a placeholder that is never kept.
+    Agreed(Platform),
     /// The versions differ; the error to return, after the connection is closed.
     Refused(TransportError),
 }
@@ -89,7 +90,7 @@ pub(crate) async fn check_hello(
     match first {
         Message::Hello(theirs) => {
             if theirs.protocol_version == ours.protocol_version {
-                return Ok(HelloOutcome::Agreed);
+                return Ok(HelloOutcome::Agreed(Platform::ours()));
             }
             let mismatch = jc_proto::msg::VersionMismatch {
                 ours: ours.protocol_version,
@@ -106,5 +107,15 @@ pub(crate) async fn check_hello(
             TransportError::VersionMismatch(refused.mismatch()),
         )),
         _ => Err(TransportError::Protocol("the first message wasn't a hello")),
+    }
+}
+
+/// Reads the platform the other side sends right behind its agreed hello.
+pub(crate) async fn recv_platform(recv: &mut ControlRecv) -> Result<HelloOutcome, TransportError> {
+    match recv.recv().await? {
+        Message::Platform(platform) => Ok(HelloOutcome::Agreed(platform)),
+        _ => Err(TransportError::Protocol(
+            "the hello wasn't followed by the platform",
+        )),
     }
 }

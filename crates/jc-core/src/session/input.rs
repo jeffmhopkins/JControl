@@ -21,7 +21,7 @@
 use std::future::Future;
 use std::time::Duration;
 
-use jc_proto::msg::{Input, Message};
+use jc_proto::msg::{Input, Message, Platform};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
@@ -354,6 +354,8 @@ impl InputLink for Peers {
 enum Command {
     Received { from: Fingerprint, input: Input },
     Connected(Fingerprint),
+    PeerPlatform(Fingerprint, Platform),
+    SwapKeys { peer: Fingerprint, on: bool },
     Disconnected(Fingerprint),
     Layout(Box<Layout>),
     ComeHome,
@@ -378,7 +380,10 @@ impl InputHandle {
     /// an [`Input`] message. Returns whether it did.
     pub fn event(&self, event: &Event) -> bool {
         match event {
-            Event::Connected { peer, .. } => self.connected(*peer),
+            Event::Connected { peer, platform, .. } => {
+                self.peer_platform(*peer, *platform);
+                self.connected(*peer);
+            }
             Event::Disconnected(peer) | Event::Unpaired(peer) => self.disconnected(*peer),
             Event::Received {
                 from,
@@ -402,6 +407,17 @@ impl InputHandle {
     /// The session with `peer` closed.
     pub fn disconnected(&self, peer: Fingerprint) {
         self.tell(Command::Disconnected(peer));
+    }
+
+    /// `peer` runs `platform` ([`Crossing::set_peer_platform`]).
+    pub fn peer_platform(&self, peer: Fingerprint, platform: Platform) {
+        self.tell(Command::PeerPlatform(peer, platform));
+    }
+
+    /// Turns `peer`'s Command and Ctrl switch on or off
+    /// ([`Crossing::set_command_ctrl_swap`]).
+    pub fn set_command_ctrl_swap(&self, peer: Fingerprint, on: bool) {
+        self.tell(Command::SwapKeys { peer, on });
     }
 
     /// The layout changed.
@@ -469,6 +485,12 @@ where
                     Some(Command::Received { from, input }) => forwarding.received(from, input, &mut out),
                     Some(Command::Connected(peer)) => forwarding.connected(peer, &mut out),
                     Some(Command::Disconnected(peer)) => forwarding.disconnected(peer, &mut out),
+                    Some(Command::PeerPlatform(peer, platform)) => {
+                        forwarding.crossing.set_peer_platform(peer, platform);
+                    }
+                    Some(Command::SwapKeys { peer, on }) => {
+                        forwarding.crossing.set_command_ctrl_swap(peer, on);
+                    }
                     Some(Command::Layout(layout)) => forwarding.set_layout(*layout, &mut out),
                     Some(Command::ComeHome) => forwarding.come_home_now(&mut out),
                     Some(Command::Paused(paused)) => forwarding.set_paused(paused, &mut out),
@@ -1089,9 +1111,16 @@ mod tests {
             tasks.push(task);
         }
         let handle = |i: usize| handles.lock().expect("lock")[i].1.clone();
+        // B says it runs the other kind of platform, so A's Ctrl reaches it as Command.
+        let other = if Platform::ours().is_mac() {
+            Platform::Windows
+        } else {
+            Platform::Mac
+        };
         assert!(handle(A).event(&Event::Connected {
             peer: fp('b'),
             address: "127.0.0.1:1".parse().expect("address"),
+            platform: other,
         }));
         handle(B).connected(fp('a'));
         assert!(!handle(A).event(&Event::Discoverable(true)));
@@ -1120,6 +1149,25 @@ mod tests {
                 Injected::MoveTo(pos(7, 500)),
             ]
         );
+        let ctrl = KeyEvent {
+            key: ScanCode(0x001D),
+            press: Press::Down,
+        };
+        a_capture.emit(CapturedEvent::Key(ctrl));
+        let command = Injected::Key(KeyEvent {
+            key: ScanCode(0xE05B),
+            press: Press::Down,
+        });
+        eventually(|| b_inject.take() == [command]).await;
+        a_capture.emit(CapturedEvent::Key(KeyEvent {
+            press: Press::Up,
+            ..ctrl
+        }));
+        let up = Injected::Key(KeyEvent {
+            key: ScanCode(0xE05B),
+            press: Press::Up,
+        });
+        eventually(|| b_inject.take() == [up]).await;
         a_capture.emit(CapturedEvent::Motion(PointerMotion { dx: -20, dy: 0 }));
         eventually(|| !a_capture.is_swallowing() && !a_capture.is_pointer_hidden()).await;
         eventually(|| b_inject.take() == [Injected::PointerShown(false)]).await;

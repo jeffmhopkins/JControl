@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use jc_proto::PROTOCOL_VERSION;
-use jc_proto::msg::{Hello, Message, VersionMismatch};
+use jc_proto::msg::{Hello, Message, Platform, VersionMismatch};
 
 use super::*;
 
@@ -57,7 +57,7 @@ async fn a_newer_client_is_refused_and_both_sides_name_both_versions() {
             server.local_addr().unwrap(),
             server.fingerprint(),
             Opened::ToPaired,
-            NEWER,
+            (NEWER, Platform::ours()),
         )
         .await;
     let at_server = accepted.await.unwrap();
@@ -74,6 +74,61 @@ async fn a_newer_client_is_refused_and_both_sides_name_both_versions() {
         ),
         "{at_client:?}"
     );
+}
+
+#[tokio::test]
+async fn each_side_learns_the_platform_the_other_sent_behind_its_hello() {
+    let (client, server) = paired();
+    let accepted = {
+        let server = server.clone();
+        tokio::spawn(async move {
+            let mut incoming = server.accept().await.unwrap();
+            incoming.platform = Platform::Windows;
+            incoming.handshake().await
+        })
+    };
+    let to_server = client
+        .connect_with_hello(
+            server.local_addr().unwrap(),
+            server.fingerprint(),
+            Opened::ToPaired,
+            (Hello::ours(), Platform::Mac),
+        )
+        .await
+        .unwrap();
+    let to_client = accepted.await.unwrap().unwrap();
+    assert_eq!(to_server.peer_platform(), Platform::Windows);
+    assert_eq!(to_client.peer_platform(), Platform::Mac);
+}
+
+#[tokio::test]
+async fn a_platform_after_the_handshake_is_refused_and_closes_the_connection() {
+    let (client, server) = paired();
+    let accepted = accept_speaking(&server, Hello::ours());
+    let to_server = client
+        .connect(server.local_addr().unwrap(), server.fingerprint())
+        .await
+        .unwrap();
+    let to_client = accepted.await.unwrap().unwrap();
+
+    assert!(matches!(
+        to_server.send(&Message::Platform(Platform::Mac)).await,
+        Err(TransportError::Protocol(_))
+    ));
+    // Stepping around the API's check: the receiver closes on it.
+    to_server
+        .inner
+        .send
+        .lock()
+        .await
+        .send(&Message::Platform(Platform::Mac))
+        .await
+        .unwrap();
+    assert!(matches!(
+        to_client.recv().await,
+        Err(TransportError::Protocol(_))
+    ));
+    assert!(closed_with(&to_server.closed().await, CLOSE_PROTOCOL));
 }
 
 #[tokio::test]

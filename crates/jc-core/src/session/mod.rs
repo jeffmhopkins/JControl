@@ -47,7 +47,7 @@ use jc_discovery::advert::{Advert, Found, MAX_NAME_LEN};
 use jc_discovery::tag::Hour;
 use jc_discovery::window::{DEFAULT_DISCOVERABLE_FOR, DiscoverableWindow};
 use jc_net::transport::{Accepted, AgentLink, Connection, Endpoint, Opened, TransportError};
-use jc_proto::msg::{AgentLinkHello, LinkMismatch, Message, PairRequest, Pairing};
+use jc_proto::msg::{AgentLinkHello, LinkMismatch, Message, PairRequest, Pairing, Platform};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::pairing::{PairingStore, Prompt, PromptId, StoreError, tag_secret_of};
@@ -86,6 +86,8 @@ pub enum Event {
         peer: Fingerprint,
         /// Its address.
         address: SocketAddr,
+        /// The operating system it runs, as it said behind its hello.
+        platform: Platform,
     },
     /// A session with a paired PC ended.
     Disconnected(Fingerprint),
@@ -415,6 +417,7 @@ impl Peers {
             fingerprint: connection.peer(),
             name,
             last_address: Some(address),
+            swap_command_ctrl: true,
         };
         let stored = tag_secret_of(&connection)
             .map_err(AskError::from)
@@ -546,6 +549,7 @@ impl Peers {
             fingerprint: connection.peer(),
             name,
             last_address: Some(connection.remote_address()),
+            swap_command_ctrl: true,
         };
         let stored = tag_secret_of(&connection)
             .map_err(AskError::from)
@@ -610,7 +614,12 @@ impl Peers {
         // The address it was reached on: the next start tries it first. A failed save
         // only costs that shortcut.
         let _ = self.shared.store.set_last_address(&peer, address);
-        self.emit(Event::Connected { peer, address });
+        let platform = connection.peer_platform();
+        self.emit(Event::Connected {
+            peer,
+            address,
+            platform,
+        });
         let peers = self.clone();
         tokio::spawn(async move { peers.session_loop(id, connection).await });
     }

@@ -1416,6 +1416,7 @@ mod tests {
             self.wire.event(&Event::Connected {
                 peer,
                 address: std::net::SocketAddr::from(([127, 0, 0, 1], 1)),
+                platform: jc_core::msg::Platform::ours(),
             });
         }
 

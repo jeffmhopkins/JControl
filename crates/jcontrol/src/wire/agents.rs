@@ -2528,6 +2528,7 @@ mod tests {
         pc.wire.event(&Event::Connected {
             peer: office,
             address,
+            platform: jc_core::msg::Platform::ours(),
         });
         // The connected peer hears this PC's agents first.
         let (to, message) = pc.sends.blocking_recv().expect("announced");
