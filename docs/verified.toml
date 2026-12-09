@@ -127,7 +127,7 @@ stamp = { hash = "b3:3ee3b46520b5a8fe", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Components table re-read: crate ownership and nevers unchanged by Mac Keychain store and folder paths" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Rows unchanged by the macOS drag reader. Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the rows still hold" }
+stamp = { hash = "b3:a96ad18e2c299bea", by = "agent:m10-builder", note = "Rows unchanged by the macOS drag reader; #232 and #236 leave the rows accurate" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -892,7 +892,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "transfer.rs paragraph: macOS's drag reader reads the drag pasteboard (drag_os). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader" }
+stamp = { hash = "b3:a96ad18e2c299bea", by = "agent:m10-builder", note = "transfer.rs paragraph: macOS's drag reader reads the drag pasteboard (drag_os). Earlier merge: #232's Keychain tag secrets. Merge brought #236: macOS start at sign-in through a LaunchAgent (autostart paragraph), unrelated to the drag reader" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -906,8 +906,11 @@ stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/linux.rs"]
 stamp = { hash = "b3:c3aea566566a0bdb", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
 
+["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/macos.rs"]
+stamp = { hash = "b3:38ae631e66eda2bc", by = "agent:builder-M10-14", note = "Added the macOS LaunchAgent lines under src/autostart/ (file from the packaging template, off removes it, not bootstrapped to avoid a second instance); re-read the autostart paragraph around it and it still holds for Windows and Linux." }
+
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/mod.rs"]
-stamp = { hash = "b3:46b10f79ac0b2154", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
+stamp = { hash = "b3:13b07684f9d77eef", by = "agent:builder-M10-14", note = "Added the macOS LaunchAgent lines under src/autostart/ (file from the packaging template, off removes it, not bootstrapped to avoid a second instance); re-read the autostart paragraph around it and it still holds for Windows and Linux." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/autostart/windows.rs"]
 stamp = { hash = "b3:72fee0a8683c76d1", by = "agent:builder-M7-8", note = "M7-8: re-read the src/autostart/ bullet against the change (entry follows current_exe at start, target/ builds never registered, Linux on gives way to a system entry running this program) and rewrote it; the rest of the overview is untouched by this diff" }
@@ -1855,13 +1858,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
+stamp = { hash = "b3:a96ad18e2c299bea", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only). Merges of #232 (Keychain) and #236 (LaunchAgent) are Mac-only; the guide has no Mac section until M10-20, and Start at sign-in still reads true for Windows and Ubuntu" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layout", note = "Added that a long agent name on a badge is cut short and shows whole on hover; the rest still holds" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
+stamp = { hash = "b3:a96ad18e2c299bea", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only). Merges of #232 (Keychain) and #236 (LaunchAgent) are Mac-only; the guide has no Mac section until M10-20, and Start at sign-in still reads true for Windows and Ubuntu" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:fce58ac109a40fb0", by = "agent:builder-window-tools", note = "re-read; edited: the tool list names seeing a covered window and bringing one to the front; What to keep in mind says Mouse gates focus and where the window tools work" }
@@ -1870,35 +1873,35 @@ stamp = { hash = "b3:fce58ac109a40fb0", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
+stamp = { hash = "b3:a96ad18e2c299bea", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only). Merges of #232 (Keychain) and #236 (LaunchAgent) are Mac-only; the guide has no Mac section until M10-20, and Start at sign-in still reads true for Windows and Ubuntu" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
+stamp = { hash = "b3:a96ad18e2c299bea", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only). Merges of #232 (Keychain) and #236 (LaunchAgent) are Mac-only; the guide has no Mac section until M10-20, and Start at sign-in still reads true for Windows and Ubuntu" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:18ee2fef7ee4523b", by = "agent:builder-agents-pairing-layout", note = "Added that Pairing lists paired agents under Paired agents between the PCs and Nearby PCs; the rest still holds" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
+stamp = { hash = "b3:a96ad18e2c299bea", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only). Merges of #232 (Keychain) and #236 (LaunchAgent) are Mac-only; the guide has no Mac section until M10-20, and Start at sign-in still reads true for Windows and Ubuntu" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
+stamp = { hash = "b3:a96ad18e2c299bea", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only). Merges of #232 (Keychain) and #236 (LaunchAgent) are Mac-only; the guide has no Mac section until M10-20, and Start at sign-in still reads true for Windows and Ubuntu" }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:945c61df85163a8e", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #203, which adds that PCs connect while their protocol versions match: both hold" }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
+stamp = { hash = "b3:a96ad18e2c299bea", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only). Merges of #232 (Keychain) and #236 (LaunchAgent) are Mac-only; the guide has no Mac section until M10-20, and Start at sign-in still reads true for Windows and Ubuntu" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:897e0172003d23f6", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only; the Mac section is M10-20). Merge brought #232: tag secrets and the agent key in the login Keychain on macOS (pairing paragraph), unrelated to the drag reader; the guide has no Mac section yet, so it still holds" }
+stamp = { hash = "b3:a96ad18e2c299bea", by = "agent:m10-builder", note = "Re-read: unchanged by the macOS drag reader (Use's drag sentences name Windows and Ubuntu only). Merges of #232 (Keychain) and #236 (LaunchAgent) are Mac-only; the guide has no Mac section until M10-20, and Start at sign-in still reads true for Windows and Ubuntu" }
 

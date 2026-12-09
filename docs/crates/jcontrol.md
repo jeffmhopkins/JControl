@@ -340,6 +340,12 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     autostart file of the same name; on, when a system-wide entry in `XDG_CONFIG_DIRS`
     already runs this program, is no user file at all, so the package's entry isn't masked.
     On Windows a Task Manager "Disabled" reads as off, and turning the switch on clears it.
+    On macOS the entry is a LaunchAgent, `~/Library/LaunchAgents/io.github.jeffmhopkins.jcontrol.plist`,
+    written from the `packaging/macos/` template with this program's path (XML-escaped) and
+    `--autostart`; off removes the file, so no stale LaunchAgent stays. launchd loads it at
+    the next sign-in; it isn't loaded when written, since its `RunAtLoad` would start a second
+    JControl beside the running one. The file handling (`src/autostart/macos.rs`) builds and
+    is tested on every OS.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
     menu, built from one OS-neutral model. Windows and macOS use `tray-icon` (on a Mac an
     `NSStatusItem` in the menu bar, drawn as on Windows); Linux uses `src/linux/`. Where there is no tray area, closing the window quits. While a transfer
