@@ -11,6 +11,8 @@ publish.workspace = true
 [dependencies]
 # The key map and the monitor geometry are plain functions, built and tested on every OS.
 jc-core.workspace = true
+# Screenshots are encoded as PNG, as on Windows; the encoding is tested on every OS.
+png.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Core Graphics, through the objc2 project's generated bindings (Apple publishes none for
@@ -20,7 +22,36 @@ objc2-core-graphics = { workspace = true, features = [
     "CGDisplayConfiguration",
     "CGError",
     "libc",
+    # Screenshots and the window list (M10-10).
+    "CGBitmapContext",
+    "CGColorSpace",
+    "CGContext",
+    "CGGeometry",
+    "CGImage",
+    "CGWindow",
 ] }
+# The window list's dictionaries and the geometry types Core Graphics shares with it.
+objc2-core-foundation = { workspace = true, features = [
+    "CFArray",
+    "CFCGTypes",
+    "CFDictionary",
+    "CFNumber",
+    "CFString",
+] }
+# ScreenCaptureKit's one-shot screenshot (macOS 14), its Foundation types and its
+# completion handlers, from the same objc2 project (M10-10).
+objc2 = { workspace = true }
+objc2-foundation = { workspace = true, features = ["NSArray", "NSEnumerator", "NSError", "NSString"] }
+objc2-screen-capture-kit = { workspace = true, features = [
+    "SCError",
+    "SCScreenshotManager",
+    "SCShareableContent",
+    "SCStream",
+    "block2",
+    "objc2-core-foundation",
+    "objc2-core-graphics",
+] }
+block2 = { workspace = true }
 
 [lints]
 workspace = true
