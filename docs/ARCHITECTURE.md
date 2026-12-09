@@ -139,7 +139,9 @@ One Rust workspace. Each crate owns one thing:
   `%LOCALAPPDATA%\Programs\JControl`, with a Start menu entry and an uninstaller that also
   removes the `HKCU` Run value named `JControl`. Its one admin prompt, skipped once a rule
   named `JControl` exists, adds an inbound UDP Windows Firewall rule for `jcontrol.exe` on
-  private and domain networks and removes any Block rules for it.
+  private and domain networks and removes any Block rules for it. `jcontrol.ico` is the app
+  icon, which the installer and uninstaller show and `crates/jcontrol/build.rs` builds into
+  `jcontrol.exe`.
 - `packaging/linux/`: the `.deb`'s desktop entries, icon and copyright, built by `build.sh`
   through `cargo deb`. `packaging/macos/`: the `Info.plist` and LaunchAgent templates and
   the scripts that make, sign and zip `JControl.app`
