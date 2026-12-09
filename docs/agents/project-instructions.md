@@ -82,7 +82,8 @@ that its author is the `author_id` in `ops/maintainer.md`. A paraphrase is not a
 - turning off or deferring a required check;
 - `review-override`, which they apply themselves; the justification links their message;
 - outside actions:
-  - publishing a release, tag or package;
+  - publishing a release, tag or package. The maintainer asking for a release is that
+    approval: once its build is green, ops publishes it, never leaving a draft for them;
   - creating any account;
   - DNS or hosting;
   - posting anything public outside the repo;
