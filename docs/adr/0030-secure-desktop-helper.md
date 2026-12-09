@@ -2,14 +2,14 @@
 id = "ADR-0030"
 title = "Security and privacy: the Windows secure-desktop helper"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0030: Security and privacy: the Windows secure-desktop helper
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > ADR-0027's decision, restated with one change: on Windows, a user who opts in installs a

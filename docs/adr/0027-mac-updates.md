@@ -2,14 +2,15 @@
 id = "ADR-0027"
 title = "Security and privacy: updates from the repo's releases, macOS"
 kind = "adr"
-status = "accepted"
+status = "superseded"
+superseded_by = "ADR-0030"
 tier = "maintainer"
 -->
 
 # ADR-0027: Security and privacy: updates from the repo's releases, macOS
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0030](0030-secure-desktop-helper.md)
 <!-- @generated end adr-status -->
 
 > ADR-0021's decision, restated with one change: on macOS, **Update** downloads the release's
