@@ -114,6 +114,11 @@ fn action(action: AuditAction) -> String {
         } => format!("set_clipboard_image:{width}x{height}"),
         AuditAction::ListWindows { count: None } => "list_windows".to_owned(),
         AuditAction::ListWindows { count: Some(count) } => format!("list_windows:{count}"),
+        AuditAction::ScreenshotWindow { size: None } => "screenshot_window".to_owned(),
+        AuditAction::ScreenshotWindow {
+            size: Some(ImageSize { width, height }),
+        } => format!("screenshot_window:{width}x{height}"),
+        AuditAction::FocusWindow => "focus_window".to_owned(),
     }
 }
 
@@ -132,6 +137,10 @@ fn parse_action(text: &str) -> Option<AuditAction> {
         "scroll" => plain(AuditAction::Scroll),
         "key_press" => plain(AuditAction::KeyPress),
         "connect" => plain(AuditAction::Connect),
+        "focus_window" => plain(AuditAction::FocusWindow),
+        "screenshot_window" => Some(AuditAction::ScreenshotWindow {
+            size: image_size(size)?,
+        }),
         "screenshot" => Some(AuditAction::Screenshot {
             size: image_size(size)?,
         }),

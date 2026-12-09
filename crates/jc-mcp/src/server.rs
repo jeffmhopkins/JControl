@@ -50,8 +50,9 @@ pub trait Relay: Send + Sync + 'static {
 const INSTRUCTIONS: &str = "JControl lets you see and use the user's PCs: this one and the PCs \
 it is paired with. Call list_pcs first, then list_monitors for a PC. Coordinates are pixels \
 from the monitor's top-left corner, the same pixels screenshot returns. To look at one \
-window, find it with list_windows and screenshot its rectangle. The user sees a \
-banner while you act, and any movement of their own mouse or keyboard stops you. To paste, \
+window, find it with list_windows and call screenshot_window with its id, which shows \
+it even when other windows cover it; focus_window brings it to the front before you \
+click or type there. The user sees a banner while you act, and any movement of their own mouse or keyboard stops you. To paste, \
 set_clipboard then key_press ctrl+v; send_file hands a PC a file from this one. A refused \
 call names the switch that refused it, which only the user can turn on, on that PC.";
 
@@ -96,6 +97,15 @@ pub struct ScreenshotArgs {
     /// For a region only: its height in pixels. Default: to the monitor's bottom edge.
     #[serde(default)]
     pub height: Option<u32>,
+}
+
+/// One window of a PC.
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct WindowArgs {
+    /// The PC: its name or its id from list_pcs.
+    pub pc: String,
+    /// The window's id from list_windows.
+    pub window: u64,
 }
 
 /// Where to move the pointer.
@@ -257,6 +267,8 @@ struct MonitorView<'a> {
 /// One window, as `list_windows` shows it.
 #[derive(Serialize)]
 struct WindowView<'a> {
+    /// The id screenshot_window and focus_window take.
+    window: u64,
     title: &'a str,
     program: &'a str,
     focused: bool,
@@ -299,12 +311,13 @@ impl McpServer {
     }
 
     #[tool(
-        description = "List a PC's windows on screen, topmost first: each one's title, \
-        program, whether it has the keyboard focus, and its rectangle as the monitor it is \
-        mostly on and x, y, width and height in that monitor's pixels. To see one window, \
-        pass its monitor and rectangle to screenshot; a window covered by another shows \
-        what is on top. Needs the Screenshots switch. Works on Windows and on Linux under \
-        X11; Wayland desktops don't let any program list other programs' windows."
+        description = "List a PC's windows on screen, topmost first: each one's id \
+        (window), title, program, whether it has the keyboard focus, and its rectangle as \
+        the monitor it is mostly on and x, y, width and height in that monitor's pixels, cut \
+        to that monitor. Pass the id to screenshot_window to see the window even where \
+        others cover it, or to focus_window to bring it to the front. Needs the Screenshots \
+        switch. Works on Windows and on Linux under X11; Wayland desktops don't let any \
+        program list other programs' windows."
     )]
     async fn list_windows(
         &self,
@@ -362,6 +375,58 @@ impl McpServer {
             ContentBlock::image(STANDARD.encode(&png), "image/png"),
             ContentBlock::text(about),
         ]))
+    }
+
+    #[tool(
+        description = "Take one screenshot of one window of a PC, by its id from \
+        list_windows: the window's own pixels, even where other windows cover it, as a PNG. \
+        The answer says where the image lies, so a pixel of it maps to a point for the \
+        mouse tools. A minimized window fails with \"window is minimized\": call \
+        focus_window first. Needs the Screenshots switch. Works on Windows and on Linux \
+        under X11, not on Wayland."
+    )]
+    async fn screenshot_window(
+        &self,
+        Parameters(WindowArgs { pc, window }): Parameters<WindowArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let call = Call::Act {
+            pc,
+            action: AgentAction::ScreenshotWindow { window },
+        };
+        let (shot, place) = match self.relay.call(call).await {
+            Ok(Reply::WindowShot { shot, place }) => (shot, place),
+            Ok(reply) => return result(reply),
+            Err(why) => return Ok(failed(why)),
+        };
+        let about = format!(
+            "window {window}: {} by {} pixels, its corner at ({}, {}) of monitor {}: add \
+             ({}, {}) to a point in this image for the mouse tools on monitor {}",
+            shot.width,
+            shot.height,
+            place.x,
+            place.y,
+            place.monitor,
+            place.x,
+            place.y,
+            place.monitor
+        );
+        Ok(CallToolResult::success(vec![
+            ContentBlock::image(STANDARD.encode(&shot.png), "image/png"),
+            ContentBlock::text(about),
+        ]))
+    }
+
+    #[tool(
+        description = "Bring a window of a PC to the front with the keyboard focus, by its \
+        id from list_windows, restoring it first if it is minimized, so key_press and \
+        type_text reach it. An act like a click: needs the Mouse switch, and the user sees \
+        the banner. Works on Windows and on Linux under X11, not on Wayland."
+    )]
+    async fn focus_window(
+        &self,
+        Parameters(WindowArgs { pc, window }): Parameters<WindowArgs>,
+    ) -> Result<CallToolResult, ErrorData> {
+        self.act(pc, AgentAction::FocusWindow { window }).await
     }
 
     #[tool(description = "Move the mouse pointer to a point on a monitor of a PC.")]
@@ -555,10 +620,9 @@ fn result(reply: Reply) -> Result<CallToolResult, ErrorData> {
         Reply::Pcs(pcs) => ok(json(&pcs)?),
         Reply::Monitors(monitors) => ok(json(&monitor_views(&monitors.0))?),
         Reply::Windows(windows) => ok(json(&window_views(&windows))?),
-        Reply::Screenshot(shot) => Ok(CallToolResult::success(vec![ContentBlock::image(
-            STANDARD.encode(&shot.png),
-            "image/png",
-        )])),
+        Reply::Screenshot(shot) | Reply::WindowShot { shot, .. } => Ok(CallToolResult::success(
+            vec![ContentBlock::image(STANDARD.encode(&shot.png), "image/png")],
+        )),
         Reply::Refused { pc, why } => Ok(failed(format!("{pc} refused: {why}"))),
         Reply::Failed(why) => Ok(failed(why)),
         Reply::FileSent(sent) => ok(if sent.exact {
@@ -595,6 +659,7 @@ fn window_views(windows: &[AgentWindow]) -> Vec<WindowView<'_>> {
     windows
         .iter()
         .map(|w| WindowView {
+            window: w.window,
             title: &w.title,
             program: &w.program,
             focused: w.focused,
@@ -666,7 +731,7 @@ mod tests {
     use std::sync::Mutex;
     use std::time::Duration;
 
-    use jc_proto::msg::{AgentRefusal, Monitors, Orientation, Position, ScanCode};
+    use jc_proto::msg::{AgentRefusal, Monitors, Orientation, Position, ScanCode, WindowPlace};
     use rmcp::model::{CallToolRequestParams, ClientCapabilities, ClientConfig};
     use rmcp::service::RunningService;
     use rmcp::{ClientHandler, RoleClient, ServiceExt as _};
@@ -763,6 +828,7 @@ mod tests {
         assert_eq!(
             names,
             [
+                "focus_window",
                 "key_press",
                 "list_monitors",
                 "list_pcs",
@@ -771,6 +837,7 @@ mod tests {
                 "mouse_drag",
                 "mouse_move",
                 "screenshot",
+                "screenshot_window",
                 "scroll",
                 "send_file",
                 "set_clipboard",
@@ -1190,6 +1257,7 @@ mod tests {
                 y: 20,
                 width: 800,
                 height: 600,
+                window: 0x0003_04a2,
             }]))
         })
         .await;
@@ -1200,7 +1268,7 @@ mod tests {
         assert_eq!(
             listed,
             json!([{
-                "title": "Inbox", "program": "thunderbird", "focused": true,
+                "window": 197_794, "title": "Inbox", "program": "thunderbird", "focused": true,
                 "monitor": 1, "x": 10, "y": 20, "width": 800, "height": 600
             }])
         );
@@ -1210,6 +1278,79 @@ mod tests {
                 pc: "Desk".into(),
                 action: AgentAction::ListWindows,
             }]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_window_screenshot_is_the_image_and_where_it_lies() {
+        let (relay, client) = start(|_| {
+            Ok(Reply::WindowShot {
+                shot: Screenshot {
+                    png: png(30, 20),
+                    width: 30,
+                    height: 20,
+                },
+                place: WindowPlace {
+                    monitor: 1,
+                    x: -8,
+                    y: 40,
+                },
+            })
+        })
+        .await;
+        let shot = call(
+            &client,
+            "screenshot_window",
+            json!({"pc": "Desk", "window": 197_794}),
+        )
+        .await;
+        assert_ne!(shot.is_error, Some(true));
+        assert!(
+            shot.content
+                .iter()
+                .any(|c| c.as_image().is_some_and(|i| i.mime_type == "image/png"))
+        );
+        let about = text(&shot);
+        assert!(about.contains("30 by 20 pixels"), "{about}");
+        assert!(about.contains("add (-8, 40)"), "{about}");
+        assert!(about.contains("monitor 1"), "{about}");
+        assert_eq!(
+            relay.calls.lock().expect("lock").as_slice(),
+            [Call::Act {
+                pc: "Desk".into(),
+                action: AgentAction::ScreenshotWindow { window: 197_794 },
+            }]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_minimized_window_screenshot_fails_and_focus_is_one_act() {
+        let (relay, client) = start(|call| {
+            Ok(match call {
+                Call::Act {
+                    action: AgentAction::ScreenshotWindow { .. },
+                    ..
+                } => Reply::Failed("window is minimized".into()),
+                _ => Reply::Done,
+            })
+        })
+        .await;
+        let shot = call(
+            &client,
+            "screenshot_window",
+            json!({"pc": "Desk", "window": 5}),
+        )
+        .await;
+        assert_eq!(shot.is_error, Some(true));
+        assert_eq!(text(&shot), "window is minimized");
+        let focused = call(&client, "focus_window", json!({"pc": "Desk", "window": 5})).await;
+        assert_ne!(focused.is_error, Some(true));
+        assert_eq!(
+            relay.calls.lock().expect("lock").last(),
+            Some(&Call::Act {
+                pc: "Desk".into(),
+                action: AgentAction::FocusWindow { window: 5 },
+            })
         );
     }
 

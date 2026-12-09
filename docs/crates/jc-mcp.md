@@ -26,9 +26,12 @@ depends_on = ["ADR-0014", "ADR-0025"]
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
 - **Layout:**
-  - `src/server.rs`: the MCP server, on the official Rust SDK (`rmcp`, Apache-2.0). Twelve
-    tools: `list_pcs`, `list_monitors`, `list_windows` (ADR-0024: each window's title,
-    program, focus, monitor and rectangle in its pixels, as JSON), `screenshot`, `mouse_move`, `mouse_click`,
+  - `src/server.rs`: the MCP server, on the official Rust SDK (`rmcp`, Apache-2.0). Fourteen
+    tools: `list_pcs`, `list_monitors`, `list_windows` (ADR-0025: each window's id, title,
+    program, focus, monitor and rectangle in its pixels, as JSON), `screenshot`,
+    `screenshot_window` and `focus_window` (ADR-0025: a window by its id from `list_windows`;
+    the first returns the window's own PNG and says where its corner lies on which monitor,
+    the offset to add for the pointer tools), `mouse_move`, `mouse_click`,
     `mouse_drag`, `scroll`, `key_press`, `type_text`, and (ADR-0019) `set_clipboard` (text, or
     a base64 PNG image) and `send_file` (a full path on the agent's PC). Each but `list_pcs`
     names its PC (by name or id) and becomes one of `jc-proto`'s `AgentAction`s, or for an
@@ -46,7 +49,7 @@ depends_on = ["ADR-0014", "ADR-0025"]
   - `src/relay.rs`: the local channel's messages. `ToMain::Hello` names the agent and its
     public key, the process answers `FromMain::Challenge`, `ToMain::Proof` signs it, and
     `FromMain::Status` says where the agent stands (approved, not paired, prompt shown,
-    Agent pairing off, declined, or removed: a key the user removed is never approved again, so `jcontrol mcp` deletes it, makes a new key under the same name and asks once more; or refused for its launcher: started by another program than the one it was paired from, or by one that couldn't be identified; or, for a network agent (ADR-0024), refused because this PC doesn't allow agents from other machines on the network, or because it connected from another machine than the one it was paired from). Then each `Call` (`ListPcs`, `Act` with a PC and an
+    Agent pairing off, declined, or removed: a key the user removed is never approved again, so `jcontrol mcp` deletes it, makes a new key under the same name and asks once more; or refused for its launcher: started by another program than the one it was paired from, or by one that couldn't be identified; or, for a network agent (ADR-0025), refused because this PC doesn't allow agents from other machines on the network, or because it connected from another machine than the one it was paired from). Then each `Call` (`ListPcs`, `Act` with a PC and an
     `AgentAction`, `SetClipboardImage` with the PNG, or `SendFile` with the path) gets one
     `Reply` (`FileSent` saying where a file landed). `LOCAL_VERSION` is 3. For a local agent these never leave the PC; a network agent's
     `jcontrol mcp --remote` sends them over its agent link, so a change to them bumps
@@ -95,7 +98,7 @@ depends_on = ["ADR-0014", "ADR-0025"]
     it (not asked yet, still waiting, failed and why, or JControl's answer), so the agent
     can tell its user why no prompt appeared without the MCP client's log. `serve_stdio`
     serves MCP on stdio over any `Relay`; `run` is it with the local channel's relay, and
-    `jcontrol mcp --remote` passes its own relay to a PC on the LAN (ADR-0024).
+    `jcontrol mcp --remote` passes its own relay to a PC on the LAN (ADR-0025).
 - **Unsafe:** only on Windows: `src/channel/windows.rs`, which makes the pipe's security
   descriptor from SDDL and passes it to the pipe, and reads the pipe server's process token
   and whether its own token is elevated, and `src/channel/launcher/windows.rs`,

@@ -31,7 +31,7 @@ depends_on = ["ADR-0014"]
   Service through `secret-service` 6, since `keyring`'s Linux store still pulls in unmaintained `zbus` 5 crates.
   All three are behind the default `os-store` feature; the workspace depends on jc-net without it,
   and only `jcontrol`'s `desktop` build turns it on, so the headless `jcontrol mcp --remote`
-  links no keyring client and hands `Identity::open` its own file store instead (ADR-0024).
+  links no keyring client and hands `Identity::open` its own file store instead (ADR-0025).
   Without the feature `OsKeyStore` answers that the build has no credential store. A malformed stored entry is an error, never replaced, since a new
   certificate would change the PC's id. The one exception is an older P-256 identity (stored
   encoding version 1): the transport no longer accepts P-256, so it is replaced with a new
@@ -74,7 +74,7 @@ depends_on = ["ADR-0014"]
   on and core applies that rule. `Connection::export_keying_material` exports TLS keying
   material (RFC 8446 § 7.5), which both ends get alike, so two PCs can agree a secret without
   sending it.
-- **Agent links** (`src/transport/agent.rs`, ADR-0024): an agent on another machine on the
+- **Agent links** (`src/transport/agent.rs`, ADR-0025): an agent on another machine on the
   LAN connects to the same endpoint with the same suite and ALPN `jcontrol-agent`, its
   machine's certificate as the client's. `Incoming::handshake_any` tells the two apart: an
   agent link is accepted from the machine of an agent approved on this PC while it allows

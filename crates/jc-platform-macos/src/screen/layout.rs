@@ -51,6 +51,8 @@ pub struct WindowEntry {
     pub title: String,
     /// `kCGWindowBounds`.
     pub bounds: PointRect,
+    /// `kCGWindowNumber`, the window's `CGWindowID`: its id for the window tools (ADR-0025).
+    pub number: u32,
 }
 
 impl core::fmt::Debug for WindowEntry {
@@ -98,6 +100,7 @@ pub fn desktop_windows(
                 origin,
                 width,
                 height,
+                id: u64::from(e.number),
             })
         })
         .collect()
@@ -225,6 +228,7 @@ mod tests {
             owner: String::from("Safari"),
             title: String::from(title),
             bounds,
+            number: 7,
         }
     }
 
@@ -300,6 +304,8 @@ mod tests {
         assert_eq!(listed[0].program, "Safari");
         assert_eq!(listed[1].origin, Position { x: 3840, y: 0 });
         assert_eq!((listed[1].width, listed[1].height), (200, 200));
+        // The window id is its CGWindowID (ADR-0025).
+        assert_eq!(listed[0].id, 7);
     }
 
     #[test]

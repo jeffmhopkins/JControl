@@ -27,6 +27,7 @@ use jc_core::msg::{ButtonEvent, KeyEvent, Monitor, Monitors, PointerMotion, Posi
 use jc_core::platform::{
     CapturedEvent, Clipboard, ClipboardChanged, ClipboardContent, DesktopWindow, Displays,
     DisplaysChanged, InputCapture, InputInject, PlatformError, ScreenCapture, Screenshot, Sink,
+    WindowShot,
 };
 use jc_core::settings::Fingerprint;
 
@@ -263,6 +264,14 @@ impl ScreenCapture for Shots {
     fn windows(&mut self) -> Result<Vec<DesktopWindow>, PlatformError> {
         self.0.windows()
     }
+
+    fn capture_window(&mut self, id: u64) -> Result<WindowShot, PlatformError> {
+        self.0.capture_window(id)
+    }
+
+    fn focus_window(&mut self, id: u64) -> Result<(), PlatformError> {
+        self.0.focus_window(id)
+    }
 }
 
 /// This PC's clipboard, from whichever backend runs (M3-3).
@@ -444,6 +453,7 @@ mod tests {
             origin: Position { x: 10, y: 20 },
             width: 640,
             height: 480,
+            id: 0x0003_04a2,
         };
         screen.set_windows(Ok(vec![window.clone()]));
         let mut agents = AgentBackend::new(
@@ -465,6 +475,20 @@ mod tests {
         let shot = agents.screen.capture(&monitor).expect("captures");
         assert_eq!((shot.width, shot.height), (1, 1));
         assert_eq!(screen.asked(), vec![monitor]);
+
+        // The window tools too (ADR-0025).
+        let captured = WindowShot {
+            shot: Screenshot {
+                width: 2,
+                height: 2,
+                png: vec![1],
+            },
+            origin: Position { x: -4, y: 6 },
+        };
+        screen.answer_window(Ok(captured.clone()));
+        assert_eq!(agents.screen.capture_window(9), Ok(captured));
+        assert_eq!(agents.screen.focus_window(9), Ok(()));
+        assert_eq!(screen.focused(), vec![9]);
     }
 
     #[test]
