@@ -97,7 +97,7 @@ stamp = { hash = "b3:219c1665e82c6d61", by = "agent:reviewer-fix", note = "Revie
 stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewrote: ops/maintainer.md and heads/<role>.txt added, hw/ files dropped for the hardware issue, every file's format and day-0 content; roster tables match plan.rs (role table skipped, row table read, merged/ended finished) per TOOL#plans" }
 
 ["ARCH#components"."body"]
-stamp = { hash = "b3:ad984ef14dbcb9f7", by = "agent:builder-M10-8", note = "This branch: jc-platform-macos row mentions input injection. Merge of main (#216): row now lists displays, key map, pasteboard clipboard and input injection; other rows unchanged and match their overviews" }
+stamp = { hash = "b3:fbf2084e7a32f459", by = "agent:builder-M10-10", note = "This PR: the jc-platform-macos row names ScreenCaptureKit screenshots and the window list. Merge of #219: the row now names input injection too; other rows unchanged." }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
 stamp = { hash = "b3:ce11abb4f50a6d91", by = "agent:m10-6-builder", note = "dependency cascade: re-read; this PR's platform message and key swap stay inside jc-proto, jc-net and jc-core; the merged Keychain store (#213) stays inside jc-net; no boundary changes" }
@@ -115,7 +115,7 @@ stamp = { hash = "b3:74718ac1916bb954", by = "agent:m10-6-builder", note = "depe
 stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
-stamp = { hash = "b3:401b85b5fe753423", by = "agent:builder-M10-8", note = "This branch: jc-platform-macos row mentions input injection. Merge of main (#216): row now lists displays, key map, pasteboard clipboard and input injection; other rows unchanged and match their overviews" }
+stamp = { hash = "b3:295a55a12fcae7c5", by = "agent:builder-M10-10", note = "This PR: the jc-platform-macos row names ScreenCaptureKit screenshots and the window list. Merge of #219: the row now names input injection too; other rows unchanged." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:491c1870000db4d0", by = "agent:planner-macos", note = "Earlier: this branch swaps the ADR-0020 clipboard citation for ADR-0023 (same decision). Merge of main (#199 never restart elevated, #202, #203): re-read; table rows still match the crate overviews; holds" }
@@ -649,7 +649,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."body"]
-stamp = { hash = "b3:401b85b5fe753423", by = "agent:builder-M10-8", note = "This branch: Injection bullet (MacInject, events.rs flags/click counts/drags/line+pixel scroll, position.rs pixels-to-points and edge clamping, mirrors left out, Denied without Accessibility, HeldInput release) and inject's plain modules among those Linux CI tests. Merge of main (#216 clipboard): kept its Clipboard bullet beside Injection; Owns line now lists the clipboard and injection, with capture, screenshots and drag to follow" }
+stamp = { hash = "b3:295a55a12fcae7c5", by = "agent:builder-M10-10", note = "This PR: Owns includes screenshots and the window list, Depends on lists the screen bindings, plain-function list adds screen/image.rs and layout.rs, Screen bullet describes MacScreen. Merge of #219 (injection): Owns now lists injection too (capture and drag follow), plain-function list adds inject/events.rs and position.rs, Injection and Screen bullets both kept; Depends on unchanged by it." }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
@@ -691,7 +691,25 @@ stamp = { hash = "b3:6600c0268dede072", by = "agent:builder-M10-8", note = "This
 stamp = { hash = "b3:b4fd09a5788433ed", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/lib.rs"]
-stamp = { hash = "b3:258cdb5d6a353990", by = "agent:builder-M10-8", note = "This branch: Injection bullet (MacInject, events.rs flags/click counts/drags/line+pixel scroll, position.rs pixels-to-points and edge clamping, mirrors left out, Denied without Accessibility, HeldInput release) and inject's plain modules among those Linux CI tests. Merge of main (#216 clipboard): kept its Clipboard bullet beside Injection; Owns line now lists the clipboard and injection, with capture, screenshots and drag to follow" }
+stamp = { hash = "b3:d1fea4c4c2645673", by = "agent:builder-M10-10", note = "This PR: Owns includes screenshots and the window list, Depends on lists the screen bindings, plain-function list adds screen/image.rs and layout.rs, Screen bullet describes MacScreen. Merge of #219 (injection): Owns now lists injection too (capture and drag follow), plain-function list adds inject/events.rs and position.rs, Injection and Screen bullets both kept; Depends on unchanged by it." }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/active.rs"]
+stamp = { hash = "b3:aa0a64bacbc79f78", by = "agent:builder-M10-10", note = "Re-read against the screen module: Owns includes screenshots and the window list, Depends on lists png and the new objc2 bindings, plain-function list adds screen/image.rs and screen/layout.rs, Screen bullet describes MacScreen. Merge of main brought #214's Monitors change (mirrors left out via CGDisplayMirrorsDisplay), consistent with the Screen bullet's 'a display mirroring another is left out'; screen/active.rs now uses the same kCGNullDirectDisplay test." }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/capture.rs"]
+stamp = { hash = "b3:ba333739b286c4a7", by = "agent:builder-M10-10", note = "Re-read against the screen module: Owns now includes screenshots and the window list, Depends on lists png and the new objc2 bindings, the plain-function list adds screen/image.rs and screen/layout.rs, and a Screen bullet describes MacScreen (permission check, ScreenCaptureKit capture, CGWindowList list, point-to-pixel placement matching geometry.rs)." }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/image.rs"]
+stamp = { hash = "b3:1ee5a78e73ec5548", by = "agent:builder-M10-10", note = "Re-read against the screen module: Owns now includes screenshots and the window list, Depends on lists png and the new objc2 bindings, the plain-function list adds screen/image.rs and screen/layout.rs, and a Screen bullet describes MacScreen (permission check, ScreenCaptureKit capture, CGWindowList list, point-to-pixel placement matching geometry.rs)." }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/layout.rs"]
+stamp = { hash = "b3:0043b0007a1b86f9", by = "agent:builder-M10-10", note = "Re-read against the screen module: Owns now includes screenshots and the window list, Depends on lists png and the new objc2 bindings, the plain-function list adds screen/image.rs and screen/layout.rs, and a Screen bullet describes MacScreen (permission check, ScreenCaptureKit capture, CGWindowList list, point-to-pixel placement matching geometry.rs)." }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/mod.rs"]
+stamp = { hash = "b3:0a6a2ca6a5b68c23", by = "agent:builder-M10-10", note = "Re-read against the screen module: Owns now includes screenshots and the window list, Depends on lists png and the new objc2 bindings, the plain-function list adds screen/image.rs and screen/layout.rs, and a Screen bullet describes MacScreen (permission check, ScreenCaptureKit capture, CGWindowList list, point-to-pixel placement matching geometry.rs)." }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/windows.rs"]
+stamp = { hash = "b3:1a222cbdc0557bfb", by = "agent:builder-M10-10", note = "Re-read against the screen module: Owns now includes screenshots and the window list, Depends on lists png and the new objc2 bindings, the plain-function list adds screen/image.rs and screen/layout.rs, and a Screen bullet describes MacScreen (permission check, ScreenCaptureKit capture, CGWindowList list, point-to-pixel placement matching geometry.rs)." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
 stamp = { hash = "b3:491c1870000db4d0", by = "agent:planner-macos", note = "Earlier: this branch swaps the ADR-0020 clipboard citation for ADR-0023 (same decision). Merge of main (#199 never restart elevated, #202, #203): re-read; new Elevation bullet and Owns line from main; ADR-0023 citation intact; holds" }
