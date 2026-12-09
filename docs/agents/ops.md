@@ -170,6 +170,13 @@ depends_on = ["RUNBOOK-WAVES#landing", "RUNBOOK-WAVES#when"]
 5. **Hardware results** forwarded to you, because the item's author has ended: on a pass,
    open the record PR as the [builder brief](builder.md#hardware) describes, as its author; on
    a fail, send the planner `ROW? <item> failed on hardware`.
+6. **Releases.** On a release request, relayed with the maintainer's message id as its
+   `source:` ([project instructions](project-instructions.md)), check that `main` holds the
+   version and its `docs/releases/<version>.md`. Then start the `release` workflow from `main`
+   with the tag `v<version>`, and with `prerelease` true while JControl is in alpha. Once every
+   job is green, publish the draft it made: `PATCH repos/<repo>/releases/<id>` with
+   `draft=false`. Send the coordinator the release's link. On a failed job, send it `BLOCKED`
+   with the job, and leave the draft unpublished.
 
 <a id="state"></a>
 ## State
