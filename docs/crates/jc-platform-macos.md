@@ -20,21 +20,22 @@ covers = ["crates/jc-platform-macos/src/**"]
 depends_on = ["ADR-0014", "ADR-0023"]
 -->
 
-- **Owns:** the monitor list on macOS, the key map between scan codes and macOS's virtual
-  key codes, and screenshots and the window list for agents; input capture and injection,
-  the clipboard and drag follow (M10-7 to M10-9, M10-11), implementing `jc-core`'s traits.
+- **Owns:** the monitor list on macOS, the key map between scan codes and macOS's
+  virtual key codes, the clipboard, and screenshots and the window list for agents; input
+  capture and injection and drag follow (M10-7, M10-8 and M10-11), implementing
+  `jc-core`'s traits.
 - **Never:** holds session state.
-- **Depends on:** `jc-core` and `png` everywhere, and only when building for macOS the
-  objc2 project's bindings: `objc2-core-graphics`, `objc2-core-foundation`,
-  `objc2-foundation`, `objc2-screen-capture-kit`, with `objc2` and `block2` for their
-  objects and completion handlers
+- **Depends on:** `jc-core`, `png` and `tiff` everywhere, and only when building for macOS
+  the objc2 project's bindings: `objc2-core-graphics`, `objc2-core-foundation`,
+  `objc2-foundation`, `objc2-app-kit` and `objc2-screen-capture-kit`, with `objc2` and
+  `block2` for their objects and completion handlers
   ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.
 
 Unlike the Windows crate, the parts that are plain functions build on every OS, so Linux
-CI runs their tests: `src/keymap.rs`, `src/geometry.rs`, and `src/screen/image.rs` and
-`src/screen/layout.rs`. Everything that calls macOS
-compiles only there (`#[cfg(target_os = "macos")]`), and the `test-macos` check lints and
+CI runs their tests: `src/keymap.rs`, `src/geometry.rs`, `src/clipboard/convert.rs`,
+`src/clipboard/change.rs`, `src/screen/image.rs` and `src/screen/layout.rs`. Everything that
+calls macOS compiles only there (`#[cfg(target_os = "macos")]`), and the `test-macos` check lints and
 tests it on the hosted Apple Silicon runner. Nothing that needs a real display, event tap
 or permission is claimed as tested until it runs on a Mac (M10-18).
 
@@ -56,6 +57,18 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   then left to right. A display is named "Built-in Display" or "Display" and its place,
   until the menu bar app can ask AppKit for its name (M10-12). Changes are found by reading
   the list every two seconds on a `jc-mac-displays` thread, stopped and joined on drop.
+- **Clipboard** (`src/clipboard/`): `MacClipboard` implements `Clipboard` on the general
+  `NSPasteboard`, with no `unsafe`. Text is `public.utf8-plain-text`. Images are read from
+  `public.png`, else from `public.tiff` decoded in pure Rust (grey or RGB, with or without
+  alpha, 8 or 16 bits; premultiplied alpha undone; 8K by 4K pixels at most), and written as
+  `public.png`. Files are one pasteboard item per file with its `public.file-url`, as
+  Finder copies them; a file reference URL is resolved through Foundation. Changes are
+  found by reading `changeCount` every 250 ms on a `jc-mac-clipboard` thread, stopped and
+  joined on drop. Each write keeps the count it left, with the watcher held off, and that
+  count is never reported, so a peer's copy isn't sent back. Moving files, the landing
+  folder and the size limit are `jc-core`'s, as on Windows and Linux. The conversions
+  (`src/clipboard/convert.rs`) and the change filter (`src/clipboard/change.rs`) are plain
+  functions, tested on every OS.
 - **Screen** (`src/screen/`): `MacScreen` implements `ScreenCapture`. Both calls first check
   Screen Recording (`CGPreflightScreenCaptureAccess`); without it they answer `Denied` with
   `layout::NO_SCREEN_RECORDING`, never an empty list, and the first refusal asks macOS

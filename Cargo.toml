@@ -43,9 +43,11 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 windows-sys = "0.61.2"
 png = "0.18"
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std"] }
-objc2 = { version = "0.6", default-features = false, features = ["std"] }
-objc2-core-foundation = { version = "0.3", default-features = false, features = ["std"] }
+objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std"] }
+tiff = { version = "0.11", default-features = false }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std"] }
 objc2-screen-capture-kit = { version = "0.3", default-features = false, features = ["std"] }
 block2 = { version = "0.6", default-features = false, features = ["std"] }
 x11rb = { version = "0.14", features = ["randr", "xfixes", "xinput", "xtest"] }

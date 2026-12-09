@@ -11,8 +11,10 @@ publish.workspace = true
 [dependencies]
 # The key map and the monitor geometry are plain functions, built and tested on every OS.
 jc-core.workspace = true
-# Screenshots are encoded as PNG, as on Windows; the encoding is tested on every OS.
+# Images on the pasteboard: TIFF in, read by the pure-Rust decoder so its tests run on every
+# OS, and PNG out, as on Windows and Linux. Screenshots are PNG too.
 png.workspace = true
+tiff = { workspace = true, features = ["deflate", "lzw"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Core Graphics, through the objc2 project's generated bindings (Apple publishes none for
@@ -38,10 +40,19 @@ objc2-core-foundation = { workspace = true, features = [
     "CFNumber",
     "CFString",
 ] }
-# ScreenCaptureKit's one-shot screenshot (macOS 14), its Foundation types and its
-# completion handlers, from the same objc2 project (M10-10).
-objc2 = { workspace = true }
-objc2-foundation = { workspace = true, features = ["NSArray", "NSEnumerator", "NSError", "NSString"] }
+# The general pasteboard, for the clipboard, and ScreenCaptureKit's one-shot screenshot
+# (macOS 14) with its completion handlers: the objc2 project's bindings. All but
+# ScreenCaptureKit were already in the lockfile through eframe's macOS backend.
+objc2.workspace = true
+objc2-foundation = { workspace = true, features = [
+    "NSArray",
+    "NSData",
+    "NSEnumerator",
+    "NSError",
+    "NSString",
+    "NSURL",
+] }
+objc2-app-kit = { workspace = true, features = ["NSPasteboard", "NSPasteboardItem"] }
 objc2-screen-capture-kit = { workspace = true, features = [
     "SCError",
     "SCScreenshotManager",
