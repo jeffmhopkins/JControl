@@ -77,6 +77,9 @@ struct Shell {
     tray: Option<Box<dyn Tray>>,
     tray_actions: Receiver<TrayAction>,
     dark: bool,
+    /// Whether the window is shown, as the shell last asked: hidden to the tray is not
+    /// (#242).
+    shown: bool,
     /// Checks for and installs updates, off the window's thread (ADR-0021).
     updater: Updater,
 }
@@ -94,12 +97,14 @@ impl Shell {
             // No tray to open it from: a hidden window would leave JControl unreachable.
             ctx.send_viewport_cmd(ViewportCommand::Visible(true));
         }
+        let shown = !hidden || tray.is_none();
         Shell {
             state,
             link,
             tray,
             tray_actions: rx,
             dark,
+            shown,
             updater: Updater::default(),
         }
     }
@@ -129,11 +134,13 @@ impl Shell {
         match effect {
             WindowEffect::None => {}
             WindowEffect::Show => {
+                self.shown = true;
                 ctx.send_viewport_cmd(ViewportCommand::Visible(true));
                 ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
                 ctx.send_viewport_cmd(ViewportCommand::Focus);
             }
             WindowEffect::Hide => {
+                self.shown = false;
                 ctx.send_viewport_cmd(ViewportCommand::CancelClose);
                 ctx.send_viewport_cmd(ViewportCommand::Visible(false));
             }
@@ -195,7 +202,11 @@ impl eframe::App for Shell {
         // the Permissions page asked for; it ticks the window only while that page shows.
         #[cfg(target_os = "macos")]
         {
-            let watching = self.state.page == state::Page::Permissions;
+            let watching = watching_permissions(
+                self.state.page,
+                self.shown,
+                ctx.input(|i| i.viewport().minimized),
+            );
             pages::permissions::poll(ctx, watching);
             self.state
                 .set_permissions_needed(pages::permissions::needs_attention(ctx));
@@ -326,6 +337,17 @@ impl Shell {
             self.send(Some(command));
         }
     }
+}
+
+/// Whether the Permissions page is on screen, so its states are worth reading once a
+/// second: the page is current and the window is neither hidden to the tray nor minimized
+/// (#242).
+#[cfg_attr(
+    not(any(test, target_os = "macos")),
+    expect(dead_code, reason = "only a Mac reads its permissions")
+)]
+fn watching_permissions(page: state::Page, shown: bool, minimized: Option<bool>) -> bool {
+    page == state::Page::Permissions && shown && minimized != Some(true)
 }
 
 #[cfg(test)]
@@ -469,5 +491,16 @@ mod tests {
         // Paused: every page opens with the card.
         state.apply(ShellUpdate::Paused(true));
         draw_all(&ctx, &mut state);
+    }
+
+    /// #242: a window hidden to the tray, or minimized, on Permissions doesn't tick.
+    #[test]
+    fn permissions_are_watched_only_while_on_screen() {
+        use state::Page;
+        assert!(watching_permissions(Page::Permissions, true, None));
+        assert!(watching_permissions(Page::Permissions, true, Some(false)));
+        assert!(!watching_permissions(Page::Permissions, false, None));
+        assert!(!watching_permissions(Page::Permissions, true, Some(true)));
+        assert!(!watching_permissions(Page::About, true, None));
     }
 }
