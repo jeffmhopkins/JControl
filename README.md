@@ -26,7 +26,7 @@ each one once, and everything between them is encrypted.
 > [!NOTE]
 > JControl is in **alpha**. It works between Windows PCs, and between Windows and Ubuntu,
 > but expect rough edges, and install the same release on every PC. The
-> [release notes](docs/releases/README.md) list what doesn't work yet. Releases after 0.1.5
+> [release notes](docs/releases/README.md) list what doesn't work yet. Since 0.1.6, releases
 > include a Mac download as an untested preview ([Platforms](#platforms)).
 
 ![A tour of JControl 0.1.5's window in the dark theme: Pairing, This PC, Layout, Transfers, MCP and About](docs/media/tour.gif)
@@ -163,10 +163,10 @@ On Wayland, an app can't see a drag leaving the screen, so the pointer crosses b
 stay behind; dragging files onto a Wayland PC works. On Wayland, the first start explains
 the two questions the desktop asks before JControl may use the mouse and keyboard; Xorg
 asks nothing. Some hardware runs on real PCs are still to come, Xorg's and KDE Plasma's
-most of all ([release notes](docs/releases/0.1.5.md#limits)). Only Ubuntu is packaged.
+most of all ([release notes](docs/releases/0.1.6.md#limits)). Only Ubuntu is packaged.
 
 **macOS** 14 or later on Apple Silicon, as a menu bar app
-([macOS support](docs/design/macos.md)), is an **untested preview**. Releases after 0.1.5
+([macOS support](docs/design/macos.md)), is an **untested preview**. Since 0.1.6, releases
 carry a signed Mac download, but it has only been built and unit-tested on GitHub's Mac
 runners and has never run on a real Mac, so the mouse and keyboard, the clipboard, drag and
 drop or start at sign-in may not work ([ADR-0028](docs/adr/0028-macos-preview-download.md)).
@@ -266,15 +266,15 @@ binary in a signed `JControl.app` ([Mac packaging](packaging/macos/README.md)).
 <!-- @section
 -->
 
-The latest alpha is [0.1.5](docs/releases/0.1.5.md). It covers pairing, sharing the mouse,
+The latest alpha is [0.1.6](docs/releases/0.1.6.md). It covers pairing, sharing the mouse,
 keyboard and clipboard (files included), file drag and drop, the Layout page, start at
 sign-in, the two installers, one-click updates, the About page, and optional control by an
-AI agent over MCP on Windows and Ubuntu, from one of your PCs or another machine on your
-network ([above](#mcp)). Every release is in the
+AI agent over MCP, including seeing and focusing a single window, on Windows and Ubuntu,
+from one of your PCs or another machine on your network ([above](#mcp)). It also carries a
+Mac download as an untested preview ([Platforms](#platforms)). Every release is in the
 [release notes](docs/releases/README.md), and [CHANGELOG.md](CHANGELOG.md) sums them up.
-Since 0.1.5, `main` has gained window capture and focus for agents and most of the Mac
-port. Next is the beta (M8): every feature across two Windows PCs and one Ubuntu PC, when
-outside contributions open ([CONTRIBUTING.md](CONTRIBUTING.md)).
+Next is the beta (M8): every feature across two Windows PCs and one Ubuntu PC, when outside
+contributions open ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 <a id="progress"></a>
 ## Progress
