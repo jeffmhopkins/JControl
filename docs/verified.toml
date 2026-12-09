@@ -97,7 +97,7 @@ stamp = { hash = "b3:219c1665e82c6d61", by = "agent:reviewer-fix", note = "Revie
 stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewrote: ops/maintainer.md and heads/<role>.txt added, hw/ files dropped for the hardware issue, every file's format and day-0 content; roster tables match plan.rs (role table skipped, row table read, merged/ended finished) per TOOL#plans" }
 
 ["ARCH#components"."body"]
-stamp = { hash = "b3:dfd252059799f51b", by = "agent:builder-M10-9", note = "Re-read the crate table: the jc-platform-macos row now names the pasteboard clipboard (M10-9); every other row is unchanged by this PR" }
+stamp = { hash = "b3:ad984ef14dbcb9f7", by = "agent:builder-M10-8", note = "This branch: jc-platform-macos row mentions input injection. Merge of main (#216): row now lists displays, key map, pasteboard clipboard and input injection; other rows unchanged and match their overviews" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
 stamp = { hash = "b3:ce11abb4f50a6d91", by = "agent:m10-6-builder", note = "dependency cascade: re-read; this PR's platform message and key swap stay inside jc-proto, jc-net and jc-core; the merged Keychain store (#213) stays inside jc-net; no boundary changes" }
@@ -115,7 +115,7 @@ stamp = { hash = "b3:74718ac1916bb954", by = "agent:m10-6-builder", note = "depe
 stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
-stamp = { hash = "b3:9a56002884d35bac", by = "agent:builder-M10-9", note = "Re-read after merging main. This branch: the jc-platform-macos row names the pasteboard clipboard. The merge changed the jc-platform-macos package doc (mirrored displays) and jc-core/jc-proto/jc-net/jcontrol package docs for the Command and Ctrl swap (#212); none changes what a crate owns in this table" }
+stamp = { hash = "b3:401b85b5fe753423", by = "agent:builder-M10-8", note = "This branch: jc-platform-macos row mentions input injection. Merge of main (#216): row now lists displays, key map, pasteboard clipboard and input injection; other rows unchanged and match their overviews" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:491c1870000db4d0", by = "agent:planner-macos", note = "Earlier: this branch swaps the ADR-0020 clipboard citation for ADR-0023 (same decision). Merge of main (#199 never restart elevated, #202, #203): re-read; table rows still match the crate overviews; holds" }
@@ -649,7 +649,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."body"]
-stamp = { hash = "b3:9a56002884d35bac", by = "agent:builder-M10-9", note = "Re-read after merging main. This branch: Owns lists the clipboard, Depends on names png, tiff, objc2-foundation and objc2-app-kit, and the Clipboard bullet matches src/clipboard. The merge (#214) only adds mirrored displays being left out to the Monitors bullet, which matches displays.rs; the rest holds" }
+stamp = { hash = "b3:401b85b5fe753423", by = "agent:builder-M10-8", note = "This branch: Injection bullet (MacInject, events.rs flags/click counts/drags/line+pixel scroll, position.rs pixels-to-points and edge clamping, mirrors left out, Denied without Accessibility, HeldInput release) and inject's plain modules among those Linux CI tests. Merge of main (#216 clipboard): kept its Clipboard bullet beside Injection; Owns line now lists the clipboard and injection, with capture, screenshots and drag to follow" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
@@ -675,11 +675,23 @@ stamp = { hash = "b3:ec94df873a1687bf", by = "agent:m10-builder", note = "review
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/geometry.rs"]
 stamp = { hash = "b3:2d72084802abe9f8", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
 
+["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/inject/events.rs"]
+stamp = { hash = "b3:857cbcb1d6439c56", by = "agent:builder-M10-8", note = "This branch: added the Injection bullet (MacInject, events.rs flags/click counts/drags/line+pixel scroll, position.rs pixels-to-points and edge clamping, Denied without Accessibility, HeldInput release) and listed inject's plain modules among those Linux CI tests; re-read the rest against the crate. Merge of main (#214 mirrors left out of MacDisplays): Monitors bullet holds; inject's display read leaves mirrors out too, said in its bullet" }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/inject/mod.rs"]
+stamp = { hash = "b3:3cca7a60e8161d24", by = "agent:builder-M10-8", note = "This branch: added the Injection bullet (MacInject, events.rs flags/click counts/drags/line+pixel scroll, position.rs pixels-to-points and edge clamping, Denied without Accessibility, HeldInput release) and listed inject's plain modules among those Linux CI tests; re-read the rest against the crate. Merge of main (#214 mirrors left out of MacDisplays): Monitors bullet holds; inject's display read leaves mirrors out too, said in its bullet" }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/inject/position.rs"]
+stamp = { hash = "b3:2a2835bad2066b4f", by = "agent:builder-M10-8", note = "This branch: added the Injection bullet (MacInject, events.rs flags/click counts/drags/line+pixel scroll, position.rs pixels-to-points and edge clamping, Denied without Accessibility, HeldInput release) and listed inject's plain modules among those Linux CI tests; re-read the rest against the crate. Merge of main (#214 mirrors left out of MacDisplays): Monitors bullet holds; inject's display read leaves mirrors out too, said in its bullet" }
+
+["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/inject/sys.rs"]
+stamp = { hash = "b3:6600c0268dede072", by = "agent:builder-M10-8", note = "This branch: added the Injection bullet (MacInject, events.rs flags/click counts/drags/line+pixel scroll, position.rs pixels-to-points and edge clamping, Denied without Accessibility, HeldInput release) and listed inject's plain modules among those Linux CI tests; re-read the rest against the crate. Merge of main (#214 mirrors left out of MacDisplays): Monitors bullet holds; inject's display read leaves mirrors out too, said in its bullet" }
+
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/keymap.rs"]
 stamp = { hash = "b3:b4fd09a5788433ed", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/lib.rs"]
-stamp = { hash = "b3:f8c2a6056558a121", by = "agent:builder-M10-9", note = "Re-read against M10-9: Owns now lists the clipboard, Depends on names png, tiff, objc2-foundation and objc2-app-kit, and the new Clipboard bullet matches src/clipboard (pasteboard types, TIFF decode limits, file-url items, 250 ms changeCount watcher, no-echo filter); the rest still holds" }
+stamp = { hash = "b3:258cdb5d6a353990", by = "agent:builder-M10-8", note = "This branch: Injection bullet (MacInject, events.rs flags/click counts/drags/line+pixel scroll, position.rs pixels-to-points and edge clamping, mirrors left out, Denied without Accessibility, HeldInput release) and inject's plain modules among those Linux CI tests. Merge of main (#216 clipboard): kept its Clipboard bullet beside Injection; Owns line now lists the clipboard and injection, with capture, screenshots and drag to follow" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
 stamp = { hash = "b3:491c1870000db4d0", by = "agent:planner-macos", note = "Earlier: this branch swaps the ADR-0020 clipboard citation for ADR-0023 (same decision). Merge of main (#199 never restart elevated, #202, #203): re-read; new Elevation bullet and Owns line from main; ADR-0023 citation intact; holds" }
