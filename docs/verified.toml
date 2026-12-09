@@ -112,13 +112,13 @@ stamp = { hash = "b3:306e60593852f3ed", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:2c653b981f118864", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:67893d74335ccb8e", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
+stamp = { hash = "b3:7576083d86d2ecde", by = "agent:builder", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations, and the review notes on X11 without a compositor and the Alt tap; nothing this section says changed" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
 stamp = { hash = "b3:ed0aa83c4a096caa", by = "agent:builder", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed. Merge: main's macOS scale fix (#225) changes no row here" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:6bcc23da3589659d", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
+stamp = { hash = "b3:3c50f7019761baf6", by = "agent:builder", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations, and the review notes on X11 without a compositor and the Alt tap; nothing this section says changed" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:3ee3b46520b5a8fe", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
@@ -424,7 +424,7 @@ stamp = { hash = "b3:509b3b5826f40832", by = "agent:m10-6-builder", note = "hand
 stamp = { hash = "b3:8ccee7157edb610b", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; Pins::is_agent_machine now takes this PC's fingerprint and the agent-link acceptance sentence says so. The rest of the agent links paragraph still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:67893d74335ccb8e", by = "agent:builder-window-tools", note = "re-read; edited: XID ids, windows::find, Composite capture of the frame, _NET_ACTIVE_WINDOW focus, Wayland Unsupported for both" }
+stamp = { hash = "b3:7576083d86d2ecde", by = "agent:builder", note = "re-read; edited: x11::screen::windows, composite and focus for the window tools (ADR-0025), Wayland refuses both; review N1: states plainly that covered parts are blank without a compositing window manager" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -565,7 +565,7 @@ stamp = { hash = "b3:6ace9971c0f722bd", by = "agent:builder-M6-1", note = "Re-re
 stamp = { hash = "b3:10648741f43a5b23", by = "agent:builder-M6-1", note = "Re-read against the X11 input change: added the X11 paragraph (X11Input sharing one connection, XInput2 raw capture with grab and park while swallowed, XTest injection with the scan-code map, XFixes hide only while capture asks and injection doesn't, RandR 1.5 monitors); Owns/Never/Depends still hold." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/screen/composite.rs"]
-stamp = { hash = "b3:77ab1028c13301cb", by = "agent:builder-window-tools", note = "re-read; edited: XID ids, windows::find, Composite capture of the frame, _NET_ACTIVE_WINDOW focus, Wayland Unsupported for both" }
+stamp = { hash = "b3:7366f9daf3a334b4", by = "agent:builder", note = "re-read; edited: x11::screen::windows, composite and focus for the window tools (ADR-0025), Wayland refuses both; review N1: states plainly that covered parts are blank without a compositing window manager" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/screen/mod.rs"]
 stamp = { hash = "b3:d75d0a9d5c174910", by = "agent:builder-window-tools", note = "re-read; edited: XID ids, windows::find, Composite capture of the frame, _NET_ACTIVE_WINDOW focus, Wayland Unsupported for both" }
@@ -715,7 +715,7 @@ stamp = { hash = "b3:04734879e0f80b4d", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:206db7da86fe7b1a", by = "agent:builder-window-tools", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:6bcc23da3589659d", by = "agent:builder-window-tools", note = "re-read; edited: HWND ids, find, WGC capture with PrintWindow fallback cut to the extended frame bounds, focus with AttachThreadInput and an Alt tap, the windows crate; ADR citation now ADR-0025" }
+stamp = { hash = "b3:3c50f7019761baf6", by = "agent:builder", note = "re-read; edited: window id, find, WGC with PrintWindow fallback, focus_window; review N2: the Alt tap holds F22 between press and release" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -790,7 +790,7 @@ stamp = { hash = "b3:c5d3b933fdb4b4a9", by = "agent:builder-M2-8", note = "Re-re
 stamp = { hash = "b3:7242e95ea84b45d0", by = "agent:builder", note = "Re-read against new src/elevation.rs: added the Elevation bullet (is_elevated, spawn_as_user under the same-user shell via PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, elevated fallback) and the Owns line" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/focus.rs"]
-stamp = { hash = "b3:804c71605dbf8a37", by = "agent:builder-window-tools", note = "re-read; edited: HWND ids, find, WGC capture with PrintWindow fallback cut to the extended frame bounds, focus with AttachThreadInput and an Alt tap, the windows crate; ADR citation now ADR-0025" }
+stamp = { hash = "b3:52fa7e7054229e69", by = "agent:builder", note = "re-read; edited: window id, find, WGC with PrintWindow fallback, focus_window; review N2: the Alt tap holds F22 between press and release" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/gdi.rs"]
 stamp = { hash = "b3:9fc532480046b673", by = "agent:builder-window-tools", note = "re-read; edited: HWND ids, find, WGC capture with PrintWindow fallback cut to the extended frame bounds, focus with AttachThreadInput and an Alt tap, the windows crate; ADR citation now ADR-0025" }

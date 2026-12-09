@@ -6,8 +6,9 @@
 //! pixmap; `NameWindowPixmap` names that pixmap and `GetImage` reads it in the window's own
 //! visual. A compositing window manager already redirects every top-level window, and the
 //! extra automatic redirection only adds a reference. Without one, the redirection is
-//! JControl's for the length of the call, and parts that were covered show what the
-//! window draws once it repaints them. The redirection and the pixmap are released before
+//! JControl's for the length of the call and the pixmap is new: parts that were covered
+//! hold nothing until the window repaints them, which it hasn't by the time of the read, so
+//! they come back blank. The common Xorg desktops (GNOME, KDE) composite. The redirection and the pixmap are released before
 //! the call returns; nothing is kept.
 
 use jc_core::msg::Position;

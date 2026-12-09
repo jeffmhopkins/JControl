@@ -6,7 +6,8 @@
 //! or its thread shares input state with the foreground window's. So the usual workaround
 //! runs here: attach this thread's input to the foreground window's thread
 //! (`AttachThreadInput`), tap Alt as an injected key, then `SetForegroundWindow`, and
-//! detach. JControl's own input watch ignores injected keys, so the tap doesn't count as
+//! detach. The Alt tap holds F22 between its press and release, so if Windows still refuses,
+//! the old window isn't left in menu mode by a bare Alt. JControl's own input watch ignores injected keys, so the tap doesn't count as
 //! the user taking control back. The window counts as focused only once Windows says it is
 //! the foreground window; otherwise the call fails rather than leave the taskbar flashing
 //! and report success.
@@ -18,7 +19,7 @@ use jc_core::platform::PlatformError;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput, VK_MENU,
+    INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput, VK_F22, VK_MENU,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId, IsIconic, SW_RESTORE,
@@ -109,13 +110,15 @@ impl Drop for Attached {
 }
 
 /// Presses and releases Alt as injected input, so this process received the last input
-/// event and Windows lets it set the foreground window.
+/// event and Windows lets it set the foreground window. F22, which no program gives a
+/// meaning, is tapped while Alt is down, so the release isn't a bare Alt that opens the
+/// foreground window's menu.
 fn tap_alt() {
-    let key = |flags| INPUT {
+    let key = |vk, flags| INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {
             ki: KEYBDINPUT {
-                wVk: VK_MENU,
+                wVk: vk,
                 wScan: 0,
                 dwFlags: flags,
                 time: 0,
@@ -123,8 +126,13 @@ fn tap_alt() {
             },
         },
     };
-    let inputs = [key(0), key(KEYEVENTF_KEYUP)];
-    // SAFETY: `inputs` holds two INPUT values whose size is given; SendInput only reads them.
+    let inputs = [
+        key(VK_MENU, 0),
+        key(VK_F22, 0),
+        key(VK_F22, KEYEVENTF_KEYUP),
+        key(VK_MENU, KEYEVENTF_KEYUP),
+    ];
+    // SAFETY: `inputs` holds four INPUT values whose size is given; SendInput only reads them.
     // A refusal (such as UIPI against an elevated foreground window) leaves the lock to
     // decide, and the caller checks the outcome.
     unsafe {
