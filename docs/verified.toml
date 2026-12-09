@@ -1453,7 +1453,7 @@ stamp = { hash = "b3:24d059ced02301ec", by = "agent:scale-batch", note = "Droppe
 stamp = { hash = "b3:2402370eff262188", by = "agent:scale-batch", note = "Step 3 now says ops, not triage, opens the record PR when the builder has ended, matching AGENT-BUILDER#hardware and the ops brief's issues section" }
 
 ["HARDWARE#flow"."dep:AGENT-BUILDER#hardware"]
-stamp = { hash = "b3:c63237876fb8b1d4", by = "agent:scale-batch", note = "Step 3 now says ops, not triage, opens the record PR when the builder has ended, matching AGENT-BUILDER#hardware and the ops brief's issues section" }
+stamp = { hash = "b3:8de7061393c2b761", by = "agent:planner", note = "Re-read against the builder brief's new paragraph on which CI runs Windows and macOS tests; the record flow is unchanged and still holds." }
 
 ["HARDWARE#flow"."dep:DOCS#progress"]
 stamp = { hash = "b3:7f155d20e9aec09c", by = "agent:drift-batch", note = "DOCS#progress now says status reaches the pinned progress issue and the board, not a README block; the record PR and Verified-on-hardware flow here is unchanged" }

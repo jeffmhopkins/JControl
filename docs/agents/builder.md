@@ -135,6 +135,13 @@ head.
 <!-- @section
 -->
 
+The required checks in `ci.yml` build and test on Linux only. Windows and macOS code is
+compiled and tested by `test-windows` and `test-macos` in
+[`after-review.yml`](../../.github/workflows/after-review.yml), which start only once
+`review-gate` passes and aren't required, and by `release.yml`. So your PR's Testing section
+may say they ran only after they have reported on that head: until then, list them under
+"Not run", and never write that CI runs the Windows or macOS suites when it hasn't yet.
+
 List what wasn't run in the PR's "Not run" section. If a run is needed, open a `hardware`
 tracking issue with the **Hardware run** issue form, with the checklist in it: each step and
 what a pass looks like. The device session reads it there, since it can't read `ops/`. Link
