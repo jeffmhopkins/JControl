@@ -81,7 +81,7 @@ pub(crate) enum Page {
 }
 
 impl Page {
-    /// The rail, top to bottom, while no PC is paired (design/gui-decisions.md, decision 8:
+    /// The rail, top to bottom, while no PC is paired (docs/design/gui-decisions.md, decision 8:
     /// Paired PCs, now Pairing, first).
     pub(crate) const RAIL: [Page; 6] = [
         Page::Paired,
@@ -93,7 +93,7 @@ impl Page {
     ];
 
     /// The rail, top to bottom, once a PC is paired: Layout, Pairing, This PC, then the rest
-    /// in their usual order (the maintainer's order, cmsg_01RuSWLNPy6CV1CUKTiLkjjfPpVxZyeCWmuVjJJfDoNAY3).
+    /// in their usual order (docs/design/gui-decisions.md, decision 8).
     pub(crate) const RAIL_PAIRED: [Page; 6] = [
         Page::Layout,
         Page::Paired,
@@ -255,7 +255,7 @@ impl Default for ShellState {
 
 impl ShellState {
     /// The page the window opens on: Pairing once a PC is paired, otherwise This PC
-    /// (design/gui-decisions.md, decision 8).
+    /// (docs/design/gui-decisions.md, decision 8).
     pub(crate) fn home(&self) -> Page {
         // M10-13: a Mac opens on Permissions until sharing has what it needs.
         if self.permissions_needed == Some(true) {

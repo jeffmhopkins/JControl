@@ -1,5 +1,5 @@
 //! The shared clipboard: a copy made on this PC goes to the active peer, and a paired PC's
-//! copy goes on this PC's clipboard (PRODUCT › Features, M3).
+//! copy goes on this PC's clipboard (PRODUCT › Demos, M3).
 //!
 //! [`ClipboardSync`] holds the rules and no I/O, so they are tested without a network; the
 //! app wires it to the platform's [`Clipboard`], to [`Peers`] and to whatever decides which

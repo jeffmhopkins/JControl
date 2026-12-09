@@ -50,7 +50,7 @@ platform, so a Mac knows when to swap Command and Ctrl.
 | Input injection | `CGEventPost` with a private `CGEventSource` | Accessibility | Scan codes (set 1) map to and from `kVK_*` key codes; click counts for double clicks; pixel and line scrolling |
 | Command and Ctrl | in `jc-core`, from the peer's platform in the hello | none | `protocol` lane for the hello, `settings-schema` lane for the per-PC switch |
 | Clipboard | `NSPasteboard.general`, polled on `changeCount` | none | Text, PNG and TIFF images, and `public.file-url` lists for files on the clipboard ([ADR-0023](../adr/0023-macos-support.md)) |
-| Drag and drop | an `NSDraggingDestination` window at the shared edge to see a drag leave; a drag session to hand landed files to the target | none | The riskiest part; spike first, as M5-4 did on Wayland |
+| Drag and drop | the drag pasteboard (`NSPasteboardNameDrag`), read while the left button is held, to see a drag leave; a posted Escape cancels it at its source | Accessibility, to post Escape | M10-11's spike found this way with no window at the edge ([Risks](#risks)) |
 | Screenshots | ScreenCaptureKit, `SCScreenshotManager` | Screen Recording; macOS asks again from time to time | Whole monitor and region, for agents |
 | `list_windows` | `CGWindowListCopyWindowInfo` | Screen Recording, for titles | Same tool as Windows and X11 |
 | Menu bar and windows | `tray-icon` (an `NSStatusItem`), `eframe` | none | AppKit runs on the main thread, so the process starts its event loop there and runs the core on `tokio` threads. `LSUIElement` hides the Dock icon. The agent banner floats above full-screen apps |
@@ -101,12 +101,12 @@ depends_on = ["ADR-0004"]
 - GitHub's standard hosted runners, macOS included, are free and unmetered for a public
   repo like this one. The Free plan runs at most five macOS jobs at once, out of 20 jobs in
   all, and a macOS job is slower than a Linux one.
-- So the `macos` check runs after review, like the Windows job in `after-review.yml`
+- So the `test-macos` check runs after review, like the Windows job in `after-review.yml`
   ([ADR-0004](../adr/0004-ci-drafts-platform-pins.md)), not on every push: build, clippy and
   the workspace's tests for `aarch64-apple-darwin`. Adding it changes
   `.github/workflows/`, a maintainer-only path.
 - The Mac SDK isn't available to Linux runners, so a Mac row can't cross-check on Linux the
-  way Windows rows use `--target x86_64-pc-windows-msvc`. Builders rely on the `macos`
+  way Windows rows use `--target x86_64-pc-windows-msvc`. Builders rely on the `test-macos`
   check.
 - Hosted runners can't grant Input Monitoring, Accessibility or Screen Recording, so the
   platform code's tests there use `jc-core`'s fakes and pure functions (key maps, coordinate
@@ -130,7 +130,7 @@ needs a run on a real Mac.
 |---|---|---|---|---|---|
 | M10-1 | Scope docs follow ADR-0023: PRODUCT, ROADMAP's M10, `progress.toml` items | ADR-0023 | S | this plan's PR | no |
 | M10-2 | `macos` check in `after-review.yml` on `macos-latest`: build, clippy, test | M10-1 | S | maintainer `/approve` | no |
-| M10-3 | Spike on the runner: self-signed certificate, stable designated requirement over two builds, LaunchAgent, `Info.plist` keys | M10-2 | S | `design/m10-3/` | no |
+| M10-3 | Spike on the runner: self-signed certificate, stable designated requirement over two builds, LaunchAgent, `Info.plist` keys | M10-2 | S | `crates/jc-platform-macos/tests/spike_signing.rs` | no |
 | M10-4 | `jc-platform-macos` crate, its package doc, `Displays`, and the scan code to `kVK_*` key map | M10-2 | M | `Cargo.toml` (shared append) | no |
 | M10-5 | Keychain store and macOS folders for settings and the landing folder | M10-2 | S | `jc-net` identity store, `jc-core` settings paths | no |
 | M10-6 | Hello carries the platform; Command and Ctrl swap with a per-PC switch in `jc-core` | M10-1 | M | `protocol`, `settings-schema` | no |
@@ -172,14 +172,15 @@ rows don't fill the six slots, so they never slow a Windows or Linux release.
 depends_on = ["ADR-0003"]
 -->
 
-- The ADRs M10-16 and M10-17 open, each `/accept`ed in the maintainer's own words.
-- `/approve` for `.github/workflows/after-review.yml` (M10-2) and
-  `.github/workflows/release.yml` (M10-16).
-- Create the self-signed certificate's key as a release secret, or say an agent may make it
-  and hand it over.
+Already done: ADR-0026 (M10-16) and ADR-0027 (M10-17) accepted, and the workflow changes
+for `test-macos` (M10-2) and the Mac release job (M10-16) approved, and the Permissions
+page picked from the mockups (M10-13). Still the maintainer's:
+
+- Make the self-signed certificate and store it as the `release-macos` secret, by the
+  [Mac packaging runbook](../../packaging/macos/README.md#secret); no agent makes or sees
+  the key.
 - A Mac with Apple Silicon and macOS 14 or later, for M10-18 and M10-19. Buying one is
   spending, so it is the maintainer's call; without one, the Mac code waits unreleased.
-- Choose the permissions page from the mockups (M10-13).
 - Should notarization be wanted later: joining the paid Apple Developer Program is a paid
   service and an account, so it needs the maintainer's own words and a new ADR.
 

@@ -1,5 +1,5 @@
 //! The tray icon: a left click opens the settings window, a right click shows the menu
-//! (design/gui-decisions.md, decision 6).
+//! (docs/design/gui-decisions.md, decision 6).
 //!
 //! The menu is built from a [`menu::TrayMenu`] so it reads the same on every OS. Windows
 //! and macOS use `tray-icon` (ADR-0014), an `NSStatusItem` in the menu bar on a Mac; Linux

@@ -1,4 +1,5 @@
-//! Input, clipboard and drag on Linux: portals and libei on Wayland, XInput2 and XTest on X11.
+//! Input, displays, clipboard, drag and screenshots on Linux: portals and libei on Wayland,
+//! XInput2 and XTest on X11.
 //!
 //! Docs: CRATE-JC-PLATFORM-LINUX#overview, CRATE-JC-PLATFORM-LINUX#wayland-inject, CRATE-JC-PLATFORM-LINUX#wayland-clipboard, CRATE-JC-PLATFORM-LINUX#x11-clipboard, CRATE-JC-PLATFORM-LINUX#x11-drag
 

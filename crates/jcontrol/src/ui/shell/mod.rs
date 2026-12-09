@@ -3,7 +3,7 @@
 //!
 //! The window opens on Pairing once a PC is paired, otherwise on This PC; a tray left
 //! click and "Settings…" open it the same way. Its close button hides it to the tray
-//! (design/gui-decisions.md, decisions 6 and 8). On a Wayland session the first-start page
+//! (docs/design/gui-decisions.md, decisions 6 and 8). On a Wayland session the first-start page
 //! takes the whole window, without the rail, until both portal prompts are allowed or the
 //! user puts it off. While sharing is paused, every page opens with the "Sharing is paused"
 //! card and its Resume ([`paused`]).

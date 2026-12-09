@@ -1,15 +1,15 @@
 //! Pairing, which the maintainer renamed from Paired PCs for 0.1.2: every pairing, already
 //! expanded, with its status, address and fingerprint, "Arrange in layout" and "Remove" with
-//! its confirm (design/gui-decisions.md, decision 8, and the mockup's "Paired PCs" screen). Under them, the discoverable PCs nearby with
+//! its confirm (docs/design/gui-decisions.md, decision 8, and the mockup's "Paired PCs" screen). Under them, the discoverable PCs nearby with
 //! Connect, styled as in the mockup's "Pair: discover and connect" screen; the maintainer
 //! moved them here from This PC for 0.1.2, with the Discoverable switch above them, so
 //! pairing is all on this page. Between the two, the paired agents, with Remove, as the MCP
-//! page lists them (design/agents-on-pairing-layout/, option A); pairing a new one stays on MCP.
+//! page lists them (docs/design/gui-decisions.md, decision 19); pairing a new one stays on MCP.
 //!
 //! The mockup also lists each PC's monitors, which arrive with the layout messages (M2), so
 //! that row is left out. The OS, which a PC sends as it connects, shows in the status line,
 //! and a pairing of a Mac with a PC that isn't one has the Command and Ctrl switch (M10-13,
-//! design/m10-13-permissions/, switch 1).
+//! docs/design/gui-decisions.md, decision 20).
 
 use std::time::{Duration, Instant};
 
@@ -212,8 +212,8 @@ fn swap_note(mine: Platform, name: &str) -> String {
     format!("{here} on this keyboard works as {there} on {name}, so {here}+C copies there too.")
 }
 
-/// The Command and Ctrl row, as in the picked mockup (design/m10-13-permissions/, switch
-/// 1), under a hairline; returns the new state if the switch was turned.
+/// The Command and Ctrl row, as in the picked mockup (docs/design/gui-decisions.md,
+/// decision 20), under a hairline; returns the new state if the switch was turned.
 fn swap_row(ui: &mut Ui, pal: &Palette, name: &str, on: bool) -> Option<CardAction> {
     row_separator(ui, pal);
     let mut on = on;

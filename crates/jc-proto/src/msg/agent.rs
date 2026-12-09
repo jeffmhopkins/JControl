@@ -1,8 +1,9 @@
 //! The relayed agent messages (ADR-0015): an AI agent's request, sent by the PC it runs on
 //! to a paired PC, the target's answer, and the news that an agent was approved or removed.
 //!
-//! An agent reaches PCs only through `jcontrol mcp` on the PC it runs on, its **host**. A
-//! request for the host itself never crosses the wire. A request for another PC goes as an
+//! An agent reaches PCs only through its **host**: the PC it runs on, through `jcontrol mcp`,
+//! or for an agent on another machine (ADR-0024), the PC it connected to. A request for the
+//! host itself never crosses the wire. A request for another PC goes as an
 //! [`AgentRequest`] over the existing session with that PC, and the target answers it with
 //! one [`AgentReply`] carrying the request's id. A screenshot comes back as a
 //! [`ScreenshotStart`] followed by [`ScreenshotChunk`]s of at most [`SCREENSHOT_CHUNK_LEN`]

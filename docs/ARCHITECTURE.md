@@ -37,8 +37,8 @@ One Rust workspace. Each crate owns one thing:
 | `jc-mcp` | the MCP server ([ADR-0025](adr/0025-agent-window-capture-and-focus.md)): its tools, the user-only local channel `jcontrol mcp` connects to, and agent pairing requests | opens a network listener |
 | `jc-platform-windows` | input hooks and injection, screen capture, clipboard, drag and the monitor list on Windows | holds session state |
 | `jc-platform-linux` | the same on Linux: portals and libei on Wayland, XInput2, XTest and XGetImage on X11 | holds session state |
-| `jc-platform-macos` | the same on macOS ([ADR-0023](adr/0023-macos-support.md)): Core Graphics displays, the key map, event-tap input capture, the pasteboard clipboard, input injection, and ScreenCaptureKit screenshots and the window list so far | holds session state |
-| `jcontrol` | the binary: tray icon, settings window, the agent banner, wiring the crates together, the one-click updater ([ADR-0027](adr/0027-mac-updates.md)), and the `jcontrol mcp` subcommand, with its headless `jcontrol mcp --remote` build for an agent's machine on the LAN (`desktop` feature off, [ADR-0025](adr/0025-agent-window-capture-and-focus.md)) | holds logic a test needs |
+| `jc-platform-macos` | the same on macOS ([ADR-0023](adr/0023-macos-support.md)): Core Graphics displays, the key map, event-tap input capture, the pasteboard clipboard, input injection, ScreenCaptureKit screenshots and the window list, a drag leaving the screen read from the drag pasteboard, and the permissions JControl needs | holds session state |
+| `jcontrol` | the binary: tray icon (the menu bar on a Mac), settings window, the agent banner, wiring the crates together, the one-click updater ([ADR-0027](adr/0027-mac-updates.md)), and the `jcontrol mcp` subcommand, with its headless `jcontrol mcp --remote` build for an agent's machine on the LAN (`desktop` feature off, [ADR-0025](adr/0025-agent-window-capture-and-focus.md)) | holds logic a test needs |
 
 <a id="boundaries"></a>
 ## Boundaries
@@ -67,9 +67,9 @@ One Rust workspace. Each crate owns one thing:
 
 - **Identity:** an ECDSA P-384 key pair and self-signed certificate made on first run. The private key
   lives in the OS credential store ([R-SEC-001](RULES.md#R-SEC-001)): Windows Credential
-  Manager, or the Secret Service on Linux. A PC's id is its certificate's fingerprint.
-- **Settings file:** TOML in the user's config folder (`%APPDATA%\JControl` or
-  `~/.config/jcontrol`), with a `schema` number: this PC's name, the screen layout, one
+  Manager, the Secret Service on Linux, or the login Keychain on macOS. A PC's id is its certificate's fingerprint.
+- **Settings file:** TOML in the user's config folder (`%APPDATA%\JControl`,
+  `~/.config/jcontrol`, or `~/Library/Application Support/JControl` on macOS), with a `schema` number: this PC's name, the screen layout, one
   entry per paired PC (fingerprint, name, last address, place in the layout), and the
   landing folder once the user picks one (until then, `Downloads/JControl`). Each
   pairing's tag secret is in the OS credential store with the identity key. A newer `schema` is migrated
@@ -106,7 +106,8 @@ One Rust workspace. Each crate owns one thing:
   ordered stream carries control and input; each file transfer has its own stream, so a big
   file never delays a keystroke.
 - The settings window (`egui`) opens from the tray icon and talks to the core through
-  channels, never by locking its state.
+  channels, never by locking its state. On macOS its event loop runs on the main thread, as
+  AppKit requires, as an accessory app with no Dock icon.
 - An agent's MCP client may start `jcontrol mcp`, a short-lived second process that speaks
   MCP on stdio and relays to the one JControl process over a channel only the signed-in user
   can open: a named pipe with a current-user ACL on Windows, a `0600` socket under
@@ -135,5 +136,10 @@ One Rust workspace. Each crate owns one thing:
   removes the `HKCU` Run value named `JControl`. Its one admin prompt, skipped once a rule
   named `JControl` exists, adds an inbound UDP Windows Firewall rule for `jcontrol.exe` on
   private and domain networks and removes any Block rules for it.
+- `packaging/linux/`: the `.deb`'s desktop entries, icon and copyright, built by `build.sh`
+  through `cargo deb`. `packaging/macos/`: the `Info.plist` and LaunchAgent templates and
+  the scripts that make, sign and zip `JControl.app`
+  ([Mac packaging](../packaging/macos/README.md)). `packaging/notices/`: the third-party
+  licence notices every package ships, and the scripts that generate and check them.
 - `tools/repo/`: the repo tool, from the template; not part of the product, and excluded from
   the workspace.

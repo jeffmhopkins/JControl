@@ -3,6 +3,14 @@
 Notable changes to JControl, by release. Each release's full notes are in
 [docs/releases/](docs/releases/README.md).
 
+## Unreleased
+
+On `main` since 0.1.5: AI agents can see a window that others cover and bring a window to
+the front ([ADR-0025](docs/adr/0025-agent-window-capture-and-focus.md)), and most of the
+macOS port, as a menu bar app with a Permissions page, start at sign-in and one-click
+updates ([ADR-0023](docs/adr/0023-macos-support.md)). No release offers a Mac download
+until it passes on a real Mac.
+
 ## 0.1.5 (alpha)
 
 AI agents on another machine on the network, with a headless Linux build; paired agents on
@@ -26,6 +34,10 @@ Pairing page and says when the other PC's firewall may be blocking it. Ctrl+Alt+
 a stuck pointer home, the pointer left behind is hidden, the pointer shows on a PC with no
 mouse, Windows warns while Mouse Without Borders runs, and newer MCP clients can pair.
 [Release notes](docs/releases/0.1.3.md).
+
+## 0.1.2 (not published)
+
+A test build whose fixes all shipped in 0.1.3. [Release notes](docs/releases/0.1.2.md).
 
 ## 0.1.1 (alpha)
 

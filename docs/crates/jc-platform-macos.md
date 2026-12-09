@@ -59,8 +59,8 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   point, so displays of different scales never overlap in pixels (#218), and a display
   left of or above the main display keeps its far edge against it; exact while the
   displays share a scale. The main display is primary and listed first,
-  then left to right. A display is named "Built-in Display" or "Display" and its place,
-  until the menu bar app can ask AppKit for its name (M10-12). Changes are found by reading
+  then left to right. A display is named "Built-in Display" or "Display" and its place;
+  AppKit's own name for it isn't read yet. Changes are found by reading
   the list every two seconds on a `jc-mac-displays` thread, stopped and joined on drop.
 - **Capture** (`src/capture/`): `MacCapture` implements `InputCapture` with a Core
   Graphics event tap at the HID level, on a `jc-mac-capture` thread with its own run loop,
@@ -103,7 +103,7 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
 - **Drag** (`src/drag/`): `MacDragDrop` implements `DragDrop` from the drag pasteboard
   (`NSPasteboardNameDrag`), where AppKit puts a drag's items as it starts and which any app
   may read, so no window at the edge is needed and nothing takes clicks or focus (M10-11's
-  spike, in `design/m10-11/` in the project files). The pasteboard keeps the last drag's
+  spike). The pasteboard keeps the last drag's
   items after it ends, so a `jc-mac-drag` thread looks at the left button every 50 ms
   (`CGEventSourceButtonState`) and notes the pasteboard's change count as it goes down; a
   drag is under way only while the button is held and the count has changed since

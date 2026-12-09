@@ -1,4 +1,4 @@
-//! The progress ring on the tray icon while a file transfer runs (design/gui-decisions.md,
+//! The progress ring on the tray icon while a file transfer runs (docs/design/gui-decisions.md,
 //! decision 5: transfers are seamless, with no prompt and no pop-up).
 //!
 //! The Transfers page [`publish`]es how far the running transfers have got, as one fraction

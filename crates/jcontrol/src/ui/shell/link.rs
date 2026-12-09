@@ -21,7 +21,7 @@ use crate::ui::pages::transfers::{TransferAction, TransferView};
 use crate::ui::theme::Appearance;
 
 /// A fingerprint as the window shows it: 8 hex characters and four colour squares
-/// (design/gui-decisions.md, decision 3). The window derives neither: the wiring fills it from
+/// (docs/design/gui-decisions.md, decision 3). The window derives neither: the wiring fills it from
 /// `jc-net`'s short fingerprint (its hex bytes and its Okabe-Ito swatches), the one source of
 /// truth, so every screen shows the same squares.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

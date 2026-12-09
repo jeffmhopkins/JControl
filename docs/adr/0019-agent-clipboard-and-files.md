@@ -28,7 +28,7 @@ slow and limited to what the keyboard can type, and a file has no way across at 
 
 JControl already has both halves: it writes a PC's clipboard when a paired PC's copy
 arrives, and it lands files a paired PC sends in the landing folder, with no prompt
-(design/gui-decisions.md, decision 5). What an agent may do on a PC is maintainer tier
+([GUI decisions](../design/gui-decisions.md#behaviour), decision 5). What an agent may do on a PC is maintainer tier
 ([ADR-0003](0003-decision-tiers.md)), and an accepted ADR changes only by being superseded
 ([R-DOC-008](../RULES.md#R-DOC-008)), so this ADR restates ADR-0018 in full with the new
 abilities.

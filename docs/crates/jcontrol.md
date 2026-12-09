@@ -77,10 +77,10 @@ depends_on = ["ADR-0014", "ADR-0027", "ADR-0025"]
     nearby PCs, and the tray's Make discoverable and the first-start page's Pair a PC open
     it. Once a paired PC has connected, its status line names its OS, and on a pairing of a
     Mac with a PC that isn't one its card has the "Swap Command and Ctrl" switch
-    (`ShellUpdate::Keys`, `ShellCommand::SetCommandCtrlSwap`; design/m10-13-permissions/,
-    switch 1).
-    `permissions.rs` is the Mac's Permissions page (M10-13, design/m10-13-permissions/,
-    option A): Input Monitoring and Accessibility, which sharing needs, then Screen
+    (`ShellUpdate::Keys`, `ShellCommand::SetCommandCtrlSwap`; [GUI decisions](../design/gui-decisions.md#later),
+    decision 20).
+    `permissions.rs` is the Mac's Permissions page (M10-13, [GUI decisions](../design/gui-decisions.md#later),
+    decision 20): Input Monitoring and Accessibility, which sharing needs, then Screen
     Recording and Local Network, each with its state and "Open System Settings", and an
     amber note while a needed one is missing. It keeps the states in the window's memory;
     a press queues the pane for the shell to open through `jc-platform-macos`.
@@ -390,8 +390,8 @@ depends_on = ["ADR-0014", "ADR-0027", "ADR-0025"]
     (`SyncError::FilesTooLarge`), the clipboard wiring tells the shell
     (`ShellUpdate::FilesTooLarge`, through `on_files_too_large`), and both menus show a
     greyed line under the status, "Copied files over 2 GiB weren't sent. Drag them
-    instead.", which the tooltip repeats, until the next copy (#148, the maintainer's pick
-    in design/tray-2gib).
+    instead.", which the tooltip repeats, until the next copy (#148, [GUI decisions](../design/gui-decisions.md#later),
+    decision 13).
   - `src/linux/`: Linux desktop integration. The tray is a StatusNotifierItem with a
     dbusmenu menu, served over `zbus` 6 by this crate, because `tray-icon`'s Linux backend
     pulls in `ksni` (Unlicense) and `zbus` 5, which `cargo deny` refuses. GNOME shows it

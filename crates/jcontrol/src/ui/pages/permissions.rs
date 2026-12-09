@@ -1,7 +1,7 @@
 //! Permissions, on a Mac only (M10-13): Input Monitoring, Accessibility, Screen Recording and
 //! Local Network, each with its live state and a button that opens its pane in System
-//! Settings. Built as in the mockup the maintainer picked (design/m10-13-permissions/,
-//! option A): one card with a row per permission, a tag saying what it is for, a green
+//! Settings. Built as in the mockup the maintainer picked (docs/design/gui-decisions.md,
+//! decision 20): one card with a row per permission, a tag saying what it is for, a green
 //! "Allowed" or "Open System Settings", and an amber note while one of the first two, which
 //! sharing needs, is missing. A Mac opens the window here until both are allowed, and the
 //! rail item carries a red dot until then.

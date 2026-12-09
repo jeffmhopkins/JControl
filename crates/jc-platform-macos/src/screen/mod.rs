@@ -4,6 +4,7 @@
 //! asks, never a stream (`capture.rs`); the window list is Core Graphics' list of on-screen
 //! windows (`windows.rs`). Both need Screen Recording: without it, both answer
 //! [`PlatformError::Denied`] with [`layout::NO_SCREEN_RECORDING`], never an empty list.
+//! Capturing or raising one window (ADR-0025) answers `Unsupported` on a Mac.
 //!
 //! The size checks, the PNG encoding (`image`) and the placing of windows and monitors in
 //! pixels (`layout`) are plain functions, built and tested on every OS.

@@ -1,6 +1,6 @@
 //! The "Sharing is paused" card at the top of every page while sharing is paused, with
-//! Resume, as in the mockup the maintainer picked for #115 (design/pause-indicator,
-//! option A). Resume does what the tray's Resume does.
+//! Resume, as in the mockup the maintainer picked for #115 (docs/design/gui-decisions.md,
+//! decision 12). Resume does what the tray's Resume does.
 
 use eframe::egui::{
     Align, CornerRadius, Frame, Label, Layout, Margin, Rect, RichText, Sense, Ui, vec2,

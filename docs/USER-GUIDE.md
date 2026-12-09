@@ -12,7 +12,7 @@ review_every = "90d"
 > answer the questions Windows and Ubuntu ask the first time.
 
 JControl runs on Windows 10 and 11, and on Ubuntu with GNOME (on Wayland, the default, or on
-Xorg) or KDE Plasma on Wayland.
+Xorg) or KDE Plasma on Wayland. A Mac version is being built and isn't in a release yet.
 
 JControl lets one mouse and keyboard move between your PCs: push the pointer off the edge of
 one screen and it carries on onto the next PC, with the keyboard and clipboard following it.
@@ -224,7 +224,8 @@ agent such as Claude Desktop can take a screenshot of one of your PCs, or of par
 list the windows open there, see one window even where others cover it, bring a window to
 the front, move and click the
 mouse, scroll, press keys and type there, put text or an image on its clipboard to paste, and
-send it a file. It is off on every PC until you turn it on. In this
+send it a file. Seeing a covered window and bringing a window to the front come in the
+release after 0.1.5. It is off on every PC until you turn it on. In this
 alpha an agent can act on Windows PCs and on Ubuntu PCs, on Ubuntu's default desktop, on
 **Ubuntu on Xorg** and on KDE Plasma.
 
