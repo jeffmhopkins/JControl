@@ -522,6 +522,13 @@ title = "Agent clipboard and file tools"
 deps = ["M9-6"]
 hardware = true
 
+[[item]]
+id = "M9-11"
+milestone = "M9"
+title = "Agent window capture and focus (ADR-0025)"
+deps = ["M9-6", "M9-8"]
+hardware = true
+
 # M10 (ADR-0023): macOS. Plan, order and risks: docs/design/macos.md.
 
 [[milestone]]

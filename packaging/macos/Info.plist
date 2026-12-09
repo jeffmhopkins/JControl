@@ -39,7 +39,7 @@
 	<array>
 		<string>_jcontrol._udp</string>
 	</array>
-	<!-- Screen Recording, for an agent's screenshots and window titles (ADR-0022). -->
+	<!-- Screen Recording, for an agent's screenshots and window titles (ADR-0023). -->
 	<key>NSScreenCaptureUsageDescription</key>
 	<string>JControl takes a screenshot only when an AI agent you approved asks for one.</string>
 	<!-- Accessibility and Input Monitoring take no usage string: macOS shows its own
