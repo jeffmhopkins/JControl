@@ -2,14 +2,15 @@
 id = "ADR-0024"
 title = "Agent control over MCP: agents on other machines on the LAN"
 kind = "adr"
-status = "accepted"
+status = "superseded"
 tier = "maintainer"
+superseded_by = "ADR-0025"
 -->
 
 # ADR-0024: Agent control over MCP: agents on other machines on the LAN
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0025](0025-agent-window-capture-and-focus.md)
 <!-- @generated end adr-status -->
 
 > ADR-0022's decision, restated with one change: an agent on another machine on the local

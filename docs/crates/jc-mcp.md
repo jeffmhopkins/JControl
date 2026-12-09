@@ -17,10 +17,10 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jc-mcp/src/**"]
-depends_on = ["ADR-0014", "ADR-0024"]
+depends_on = ["ADR-0014", "ADR-0025"]
 -->
 
-- **Owns:** the MCP server ([ADR-0024](../adr/0024-network-agents.md)): its tools, the user-only local channel `jcontrol mcp` connects to, and agent pairing requests.
+- **Owns:** the MCP server ([ADR-0025](../adr/0025-agent-window-capture-and-focus.md)): its tools, the user-only local channel `jcontrol mcp` connects to, and agent pairing requests.
 - **Never:** opens a network listener.
 - **Depends on:** `jc-core` and `jc-proto` only; an agent's request for another PC goes through `jc-core`'s session with that peer ([ARCHITECTURE › Boundaries](../ARCHITECTURE.md#boundaries)).
 - **Root:** `src/lib.rs`, whose `//! Docs:` line names this section.

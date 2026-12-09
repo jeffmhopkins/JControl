@@ -30,15 +30,15 @@ One Rust workspace. Each crate owns one thing:
 | Crate | Owns | Never |
 |---|---|---|
 | `jc-proto` | the wire messages, their encoding and `PROTOCOL_VERSION` | does I/O |
-| `jc-net` | QUIC connections, with PCs and with agents on other machines ([ADR-0024](adr/0024-network-agents.md)), this PC's identity certificate, fingerprint pinning | trusts a peer it wasn't told to trust |
+| `jc-net` | QUIC connections, with PCs and with agents on other machines ([ADR-0025](adr/0025-agent-window-capture-and-focus.md)), this PC's identity certificate, fingerprint pinning | trusts a peer it wasn't told to trust |
 | `jc-discovery` | mDNS-SD advertising and browsing (`_jcontrol._udp`): name and fingerprint only while discoverable or pairing a network agent, hourly pairing tags otherwise | connects to anything |
 | `jc-transfer` | chunked file streams, progress, cancel, the landing folder | touches input or the clipboard |
 | `jc-core` | the pairing store (PCs and agents), the screen layout, edge crossing, sessions with peers, the agent switches' checks, the agent audit log, and the platform traits | calls an OS API |
-| `jc-mcp` | the MCP server ([ADR-0024](adr/0024-network-agents.md)): its tools, the user-only local channel `jcontrol mcp` connects to, and agent pairing requests | opens a network listener |
+| `jc-mcp` | the MCP server ([ADR-0025](adr/0025-agent-window-capture-and-focus.md)): its tools, the user-only local channel `jcontrol mcp` connects to, and agent pairing requests | opens a network listener |
 | `jc-platform-windows` | input hooks and injection, screen capture, clipboard, drag and the monitor list on Windows | holds session state |
 | `jc-platform-linux` | the same on Linux: portals and libei on Wayland, XInput2, XTest and XGetImage on X11 | holds session state |
 | `jc-platform-macos` | the same on macOS ([ADR-0023](adr/0023-macos-support.md)): Core Graphics displays, the key map, the pasteboard clipboard, input injection, and ScreenCaptureKit screenshots and the window list so far | holds session state |
-| `jcontrol` | the binary: tray icon, settings window, the agent banner, wiring the crates together, the one-click updater ([ADR-0021](adr/0021-updates-from-github-releases.md)), and the `jcontrol mcp` subcommand, with its headless `jcontrol mcp --remote` build for an agent's machine on the LAN (`desktop` feature off, [ADR-0024](adr/0024-network-agents.md)) | holds logic a test needs |
+| `jcontrol` | the binary: tray icon, settings window, the agent banner, wiring the crates together, the one-click updater ([ADR-0021](adr/0021-updates-from-github-releases.md)), and the `jcontrol mcp` subcommand, with its headless `jcontrol mcp --remote` build for an agent's machine on the LAN (`desktop` feature off, [ADR-0025](adr/0025-agent-window-capture-and-focus.md)) | holds logic a test needs |
 
 <a id="boundaries"></a>
 ## Boundaries
@@ -74,7 +74,7 @@ One Rust workspace. Each crate owns one thing:
   landing folder once the user picks one (until then, `Downloads/JControl`). Each
   pairing's tag secret is in the OS credential store with the identity key. A newer `schema` is migrated
   forward on load, never back. Changing it goes through the `settings-schema` serial lane.
-- **Agents** ([ADR-0024](adr/0024-network-agents.md)): the settings file holds the
+- **Agents** ([ADR-0025](adr/0025-agent-window-capture-and-focus.md)): the settings file holds the
   agent switches (allow agents, screenshots, mouse, keyboard, clipboard, files, agents on
   other PCs) and one
   entry per paired agent (fingerprint, name, the PC it runs on). Each agent's private key is
