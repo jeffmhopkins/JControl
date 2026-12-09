@@ -7,6 +7,7 @@
 
 pub mod capture;
 pub mod clipboard;
+pub mod drag;
 pub mod geometry;
 pub mod inject;
 pub mod keymap;
@@ -22,6 +23,8 @@ pub use displays::MacDisplays;
 pub use capture::MacCapture;
 #[cfg(target_os = "macos")]
 pub use clipboard::MacClipboard;
+#[cfg(target_os = "macos")]
+pub use drag::MacDragDrop;
 #[cfg(target_os = "macos")]
 pub use inject::MacInject;
 #[cfg(target_os = "macos")]

@@ -242,8 +242,8 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     landed or `None`). On
     Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
     the sessions move to the runtime's other worker while the forwarding waits, and so
-    does X11's, which can take as long; on GNOME Wayland a drag can't be read (M5-4), so
-    it crosses as a plain pointer.
+    does X11's, which can take as long; macOS's reads the drag pasteboard (M10-11); on
+    GNOME Wayland a drag can't be read (M5-4), so it crosses as a plain pointer.
     `linux.rs` wires GNOME Wayland. Input capture is the InputCapture portal; injection
     and the clipboard share one RemoteDesktop session. On a first run neither starts until
     the user presses the first-start page's button for it (`ShellCommand::AskPortal`); once
