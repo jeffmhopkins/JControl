@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:cbf1cf9d6bdd5c01", by = "agent:part3-builder", note = "Re-read: jcontrol row now names the headless --remote build (desktop feature off); jc-net and jc-mcp rows hold, since os-store and serve_stdio change no responsibility." }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:c6b2ba645588308a", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; component table still matches the crate overviews (network agents live in jc-core/jc-mcp/jc-net as listed); holds" }
+stamp = { hash = "b3:174097ecd5af12b1", by = "agent:m10-6-builder", note = "dependency cascade: re-read the components table and boundaries; the platform message and key swap stay inside jc-proto, jc-net and jc-core, no boundary changes" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -109,7 +109,7 @@ stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:c87af57e820a9d64", by = "agent:m10-builder", note = "jc-mcp row still holds after my launcher change (no network listener); this merge only extended the jcontrol row for the headless build" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
-stamp = { hash = "b3:614a2c0b1aa9a2d6", by = "agent:part3-builder", note = "Re-read: jcontrol row now names the headless --remote build (desktop feature off); jc-net and jc-mcp rows hold, since os-store and serve_stdio change no responsibility." }
+stamp = { hash = "b3:65ffffb60a5da987", by = "agent:m10-6-builder", note = "dependency cascade: re-read the components table and boundaries; the platform message and key swap stay inside jc-proto, jc-net and jc-core, no boundary changes" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
@@ -118,13 +118,13 @@ stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", not
 stamp = { hash = "b3:491c1870000db4d0", by = "agent:planner-macos", note = "Earlier: this branch swaps the ADR-0020 clipboard citation for ADR-0023 (same decision). Merge of main (#199 never restart elevated, #202, #203): re-read; table rows still match the crate overviews; holds" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:58b940d61ba67495", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; component table still matches the crate overviews (network agents live in jc-core/jc-mcp/jc-net as listed); holds" }
+stamp = { hash = "b3:fb35ace3323a09cd", by = "agent:m10-6-builder", note = "dependency cascade: re-read the components table and boundaries; the platform message and key swap stay inside jc-proto, jc-net and jc-core, no boundary changes" }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:7de97340121d825a", by = "agent:m9-10-builder", note = "Re-cited ADR-0019; components table unchanged; Agents and Audit log bullets now list the clipboard and files switches and the sizes-only audit for pasted text, images and files" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:70d408a590116217", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 clipboard citation for ADR-0023 elsewhere. Merge of main (#193 headless mcp --remote, #208 0.1.5 release): re-read; jcontrol row still describes the binary and its jcontrol mcp subcommand; holds" }
+stamp = { hash = "b3:3d98b9ed09ef33a0", by = "agent:m10-6-builder", note = "dependency cascade: re-read the components table and boundaries; the platform message and key swap stay inside jc-proto, jc-net and jc-core, no boundary changes" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -166,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:c6b2ba645588308a", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; network-agent store, AgentOrigin checks and audit fields added from main; ADR-0023 citation for copied files still right; holds" }
+stamp = { hash = "b3:174097ecd5af12b1", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -202,13 +202,16 @@ stamp = { hash = "b3:115e0f46ca983b79", by = "agent:builder-network-agents", not
 stamp = { hash = "b3:393915c5e5609887", by = "agent:builder", note = "Re-read against #149: added take_dropped_files to the copied-files paragraph; the rest still holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/tests.rs"]
-stamp = { hash = "b3:de2ade29420807fc", by = "agent:builder", note = "Re-read against #149: added take_dropped_files to the copied-files paragraph; the rest still holds" }
+stamp = { hash = "b3:91d599235439cb96", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/mod.rs"]
-stamp = { hash = "b3:bfbc0411d820b85a", by = "agent:builder", note = "Re-read: the left-behind pointer hiding is part of edge crossing and the InputCapture contract, both already listed as owned; nothing else changed" }
+stamp = { hash = "b3:c34ab91bf55024fc", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/swap.rs"]
+stamp = { hash = "b3:2a2ab46f9dc07f3f", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/tests.rs"]
-stamp = { hash = "b3:723041f25f9c8404", by = "agent:builder", note = "Only a crossing test added (a key pressed as the pointer crosses is released on the peer); the overview's crossing description still holds." }
+stamp = { hash = "b3:2d48e44b796d06d5", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/mod.rs"]
 stamp = { hash = "b3:342da78e7b71faa6", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
@@ -235,10 +238,10 @@ stamp = { hash = "b3:be82b84aad99aebb", by = "agent:builder-M2-9", note = "Re-re
 stamp = { hash = "b3:443df92fd3cc449c", by = "agent:builder-M9-2", note = "Added the AgentService paragraph: host request/relay and list_pcs, per-request checks on the target (approved on the source PC, then refusing), MonitorPoint bounds, US-layout typing, chord limit, audit append and prune_audit from one owner, control with CONTROL_IDLE, user input/Stop release via HeldInput and USER_QUIET, approval announce, removal forwarded only on change, name/reason caps, AgentStore on PairingStore and MemoryAgentStore; checked each against agents/mod.rs and pairing/mod.rs." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/mod.rs"]
-stamp = { hash = "b3:c8c1bdb572a80288", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; is_agent_machine now counts only machines of agents approved on this PC, and only while allow and network are on. Edited that sentence; the rest of the ADR-0024 text from the earlier note still holds." }
+stamp = { hash = "b3:461f593c7303068d", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/pairing/tests.rs"]
-stamp = { hash = "b3:ffa2ec9fb40ed93f", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; is_agent_machine now counts only machines of agents approved on this PC, and only while allow and network are on. Edited that sentence; the rest of the ADR-0024 text from the earlier note still holds." }
+stamp = { hash = "b3:f3e304052a0a1194", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/capture.rs"]
 stamp = { hash = "b3:908cc040326b6843", by = "agent:builder", note = "Re-read: the left-behind pointer hiding is part of edge crossing and the InputCapture contract, both already listed as owned; nothing else changed" }
@@ -268,10 +271,10 @@ stamp = { hash = "b3:d00238bb51bc9b3d", by = "agent:builder", note = "ScreenCapt
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/input.rs"]
-stamp = { hash = "b3:c4c6a6dc2b855297", by = "agent:builder", note = "Re-read: the left-behind pointer hiding is part of edge crossing and the InputCapture contract, both already listed as owned; nothing else changed" }
+stamp = { hash = "b3:bd7daf6678d9980c", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/mod.rs"]
-stamp = { hash = "b3:521dce484c89b6eb", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the network switch and AgentOrigin, AgentMachine on PairedAgent, the audit machine fields and wrong_machine/wrong_version, approve_network/network_agent_seen, and the session's agent links, agent pairing event, agent-machine pins and tag secrets." }
+stamp = { hash = "b3:73454b706f2fff9b", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/agents.rs"]
 stamp = { hash = "b3:f689cc815a7d2b18", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the network switch and AgentOrigin, AgentMachine on PairedAgent, the audit machine fields and wrong_machine/wrong_version, approve_network/network_agent_seen, and the session's agent links, agent pairing event, agent-machine pins and tag secrets." }
@@ -280,7 +283,7 @@ stamp = { hash = "b3:f689cc815a7d2b18", by = "agent:builder-network-agents", not
 stamp = { hash = "b3:298524d300b36b57", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/mod.rs"]
-stamp = { hash = "b3:041be0c865edfa41", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the network switch and AgentOrigin, AgentMachine on PairedAgent, the audit machine fields and wrong_machine/wrong_version, approve_network/network_agent_seen, and the session's agent links, agent pairing event, agent-machine pins and tag secrets." }
+stamp = { hash = "b3:31873eae33e53cc9", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/paths.rs"]
 stamp = { hash = "b3:1b79c1a54617ec2c", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
@@ -292,7 +295,7 @@ stamp = { hash = "b3:f8ee52c8915d6ac1", by = "agent:builder-network-agents", not
 stamp = { hash = "b3:4e86804c439ca29e", by = "agent:builder-M1-7", note = "Re-read against the new pairing/ and session/ modules and the Fingerprint/TagSecret swap in settings and layout: added the pairing flow paragraph and the hex/credential-store forms; layout and platform text still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/tests.rs"]
-stamp = { hash = "b3:313d201fddaef7b1", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the network switch and AgentOrigin, AgentMachine on PairedAgent, the audit machine fields and wrong_machine/wrong_version, approve_network/network_agent_seen, and the session's agent links, agent pairing event, agent-machine pins and tag secrets." }
+stamp = { hash = "b3:7010b8372ee93d05", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/transfers.rs"]
 stamp = { hash = "b3:bedd73c74ae288a0", by = "agent:builder-M7-7", note = "This branch added Settings::transfers and checked_landing (settings/transfers.rs) and PairingStore::set_landing_folder. Merge of main brought M7-8 (#109, autostart follows the binary), M7-9 (#112, pause), M9-1 (#108, agent settings), #106/#107 (screen capture, agent messages): the agent settings and audit log paragraphs came in from M9-1 and still hold." }
@@ -379,7 +382,7 @@ stamp = { hash = "b3:110f9eac44b9fdbb", by = "agent:part3-builder", note = "run.
 stamp = { hash = "b3:8e2ba076f83b330b", by = "agent:builder-mcp-windows", note = "Re-read: twelve tools with list_windows (JSON per window), Reply::Windows, LOCAL_VERSION 3; the region and #172 text still hold." }
 
 ["CRATE-JC-NET#overview"."body"]
-stamp = { hash = "b3:614a2c0b1aa9a2d6", by = "agent:part3-builder", note = "Re-read: the Identity bullet now says both OS stores sit behind the default os-store feature, off for the headless build, where OsKeyStore answers that there is no store. #195's agent links paragraph holds." }
+stamp = { hash = "b3:65ffffb60a5da987", by = "agent:m10-6-builder", note = "handshake now exchanges Platform behind the hello, peer_platform, platform after handshake closes; transport bullet updated" }
 
 ["CRATE-JC-NET#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-net: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -400,19 +403,19 @@ stamp = { hash = "b3:fcc35226af8ee0b1", by = "agent:builder-M1-4", note = "Re-re
 stamp = { hash = "b3:efd497eacc11e5e3", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the agent links paragraph (ALPN jcontrol-agent on the same endpoint and suite, handshake_any, agent-machine pins and agent pairing, frozen AgentLinkOpen hello and LinkMismatch, AgentStream/AgentLinkHandle, AgentEndpoint)." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/control.rs"]
-stamp = { hash = "b3:9bb92f33e582aa82", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
+stamp = { hash = "b3:8c266fa4a9b2bdd8", by = "agent:m10-6-builder", note = "handshake now exchanges Platform behind the hello, peer_platform, platform after handshake closes; transport bullet updated" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/lan.rs"]
 stamp = { hash = "b3:3dbbf00bf4661896", by = "agent:builder-M1-7", note = "Re-read against transport/mod.rs and lan.rs: added the /0 refusal, Connection::opened (Opened) and export_keying_material; the rest of the transport description still holds" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/mod.rs"]
-stamp = { hash = "b3:21596a71b6b03c9b", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; Pins::is_agent_machine now takes this PC's fingerprint and the agent-link acceptance sentence says so. The rest of the agent links paragraph still holds." }
+stamp = { hash = "b3:38b36c4f1003735c", by = "agent:m10-6-builder", note = "handshake now exchanges Platform behind the hello, peer_platform, platform after handshake closes; transport bullet updated" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/suite.rs"]
 stamp = { hash = "b3:410070c13cdb9b3b", by = "agent:builder", note = "Re-read against the rustls 0.23.48 fix: AES-128-GCM now listed in the provider for QUIC Initial only; server ignores client order; verifiers refuse non-SHA-384 transcripts. Added that paragraph; rest (kx, signatures, pinning, pairing) unchanged." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/tests.rs"]
-stamp = { hash = "b3:37ee9607bb764e64", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the agent links paragraph (ALPN jcontrol-agent on the same endpoint and suite, handshake_any, agent-machine pins and agent pairing, frozen AgentLinkOpen hello and LinkMismatch, AgentStream/AgentLinkHandle, AgentEndpoint)." }
+stamp = { hash = "b3:509b3b5826f40832", by = "agent:m10-6-builder", note = "handshake now exchanges Platform behind the hello, peer_platform, platform after handshake closes; transport bullet updated" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/verify.rs"]
 stamp = { hash = "b3:8ccee7157edb610b", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; Pins::is_agent_machine now takes this PC's fingerprint and the agent-link acceptance sentence says so. The rest of the agent links paragraph still holds." }
@@ -727,7 +730,7 @@ stamp = { hash = "b3:81332e443e9a6acb", by = "agent:builder-mcp-windows", note =
 stamp = { hash = "b3:4eed1a0641136816", by = "agent:builder-mcp-windows", note = "Re-read after review N1: EnumWindows stopped by the 4096 cap now counts as success; the overview's window-list sentence still holds." }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:58b940d61ba67495", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 file-clipboard citation for ADR-0023 (same decision). Merge of main (#195 network agents, ADR-0024): re-read; agent_link messages and ApprovedMachine added from main; clipboard files citation still ADR-0023; holds" }
+stamp = { hash = "b3:fb35ace3323a09cd", by = "agent:m10-6-builder", note = "added Message::Platform sent behind the frozen Hello; hello bullet updated" }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -751,7 +754,7 @@ stamp = { hash = "b3:9ea34418829881e1", by = "agent:builder-network-agents", not
 stamp = { hash = "b3:b08ff6d20a3c8c13", by = "agent:builder-M3-4", note = "Re-read against M3-4: msg::clipboard gains the Files format, ClipboardFiles/ClipboardFile, MAX_CLIPBOARD_FILES(_LEN); PROTOCOL_VERSION 7 to 8 pending the protocol lane slot. Rest unchanged." }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/hello.rs"]
-stamp = { hash = "b3:5fce6a95347c7d13", by = "agent:builder-M1-2", note = "Added the module list (codec, msg, hello, pairing) for M1-2's code; Owns/Never/Depends still hold: no I/O, deps are only serde and postcard" }
+stamp = { hash = "b3:36cd6db8dad43d1f", by = "agent:m10-6-builder", note = "added Message::Platform sent behind the frozen Hello; hello bullet updated" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/input.rs"]
 stamp = { hash = "b3:5d1d35264df44562", by = "agent:builder-M7-10", note = "M7-10: re-read msg::input against Input::Paused (new last variant, earlier encodings unchanged) and added it; PROTOCOL_VERSION 7 to 8 goes through the protocol lane, which the section already says; nothing names the number." }
@@ -760,7 +763,7 @@ stamp = { hash = "b3:5d1d35264df44562", by = "agent:builder-M7-10", note = "M7-1
 stamp = { hash = "b3:81c6190211741b8c", by = "agent:builder-M2-9", note = "Re-read against msg/layout.rs and msg/mod.rs: added Arrangement, Place and Revision (number, then editor fingerprint) and the Message::Arrangement variant at the end" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/mod.rs"]
-stamp = { hash = "b3:240cc6f0e86a8779", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added msg::agent_link (frozen AgentLinkOpen, AgentLinkHello, LinkMismatch) and ApprovedMachine and AgentRefusal::NetworkOff in msg::agent." }
+stamp = { hash = "b3:75dab9837176f051", by = "agent:m10-6-builder", note = "added Message::Platform sent behind the frozen Hello; hello bullet updated" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/pairing.rs"]
 stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: PairRequest::fingerprint's doc now says it must match the authenticated certificate's; the overview's 'carry no trust by themselves' line still holds" }
@@ -799,7 +802,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:70d408a590116217", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 clipboard citation for ADR-0023 elsewhere. Merge of main (#193 headless mcp --remote, #208 0.1.5 release): re-read; Owns line and src/remote/ from main kept; no ADR-0020 citation here to swap; holds" }
+stamp = { hash = "b3:3d98b9ed09ef33a0", by = "agent:m10-6-builder", note = "input wiring now hands each paired PC's Command/Ctrl switch to the forwarding at start; other wire edits are test fixtures (Event::Connected platform, PairedPc field)" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -970,13 +973,13 @@ stamp = { hash = "b3:469ecc9be7ea58ac", by = "agent:builder", note = "Re-read th
 stamp = { hash = "b3:c5b170a627d09ae6", by = "agent:about-page", note = "Edited: src/update/ now describes open_page; About and This PC text still match. Round 1 B1 fix: What's new and About's links now open through update::open_page (explorer / xdg-open, repo pages only) instead of the no-op open_url; only CRATE-JCONTROL#overview's src/update/ text changed." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
-stamp = { hash = "b3:b4f37c7f41f01629", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 parts 1-2: the MCP page's Where agents may connect from card, network agent prompt and paired list lines, and the agent wiring's network links (NetworkOff, wrong machine, banner name, tag secret, agent pairing gate)." }
+stamp = { hash = "b3:fa07b9219f241382", by = "agent:m10-6-builder", note = "input wiring now hands each paired PC's Command/Ctrl switch to the forwarding at start; other wire edits are test fixtures (Event::Connected platform, PairedPc field)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
-stamp = { hash = "b3:84865fe725997d46", by = "agent:builder", note = "Re-read against #148: added the files-too-large tray line (ShellUpdate::FilesTooLarge, on_files_too_large) to the src/tray bullet; rest holds" }
+stamp = { hash = "b3:6df09899c9f767f4", by = "agent:m10-6-builder", note = "input wiring now hands each paired PC's Command/Ctrl switch to the forwarding at start; other wire edits are test fixtures (Event::Connected platform, PairedPc field)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
-stamp = { hash = "b3:40de835affa609a8", by = "agent:builder-M7-10", note = "Earlier: the pause sentences say the wiring pauses jc-core's crossing and peers can't cross in; re-read, intact. Merge of main brought M9-6 (#125, agent control wired in); the conflict in wire/input.rs was the capture relay, which this branch had removed: kept as UserWatched, now only passing each event to agents::user_input, with no pause filter, which matches the overview's 'the capture's relay passes each local event to agents::user_input'; agents.rs paragraph read, no pause claim in it." }
+stamp = { hash = "b3:e7b3a4669744f682", by = "agent:m10-6-builder", note = "input wiring now hands each paired PC's Command/Ctrl switch to the forwarding at start; other wire edits are test fixtures (Event::Connected platform, PairedPc field)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/layout.rs"]
 stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
@@ -988,10 +991,10 @@ stamp = { hash = "b3:d04bced9ab4a8b3c", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/pairing.rs"]
-stamp = { hash = "b3:0c3d3d5082771fea", by = "agent:m10-builder", note = "Input::new, OsClipboard::new, the tray dot helpers and OffRuntime still compile only on Windows, Linux and in tests; the merge added network agents and the paired rail order, neither touching those; macOS and Linux clippy clean after the merge" }
+stamp = { hash = "b3:bbbd85379ef10053", by = "agent:m10-6-builder", note = "input wiring now hands each paired PC's Command/Ctrl switch to the forwarding at start; other wire edits are test fixtures (Event::Connected platform, PairedPc field)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/transfer.rs"]
-stamp = { hash = "b3:ab9f70d8e20d2439", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
+stamp = { hash = "b3:dc35c15918544a25", by = "agent:m10-6-builder", note = "input wiring now hands each paired PC's Command/Ctrl switch to the forwarding at start; other wire edits are test fixtures (Event::Connected platform, PairedPc field)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/x11.rs"]
 stamp = { hash = "b3:3accaac8a16888e1", by = "agent:claude-m9-8", note = "agents.rs and platform.rs paragraphs now cover KDE Plasma (KWin monitors, idle notifications, 90 ms echo) and X11 (XTest, GetImage, RandR); the gap check and watcher apply to all Wayland" }
@@ -1762,13 +1765,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:70d408a590116217", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 clipboard citation for ADR-0023 elsewhere. Merge of main (#193 headless mcp --remote, #208 0.1.5 release): re-read; main's text kept (headless agent install on Linux in mcp); holds" }
+stamp = { hash = "b3:3d98b9ed09ef33a0", by = "agent:m10-6-builder", note = "dependency cascade: re-read; nothing user-facing changes on Windows or Linux (swap only between a Mac and another kind; the Mac is unreleased and the switch has no GUI until M10-13)" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layout", note = "Added that a long agent name on a badge is cut short and shows whole on hover; the rest still holds" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:70d408a590116217", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 clipboard citation for ADR-0023 elsewhere. Merge of main (#193 headless mcp --remote, #208 0.1.5 release): re-read; main's text kept (headless agent install on Linux in mcp); holds" }
+stamp = { hash = "b3:3d98b9ed09ef33a0", by = "agent:m10-6-builder", note = "dependency cascade: re-read; nothing user-facing changes on Windows or Linux (swap only between a Mac and another kind; the Mac is unreleased and the switch has no GUI until M10-13)" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:348da9ea59507b73", by = "agent:part3-builder", note = "Install the agent side on Linux paragraph holds. Merge of main (#204) adds paired agents on Pairing and Layout, which doesn't touch the headless build: Remove now also on Pairing." }
@@ -1777,35 +1780,35 @@ stamp = { hash = "b3:348da9ea59507b73", by = "agent:part3-builder", note = "Inst
 stamp = { hash = "b3:3b7e4c29a0c010d9", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:70d408a590116217", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 clipboard citation for ADR-0023 elsewhere. Merge of main (#193 headless mcp --remote, #208 0.1.5 release): re-read; main's text kept (headless agent install on Linux in mcp); holds" }
+stamp = { hash = "b3:3d98b9ed09ef33a0", by = "agent:m10-6-builder", note = "dependency cascade: re-read; nothing user-facing changes on Windows or Linux (swap only between a Mac and another kind; the Mac is unreleased and the switch has no GUI until M10-13)" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:70d408a590116217", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 clipboard citation for ADR-0023 elsewhere. Merge of main (#193 headless mcp --remote, #208 0.1.5 release): re-read; main's text kept (headless agent install on Linux in mcp); holds" }
+stamp = { hash = "b3:3d98b9ed09ef33a0", by = "agent:m10-6-builder", note = "dependency cascade: re-read; nothing user-facing changes on Windows or Linux (swap only between a Mac and another kind; the Mac is unreleased and the switch has no GUI until M10-13)" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:18ee2fef7ee4523b", by = "agent:builder-agents-pairing-layout", note = "Added that Pairing lists paired agents under Paired agents between the PCs and Nearby PCs; the rest still holds" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:70d408a590116217", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 clipboard citation for ADR-0023 elsewhere. Merge of main (#193 headless mcp --remote, #208 0.1.5 release): re-read; main's text kept (headless agent install on Linux in mcp); holds" }
+stamp = { hash = "b3:3d98b9ed09ef33a0", by = "agent:m10-6-builder", note = "dependency cascade: re-read; nothing user-facing changes on Windows or Linux (swap only between a Mac and another kind; the Mac is unreleased and the switch has no GUI until M10-13)" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:70d408a590116217", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 clipboard citation for ADR-0023 elsewhere. Merge of main (#193 headless mcp --remote, #208 0.1.5 release): re-read; main's text kept (headless agent install on Linux in mcp); holds" }
+stamp = { hash = "b3:3d98b9ed09ef33a0", by = "agent:m10-6-builder", note = "dependency cascade: re-read; nothing user-facing changes on Windows or Linux (swap only between a Mac and another kind; the Mac is unreleased and the switch has no GUI until M10-13)" }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:945c61df85163a8e", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #203, which adds that PCs connect while their protocol versions match: both hold" }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:70d408a590116217", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 clipboard citation for ADR-0023 elsewhere. Merge of main (#193 headless mcp --remote, #208 0.1.5 release): re-read; main's text kept (headless agent install on Linux in mcp); holds" }
+stamp = { hash = "b3:3d98b9ed09ef33a0", by = "agent:m10-6-builder", note = "dependency cascade: re-read; nothing user-facing changes on Windows or Linux (swap only between a Mac and another kind; the Mac is unreleased and the switch has no GUI until M10-13)" }
 
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:70d408a590116217", by = "agent:planner-macos", note = "Earlier: this branch only swaps the ADR-0020 clipboard citation for ADR-0023 elsewhere. Merge of main (#193 headless mcp --remote, #208 0.1.5 release): re-read; main's text kept (headless agent install on Linux in mcp); holds" }
+stamp = { hash = "b3:3d98b9ed09ef33a0", by = "agent:m10-6-builder", note = "dependency cascade: re-read; nothing user-facing changes on Windows or Linux (swap only between a Mac and another kind; the Mac is unreleased and the switch has no GUI until M10-13)" }
 
