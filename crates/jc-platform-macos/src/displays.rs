@@ -22,8 +22,9 @@ use std::time::Duration;
 use jc_core::msg::Monitors;
 use jc_core::platform::{Displays, DisplaysChanged, PlatformError, Sink};
 use objc2_core_graphics::{
-    CGDirectDisplayID, CGDisplayBounds, CGDisplayIsBuiltin, CGDisplayPixelsHigh,
-    CGDisplayPixelsWide, CGDisplayRotation, CGError, CGGetActiveDisplayList, CGMainDisplayID,
+    CGDirectDisplayID, CGDisplayBounds, CGDisplayIsBuiltin, CGDisplayMirrorsDisplay,
+    CGDisplayPixelsHigh, CGDisplayPixelsWide, CGDisplayRotation, CGError, CGGetActiveDisplayList,
+    CGMainDisplayID, kCGNullDirectDisplay,
 };
 
 use crate::geometry::{DisplayInfo, monitor_of, sort_monitors};
@@ -99,7 +100,8 @@ impl Drop for Watcher {
     }
 }
 
-/// The ids of the active displays: those drawing, not asleep or mirrored away.
+/// The ids of the active displays: those drawing and not asleep. A display that mirrors
+/// another in software is listed too, at the same place; [`read_monitors`] leaves it out.
 fn active_displays() -> Result<Vec<CGDirectDisplayID>, PlatformError> {
     let mut ids = vec![0; MAX_DISPLAYS as usize];
     let mut count = 0_u32;
@@ -116,11 +118,13 @@ fn active_displays() -> Result<Vec<CGDirectDisplayID>, PlatformError> {
     Ok(ids)
 }
 
-/// Every active display as a monitor.
+/// Every active display as a monitor, leaving out those that mirror another.
 fn read_monitors() -> Result<Monitors, PlatformError> {
     let main = CGMainDisplayID();
     let mut monitors: Vec<_> = active_displays()?
         .into_iter()
+        // A mirror shows another display's picture: the desktop has one monitor there.
+        .filter(|&id| CGDisplayMirrorsDisplay(id) == kCGNullDirectDisplay)
         .enumerate()
         .map(|(n, id)| {
             let bounds = CGDisplayBounds(id);
