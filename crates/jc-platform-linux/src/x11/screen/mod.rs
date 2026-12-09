@@ -7,15 +7,19 @@
 //! read by the root visual's colour masks, in the server's byte order and scanline padding,
 //! and encoded as an opaque RGB PNG. X11 asks nobody: any client of the session can read the
 //! screen. Nothing is kept between calls.
+//!
+//! One window is captured through Composite ([`composite`], ADR-0025), and brought to the
+//! front through the window manager ([`windows::focus`]).
 
+mod composite;
 #[cfg(test)]
 mod tests;
 mod windows;
 
 use jc_core::msg::Monitor;
-use jc_core::platform::{DesktopWindow, PlatformError, ScreenCapture, Screenshot};
-use x11rb::connection::Connection as _;
-use x11rb::protocol::xproto::{ConnectionExt as _, ImageFormat, ImageOrder, Window};
+use jc_core::platform::{DesktopWindow, PlatformError, ScreenCapture, Screenshot, WindowShot};
+use x11rb::connection::Connection;
+use x11rb::protocol::xproto::{ConnectionExt as _, ImageFormat, ImageOrder, Visualid, Window};
 use x11rb::rust_connection::RustConnection;
 
 use super::input::{open, os_error};
@@ -100,12 +104,39 @@ impl ScreenCapture for X11Screen {
     fn windows(&mut self) -> Result<Vec<DesktopWindow>, PlatformError> {
         windows::list(&self.conn, self.root, std::process::id())
     }
+
+    /// The window's frame, as the window manager draws it, through Composite.
+    ///
+    /// # Errors
+    /// - [`PlatformError::NoSuchWindow`] or [`PlatformError::Minimized`] as
+    ///   [`ScreenCapture::capture_window`] says.
+    /// - [`PlatformError::Unsupported`] without a window manager's list or the Composite
+    ///   extension.
+    /// - [`PlatformError::Os`] when the X server refuses a request.
+    fn capture_window(&mut self, id: u64) -> Result<WindowShot, PlatformError> {
+        let window = Window::try_from(id).map_err(|_| PlatformError::NoSuchWindow)?;
+        if windows::find(&self.conn, self.root, window, std::process::id())?
+            == windows::Found::Minimized
+        {
+            return Err(PlatformError::Minimized);
+        }
+        let frame = windows::frame_of(&self.conn, self.root, window)?;
+        composite::capture(&self.conn, self.root, frame)
+    }
+
+    /// # Errors
+    /// As [`ScreenCapture::focus_window`] says; the window manager acts on the request
+    /// after this returns.
+    fn focus_window(&mut self, id: u64) -> Result<(), PlatformError> {
+        let window = Window::try_from(id).map_err(|_| PlatformError::NoSuchWindow)?;
+        windows::focus(&self.conn, self.root, window, std::process::id())
+    }
 }
 
 /// The root window's pixel layout, from the connection's setup.
 fn layout_of(conn: &RustConnection, root: Window) -> Result<Layout, PlatformError> {
-    let setup = conn.setup();
-    let screen = setup
+    let screen = conn
+        .setup()
         .roots
         .iter()
         .find(|screen| screen.root == root)
@@ -113,17 +144,29 @@ fn layout_of(conn: &RustConnection, root: Window) -> Result<Layout, PlatformErro
             op: "XOpenDisplay",
             message: String::from("the root window's screen is missing"),
         })?;
+    layout_for(conn, screen.root_depth, screen.root_visual)
+}
+
+/// The pixel layout of an image of `depth` bits in `visual`, from the connection's setup:
+/// the root's, or a window's own, such as a 32-bit window with an alpha channel.
+fn layout_for(
+    conn: &impl Connection,
+    depth: u8,
+    visual: Visualid,
+) -> Result<Layout, PlatformError> {
+    let setup = conn.setup();
     let unsupported = PlatformError::Unsupported("screenshots of a screen without true colour");
-    let visual = screen
-        .allowed_depths
+    let visual = setup
+        .roots
         .iter()
+        .flat_map(|screen| screen.allowed_depths.iter())
         .flat_map(|depth| depth.visuals.iter())
-        .find(|visual| visual.visual_id == screen.root_visual)
+        .find(|candidate| candidate.visual_id == visual)
         .ok_or(unsupported.clone())?;
     let format = setup
         .pixmap_formats
         .iter()
-        .find(|format| format.depth == screen.root_depth)
+        .find(|format| format.depth == depth)
         .ok_or(unsupported.clone())?;
     if !matches!(format.bits_per_pixel, 24 | 32)
         || visual.red_mask == 0

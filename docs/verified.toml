@@ -100,34 +100,31 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:bda7096d6433e37e", by = "agent:m10-builder", note = "jc-platform-macos row now names event-tap input capture, matching the crate doc's Owns line" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:c965bf3fc07ef3db", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:8f82c418548dc5c7", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
 ["ARCH#components"."dep:CRATE-JC-MCP#overview"]
-stamp = { hash = "b3:1691cac394564792", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:306e60593852f3ed", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
 
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
-stamp = { hash = "b3:74718ac1916bb954", by = "agent:m10-6-builder", note = "dependency cascade: re-read; this PR's platform message and key swap stay inside jc-proto, jc-net and jc-core; the merged Keychain store (#213) stays inside jc-net; no boundary changes" }
+stamp = { hash = "b3:2c653b981f118864", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:01c0235d2a4e2d93", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:7576083d86d2ecde", by = "agent:builder", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations, and the review notes on X11 without a compositor and the Alt tap; nothing this section says changed" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
-stamp = { hash = "b3:e8d812c481c42acb", by = "agent:m10-builder", note = "jc-platform-macos row now names event-tap input capture, matching the crate doc's Owns line" }
+stamp = { hash = "b3:040f219c0e6f7975", by = "agent:builder", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations, and the review notes on X11 without a compositor and the Alt tap; nothing this section says changed. Merge: main's #230 added event-tap capture to the macOS row; still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:98c954cd2d17f250", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:3c50f7019761baf6", by = "agent:builder", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations, and the review notes on X11 without a compositor and the Alt tap; nothing this section says changed" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:fb35ace3323a09cd", by = "agent:m10-6-builder", note = "dependency cascade: re-read the components table and boundaries; the platform message and key swap stay inside jc-proto, jc-net and jc-core, no boundary changes" }
+stamp = { hash = "b3:3ee3b46520b5a8fe", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Components table re-read: crate ownership and nevers unchanged by Mac Keychain store and folder paths" }
-
-["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:78c6e28ff267e21b", by = "agent:builder-M10-14", note = "Re-read the components table after the jcontrol package doc gained the macOS sign-in entry: the jcontrol row (tray, settings window, wiring) still holds." }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -169,7 +166,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:c965bf3fc07ef3db", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
+stamp = { hash = "b3:8f82c418548dc5c7", by = "agent:builder-window-tools", note = "re-read against the diff; edited: DesktopWindow id, WindowShot, capture_window and focus_window with NoSuchWindow and Minimized, screenshot_window behind screenshots and focus_window behind mouse taking control, the audit entries; plain ADR-0024 mentions now ADR-0025" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -178,28 +175,28 @@ stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new p
 stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/mod.rs"]
-stamp = { hash = "b3:bf1d0d801da06976", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the network switch and AgentOrigin, AgentMachine on PairedAgent, the audit machine fields and wrong_machine/wrong_version, approve_network/network_agent_seen, and the session's agent links, agent pairing event, agent-machine pins and tag secrets." }
+stamp = { hash = "b3:eafcb9c5760de61f", by = "agent:builder-window-tools", note = "re-read against the diff; edited: DesktopWindow id, WindowShot, capture_window and focus_window with NoSuchWindow and Minimized, screenshot_window behind screenshots and focus_window behind mouse taking control, the audit entries; plain ADR-0024 mentions now ADR-0025" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/tests.rs"]
-stamp = { hash = "b3:790ddc0a644ca5c1", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the network switch and AgentOrigin, AgentMachine on PairedAgent, the audit machine fields and wrong_machine/wrong_version, approve_network/network_agent_seen, and the session's agent links, agent pairing event, agent-machine pins and tag secrets." }
+stamp = { hash = "b3:82eafeb7b777c0c7", by = "agent:builder-window-tools", note = "re-read against the diff; edited: DesktopWindow id, WindowShot, capture_window and focus_window with NoSuchWindow and Minimized, screenshot_window behind screenshots and focus_window behind mouse taking control, the audit entries; plain ADR-0024 mentions now ADR-0025" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/typing.rs"]
 stamp = { hash = "b3:10f7b7d2583c86ed", by = "agent:builder-M9-2", note = "Added the AgentService paragraph: host request/relay and list_pcs, per-request checks on the target (approved on the source PC, then refusing), MonitorPoint bounds, US-layout typing, chord limit, audit append and prune_audit from one owner, control with CONTROL_IDLE, user input/Stop release via HeldInput and USER_QUIET, approval announce, removal forwarded only on change, name/reason caps, AgentStore on PairingStore and MemoryAgentStore; checked each against agents/mod.rs and pairing/mod.rs." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/windows.rs"]
-stamp = { hash = "b3:1d062451d859f9e6", by = "agent:builder-mcp-windows", note = "Re-read: added ScreenCapture::windows (default Unsupported), agents/windows.rs placement and limits, list_windows behind the screenshots switch without taking control, and the audit's list_windows:<n> entry with no titles." }
+stamp = { hash = "b3:73a87a98f32cd2de", by = "agent:builder-window-tools", note = "re-read against the diff; edited: DesktopWindow id, WindowShot, capture_window and focus_window with NoSuchWindow and Minimized, screenshot_window behind screenshots and focus_window behind mouse taking control, the audit entries; plain ADR-0024 mentions now ADR-0025" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/line.rs"]
-stamp = { hash = "b3:77a20c8ff797dec2", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the network switch and AgentOrigin, AgentMachine on PairedAgent, the audit machine fields and wrong_machine/wrong_version, approve_network/network_agent_seen, and the session's agent links, agent pairing event, agent-machine pins and tag secrets." }
+stamp = { hash = "b3:991046cf40b227d7", by = "agent:builder-window-tools", note = "re-read against the diff; edited: DesktopWindow id, WindowShot, capture_window and focus_window with NoSuchWindow and Minimized, screenshot_window behind screenshots and focus_window behind mouse taking control, the audit entries; plain ADR-0024 mentions now ADR-0025" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/mod.rs"]
-stamp = { hash = "b3:fd878b3cf25770ea", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the network switch and AgentOrigin, AgentMachine on PairedAgent, the audit machine fields and wrong_machine/wrong_version, approve_network/network_agent_seen, and the session's agent links, agent pairing event, agent-machine pins and tag secrets." }
+stamp = { hash = "b3:5934b5ecec53507d", by = "agent:builder-window-tools", note = "re-read against the diff; edited: DesktopWindow id, WindowShot, capture_window and focus_window with NoSuchWindow and Minimized, screenshot_window behind screenshots and focus_window behind mouse taking control, the audit entries; plain ADR-0024 mentions now ADR-0025" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/paths.rs"]
 stamp = { hash = "b3:bdd22c8787bbc451", by = "agent:builder-m10-5", note = "Settings paragraph now names the settings folder per OS incl. ~/Library/Application Support/JControl and the Folders convention in settings/paths.rs; audit log folder lists the macOS folder, matching audit/paths.rs" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/tests.rs"]
-stamp = { hash = "b3:115e0f46ca983b79", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the network switch and AgentOrigin, AgentMachine on PairedAgent, the audit machine fields and wrong_machine/wrong_version, approve_network/network_agent_seen, and the session's agent links, agent pairing event, agent-machine pins and tag secrets." }
+stamp = { hash = "b3:d55bd736656d323d", by = "agent:builder-window-tools", note = "re-read against the diff; edited: DesktopWindow id, WindowShot, capture_window and focus_window with NoSuchWindow and Minimized, screenshot_window behind screenshots and focus_window behind mouse taking control, the audit entries; plain ADR-0024 mentions now ADR-0025" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/mod.rs"]
 stamp = { hash = "b3:393915c5e5609887", by = "agent:builder", note = "Re-read against #149: added take_dropped_files to the copied-files paragraph; the rest still holds" }
@@ -265,10 +262,10 @@ stamp = { hash = "b3:293a3ad5d3838aa6", by = "agent:builder-M9-2", note = "Repla
 stamp = { hash = "b3:0a847a7a0539dcb4", by = "agent:builder-M2-1", note = "Re-read against the platform module after adding pointer visibility (InputCapture::set_pointer_hidden, InputInject::set_pointer_shown, fakes record them); paragraph updated; earlier: traits, Sink, HeldInput and fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/mod.rs"]
-stamp = { hash = "b3:3746d0c3411bded4", by = "agent:builder", note = "ScreenCapture::windows lost its default; overview now says it has none and names NO_WINDOW_LIST for Wayland" }
+stamp = { hash = "b3:b350121b355026fb", by = "agent:builder-window-tools", note = "re-read against the diff; edited: DesktopWindow id, WindowShot, capture_window and focus_window with NoSuchWindow and Minimized, screenshot_window behind screenshots and focus_window behind mouse taking control, the audit entries; plain ADR-0024 mentions now ADR-0025" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/screen.rs"]
-stamp = { hash = "b3:d00238bb51bc9b3d", by = "agent:builder", note = "ScreenCapture::windows lost its default; overview now says it has none and names NO_WINDOW_LIST for Wayland" }
+stamp = { hash = "b3:be04fcd67b1d246c", by = "agent:builder-window-tools", note = "re-read against the diff; edited: DesktopWindow id, WindowShot, capture_window and focus_window with NoSuchWindow and Minimized, screenshot_window behind screenshots and focus_window behind mouse taking control, the audit entries; plain ADR-0024 mentions now ADR-0025" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/sink.rs"]
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
@@ -331,7 +328,7 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
 
 ["CRATE-JC-MCP#overview"."body"]
-stamp = { hash = "b3:1691cac394564792", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
+stamp = { hash = "b3:306e60593852f3ed", by = "agent:builder-window-tools", note = "re-read; edited: fourteen tools, screenshot_window and focus_window and list_windows' id; the rest (crop, keys, channel, relay) unchanged; ADR mentions now ADR-0025" }
 
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -376,16 +373,16 @@ stamp = { hash = "b3:2678206e8626e6fa", by = "agent:builder-M9-3", note = "Re-re
 stamp = { hash = "b3:155dad2d3a000ed3", by = "agent:builder-mcp-region", note = "Re-read the overview against the region argument on screenshot and the new src/crop.rs: added both to Layout; the depends-on crates (jc-core, jc-proto) are unchanged, png is a workspace dependency, no listener." }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/relay.rs"]
-stamp = { hash = "b3:a63bc91dff59d048", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the NetworkOff and WrongMachine statuses, that relay frames cross the wire for network agents so they bump PROTOCOL_VERSION, and serve_network with AgentMachine." }
+stamp = { hash = "b3:53fc03a9a8d55628", by = "agent:builder-window-tools", note = "re-read; edited: fourteen tools, screenshot_window and focus_window and list_windows' id; the rest (crop, keys, channel, relay) unchanged; ADR mentions now ADR-0025" }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/run.rs"]
 stamp = { hash = "b3:110f9eac44b9fdbb", by = "agent:part3-builder", note = "run.rs bullet says serve_stdio serves any Relay and run uses it. Merge of main (#199, #203) adds the elevated-JControl notes and the protocol-version wording, neither touching the headless build: ChannelError::Elevated for the local channel, which the remote relay doesn't use." }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/server.rs"]
-stamp = { hash = "b3:8e2ba076f83b330b", by = "agent:builder-mcp-windows", note = "Re-read: twelve tools with list_windows (JSON per window), Reply::Windows, LOCAL_VERSION 3; the region and #172 text still hold." }
+stamp = { hash = "b3:c66665f6e07e5ed7", by = "agent:builder-window-tools", note = "re-read; edited: fourteen tools, screenshot_window and focus_window and list_windows' id; the rest (crop, keys, channel, relay) unchanged; ADR mentions now ADR-0025" }
 
 ["CRATE-JC-NET#overview"."body"]
-stamp = { hash = "b3:74718ac1916bb954", by = "agent:m10-6-builder", note = "this PR: Platform exchanged behind the hello, peer_platform, a late platform closes; merge of main (M10-5, #213) added the macOS login Keychain identity store; both hold together" }
+stamp = { hash = "b3:2c653b981f118864", by = "agent:builder-window-tools", note = "re-read; only the plain-text ADR-0024 mentions became ADR-0025, which restates the network-agent decision; the text still holds" }
 
 ["CRATE-JC-NET#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-net: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -424,7 +421,7 @@ stamp = { hash = "b3:509b3b5826f40832", by = "agent:m10-6-builder", note = "hand
 stamp = { hash = "b3:8ccee7157edb610b", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; Pins::is_agent_machine now takes this PC's fingerprint and the agent-link acceptance sentence says so. The rest of the agent links paragraph still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:01c0235d2a4e2d93", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:7576083d86d2ecde", by = "agent:builder", note = "re-read; edited: x11::screen::windows, composite and focus for the window tools (ADR-0025), Wayland refuses both; review N1: states plainly that covered parts are blank without a compositing window manager" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -517,7 +514,7 @@ stamp = { hash = "b3:e7ec0aa20d59982b", by = "agent:claude-m9-8", note = "Added 
 stamp = { hash = "b3:a0d64b1ff5dcc200", by = "agent:claude-m9-7", note = "Added wayland::screen (Screenshot portal, cut and resample to the monitor, file deleted) and wayland::idle (Mutter idle monitor) entries and png dependency; rest unchanged by this diff" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/screen/mod.rs"]
-stamp = { hash = "b3:a927c34745158ea9", by = "agent:builder", note = "PortalScreen now answers windows() itself with Unsupported(NO_WINDOW_LIST); x11::screen paragraph updated to say so" }
+stamp = { hash = "b3:6fc7befaaf8e150b", by = "agent:builder-window-tools", note = "re-read; edited: XID ids, windows::find, Composite capture of the frame, _NET_ACTIVE_WINDOW focus, Wayland Unsupported for both" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/clipboard/files.rs"]
 stamp = { hash = "b3:b6c9ef20d8b4b813", by = "agent:m3-7-builder", note = "Owns line still covers the clipboard on Linux; module list's wayland::clipboard entry still accurate with files added (detail in its own section); new x11/clipboard/files.rs is within the crate" }
@@ -564,14 +561,17 @@ stamp = { hash = "b3:6ace9971c0f722bd", by = "agent:builder-M6-1", note = "Re-re
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/input/thread.rs"]
 stamp = { hash = "b3:10648741f43a5b23", by = "agent:builder-M6-1", note = "Re-read against the X11 input change: added the X11 paragraph (X11Input sharing one connection, XInput2 raw capture with grab and park while swallowed, XTest injection with the scan-code map, XFixes hide only while capture asks and injection doesn't, RandR 1.5 monitors); Owns/Never/Depends still hold." }
 
+["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/screen/composite.rs"]
+stamp = { hash = "b3:7366f9daf3a334b4", by = "agent:builder", note = "re-read; edited: x11::screen::windows, composite and focus for the window tools (ADR-0025), Wayland refuses both; review N1: states plainly that covered parts are blank without a compositing window manager" }
+
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/screen/mod.rs"]
-stamp = { hash = "b3:1b93dbfd7869833f", by = "agent:builder-mcp-windows", note = "Re-read: added x11::screen::windows (EWMH client list, filters, frame extents, focus) and that the Wayland screens stay Unsupported; Xvfb tests cover it." }
+stamp = { hash = "b3:d75d0a9d5c174910", by = "agent:builder-window-tools", note = "re-read; edited: XID ids, windows::find, Composite capture of the frame, _NET_ACTIVE_WINDOW focus, Wayland Unsupported for both" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/screen/tests.rs"]
-stamp = { hash = "b3:7d37c71aaa392392", by = "agent:claude-m9-8", note = "Added wayland::kde::screen, wayland::kde::idle (ext_idle_notify, 50 ms timeout, ECHO 90 ms, v2 input notification) and x11::screen (GetImage by visual masks); staging feature covered by the existing wayland-protocols line" }
+stamp = { hash = "b3:53c1831361bc6f82", by = "agent:builder-window-tools", note = "re-read; edited: XID ids, windows::find, Composite capture of the frame, _NET_ACTIVE_WINDOW focus, Wayland Unsupported for both" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/screen/windows.rs"]
-stamp = { hash = "b3:ed5788087b984bde", by = "agent:builder-mcp-windows", note = "Re-read: added x11::screen::windows (EWMH client list, filters, frame extents, focus) and that the Wayland screens stay Unsupported; Xvfb tests cover it." }
+stamp = { hash = "b3:bb4e936091005106", by = "agent:builder-window-tools", note = "re-read; edited: XID ids, windows::find, Composite capture of the frame, _NET_ACTIVE_WINDOW focus, Wayland Unsupported for both" }
 
 ["CRATE-JC-PLATFORM-LINUX#wayland-clipboard"."body"]
 stamp = { hash = "b3:97e8752cf908fb35", by = "agent:planner-macos", note = "Re-read: ADR link moved from superseded ADR-0020 to ADR-0023, whose files-on-the-clipboard decision is ADR-0020's word for word; the described behaviour is unchanged" }
@@ -649,7 +649,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."body"]
-stamp = { hash = "b3:e8d812c481c42acb", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
+stamp = { hash = "b3:040f219c0e6f7975", by = "agent:builder", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now. Merge: main's #225 scale fix and #230 Capture bullet; the window and screen bullets still hold" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
@@ -712,16 +712,16 @@ stamp = { hash = "b3:ba333739b286c4a7", by = "agent:builder-M10-10", note = "Re-
 stamp = { hash = "b3:1ee5a78e73ec5548", by = "agent:builder-M10-10", note = "Re-read against the screen module: Owns now includes screenshots and the window list, Depends on lists png and the new objc2 bindings, the plain-function list adds screen/image.rs and screen/layout.rs, and a Screen bullet describes MacScreen (permission check, ScreenCaptureKit capture, CGWindowList list, point-to-pixel placement matching geometry.rs)." }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/layout.rs"]
-stamp = { hash = "b3:4dfc36dd61c55fb2", by = "agent:m10-builder", note = "Monitors bullet: origins scaled by the desktop's largest pixels per point (#218), far edge kept left/above; injection's Screen::of and screen layout's to_pixels/display_of now place by the same desktop scale, so their paragraphs (placed as the monitor list places monitors) still hold" }
+stamp = { hash = "b3:d2595e5e551c6531", by = "agent:builder", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now. Merge: main's #225 rewrote the Monitors bullet for shared scaling; the window and screen bullets still hold" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/mod.rs"]
-stamp = { hash = "b3:0a6a2ca6a5b68c23", by = "agent:builder-M10-10", note = "Re-read against the screen module: Owns now includes screenshots and the window list, Depends on lists png and the new objc2 bindings, the plain-function list adds screen/image.rs and screen/layout.rs, and a Screen bullet describes MacScreen (permission check, ScreenCaptureKit capture, CGWindowList list, point-to-pixel placement matching geometry.rs)." }
+stamp = { hash = "b3:04734879e0f80b4d", by = "agent:builder-window-tools", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/windows.rs"]
-stamp = { hash = "b3:1a222cbdc0557bfb", by = "agent:builder-M10-10", note = "Re-read against the screen module: Owns now includes screenshots and the window list, Depends on lists png and the new objc2 bindings, the plain-function list adds screen/image.rs and screen/layout.rs, and a Screen bullet describes MacScreen (permission check, ScreenCaptureKit capture, CGWindowList list, point-to-pixel placement matching geometry.rs)." }
+stamp = { hash = "b3:206db7da86fe7b1a", by = "agent:builder-window-tools", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:98c954cd2d17f250", by = "agent:builder-window-tools", note = "re-read; ADR-0024 was superseded by ADR-0025, which restates it, so only the cited ADR changed (in this section or the crate overview it depends on); the text still holds" }
+stamp = { hash = "b3:3c50f7019761baf6", by = "agent:builder", note = "re-read; edited: window id, find, WGC with PrintWindow fallback, focus_window; review N2: the Alt tap holds F22 between press and release" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -795,17 +795,23 @@ stamp = { hash = "b3:c5d3b933fdb4b4a9", by = "agent:builder-M2-8", note = "Re-re
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/lib.rs"]
 stamp = { hash = "b3:7242e95ea84b45d0", by = "agent:builder", note = "Re-read against new src/elevation.rs: added the Elevation bullet (is_elevated, spawn_as_user under the same-user shell via PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, elevated fallback) and the Owns line" }
 
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/focus.rs"]
+stamp = { hash = "b3:52fa7e7054229e69", by = "agent:builder", note = "re-read; edited: window id, find, WGC with PrintWindow fallback, focus_window; review N2: the Alt tap holds F22 between press and release" }
+
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/gdi.rs"]
-stamp = { hash = "b3:7385c7ef044eb728", by = "agent:builder-M9-4", note = "Earlier: added the Screenshots bullet for src/screen/. Now: rewrote it for WindowsScreen implementing jc-core's ScreenCapture (from #107, merged in), the MonitorFromRect check that the monitor still exists, error kinds matching the trait's docs, and cited ADR-0017 since ADR-0015 is superseded; lib.rs exports WindowsScreen" }
+stamp = { hash = "b3:9fc532480046b673", by = "agent:builder-window-tools", note = "re-read; edited: HWND ids, find, WGC capture with PrintWindow fallback cut to the extended frame bounds, focus with AttachThreadInput and an Alt tap, the windows crate; ADR citation now ADR-0025" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/mod.rs"]
-stamp = { hash = "b3:81332e443e9a6acb", by = "agent:builder-mcp-windows", note = "Re-read: added src/screen/windows.rs (EnumWindows order, filters, DWM frame bounds in physical pixels, title, process image name, foreground); checked with clippy for x86_64-pc-windows-gnu, not run on Windows here." }
+stamp = { hash = "b3:c97585cb7796045d", by = "agent:builder-window-tools", note = "re-read; edited: HWND ids, find, WGC capture with PrintWindow fallback cut to the extended frame bounds, focus with AttachThreadInput and an Alt tap, the windows crate; ADR citation now ADR-0025" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/wgc.rs"]
+stamp = { hash = "b3:0d4910f8046ef5c4", by = "agent:builder-window-tools", note = "re-read; edited: HWND ids, find, WGC capture with PrintWindow fallback cut to the extended frame bounds, focus with AttachThreadInput and an Alt tap, the windows crate; ADR citation now ADR-0025" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/windows.rs"]
-stamp = { hash = "b3:4eed1a0641136816", by = "agent:builder-mcp-windows", note = "Re-read after review N1: EnumWindows stopped by the 4096 cap now counts as success; the overview's window-list sentence still holds." }
+stamp = { hash = "b3:b0c399659d78548e", by = "agent:builder-window-tools", note = "re-read; edited: HWND ids, find, WGC capture with PrintWindow fallback cut to the extended frame bounds, focus with AttachThreadInput and an Alt tap, the windows crate; ADR citation now ADR-0025" }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:fb35ace3323a09cd", by = "agent:m10-6-builder", note = "added Message::Platform sent behind the frozen Hello; hello bullet updated" }
+stamp = { hash = "b3:3ee3b46520b5a8fe", by = "agent:builder-window-tools", note = "re-read; edited: ScreenshotWindow and FocusWindow actions, AgentWindow::window, WindowScreenshot with WindowPlace, NoSuchWindow refusal; ADR mentions now ADR-0025" }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -820,7 +826,7 @@ stamp = { hash = "b3:4d675dbcb4135332", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:bb1f0111271a7f93", by = "agent:builder-M1-7", note = "Re-read against the new src/ids.rs: added the ids bullet (Fingerprint, TagSecret as the shared types, TagSecret never on the wire); no message or PROTOCOL_VERSION change" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/agent.rs"]
-stamp = { hash = "b3:c40953128f0cfe7b", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added msg::agent_link (frozen AgentLinkOpen, AgentLinkHello, LinkMismatch) and ApprovedMachine and AgentRefusal::NetworkOff in msg::agent." }
+stamp = { hash = "b3:ccd76da697c20444", by = "agent:builder-window-tools", note = "re-read; edited: ScreenshotWindow and FocusWindow actions, AgentWindow::window, WindowScreenshot with WindowPlace, NoSuchWindow refusal; ADR mentions now ADR-0025" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/agent_link.rs"]
 stamp = { hash = "b3:9ea34418829881e1", by = "agent:builder-network-agents", note = "Review N2 on #195: re-read; AgentLinkHello now refuses control characters and LinkMismatch's message shows them as ?. Edited msg::agent_link's line." }
@@ -838,7 +844,7 @@ stamp = { hash = "b3:5d1d35264df44562", by = "agent:builder-M7-10", note = "M7-1
 stamp = { hash = "b3:81c6190211741b8c", by = "agent:builder-M2-9", note = "Re-read against msg/layout.rs and msg/mod.rs: added Arrangement, Place and Revision (number, then editor fingerprint) and the Message::Arrangement variant at the end" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/mod.rs"]
-stamp = { hash = "b3:75dab9837176f051", by = "agent:m10-6-builder", note = "added Message::Platform sent behind the frozen Hello; hello bullet updated" }
+stamp = { hash = "b3:fae1563cfdc3a5a6", by = "agent:builder-window-tools", note = "re-read; edited: ScreenshotWindow and FocusWindow actions, AgentWindow::window, WindowScreenshot with WindowPlace, NoSuchWindow refusal; ADR mentions now ADR-0025" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/pairing.rs"]
 stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: PairRequest::fingerprint's doc now says it must match the authenticated certificate's; the overview's 'carry no trust by themselves' line still holds" }
@@ -847,7 +853,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:86a800dd79ad227d", by = "agent:builder-M4-1", note = "added the msg::transfer bullet: TransferFrame/TransferReply variants, MAX_CHUNK_LEN, chunk_frame_header and chunk_data match crates/jc-proto/src/msg/transfer.rs; the rest re-read and unchanged; still no I/O" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:0f0101a61d81a0a8", by = "agent:m10-6-builder", note = "lane value only: PROTOCOL_VERSION 12 -> 13 for Message::Platform; the section names no version number" }
+stamp = { hash = "b3:5bcef73c4fb0ea55", by = "agent:builder", note = "re-read; edited: window id, ScreenshotWindow, FocusWindow, WindowScreenshot and NoSuchWindow (ADR-0025); lane value: PROTOCOL_VERSION 13 to 14 under the protocol slot; the section names no number, so it still holds" }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Landing line says ~/Downloads/JControl on macOS; downloads_dir already returns home/Downloads off Linux, only its doc comment changed" }
@@ -875,9 +881,6 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
-
-["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:78c6e28ff267e21b", by = "agent:builder-M10-14", note = "Added the macOS LaunchAgent lines under src/autostart/ (file from the packaging template, off removes it, not bootstrapped to avoid a second instance); re-read the autostart paragraph around it and it still holds for Windows and Linux." }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -928,7 +931,7 @@ stamp = { hash = "b3:1365bf8fea36dd37", by = "agent:part3-builder", note = "Re-r
 stamp = { hash = "b3:6440a3445e6fb9c4", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
-stamp = { hash = "b3:3a205671ca30d3c7", by = "agent:m10-builder", note = "platform.rs paragraph: macOS backends for input, clipboard and agents, and event_loop_builder's accessory activation policy; tray paragraph: tray-icon on Windows and macOS. Checked against platform.rs, tray/mod.rs and the shell's NativeOptions line" }
+stamp = { hash = "b3:8b42058f3e801a59", by = "agent:builder", note = "re-read; edited: the activity log's lines for a window screenshot and a focus; the boxed screen passes the two new calls through; ADR mentions now ADR-0025. Merge: main's #231 added the macOS wiring and the menu bar tray; the Mac screen answers Unsupported for both window tools, so the pass-through still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/remote/find.rs"]
 stamp = { hash = "b3:4d905071b6346a7a", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
@@ -1051,7 +1054,7 @@ stamp = { hash = "b3:469ecc9be7ea58ac", by = "agent:builder", note = "Re-read th
 stamp = { hash = "b3:c5b170a627d09ae6", by = "agent:about-page", note = "Edited: src/update/ now describes open_page; About and This PC text still match. Round 1 B1 fix: What's new and About's links now open through update::open_page (explorer / xdg-open, repo pages only) instead of the no-op open_url; only CRATE-JCONTROL#overview's src/update/ text changed." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
-stamp = { hash = "b3:fa07b9219f241382", by = "agent:m10-6-builder", note = "input wiring now hands each paired PC's Command/Ctrl switch to the forwarding at start; other wire edits are test fixtures (Event::Connected platform, PairedPc field)" }
+stamp = { hash = "b3:24e226c4fef12fa2", by = "agent:builder-window-tools", note = "re-read; edited: the activity log's lines for a window screenshot and a focus; the boxed screen passes the two new calls through; ADR mentions now ADR-0025" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
 stamp = { hash = "b3:6df09899c9f767f4", by = "agent:m10-6-builder", note = "input wiring now hands each paired PC's Command/Ctrl switch to the forwarding at start; other wire edits are test fixtures (Event::Connected platform, PairedPc field)" }
@@ -1842,51 +1845,27 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 ["USER-GUIDE#first-start-ubuntu"."body"]
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
-["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:78c6e28ff267e21b", by = "agent:builder-M10-14", note = "Re-read: this section doesn't touch starting at sign-in, the only jcontrol overview change in this PR (the macOS LaunchAgent); it still holds." }
-
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layout", note = "Added that a long agent name on a badge is cut short and shows whole on hover; the rest still holds" }
 
-["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:78c6e28ff267e21b", by = "agent:builder-M10-14", note = "Re-read: this section doesn't touch starting at sign-in, the only jcontrol overview change in this PR (the macOS LaunchAgent); it still holds." }
-
 ["USER-GUIDE#mcp"."body"]
-stamp = { hash = "b3:348da9ea59507b73", by = "agent:part3-builder", note = "Install the agent side on Linux paragraph holds. Merge of main (#204) adds paired agents on Pairing and Layout, which doesn't touch the headless build: Remove now also on Pairing." }
+stamp = { hash = "b3:fce58ac109a40fb0", by = "agent:builder-window-tools", note = "re-read; edited: the tool list names seeing a covered window and bringing one to the front; What to keep in mind says Mouse gates focus and where the window tools work" }
 
 ["USER-GUIDE#mcp"."dep:ADR-0025"]
 stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
 
-["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:78c6e28ff267e21b", by = "agent:builder-M10-14", note = "Re-read: this section doesn't touch starting at sign-in, the only jcontrol overview change in this PR (the macOS LaunchAgent); it still holds." }
-
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
-
-["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:78c6e28ff267e21b", by = "agent:builder-M10-14", note = "Re-read: this section doesn't touch starting at sign-in, the only jcontrol overview change in this PR (the macOS LaunchAgent); it still holds." }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:18ee2fef7ee4523b", by = "agent:builder-agents-pairing-layout", note = "Added that Pairing lists paired agents under Paired agents between the PCs and Nearby PCs; the rest still holds" }
 
-["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:78c6e28ff267e21b", by = "agent:builder-M10-14", note = "Re-read: this section doesn't touch starting at sign-in, the only jcontrol overview change in this PR (the macOS LaunchAgent); it still holds." }
-
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
-
-["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:78c6e28ff267e21b", by = "agent:builder-M10-14", note = "Re-read: 'starts by itself when you sign in' and the This PC switch now hold on macOS too, through the LaunchAgent; following a moved copy holds as on other OSes." }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:945c61df85163a8e", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #203, which adds that PCs connect while their protocol versions match: both hold" }
 
-["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:78c6e28ff267e21b", by = "agent:builder-M10-14", note = "Re-read: this section doesn't touch starting at sign-in, the only jcontrol overview change in this PR (the macOS LaunchAgent); it still holds." }
-
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
-
-["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:78c6e28ff267e21b", by = "agent:builder-M10-14", note = "Re-read: this section doesn't touch starting at sign-in, the only jcontrol overview change in this PR (the macOS LaunchAgent); it still holds." }
 

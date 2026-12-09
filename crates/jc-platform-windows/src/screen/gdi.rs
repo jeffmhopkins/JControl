@@ -4,12 +4,15 @@
 use std::ptr::null_mut;
 
 use jc_core::platform::PlatformError;
-use windows_sys::Win32::Foundation::RECT;
+use windows_sys::Win32::Foundation::{HWND, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CAPTUREBLT, CreateCompatibleDC, CreateDIBSection,
     DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush, GetDC, GetMonitorInfoW, HBITMAP, HDC,
     HGDIOBJ, MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromRect, ReleaseDC, SRCCOPY, SelectObject,
 };
+
+use windows_sys::Win32::Storage::Xps::PrintWindow;
+use windows_sys::Win32::UI::WindowsAndMessaging::PW_RENDERFULLCONTENT;
 
 use crate::capture::thread::{PhysicalPixels, os_error};
 
@@ -220,6 +223,38 @@ pub(super) fn grab(
         }
         // SAFETY: takes no arguments; it finishes GDI's queued drawing on this thread so the
         // DIB's memory holds the copied pixels before it is read.
+        unsafe { GdiFlush() };
+    }
+    Ok(dib.pixels().to_vec())
+}
+
+/// Window `hwnd`'s own pixels, as it draws itself with `PrintWindow` and
+/// `PW_RENDERFULLCONTENT` (so DirectX and browser content shows too), into a bitmap the size
+/// of its window rectangle, `width` by `height`, 4 bytes a pixel (blue, green, red, unused),
+/// top row first (ADR-0025). Other windows covering it don't show.
+///
+/// The caller checked that the sizes are positive and that `width × height × 4` fits.
+///
+/// # Errors
+/// [`PlatformError::Os`] when a GDI call fails, or the window doesn't draw itself, as a hung
+/// or elevated program's may not.
+pub(super) fn print_window(
+    hwnd: HWND,
+    width: i32,
+    height: i32,
+    len: usize,
+) -> Result<Vec<u8>, PlatformError> {
+    let screen = ScreenDc::new()?;
+    let memory = MemoryDc::new(&screen)?;
+    let dib = Dib::new(&memory, width, height, len)?;
+    {
+        let _selected = Selected::new(&memory, &dib)?;
+        // SAFETY: the DC is live and holds a bitmap of the window rectangle's size; the
+        // handle may be stale, which makes the call fail.
+        if unsafe { PrintWindow(hwnd, memory.0, PW_RENDERFULLCONTENT) } == 0 {
+            return Err(os_error("PrintWindow"));
+        }
+        // SAFETY: takes no arguments; finishes GDI's queued drawing before the read.
         unsafe { GdiFlush() };
     }
     Ok(dib.pixels().to_vec())

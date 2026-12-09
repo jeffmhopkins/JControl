@@ -53,6 +53,14 @@ fn every_kind() -> Vec<AuditEntry> {
         },
         AuditAction::ListWindows { count: None },
         AuditAction::ListWindows { count: Some(12) },
+        AuditAction::ScreenshotWindow { size: None },
+        AuditAction::ScreenshotWindow {
+            size: Some(ImageSize {
+                width: 1296,
+                height: 736,
+            }),
+        },
+        AuditAction::FocusWindow,
     ];
     let outcomes = [
         AuditOutcome::Done,
@@ -147,6 +155,8 @@ fn bad_lines_are_not_entries() {
         with(4, "send_file"),
         with(4, "set_clipboard:x"),
         with(4, "list_windows:many"),
+        with(4, "screenshot_window:wide"),
+        with(4, "focus_window:3"),
         with(6, "first"),
         with(7, "refused:wifi"),
     ] {

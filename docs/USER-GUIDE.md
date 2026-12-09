@@ -221,7 +221,8 @@ depends_on = ["CRATE-JCONTROL#overview", "ADR-0025"]
 
 JControl has a built-in [MCP](https://modelcontextprotocol.io/specification) server, so an AI
 agent such as Claude Desktop can take a screenshot of one of your PCs, or of part of one,
-list the windows open there, move and click the
+list the windows open there, see one window even where others cover it, bring a window to
+the front, move and click the
 mouse, scroll, press keys and type there, put text or an image on its clipboard to paste, and
 send it a file. It is off on every PC until you turn it on. In this
 alpha an agent can act on Windows PCs and on Ubuntu PCs, on Ubuntu's default desktop, on
@@ -344,9 +345,10 @@ PCs, and its key is never accepted again; to use the agent again, pair it again.
 - A screenshot goes to the agent, and from there to its AI provider, so it can leave your
   network. Turn on **Screenshots** only where that's fine. It also lets an agent list the
   windows on screen with their titles, which can say what you're working on, so it can
-  find one window and screenshot just that. Listing windows works on Windows and on
-  **Ubuntu on Xorg**; Ubuntu's default desktop and KDE Plasma (Wayland) don't let any app
-  see other apps' windows.
+  find one window and screenshot just that, even the parts other windows cover. Bringing a
+  window to the front needs **Mouse**, like a click on it, and shows the banner. Listing,
+  seeing and bringing forward windows work on Windows and on **Ubuntu on Xorg**; Ubuntu's
+  default desktop and KDE Plasma (Wayland) don't let any app see other apps' windows.
 - The agent talks to JControl only on this PC, over a channel only your Windows account (or
   Ubuntu account) can open, and `jcontrol mcp` talks only to a JControl running under your
   account; JControl opens no network port for it. Your OS user account is

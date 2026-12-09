@@ -83,20 +83,24 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   most `MAX_TYPED_TEXT_LEN` bytes), and (ADR-0019) text for the clipboard (at most
   `MAX_AGENT_CLIPBOARD_LEN`), an image for the clipboard (`SetClipboardImage`, its PNG
   following in `ClipboardChunk`s, at most `MAX_CLIPBOARD_LEN`), or a file to send (its name,
-  at most `MAX_AGENT_FILE_NAME_LEN` bytes, and length), and (ADR-0024) `ListWindows`. The
+  at most `MAX_AGENT_FILE_NAME_LEN` bytes, and length), (ADR-0025) `ListWindows`, and
+  (ADR-0025) `ScreenshotWindow` and `FocusWindow`, each naming a window by the target's own
+  64-bit id (`AgentWindow::window`: `HWND`, `XID` or `CGWindowID`). The
   target answers with one
   `AgentReply` carrying the id: done, its monitors, a `ScreenshotStart` followed by
   `ScreenshotChunk`s of at most `SCREENSHOT_CHUNK_LEN` bytes (a PNG of at most
   `MAX_SCREENSHOT_LEN`), `FileAccepted` with its landing folder (the file then goes on a
   transfer stream), `Windows` (at most `MAX_AGENT_WINDOWS` `AgentWindow`s, topmost first:
-  title and program of at most `MAX_WINDOW_TEXT_LEN` bytes, focus, and a rectangle on one
-  monitor in its pixels), failed, or refused with an `AgentRefusal`, which names the switch that
-  refused when one did. `Approved` tells paired PCs about an agent approved on the sender,
+  title and program of at most `MAX_WINDOW_TEXT_LEN` bytes, focus, a rectangle on one
+  monitor in its pixels, and the window's id), `WindowScreenshot` (a `ScreenshotStart` and a
+  `WindowPlace`, the monitor and the image's corner in its pixels, signed, followed by the
+  same `ScreenshotChunk`s), failed, or refused with an `AgentRefusal`, which names the switch
+  that refused when one did, or `NoSuchWindow` for a window the target wouldn't list. `Approved` tells paired PCs about an agent approved on the sender,
   and `Removed` that one was removed; an approved network agent carries its machine
   (`ApprovedMachine`), and `AgentRefusal::NetworkOff` names the switch for agents from other
-  machines on the network (ADR-0024). Typed text, screenshot chunks and a window's title and
+  machines on the network (ADR-0025). Typed text, screenshot chunks and a window's title and
   program show only their size in a `Debug` form.
-- `msg::agent_link`: an agent link's opening (ADR-0024), frozen like `Hello`:
+- `msg::agent_link`: an agent link's opening (ADR-0025), frozen like `Hello`:
   `AgentLinkOpen` is `Hello` or `Refused`, each with an `AgentLinkHello` (protocol version,
   release, and the machine's name, at most `MAX_LINK_NAME_LEN` bytes, neither with a control
   character). `check` gives a

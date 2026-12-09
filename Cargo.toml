@@ -41,6 +41,7 @@ zbus = { version = "6", default-features = false, features = ["tokio"] }
 tokio = { version = "1", default-features = false, features = ["rt", "sync", "time", "macros"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 windows-sys = "0.61.2"
+windows = { version = "0.62.2", default-features = false }
 png = "0.18"
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std"] }
 objc2 = "0.6"
@@ -50,7 +51,7 @@ tiff = { version = "0.11", default-features = false }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std"] }
 objc2-screen-capture-kit = { version = "0.3", default-features = false, features = ["std"] }
 block2 = { version = "0.6", default-features = false, features = ["std"] }
-x11rb = { version = "0.14", features = ["randr", "xfixes", "xinput", "xtest"] }
+x11rb = { version = "0.14", features = ["composite", "randr", "xfixes", "xinput", "xtest"] }
 
 # The stack's lint table (stacks/rust/README.md#lints). Every crate sets `[lints] workspace = true`.
 [workspace.lints.rust]
