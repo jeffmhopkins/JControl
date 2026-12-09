@@ -71,9 +71,16 @@ windows-native-keyring-store = { version = "1.1", optional = true }
 windows-registry = { version = "0.6.1", optional = true }
 windows-result = { version = "0.4.1", optional = true }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# ADR-0023: the Mac backends (M10-4 to M10-10), and the menu bar icon through `tray-icon`, as
+# on Windows (M10-12).
+jc-platform-macos = { workspace = true, optional = true }
+tray-icon = { version = "0.27.0", default-features = false, optional = true }
+# The window's event loop starts as an accessory app, with no Dock icon (src/platform.rs):
+# the same winit eframe already uses, for its macOS builder extension.
+winit = { version = "0.30.13", default-features = false, optional = true }
 # M10-5: the pairings' tag secrets and the local agent's key in the login Keychain, through
 # the store jc-net already uses for the identity on macOS (ADR-0023).
-[target.'cfg(target_os = "macos")'.dependencies]
 keyring-core = { version = "1.1", optional = true }
 apple-native-keyring-store = { version = "1.0.3", features = ["keychain"], optional = true }
 
@@ -113,6 +120,8 @@ desktop = [
     "dep:serde_json",
     "dep:semver",
     "dep:jc-platform-windows",
+    "dep:jc-platform-macos",
+    "dep:winit",
     "dep:tray-icon",
     "dep:keyring-core",
     "dep:windows-native-keyring-store",
