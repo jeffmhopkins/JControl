@@ -38,7 +38,7 @@ One Rust workspace. Each crate owns one thing:
 | `jc-platform-windows` | input hooks and injection, screen capture, clipboard, drag and the monitor list on Windows | holds session state |
 | `jc-platform-linux` | the same on Linux: portals and libei on Wayland, XInput2, XTest and XGetImage on X11 | holds session state |
 | `jc-platform-macos` | the same on macOS ([ADR-0023](adr/0023-macos-support.md)): Core Graphics displays, the key map, event-tap input capture, the pasteboard clipboard, input injection, and ScreenCaptureKit screenshots and the window list so far | holds session state |
-| `jcontrol` | the binary: tray icon, settings window, the agent banner, wiring the crates together, the one-click updater ([ADR-0021](adr/0021-updates-from-github-releases.md)), and the `jcontrol mcp` subcommand, with its headless `jcontrol mcp --remote` build for an agent's machine on the LAN (`desktop` feature off, [ADR-0025](adr/0025-agent-window-capture-and-focus.md)) | holds logic a test needs |
+| `jcontrol` | the binary: tray icon, settings window, the agent banner, wiring the crates together, the one-click updater ([ADR-0027](adr/0027-mac-updates.md)), and the `jcontrol mcp` subcommand, with its headless `jcontrol mcp --remote` build for an agent's machine on the LAN (`desktop` feature off, [ADR-0025](adr/0025-agent-window-capture-and-focus.md)) | holds logic a test needs |
 
 <a id="boundaries"></a>
 ## Boundaries

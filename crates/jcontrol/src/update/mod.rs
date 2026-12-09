@@ -138,6 +138,8 @@ pub(crate) fn file_name(version: &Version) -> Option<String> {
         Some(format!("JControl-{core}-setup.exe"))
     } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
         Some(format!("jcontrol_{core}-1_amd64.deb"))
+    } else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        Some(format!("JControl-{core}-macos-arm64.zip"))
     } else {
         None
     }
@@ -553,6 +555,8 @@ mod tests {
             assert_eq!(name.as_deref(), Some("JControl-0.1.3-setup.exe"));
         } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
             assert_eq!(name.as_deref(), Some("jcontrol_0.1.3-1_amd64.deb"));
+        } else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+            assert_eq!(name.as_deref(), Some("JControl-0.1.3-macos-arm64.zip"));
         }
     }
 

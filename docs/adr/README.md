@@ -46,10 +46,11 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0018](0018-agents-bound-to-launcher.md) | Agent control over MCP: agents bound to their launcher | maintainer | superseded by ADR-0019 |
 | [ADR-0019](0019-agent-clipboard-and-files.md) | Agent control over MCP: clipboard and files | maintainer | superseded by ADR-0022 |
 | [ADR-0020](0020-files-on-the-shared-clipboard.md) | Product scope: files on the shared clipboard | maintainer | superseded by ADR-0023 |
-| [ADR-0021](0021-updates-from-github-releases.md) | Security and privacy: updates from the repo's releases | maintainer | accepted |
+| [ADR-0021](0021-updates-from-github-releases.md) | Security and privacy: updates from the repo's releases | maintainer | superseded by ADR-0027 |
 | [ADR-0022](0022-agent-regions-and-windows.md) | Agent control over MCP: regions and windows | maintainer | superseded by ADR-0024 |
 | [ADR-0023](0023-macos-support.md) | Product scope and platforms: macOS | maintainer | accepted |
 | [ADR-0024](0024-network-agents.md) | Agent control over MCP: agents on other machines on the LAN | maintainer | superseded by ADR-0025 |
 | [ADR-0025](0025-agent-window-capture-and-focus.md) | Agent control over MCP: window capture and focus | maintainer | accepted |
 | [ADR-0026](0026-mac-release-file.md) | Distribution and compatibility: the Mac release file | maintainer | accepted |
+| [ADR-0027](0027-mac-updates.md) | Security and privacy: updates from the repo's releases, macOS | maintainer | accepted |
 <!-- @generated end adr-index -->

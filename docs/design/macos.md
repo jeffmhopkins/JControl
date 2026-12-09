@@ -59,7 +59,7 @@ platform, so a Mac knows when to swap Command and Ctrl.
 | Files | `~/Library/Application Support/JControl`, landing in `~/Downloads/JControl` | none | |
 | LAN discovery | mDNS-SD next to the system's `mDNSResponder` | Local Network, from `NSLocalNetworkUsageDescription` and `NSBonjourServices` (`_jcontrol._udp`) in `Info.plist` | The application firewall, when on, asks once to accept incoming connections |
 | MCP channel | the existing Unix socket (`0600`), in a folder only the user can open | none | Binding an agent to its launcher reads the parent process through `libproc` |
-| Updates | [ADR-0021](../adr/0021-updates-from-github-releases.md)'s check and digest, then swap the `.app` and relaunch | none | Refuse a bundle whose signature isn't the running app's. Needs an ADR that supersedes ADR-0021 |
+| Updates | [ADR-0027](../adr/0027-mac-updates.md)'s check and digest, then swap the `.app` and relaunch | none | Refuse a bundle whose signature isn't the running app's |
 | Packaging | an `.app` bundle in a `.zip`, signed with the self-signed certificate | Gatekeeper's "Open Anyway", once per download | [ADR-0026](../adr/0026-mac-release-file.md); built by `packaging/macos/build.sh` |
 
 <a id="signing"></a>
