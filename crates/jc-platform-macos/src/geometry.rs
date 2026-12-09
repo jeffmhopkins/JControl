@@ -2,11 +2,17 @@
 //!
 //! Core Graphics places each display on one global desktop in points, its top-left corner
 //! at the main display's top-left, y going down, and gives each display's size in pixels.
-//! The wire wants pixels ([`Monitor`]), so each display's origin is scaled by that display's
-//! own pixels per point. On a desktop whose displays share a scale that is exact. With a
-//! Retina display beside a standard one it keeps each display's size and the order of the
-//! displays, but the gaps between them grow or shrink; the layout editor places monitors
-//! by their edges, so the shared edge stays the same edge. Checked on a real Mac in M10-18.
+//! The wire wants pixels ([`Monitor`]), one desktop with no two monitors overlapping.
+//!
+//! Every origin is scaled by one factor for the whole desktop: the largest pixels per point
+//! of any display ([`desktop_scale`]). Each display's pixel rectangle then fits inside its
+//! point rectangle scaled by that factor, so displays that don't overlap in points never
+//! overlap in pixels, whatever their own scales (#218). Within that room each display sits
+//! against the side nearest the main display: a display left of the main display's left
+//! edge keeps its right edge, one above keeps its bottom edge, any other keeps its left or
+//! top edge. So a display touching the main display touches it in pixels too. On a desktop
+//! whose displays share a scale this is exact; with mixed scales a display that touches
+//! only another side display may leave a gap. Checked on a real Mac in M10-18.
 
 use jc_core::msg::{Monitor, Orientation, Position};
 
@@ -25,22 +31,61 @@ pub struct DisplayInfo {
     pub main: bool,
 }
 
-/// The [`Monitor`] for `info`, named `name`.
+/// The pixels per point that every origin on a desktop of `displays` is scaled by: the
+/// largest of any display along either side, and 1 for an empty desktop.
 #[must_use]
-pub fn monitor_of(info: &DisplayInfo, name: String) -> Monitor {
+pub fn desktop_scale(displays: &[DisplayInfo]) -> f64 {
+    displays
+        .iter()
+        .flat_map(|d| {
+            [
+                scale(d.size_pixels.0, d.size_points.0),
+                scale(d.size_pixels.1, d.size_points.1),
+            ]
+        })
+        .fold(1.0, f64::max)
+}
+
+/// The [`Monitor`] for `info`, named `name`, on a desktop scaled by `desktop` pixels per
+/// point ([`desktop_scale`]).
+#[must_use]
+pub fn monitor_of(info: &DisplayInfo, name: String, desktop: f64) -> Monitor {
     let (width, height) = info.size_pixels;
-    let scale_x = scale(width, info.size_points.0);
-    let scale_y = scale(height, info.size_points.1);
     Monitor {
         name,
         origin: Position {
-            x: to_pixels(info.origin_points.0 * scale_x),
-            y: to_pixels(info.origin_points.1 * scale_y),
+            x: place(info.origin_points.0, info.size_points.0, width, desktop),
+            y: place(info.origin_points.1, info.size_points.1, height, desktop),
         },
         width,
         height,
         orientation: orientation_of(info.rotation),
         primary: info.main,
+    }
+}
+
+/// Every display as a monitor on one desktop, in [`sort_monitors`]' order.
+#[must_use]
+pub fn monitors_of(displays: Vec<(DisplayInfo, String)>) -> Vec<Monitor> {
+    let infos: Vec<DisplayInfo> = displays.iter().map(|(info, _)| *info).collect();
+    let desktop = desktop_scale(&infos);
+    let mut monitors: Vec<Monitor> = displays
+        .into_iter()
+        .map(|(info, name)| monitor_of(&info, name, desktop))
+        .collect();
+    sort_monitors(&mut monitors);
+    monitors
+}
+
+/// The pixel origin along one side of a display at `origin` points, `points` long and
+/// `pixels` long, on a desktop scaled by `desktop`. A display wholly before the main
+/// display's origin keeps its far edge, so it stays against the main display.
+fn place(origin: f64, points: f64, pixels: u32, desktop: f64) -> i32 {
+    let end = origin + points;
+    if end <= 0.0 {
+        to_pixels(end * desktop) - to_pixels(f64::from(pixels))
+    } else {
+        to_pixels(origin * desktop)
     }
 }
 
@@ -94,30 +139,132 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_standard_display_keeps_its_points_as_pixels() {
-        let m = monitor_of(
-            &display((1920.0, -200.0), (1920.0, 1080.0), (1920, 1080)),
-            "Dell".into(),
+    fn main(origin: (f64, f64), points: (f64, f64), pixels: (u32, u32)) -> DisplayInfo {
+        DisplayInfo {
+            main: true,
+            ..display(origin, points, pixels)
+        }
+    }
+
+    /// Whether two monitors share any pixel.
+    fn overlap(a: &Monitor, b: &Monitor) -> bool {
+        let (ax, ay, bx, by) = (
+            i64::from(a.origin.x),
+            i64::from(a.origin.y),
+            i64::from(b.origin.x),
+            i64::from(b.origin.y),
         );
-        assert_eq!(m.origin, Position { x: 1920, y: -200 });
-        assert_eq!((m.width, m.height), (1920, 1080));
-        assert_eq!(m.orientation, Orientation::Landscape);
+        ax < bx + i64::from(b.width)
+            && bx < ax + i64::from(a.width)
+            && ay < by + i64::from(b.height)
+            && by < ay + i64::from(a.height)
     }
 
     #[test]
-    fn a_retina_display_is_scaled_to_pixels() {
-        let m = monitor_of(
-            &display((-1512.0, 0.0), (1512.0, 982.0), (3024, 1964)),
-            "Built-in Retina Display".into(),
-        );
-        assert_eq!(m.origin, Position { x: -3024, y: 0 });
-        assert_eq!((m.width, m.height), (3024, 1964));
+    fn a_standard_desktop_keeps_its_points_as_pixels() {
+        let ms = monitors_of(vec![
+            (main((0.0, 0.0), (1920.0, 1080.0), (1920, 1080)), "A".into()),
+            (
+                display((1920.0, -200.0), (1920.0, 1080.0), (1920, 1080)),
+                "B".into(),
+            ),
+        ]);
+        assert_eq!(ms[1].origin, Position { x: 1920, y: -200 });
+        assert_eq!((ms[1].width, ms[1].height), (1920, 1080));
+        assert_eq!(ms[1].orientation, Orientation::Landscape);
     }
 
     #[test]
-    fn a_display_with_no_size_is_not_scaled() {
-        let m = monitor_of(&display((10.0, 20.0), (0.0, 0.0), (0, 0)), "x".into());
+    fn a_retina_desktop_is_scaled_to_pixels() {
+        let ms = monitors_of(vec![
+            (
+                main((0.0, 0.0), (1512.0, 982.0), (3024, 1964)),
+                "Built-in".into(),
+            ),
+            (
+                display((-1512.0, 0.0), (1512.0, 982.0), (3024, 1964)),
+                "Studio".into(),
+            ),
+        ]);
+        assert_eq!(ms[1].origin, Position { x: -3024, y: 0 });
+        assert_eq!((ms[1].width, ms[1].height), (3024, 1964));
+    }
+
+    #[test]
+    fn a_standard_display_right_of_a_retina_laptop_does_not_overlap_it() {
+        // #218: the most common Mac desk.
+        let ms = monitors_of(vec![
+            (
+                main((0.0, 0.0), (1512.0, 982.0), (3024, 1964)),
+                "Built-in".into(),
+            ),
+            (
+                display((1512.0, 0.0), (1920.0, 1080.0), (1920, 1080)),
+                "Dell".into(),
+            ),
+        ]);
+        assert!(!overlap(&ms[0], &ms[1]), "{ms:?}");
+        // It still touches the laptop's right edge.
+        assert_eq!(ms[1].origin.x, 3024);
+    }
+
+    #[test]
+    fn displays_left_of_and_above_the_main_display_stay_against_it() {
+        let ms = monitors_of(vec![
+            (
+                main((0.0, 0.0), (1512.0, 982.0), (3024, 1964)),
+                "Built-in".into(),
+            ),
+            (
+                display((-1920.0, 0.0), (1920.0, 1080.0), (1920, 1080)),
+                "Left".into(),
+            ),
+            (
+                display((0.0, -1080.0), (1920.0, 1080.0), (1920, 1080)),
+                "Above".into(),
+            ),
+        ]);
+        let left = ms.iter().find(|m| m.name == "Left").expect("left");
+        let above = ms.iter().find(|m| m.name == "Above").expect("above");
+        assert_eq!(left.origin.x + 1920, 0);
+        assert_eq!(above.origin.y + 1080, 0);
+        for a in &ms {
+            for b in &ms {
+                assert!(std::ptr::eq(a, b) || !overlap(a, b), "{a:?} {b:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn mixed_scales_in_a_row_never_overlap() {
+        // Four displays in a row, alternating 2x and 1x, with the main one second.
+        let mut displays = Vec::new();
+        let mut x = -1512.0;
+        for (n, two_x) in [true, false, true, false].into_iter().enumerate() {
+            let (pts, px) = if two_x {
+                ((1512.0, 982.0), (3024, 1964))
+            } else {
+                ((1920.0, 1080.0), (1920, 1080))
+            };
+            let mut info = display((x, 0.0), pts, px);
+            info.main = n == 1;
+            displays.push((info, format!("{n}")));
+            x += pts.0;
+        }
+        let ms = monitors_of(displays);
+        for a in &ms {
+            for b in &ms {
+                assert!(std::ptr::eq(a, b) || !overlap(a, b), "{a:?} {b:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_desktop_with_no_size_is_not_scaled() {
+        assert!(
+            (desktop_scale(&[display((0.0, 0.0), (0.0, 0.0), (0, 0))]) - 1.0).abs() < f64::EPSILON
+        );
+        let m = monitor_of(&display((10.0, 20.0), (0.0, 0.0), (0, 0)), "x".into(), 1.0);
         assert_eq!(m.origin, Position { x: 10, y: 20 });
     }
 
@@ -139,7 +286,7 @@ mod tests {
             .map(|(x, main)| {
                 let mut info = display((f64::from(x), 0.0), (100.0, 100.0), (100, 100));
                 info.main = main;
-                monitor_of(&info, String::new())
+                monitor_of(&info, String::new(), 1.0)
             })
             .collect();
         sort_monitors(&mut ms);

@@ -53,8 +53,10 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
 - **Monitors** (`src/displays.rs`, `src/geometry.rs`): `MacDisplays` implements `Displays`
   from `CGGetActiveDisplayList`, leaving out a display that mirrors another
   (`CGDisplayMirrorsDisplay`), each display placed by `CGDisplayBounds` (points, top-left
-  origin) and sized in pixels; its origin is scaled by its own pixels per point, which is
-  exact while the displays share a scale. The main display is primary and listed first,
+  origin) and sized in pixels. Every origin is scaled by the desktop's largest pixels per
+  point, so displays of different scales never overlap in pixels (#218), and a display
+  left of or above the main display keeps its far edge against it; exact while the
+  displays share a scale. The main display is primary and listed first,
   then left to right. A display is named "Built-in Display" or "Display" and its place,
   until the menu bar app can ask AppKit for its name (M10-12). Changes are found by reading
   the list every two seconds on a `jc-mac-displays` thread, stopped and joined on drop.

@@ -114,9 +114,6 @@ stamp = { hash = "b3:2c653b981f118864", by = "agent:builder-window-tools", note 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:67893d74335ccb8e", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
 
-["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
-stamp = { hash = "b3:3412c8881ef309e5", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
-
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
 stamp = { hash = "b3:6bcc23da3589659d", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
 
@@ -651,9 +648,6 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 ["CRATE-JC-PLATFORM-LINUX#x11-drag"."file:crates/jc-platform-linux/src/x11/drag/uri.rs"]
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
-["CRATE-JC-PLATFORM-MACOS#overview"."body"]
-stamp = { hash = "b3:3412c8881ef309e5", by = "agent:builder-window-tools", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now" }
-
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
 
@@ -673,10 +667,10 @@ stamp = { hash = "b3:fed56b9b6bb591b5", by = "agent:builder-M10-9", note = "Re-r
 stamp = { hash = "b3:d657633d556b9840", by = "agent:builder-M10-9", note = "Re-read against M10-9: Owns now lists the clipboard, Depends on names png, tiff, objc2-foundation and objc2-app-kit, and the new Clipboard bullet matches src/clipboard (pasteboard types, TIFF decode limits, file-url items, 250 ms changeCount watcher, no-echo filter); the rest still holds" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/displays.rs"]
-stamp = { hash = "b3:ec94df873a1687bf", by = "agent:m10-builder", note = "review N1: read_monitors now leaves out a display that mirrors another (CGDisplayMirrorsDisplay), added to the Monitors bullet; rest unchanged" }
+stamp = { hash = "b3:ce240be9a41d03de", by = "agent:m10-builder", note = "Monitors bullet: origins scaled by the desktop's largest pixels per point (#218), far edge kept left/above; injection's Screen::of and screen layout's to_pixels/display_of now place by the same desktop scale, so their paragraphs (placed as the monitor list places monitors) still hold" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/geometry.rs"]
-stamp = { hash = "b3:2d72084802abe9f8", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
+stamp = { hash = "b3:991d2daf3b650470", by = "agent:m10-builder", note = "Monitors bullet: origins scaled by the desktop's largest pixels per point (#218), far edge kept left/above; injection's Screen::of and screen layout's to_pixels/display_of now place by the same desktop scale, so their paragraphs (placed as the monitor list places monitors) still hold" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/inject/events.rs"]
 stamp = { hash = "b3:27151438d2a5ae40", by = "agent:builder-M10-8", note = "#222: Injection bullet now says a refused post puts the event builder back (EventBuilder::post_with), so a refused press isn't held; rest re-read, unchanged" }
@@ -685,10 +679,10 @@ stamp = { hash = "b3:27151438d2a5ae40", by = "agent:builder-M10-8", note = "#222
 stamp = { hash = "b3:627fb2b094f329ff", by = "agent:builder-M10-8", note = "#222: Injection bullet now says a refused post puts the event builder back (EventBuilder::post_with), so a refused press isn't held; rest re-read, unchanged" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/inject/position.rs"]
-stamp = { hash = "b3:2a2835bad2066b4f", by = "agent:builder-M10-8", note = "This branch: added the Injection bullet (MacInject, events.rs flags/click counts/drags/line+pixel scroll, position.rs pixels-to-points and edge clamping, Denied without Accessibility, HeldInput release) and listed inject's plain modules among those Linux CI tests; re-read the rest against the crate. Merge of main (#214 mirrors left out of MacDisplays): Monitors bullet holds; inject's display read leaves mirrors out too, said in its bullet" }
+stamp = { hash = "b3:65a7bf284af56ebe", by = "agent:m10-builder", note = "Monitors bullet: origins scaled by the desktop's largest pixels per point (#218), far edge kept left/above; injection's Screen::of and screen layout's to_pixels/display_of now place by the same desktop scale, so their paragraphs (placed as the monitor list places monitors) still hold" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/inject/sys.rs"]
-stamp = { hash = "b3:6600c0268dede072", by = "agent:builder-M10-8", note = "This branch: added the Injection bullet (MacInject, events.rs flags/click counts/drags/line+pixel scroll, position.rs pixels-to-points and edge clamping, Denied without Accessibility, HeldInput release) and listed inject's plain modules among those Linux CI tests; re-read the rest against the crate. Merge of main (#214 mirrors left out of MacDisplays): Monitors bullet holds; inject's display read leaves mirrors out too, said in its bullet" }
+stamp = { hash = "b3:2bbb5d676a6b8450", by = "agent:m10-builder", note = "Monitors bullet: origins scaled by the desktop's largest pixels per point (#218), far edge kept left/above; injection's Screen::of and screen layout's to_pixels/display_of now place by the same desktop scale, so their paragraphs (placed as the monitor list places monitors) still hold" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/keymap.rs"]
 stamp = { hash = "b3:b4fd09a5788433ed", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
@@ -704,9 +698,6 @@ stamp = { hash = "b3:ba333739b286c4a7", by = "agent:builder-M10-10", note = "Re-
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/image.rs"]
 stamp = { hash = "b3:1ee5a78e73ec5548", by = "agent:builder-M10-10", note = "Re-read against the screen module: Owns now includes screenshots and the window list, Depends on lists png and the new objc2 bindings, the plain-function list adds screen/image.rs and screen/layout.rs, and a Screen bullet describes MacScreen (permission check, ScreenCaptureKit capture, CGWindowList list, point-to-pixel placement matching geometry.rs)." }
-
-["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/layout.rs"]
-stamp = { hash = "b3:b538898caa69115f", by = "agent:builder-window-tools", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/mod.rs"]
 stamp = { hash = "b3:04734879e0f80b4d", by = "agent:builder-window-tools", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now" }
