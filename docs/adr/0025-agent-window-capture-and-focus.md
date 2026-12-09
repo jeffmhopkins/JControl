@@ -2,14 +2,14 @@
 id = "ADR-0025"
 title = "Agent control over MCP: window capture and focus"
 kind = "adr"
-status = "proposed"
+status = "accepted"
 tier = "maintainer"
 -->
 
 # ADR-0025: Agent control over MCP: window capture and focus
 
 <!-- @generated begin adr-status -->
-> **Status:** proposed
+> **Status:** accepted
 <!-- @generated end adr-status -->
 
 > ADR-0024's decision, restated with one change: `list_windows` gives each window an id,
