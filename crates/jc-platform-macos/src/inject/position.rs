@@ -26,10 +26,12 @@ pub struct Screen {
 }
 
 impl Screen {
-    /// The screen for `info`, placed in pixels exactly as its [`jc_core::msg::Monitor`] is.
+    /// The screen for `info` on a desktop of `desktop` pixels per point
+    /// ([`crate::geometry::desktop_scale`]), placed in pixels exactly as its
+    /// [`jc_core::msg::Monitor`] is.
     #[must_use]
-    pub fn of(info: &DisplayInfo) -> Self {
-        let monitor = monitor_of(info, String::new());
+    pub fn of(info: &DisplayInfo, desktop: f64) -> Self {
+        let monitor = monitor_of(info, String::new(), desktop);
         Self {
             pixel_origin: (f64::from(monitor.origin.x), f64::from(monitor.origin.y)),
             pixel_size: (f64::from(monitor.width), f64::from(monitor.height)),
@@ -153,13 +155,17 @@ mod tests {
     use super::*;
 
     fn screen(origin: (f64, f64), points: (f64, f64), pixels: (u32, u32)) -> Screen {
-        Screen::of(&DisplayInfo {
-            origin_points: origin,
-            size_points: points,
-            size_pixels: pixels,
-            rotation: 0.0,
-            main: false,
-        })
+        Screen::of(
+            &DisplayInfo {
+                origin_points: origin,
+                size_points: points,
+                size_pixels: pixels,
+                rotation: 0.0,
+                main: false,
+            },
+            // The desk's scale: its Retina display's two pixels a point.
+            2.0,
+        )
     }
 
     /// A Retina laptop, 1512 by 982 points at two pixels a point, with a standard 1920 by

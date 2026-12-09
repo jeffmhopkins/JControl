@@ -23,7 +23,7 @@ use objc2_core_graphics::{
 
 use super::events::{Point, Posted};
 use super::position::Screen;
-use crate::geometry::DisplayInfo;
+use crate::geometry::{DisplayInfo, desktop_scale};
 
 /// The most displays read: far above what a Mac can drive.
 const MAX_DISPLAYS: u32 = 32;
@@ -148,12 +148,12 @@ pub(super) fn cursor() -> Result<Point, PlatformError> {
 /// as [`crate::MacDisplays`] does.
 pub(super) fn screens() -> Result<Vec<Screen>, PlatformError> {
     let main = CGMainDisplayID();
-    Ok(active_displays()?
+    let infos: Vec<DisplayInfo> = active_displays()?
         .into_iter()
         .filter(|&id| CGDisplayMirrorsDisplay(id) == kCGNullDirectDisplay)
         .map(|id| {
             let bounds = CGDisplayBounds(id);
-            Screen::of(&DisplayInfo {
+            DisplayInfo {
                 origin_points: (bounds.origin.x, bounds.origin.y),
                 size_points: (bounds.size.width, bounds.size.height),
                 size_pixels: (
@@ -162,9 +162,11 @@ pub(super) fn screens() -> Result<Vec<Screen>, PlatformError> {
                 ),
                 rotation: CGDisplayRotation(id),
                 main: id == main,
-            })
+            }
         })
-        .collect())
+        .collect();
+    let desktop = desktop_scale(&infos);
+    Ok(infos.iter().map(|info| Screen::of(info, desktop)).collect())
 }
 
 /// The ids of the active displays: those drawing, not asleep or mirrored away.
