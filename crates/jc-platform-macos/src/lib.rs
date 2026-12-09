@@ -1,4 +1,5 @@
-//! Input, displays, clipboard, screen and drag on macOS (ADR-0023).
+//! Input, displays, clipboard, screen and drag on macOS, and the permissions they need
+//! (ADR-0023).
 //!
 //! The key map and the monitor geometry are plain functions, built and tested on every OS so
 //! Linux CI checks them. The code that calls macOS compiles only there.

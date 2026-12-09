@@ -1,4 +1,4 @@
-//! Input hooks and injection, clipboard and drag on Windows.
+//! Input hooks and injection, the monitor list, clipboard, drag and screenshots on Windows.
 //!
 //! Docs: CRATE-JC-PLATFORM-WINDOWS#overview
 

@@ -1,7 +1,7 @@
-//! One-click updates from this repo's GitHub Releases (ADR-0021).
+//! One-click updates from this repo's GitHub Releases (ADR-0027).
 //!
-//! Nothing here runs until the user presses **Check for updates** or **Update**, on This PC
-//! or in the tray menu. A check reads the published releases of [`REPO`] and offers the
+//! Nothing here runs until the user presses **Check for updates** or **Update**, on This PC,
+//! About or in the tray menu. A check reads the published releases of [`REPO`] and offers the
 //! highest version above the running one; an update downloads that release's file for this
 //! platform, refuses it unless its size and SHA-256 match what the releases API listed, and
 //! hands it to the OS's installer ([`install`]). The repo is compiled in, and the download

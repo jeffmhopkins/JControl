@@ -26,8 +26,8 @@
 //!   every file a peer sent once it has landed or failed, so the clipboard can put the
 //!   landed files of a copy on this PC's clipboard. A newer copy for the same peer cancels
 //!   the rows of the one before still running, and pausing the clipboard cancels them all.
-//! - **Changing the folder.** Change folder opens the OS's own folder picker (M7-7): the
-//!   common item dialog on Windows, the desktop portal's on Linux. The folder picked is
+//! - **Changing the folder.** Change opens the OS's own folder picker (M7-7): the common
+//!   item dialog on Windows, the desktop portal's on Linux, the open panel on macOS. The folder picked is
 //!   saved in the settings, and every transfer that starts after it lands there; one already
 //!   running finishes where it began.
 

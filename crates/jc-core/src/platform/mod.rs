@@ -1,5 +1,5 @@
 //! The platform traits: what `jc-core` needs from an operating system, which
-//! `jc-platform-windows` and `jc-platform-linux` implement. `jc-core` never calls an OS API
+//! `jc-platform-windows`, `jc-platform-linux` and `jc-platform-macos` implement. `jc-core` never calls an OS API
 //! itself; the binary hands it the implementations for its OS, and tests use the in-memory
 //! fakes in `fake`, built only for this crate's tests and with the `fakes` feature.
 //!
@@ -12,7 +12,8 @@
 //! - [`DragDrop`] tells which files the user is dragging, and ends a drag that left the PC.
 //! - [`Displays`] reads the monitor list, and reports when it changes.
 //! - [`ScreenCapture`] takes one still image of one monitor when an agent asks (ADR-0015),
-//!   and lists the windows on screen where the desktop allows it (ADR-0022).
+//!   lists the windows on screen where the desktop allows it (ADR-0022), and captures or
+//!   raises one of them (ADR-0025).
 //!
 //! Events reach `jc-core` through a [`Sink`]: a bounded channel whose sender never waits,
 //! since it runs on a capture thread or in an OS hook (R-INPUT-002).

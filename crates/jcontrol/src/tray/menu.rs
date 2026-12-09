@@ -1,6 +1,6 @@
 //! The tray menu as data: its lines, the ids of its items and the action each one takes.
 //! Every OS's tray builds its native menu from a [`TrayMenu`], so the menu reads the same on
-//! Windows and Ubuntu.
+//! every OS.
 
 use crate::update::UpdateStatus;
 

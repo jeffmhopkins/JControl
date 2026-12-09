@@ -56,7 +56,8 @@
 //!   exported, so this PC's advertisement carries a tag that agent recognises.
 //! - **Platforms.** [`crate::platform::agents`] picks the injector, screenshots and monitor
 //!   list: `jc-platform-windows`' on Windows, the RemoteDesktop session and the Screenshot
-//!   portal on Wayland, XTest and `GetImage` on X11. Without a desktop session this PC can
+//!   portal on Wayland, XTest and `GetImage` on X11, posted Core Graphics events and
+//!   ScreenCaptureKit on macOS. Without a desktop session this PC can
 //!   still host an agent and relay its calls to paired PCs, but refuses to act on itself.
 
 use std::collections::{BTreeMap, HashMap};

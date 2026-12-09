@@ -3,14 +3,15 @@
 //! Settings are TOML in the user's config folder ([`settings_path`]), with a `schema` number
 //! ([`SETTINGS_SCHEMA`]). A file at an older schema is migrated forward on load, never back;
 //! one at a newer schema is refused and left as it is. The file holds this PC's name, one
-//! entry per paired PC (its fingerprint, name and last address) and the screen layout
+//! entry per paired PC (its fingerprint, name and last address, and whether Command and Ctrl
+//! swap for it, written only when off) and the screen layout
 //! ([`Layout`], where each PC sits, this one included), then the agent switches and paired
 //! agents ([`AgentSettings`], left out while they are as on install) and the folder received
 //! files land in ([`TransferSettings`], left out until the user picks one). Each pairing's tag
 //! secret is kept in the credential store ([`SecretStore`]), never in the file.
 //!
 //! ```toml
-//! schema = 6
+//! schema = 11
 //! name = "Desk"
 //!
 //! [[paired]]
