@@ -841,7 +841,7 @@ stamp = { hash = "b3:b0370cfc2f7653c1", by = "agent:builder-M2-10", note = "Re-r
 stamp = { hash = "b3:fdff4b7324655931", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/secure/wire.rs"]
-stamp = { hash = "b3:8997cc3aa750e21e", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
+stamp = { hash = "b3:4b848123d49dd53b", by = "agent:ops", note = "Re-read after a test-only fix in secure/wire.rs (the refusal test patched the mouse flags at bytes 13..17 instead of 14..18); the overview's description of the pipe format and its checks still holds" }
 
 ["CRATE-JC-PROTO#overview"."body"]
 stamp = { hash = "b3:2853f86f82407445", by = "agent:builder", note = "Rewrote msg::input for Active, Stamp, Current and unit Leave (protocol 15); rest of the overview unchanged and still holds" }
