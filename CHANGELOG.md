@@ -3,6 +3,13 @@
 Notable changes to JControl, by release. Each release's full notes are in
 [docs/releases/](docs/releases/README.md).
 
+## 0.1.5 (alpha)
+
+AI agents on another machine on the network, with a headless Linux build; paired agents on
+Pairing and Layout; Layout first once paired. Fixes keys stuck after crossing to Windows,
+updates leaving JControl running as administrator, and long activity log lines.
+[Release notes](docs/releases/0.1.5.md).
+
 ## 0.1.4 (alpha)
 
 An About page with the version and Check for updates, and What's new opens the release
