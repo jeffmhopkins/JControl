@@ -2,9 +2,9 @@
 //!
 //! The active displays come from `CGGetActiveDisplayList`, each placed by
 //! `CGDisplayBounds` and sized by `CGDisplayPixelsWide` and `CGDisplayPixelsHigh`
-//! ([`crate::geometry`] turns those into pixels). A display's own name needs AppKit's
-//! `NSScreen`, on the main thread the menu bar app owns, which isn't read yet, so a display
-//! is named "Built-in Display" or "Display" with its place in the list.
+//! ([`crate::geometry`] turns those into pixels). AppKit's name for a display, which needs
+//! `NSScreen` on the main thread the menu bar app owns, isn't read yet, so a display is
+//! named "Built-in Display" or "Display" with its place in the list.
 //!
 //! Changes are found by reading the list again every [`POLL`] on a thread of its own: a
 //! display reconfiguration callback is delivered on a run loop, and this crate has none to

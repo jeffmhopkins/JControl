@@ -83,5 +83,5 @@ is described in the [jcontrol crate doc](../crates/jcontrol.md#overview).
     page lists them, and on **Layout** each agent is a badge under the monitors of the PC it
     runs on; agents on machines outside the layout are named on a line under the drawing.
 20. **On a Mac,** a **Permissions** page has one card with a row per permission, each tagged
-    "Needed" or "For agents", with **Open System Settings** beside each missing one. A
+    with what it is for, such as "Needed" or "For agents", with **Open System Settings** beside each missing one. A
     pairing between a Mac and another PC has its own **Swap Command and Ctrl** row.
