@@ -28,6 +28,11 @@ bundle_id="io.github.jeffmhopkins.jcontrol"
 
 die() { echo "build.sh: $*" >&2; exit 1; }
 
+# Take the signing identity out of the environment before anything else runs, so no child
+# process but openssl, reading the private file below, ever sees the key.
+identity_secret="${MACOS_SIGNING_IDENTITY:-}"
+unset MACOS_SIGNING_IDENTITY
+
 [[ "$(uname -s)" == Darwin ]] || die "builds the Mac app on macOS only"
 for tool in codesign security plutil ditto lipo openssl shasum; do
   command -v "$tool" >/dev/null || die "$tool not found"
@@ -96,8 +101,9 @@ cp "$root/LICENSE-MIT" "$root/LICENSE-APACHE" \
 
 # --- The signing identity ---------------------------------------------------------------
 identity_pem="$work/identity.pem"
-if [[ -n "${MACOS_SIGNING_IDENTITY:-}" ]]; then
-  (umask 077 && printf '%s\n' "$MACOS_SIGNING_IDENTITY" > "$identity_pem")
+if [[ -n "$identity_secret" ]]; then
+  (umask 077 && printf '%s\n' "$identity_secret" > "$identity_pem")
+  identity_secret=""
   echo "Signing with the release identity."
 elif [[ "${JC_MACOS_DRY_RUN:-}" == 1 ]]; then
   "$here/make-signing-identity.sh" "$identity_pem" "JControl Dry Run Signing" >/dev/null
