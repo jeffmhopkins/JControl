@@ -23,7 +23,8 @@ depends_on = ["ADR-0014", "ADR-0023"]
 - **Owns:** the monitor list on macOS, the key map between scan codes and macOS's
   virtual key codes, input capture, the clipboard, input injection, and screenshots and
   the window list for agents, and reading a drag of files that leaves the screen,
-  implementing `jc-core`'s traits.
+  implementing `jc-core`'s traits. It also reads and opens the permissions JControl's
+  Permissions page lists (M10-13).
 - **Never:** holds session state.
 - **Depends on:** `jc-core`, `png` and `tiff` everywhere, and only when building for macOS
   the objc2 project's bindings: `objc2-core-graphics`, `objc2-core-foundation`,
@@ -146,3 +147,15 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   `kCGWindowNumber` (`CGWindowID`, ADR-0025). `screenshot_window` and `focus_window` answer
   `Unsupported` on a Mac for now. A display mirroring another is left out. Nothing is kept
   between calls.
+- **Permissions** (`src/lib.rs`, M10-13): `Permission` names Input Monitoring,
+  Accessibility, Screen Recording and Local Network, each with the
+  `x-apple.systempreferences` URL of its Privacy & Security pane, built and tested on every
+  OS. On a Mac, `granted` reads each from the preflight calls, which never prompt
+  (`CGPreflightListenEventAccess`, `CGPreflightPostEventAccess`,
+  `CGPreflightScreenCaptureAccess`). Local Network has no such call, so
+  `local_network_granted` sends an empty mDNS query (a header with no questions) to the
+  mDNS group: macOS refuses it with "no route to host" without the permission; any other
+  failure reads as unknown. `open_pane` first calls the matching request call
+  (`CGRequestListenEventAccess`, `CGRequestPostEventAccess`,
+  `CGRequestScreenCaptureAccess`), which lists JControl in the pane and shows macOS's
+  prompt the first time, then opens the pane with `open`.

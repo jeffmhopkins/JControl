@@ -128,6 +128,11 @@ impl InputWire {
         let _ = self.notes.send(note);
     }
 
+    /// Turns `peer`'s Command and Ctrl switch on or off in the forwarding (M10-13).
+    pub(crate) fn set_command_ctrl_swap(&self, peer: Fingerprint, on: bool) {
+        self.handle.set_command_ctrl_swap(peer, on);
+    }
+
     /// Takes the layout the user changed on the Layout page: it is saved and shared with the
     /// paired PCs.
     pub(crate) fn edit_layout(&self, layout: Layout) {

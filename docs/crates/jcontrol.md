@@ -40,9 +40,13 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     colours. The Appearance setting (System, Light, Dark) picks the theme; System follows
     the OS.
   - `src/ui/shell/`: the settings window: the icon rail (Pairing, This PC, Layout,
-    Transfers, MCP, About; once a PC is paired, Layout, Pairing, This PC, then the rest),
-    the page beside it, and the rule that it opens on Pairing once a PC is
-    paired, otherwise on This PC. It talks to the core only through the channels in
+    Transfers, MCP, About; once a PC is paired, Layout, Pairing, This PC, then the rest;
+    on a Mac, Permissions above About), the page beside it, and the rule that it opens on
+    Pairing once a PC is paired, otherwise on This PC. On a Mac the shell reads the
+    permissions every frame, at most once a second (`permissions::poll`); while Input
+    Monitoring or Accessibility is missing the window opens on Permissions instead, the
+    first reading that finds one missing brings it there, and the rail's Permissions item
+    carries a red dot. It talks to the core only through the channels in
     `link.rs`: the core sends `ShellUpdate`s and the window answers with `ShellCommand`s,
     which pages queue on the state's outbox for the shell to send. A page not built yet
     shows a placeholder from the shell. While sharing is paused, every page opens with the
@@ -69,7 +73,15 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     switch with its countdown, the discoverable PCs nearby with Connect, and the wait for the
     other PC's answer. Pairing stays open when its last pairing is removed, for those
     nearby PCs, and the tray's Make discoverable and the first-start page's Pair a PC open
-    it.
+    it. Once a paired PC has connected, its status line names its OS, and on a pairing of a
+    Mac with a PC that isn't one its card has the "Swap Command and Ctrl" switch
+    (`ShellUpdate::Keys`, `ShellCommand::SetCommandCtrlSwap`; design/m10-13-permissions/,
+    switch 1).
+    `permissions.rs` is the Mac's Permissions page (M10-13, design/m10-13-permissions/,
+    option A): Input Monitoring and Accessibility, which sharing needs, then Screen
+    Recording and Local Network, each with its state and "Open System Settings", and an
+    amber note while a needed one is missing. It keeps the states in the window's memory;
+    a press queues the pane for the shell to open through `jc-platform-macos`.
   - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
     colour, a drag that moves a whole PC and snaps on drop through `jc_core::layout`, the
     crossing edges drawn bold and listed with their pixels, and the simulated pointer. Each
@@ -168,6 +180,10 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     wiring pauses `jc-core`'s crossing, which brings any pointer home, crosses nothing out
     at an edge and tells every peer, so no peer crosses in; the clipboard stops its sends
     and drops what peers send. Pairing, discovery and transfers carry on.
+    It keeps the platform each paired PC said it runs as it connected, and sends it with
+    each pairing's Command and Ctrl switch as `ShellUpdate::Keys` beside every
+    `ShellUpdate::Pairings`; `ShellCommand::SetCommandCtrlSwap` saves the switch
+    (`PairingStore::set_command_ctrl_swap`) and hands it to the input forwarding at once.
     `input.rs` runs `jc-core`'s input forwarding on the OS backend, and keeps the monitor
     lists: this PC's goes to each peer when its session opens and to every connected peer
     when the display settings change; a peer's list is checked (at most 16 monitors, each

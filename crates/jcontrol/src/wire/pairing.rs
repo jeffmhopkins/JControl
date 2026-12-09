@@ -28,6 +28,7 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant, SystemTime};
 
+use jc_core::msg::Platform;
 use jc_core::pairing::{PairingStore, PromptId};
 use jc_core::session::{AskError, Event, Peers};
 use jc_core::settings::{Fingerprint, SecretStore, Settings, SettingsError, settings_path};
@@ -40,6 +41,7 @@ use jc_transfer::Landing;
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio::task::JoinHandle;
 
+use crate::ui::shell::link::PcKeys;
 use crate::ui::shell::link::{
     AskOutcome, CoreLink, NearbyPc, PairPrompt, PcSummary, ShellCommand, ShellUpdate,
     ShownFingerprint, Updates,
@@ -481,6 +483,8 @@ struct Core {
     agents: Option<crate::wire::agents::AgentWire>,
     /// Every JControl service heard, by its DNS-SD full name.
     found: HashMap<String, Found>,
+    /// The platform each paired PC said it runs, as it last connected (M10-13).
+    platforms: HashMap<Fingerprint, Platform>,
     /// The window's prompt numbers for [`Peers`]' prompt ids.
     prompts: HashMap<u64, PromptId>,
     next_prompt: u64,
@@ -510,6 +514,7 @@ impl Core {
             transfers: None,
             agents: None,
             found: HashMap::new(),
+            platforms: HashMap::new(),
             prompts: HashMap::new(),
             next_prompt: 0,
             asking: None,
@@ -643,6 +648,7 @@ impl Core {
                     agents.stop_agent();
                 }
             }
+            ShellCommand::SetCommandCtrlSwap { pc, on } => self.set_command_ctrl_swap(pc, on),
             ShellCommand::SetAppearance(_) | ShellCommand::Quit => {}
         }
     }
@@ -725,7 +731,11 @@ impl Core {
                 self.send_nearby();
                 self.advertise();
             }
-            Event::Connected { .. } | Event::Disconnected(_) => self.pairings(),
+            Event::Connected { peer, platform, .. } => {
+                self.platforms.insert(peer, platform);
+                self.pairings();
+            }
+            Event::Disconnected(_) => self.pairings(),
             // An agent machine's tag secret is kept when it pairs, which turns this off.
             Event::AgentPairing(_) => self.advertise(),
             Event::Discoverable(_) => {
@@ -804,6 +814,41 @@ impl Core {
             })
             .collect();
         self.send(ShellUpdate::Pairings(list));
+        self.send_keys();
+    }
+
+    /// Each paired PC's platform, once it has connected, and its Command and Ctrl switch
+    /// (M10-13).
+    fn send_keys(&self) {
+        let keys = self
+            .peers
+            .store()
+            .paired()
+            .into_iter()
+            .filter_map(|pc| {
+                let platform = *self.platforms.get(&pc.fingerprint)?;
+                Some(PcKeys {
+                    id: pc.fingerprint,
+                    platform,
+                    swap: pc.swap_command_ctrl,
+                })
+            })
+            .collect();
+        self.send(ShellUpdate::Keys(keys));
+    }
+
+    /// Saves a paired PC's Command and Ctrl switch and hands it to the forwarding, then tells
+    /// the window what was saved (M10-13).
+    fn set_command_ctrl_swap(&self, pc: Fingerprint, on: bool) {
+        match self.peers.store().set_command_ctrl_swap(&pc, on) {
+            Ok(()) => {
+                if let Some(input) = &self.input {
+                    input.set_command_ctrl_swap(pc, on);
+                }
+            }
+            Err(e) => eprintln!("jcontrol: the Command and Ctrl switch wasn't saved: {e}"),
+        }
+        self.send_keys();
     }
 
     fn send_nearby(&self) {
@@ -1314,6 +1359,27 @@ mod tests {
             assert_eq!(list[0].name, name);
             assert_eq!(list[0].address.as_deref(), Some("127.0.0.1"));
         }
+
+        // M10-13: the switch is saved and sent back, with the desk's platform from its
+        // connection.
+        laptop.tell(ShellCommand::SetCommandCtrlSwap {
+            pc: desk.id,
+            on: false,
+        });
+        let keys = laptop
+            .wait_for(|u| match u {
+                ShellUpdate::Keys(k) if k.iter().any(|k| !k.swap) => Some(k),
+                _ => None,
+            })
+            .await;
+        assert_eq!(
+            keys,
+            [PcKeys {
+                id: desk.id,
+                platform: Platform::ours(),
+                swap: false,
+            }]
+        );
 
         laptop.tell(ShellCommand::Unpair(desk.id));
         for pc in [&desk, &laptop] {

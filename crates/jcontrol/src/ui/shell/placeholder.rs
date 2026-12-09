@@ -13,6 +13,8 @@ use super::state::{Page, ShellState};
 pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &ShellState) {
     match state.page {
         Page::Paired | Page::ThisPc | Page::About => {}
+        // M10-13: Permissions has its page.
+        Page::Permissions => {}
         Page::Layout => {
             page_header(
                 ui,
