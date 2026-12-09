@@ -56,7 +56,10 @@ depends_on = ["ADR-0014", "ADR-0025"]
     OS credential store under `mcp-agent:<name>` and made on the first start. Its
     fingerprint is the SHA-256 of its public key.
   - `src/channel/`: the user-only channel: a `0600` Unix socket at
-    `$XDG_RUNTIME_DIR/jcontrol-mcp.sock` whose listener also checks each caller's user id, or
+    `$XDG_RUNTIME_DIR/jcontrol-mcp.sock` on Linux, or on macOS at
+    `~/Library/Application Support/JControl/jcontrol-mcp.sock`, beside the settings, in a
+    folder the listener creates or tightens to `0700` first; its listener also checks each
+    caller's user id. On Windows it is
     the named pipe `\\.\pipe\jcontrol-mcp-<user>` with the security descriptor
     `D:P(A;;GA;;;OW)` (its owner only), refusing remote clients; before anything is sent,
     `jcontrol mcp` checks that the pipe's server process (`GetNamedPipeServerProcessId`) runs
@@ -77,13 +80,16 @@ depends_on = ["ADR-0014", "ADR-0025"]
     (`AgentMachine`: fingerprint, name, address and the link's tag secret); such an agent
     has no launcher, and the host checks its machine instead. `launcher/` finds the
     program that started a connection's `jcontrol mcp` (ADR-0019): the peer's process id
-    (`SO_PEERCRED`, or `GetNamedPipeClientProcessId`), a check that the peer runs this
+    (`SO_PEERCRED`, `LOCAL_PEEREPID` on macOS, or `GetNamedPipeClientProcessId`), a check that the peer runs this
     JControl's own executable, then its parent, passing over shells and `env` (at most four)
     and refusing a parent younger than its child, whose id was reused. Linux reads `/proc`
     and records the executable's name and path; Windows reads the process snapshot and
     records the name and the publisher of a verified Authenticode signature (WinTrust with
     cached revocation data only, so nothing leaves the PC), or the path when it is unsigned.
-    Any other OS (macOS, until M10-15) identifies no peer, so every agent is refused.
+    macOS reads `libproc` (`proc_pidinfo` for the parent and start time, `proc_pidpath` for
+    the executable, compared with symbolic links followed) and records the name and path,
+    as Linux does; a parent of `launchd`, which adopts a process whose parent exited, reads
+    as none. Any other OS identifies no peer, so every agent is refused.
   - `src/run.rs`: `jcontrol mcp` itself. Once the MCP client has started (its
     `notifications/initialized`, or, for a client on MCP's stateless lifecycle that never
     initializes, such as Claude Code, its first `tools/list` or `tools/call`, which names
@@ -96,7 +102,8 @@ depends_on = ["ADR-0014", "ADR-0025"]
     can tell its user why no prompt appeared without the MCP client's log. `serve_stdio`
     serves MCP on stdio over any `Relay`; `run` is it with the local channel's relay, and
     `jcontrol mcp --remote` passes its own relay to a PC on the LAN (ADR-0024).
-- **Unsafe:** only on Windows: `src/channel/windows.rs`, which makes the pipe's security
+- **Unsafe:** on macOS, only `src/channel/launcher/macos.rs`, which declares it for itself:
+  `libproc`'s calls that fill a caller's buffer. On Windows: `src/channel/windows.rs`, which makes the pipe's security
   descriptor from SDDL and passes it to the pipe, and reads the pipe server's process token
   and whether its own token is elevated, and `src/channel/launcher/windows.rs`,
   which reads the pipe client's process, its parent and its signature; the crate root

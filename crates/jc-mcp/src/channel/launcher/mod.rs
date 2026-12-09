@@ -2,7 +2,8 @@
 //! bound to (ADR-0018 › Decision).
 //!
 //! The JControl process asks the OS for the process on the local channel's other end
-//! (`SO_PEERCRED` on Linux, `GetNamedPipeClientProcessId` on Windows), checks that it runs
+//! (`SO_PEERCRED` on Linux, `LOCAL_PEEREPID` on macOS, `GetNamedPipeClientProcessId` on
+//! Windows), checks that it runs
 //! this JControl's own executable, then walks up to its parent: the program that started it.
 //! A shell or `env` in between is passed over, so a client that starts `jcontrol mcp`
 //! through `cmd /c` or `sh -c` is still the one found, and a script run by any shell is not.
@@ -11,10 +12,12 @@
 //!
 //! The launcher is recorded as an [`AgentLauncher`]: on Windows its executable's name and the
 //! publisher of its verified Authenticode signature (or its path, when it has none); on Linux
-//! its name and path. A launcher that can't be found is never trusted.
+//! and macOS its name and path. A launcher that can't be found is never trusted.
 
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(target_os = "macos")]
+mod macos;
 #[cfg(windows)]
 mod windows;
 
@@ -25,16 +28,18 @@ pub use jc_core::settings::AgentLauncher;
 
 #[cfg(target_os = "linux")]
 pub use linux::peer_pid;
+#[cfg(target_os = "macos")]
+pub use macos::peer_pid;
 #[cfg(windows)]
 pub use windows::peer_pid;
 
-/// The process id of the program on `stream`'s other end. This OS has no launcher lookup
-/// yet (macOS's comes with M10-15), so the peer is never identified and the agent is refused.
+/// The process id of the program on `stream`'s other end. This OS has no launcher lookup,
+/// so the peer is never identified and the agent is refused.
 ///
 /// # Errors
 ///
 /// Always [`io::ErrorKind::Unsupported`].
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 pub fn peer_pid<S>(stream: &S) -> io::Result<u32> {
     let _ = stream;
     Err(io::Error::new(
@@ -108,20 +113,22 @@ trait Processes {
 pub fn find(peer: u32) -> Result<AgentLauncher, LauncherError> {
     #[cfg(target_os = "linux")]
     let processes = linux::Os;
+    #[cfg(target_os = "macos")]
+    let processes = macos::Os;
     #[cfg(windows)]
     let processes = windows::Os;
-    #[cfg(not(any(target_os = "linux", windows)))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
     let processes = Unsupported;
     let me = std::env::current_exe().map_err(LauncherError::Lookup)?;
     walk(&processes, peer, &me)
 }
 
-/// An OS with no process lookup yet (macOS's comes with M10-15): every question fails, so
-/// the walk refuses the agent at its first step.
-#[cfg(not(any(target_os = "linux", windows)))]
+/// An OS with no process lookup: every question fails, so the walk refuses the agent at its
+/// first step.
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 struct Unsupported;
 
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 impl Processes for Unsupported {
     fn parent(&self, _pid: u32) -> io::Result<u32> {
         Err(io::ErrorKind::Unsupported.into())
@@ -310,6 +317,28 @@ mod tests {
             .with(20, 10, JCONTROL, 200);
         // Only shells, all the way up, never stand for the launcher.
         assert!(walk(&table, 20, Path::new(JCONTROL)).is_err());
+    }
+
+    #[test]
+    fn a_mac_client_through_zsh_is_found_by_its_bundle_path() {
+        // An MCP client in an app bundle starts `jcontrol mcp` through the user's zsh.
+        let client = "/Applications/Claude.app/Contents/MacOS/Claude";
+        let jcontrol = "/Applications/JControl.app/Contents/MacOS/jcontrol";
+        let table = Table::default()
+            .with(500, 1, client, 1_000)
+            .with(600, 500, "/bin/zsh", 2_000)
+            .with(700, 600, jcontrol, 3_000);
+        let found = walk(&table, 700, Path::new(jcontrol)).expect("found");
+        assert_eq!(found.name, "Claude");
+        assert_eq!(found.path.as_deref(), Some(client));
+        // Once the client exits, the shell is handed to launchd, which reads as no parent.
+        let table = Table::default()
+            .with(600, 0, "/bin/zsh", 2_000)
+            .with(700, 600, jcontrol, 3_000);
+        assert!(matches!(
+            walk(&table, 700, Path::new(jcontrol)),
+            Err(LauncherError::Gone)
+        ));
     }
 
     #[test]
