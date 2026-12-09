@@ -83,5 +83,7 @@ depends_on = ["ADR-0014"]
   never taken for one. Both sides exchange the frozen `AgentLinkOpen` hello on one stream
   first; a protocol mismatch is refused both ways with `TransportError::LinkMismatch`, which
   names both versions. The stream (`AgentStream`) then carries `jc-mcp`'s relay frames, and
-  `AgentLinkHandle` closes the link or exports its keying material. `AgentEndpoint` is the
+  `AgentStream::finish` ends its side and waits for the peer to acknowledge every byte, since
+  `AgentLinkHandle`, which closes the link or exports its keying material, discards what
+  wasn't acknowledged. `AgentEndpoint` is the
   agent machine's client side.

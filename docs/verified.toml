@@ -385,7 +385,7 @@ stamp = { hash = "b3:110f9eac44b9fdbb", by = "agent:part3-builder", note = "run.
 stamp = { hash = "b3:c66665f6e07e5ed7", by = "agent:builder-window-tools", note = "re-read; edited: fourteen tools, screenshot_window and focus_window and list_windows' id; the rest (crop, keys, channel, relay) unchanged; ADR mentions now ADR-0025" }
 
 ["CRATE-JC-NET#overview"."body"]
-stamp = { hash = "b3:bbe33d7b2aec7364", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
+stamp = { hash = "b3:733dc59c78054018", by = "agent:builder", note = "Re-read against AgentStream::finish: the transport bullet now says finish waits for the peer's acknowledgement and that the handle's close discards unacknowledged data; nothing else changed" }
 
 ["CRATE-JC-NET#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-net: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -403,7 +403,7 @@ stamp = { hash = "b3:dd0bf589f40fd2df", by = "agent:builder-m10-5", note = "Iden
 stamp = { hash = "b3:fcc35226af8ee0b1", by = "agent:builder-M1-4", note = "Re-read against M1-4: added the transport bullet (quinn+rustls mutual TLS, pinned-fingerprint verifiers, pairing-only unpinned connections, control stream with hello, stream per transfer, local-only addresses) and the switch to jc_proto::Fingerprint with jc-net's text forms; identity bullet still holds." }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/agent.rs"]
-stamp = { hash = "b3:efd497eacc11e5e3", by = "agent:builder-network-agents", note = "Re-read against ADR-0024 part 1: added the agent links paragraph (ALPN jcontrol-agent on the same endpoint and suite, handshake_any, agent-machine pins and agent pairing, frozen AgentLinkOpen hello and LinkMismatch, AgentStream/AgentLinkHandle, AgentEndpoint)." }
+stamp = { hash = "b3:6b8706fd1ecfc450", by = "agent:builder", note = "Re-read against AgentStream::finish: the transport bullet now says finish waits for the peer's acknowledgement and that the handle's close discards unacknowledged data; nothing else changed" }
 
 ["CRATE-JC-NET#overview"."file:crates/jc-net/src/transport/control.rs"]
 stamp = { hash = "b3:8c266fa4a9b2bdd8", by = "agent:m10-6-builder", note = "handshake now exchanges Platform behind the hello, peer_platform, platform after handshake closes; transport bullet updated" }
@@ -916,7 +916,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:e3dea9d9335cdf57", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): main's clipboard routing by Active plus this branch's secure.rs (helper toggle, secure-service/helper args) and for_peers injection both described and match the code" }
+stamp = { hash = "b3:48838233534f4c90", by = "agent:builder", note = "Re-read the agents wiring against serve_link: added that a network agent's link stays open up to 2 s after its serve so a refused agent reads its status; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -1096,7 +1096,7 @@ stamp = { hash = "b3:784e1d841327ec24", by = "agent:builder-M2-10", note = "Merg
 stamp = { hash = "b3:bdb0b34756f66837", by = "agent:docs-staleness", note = "Header comments only: tray menu/theme say every OS, Mac tray reads the agent dot, placeholder describes today's fallback, updater cites ADR-0027 and About, agents and Change folder name macOS; section's claims unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
-stamp = { hash = "b3:c40fa09c7057ebea", by = "agent:builder", note = "Re-read against review N2: agents.rs no longer ends an agent on a flooded Active, only on a peer's motion, buttons, wheel or keys arriving here, which the 'A paired PC's user's input arriving here ends it too' line already says; clipboard.rs still follows Active and Leave; rest unchanged" }
+stamp = { hash = "b3:1f810647cb7fc820", by = "agent:builder", note = "Re-read the agents wiring against serve_link: added that a network agent's link stays open up to 2 s after its serve so a refused agent reads its status; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
 stamp = { hash = "b3:92d35df08d406fd2", by = "agent:builder", note = "clipboard.rs now follows the latest Active and Leave with this PC's fingerprint; agents.rs treats Active as a peer's input; input.rs unchanged in shape; rest re-read" }

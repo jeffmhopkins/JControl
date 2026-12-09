@@ -192,6 +192,19 @@ impl AsyncWrite for AgentStream {
     }
 }
 
+impl AgentStream {
+    /// Finishes this side of the stream and waits until the peer has acknowledged every byte
+    /// written to it, or the connection closes from either side. Await it, under a timeout,
+    /// before [`AgentLinkHandle::close`] when the last frame matters, such as the status that
+    /// turns a network agent away: closing the connection throws away stream data the peer
+    /// hasn't acknowledged yet.
+    pub async fn finish(mut self) {
+        if self.send.finish().is_ok() {
+            let _ = self.send.stopped().await;
+        }
+    }
+}
+
 /// Reads one opening frame, returning it with any bytes read past it.
 async fn read_open(
     recv: &mut quinn::RecvStream,

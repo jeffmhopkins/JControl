@@ -327,7 +327,9 @@ depends_on = ["ADR-0014", "ADR-0030", "ADR-0025"]
     served by `serve_network`: they need "Agents from other machines on my network" (else
     `NetworkOff`, and turning it off closes every open link), must connect from the machine
     they were approved from (else refused and logged as `wrong_machine`), and are named
-    "<agent> on <machine>" on the banner. Approving one keeps the link's tag secret for the
+    "<agent> on <machine>" on the banner. When a serve ends, the link stays open up to 2
+    seconds for the agent to acknowledge the last frame (`serve_link`), so a refused agent
+    reads why (`Removed`, `PairingOff`, `NetworkOff`…) rather than a broken link. Approving one keeps the link's tag secret for the
     advert, and Agent pairing lets unknown machines in only while that switch is on. A tool call names
     its PC by name or by the id `list_pcs` gives; `list_pcs` lists this PC, the connected
     paired PCs, and the others as offline. Calls for this PC are acted on at once; others go
