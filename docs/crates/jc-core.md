@@ -34,7 +34,8 @@ TOML file (`settings.toml` in `%APPDATA%\JControl`, `~/Library/Application Suppo
 on macOS, or `~/.config/jcontrol`; `src/settings/paths.rs` picks the folder by the OS's
 convention, `Folders`, which the audit log's folder follows too), migrating an older `schema` forward and refusing a newer one untouched, and holds
 this PC's name, one entry per paired PC and the screen layout, from which unpairing drops
-the PC. `Settings::transfers` (`src/settings/transfers.rs`) holds the landing folder the user
+the PC. A paired PC's `swap_command_ctrl` switch is on unless the user turns it off
+(`set_command_ctrl_swap`), and is written to the file only when off. `Settings::transfers` (`src/settings/transfers.rs`) holds the landing folder the user
 picked, written under `[transfers]` only once they pick one; `checked_landing` refuses a
 relative path or one that names a file. The `schema` number is `SETTINGS_SCHEMA` in
 `src/settings/schema.rs`, the lane's file. Each pairing's tag secret goes through the
@@ -115,7 +116,8 @@ landing folder; the service moves no file bytes, the app sends the file.
 The pairing flow and peer sessions are in `src/pairing/` and `src/session/`.
 `PairingStore` holds the settings and the secret store behind one lock, saves on every
 change (`set_name` renames this PC, refusing an empty name or one an advertisement can't
-carry; `set_landing_folder` keeps the folder received files land in), and is the transport's `Pins`, so a deleted pairing is refused at once, open
+carry; `set_landing_folder` keeps the folder received files land in;
+`set_command_ctrl_swap` a paired PC's Command and Ctrl switch), and is the transport's `Pins`, so a deleted pairing is refused at once, open
 connections included. `Peers` runs on the endpoint: `set_discoverable` opens the
 discoverable window and turns pairing requests on, and `tick` shuts it once its time is up
 (it also shuts when a PC pairs); `ask_to_pair` connects to a discoverable PC with
@@ -133,7 +135,8 @@ crosses the wire, and the pairing connection becomes the session. `reconnect` re
 paired PC at its last address, then at any advertised address whose tag is its, with the
 transport checking the pin either way; when two PCs reach each other at once, both keep the
 connection opened by the greater fingerprint, and a closed session is always replaced. `unpair` deletes the pairing and sends
-`Unpair`, and the other PC deletes it too and refuses this one from then on. Sessions pass
+`Unpair`, and the other PC deletes it too and refuses this one from then on.
+`Event::Connected` names the platform the peer sent behind its hello. Sessions pass
 every other message on as `Event::Received`. Network agents (ADR-0024) reach the same
 endpoint: `take_agent_links` hands the agent wiring each agent link accepted, or each one
 refused for its version (`AgentIncoming`), and `set_agent_pairing` lets an unknown machine
@@ -205,14 +208,20 @@ paused PC anyway is answered with `Leave`, which sends that pointer home. Pointe
 (`Visibility`) is each PC's own, from its `Holder` alone: hidden only while away, forced shown
 while controlled, the OS's own rule while at home; no message hides or shows a pointer. Moves
 this PC injected are remembered so their echo from the capture never counts as a push at an
-edge.
+edge. While away at a peer of the other kind, one of the two a Mac
+([ADR-0023](../adr/0023-macos-support.md)), keys going to it swap Command (the `Win` key's
+scan code) and Ctrl, left with left and right with right, unless that peer's switch is off
+(`crossing::swap`; `set_peer_platform`, `set_command_ctrl_swap`). The PC typing swaps, the
+PC injecting never does, and agents' keys are never swapped. A held key keeps the swap of
+its first `Down` for its auto-repeat and its `Up`.
 
 `session::input` runs it: `InputForwarding` carries out the effects on an `InputCapture` and
 an `InputInject` wrapped in `HeldInput`, and keeps the visibility the platform last accepted,
 trying a refused call again (swallow before hide going away, show before giving input back
 coming home). `spawn` runs one on the tokio runtime: captured events cross from their `Sink`
 on a thread of their own, session events come through an `InputHandle` (`event` takes the
-relevant `Event`s, and `set_paused` the pause), and messages go out through an `InputLink`, which `Peers` implements on
+relevant `Event`s, a session's platform included, `set_paused` the pause, and
+`set_command_ctrl_swap` a peer's switch), and messages go out through an `InputLink`, which `Peers` implements on
 each session's control stream. `benches/latency.rs` (`cargo bench -p jc-core --bench
 latency`) measures the latency added from capture to injection over loopback QUIC against
 [PRODUCT › Performance bars](../PRODUCT.md#performance).
