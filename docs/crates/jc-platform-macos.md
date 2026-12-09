@@ -65,7 +65,8 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   notch scroll by pixels, Core Graphics' pixels per line to a notch, the rest kept for the
   next turn. `position.rs` turns a place in the wire's pixels into points by the display
   it is on, and a relative move by the display the pointer is on; a move off every
-  display stops at the edge of its own. Without the Accessibility permission each call
+  display stops at the edge of its own. It reads the displays as `MacDisplays` does, mirrors
+  left out, at most once a second. Without the Accessibility permission each call
   returns `Denied`, since Core Graphics drops the event silently. `jc-core`'s `HeldInput`
   releases what a peer left held when control leaves (R-INPUT-001), and each release
   clears its modifier flag.

@@ -14,10 +14,11 @@
 use jc_core::platform::PlatformError;
 use objc2_core_foundation::{CFRetained, CGPoint};
 use objc2_core_graphics::{
-    CGDirectDisplayID, CGDisplayBounds, CGDisplayPixelsHigh, CGDisplayPixelsWide,
-    CGDisplayRotation, CGError, CGEvent, CGEventField, CGEventFlags, CGEventSource,
-    CGEventSourceStateID, CGEventTapLocation, CGEventType, CGGetActiveDisplayList, CGMainDisplayID,
-    CGMouseButton, CGPreflightPostEventAccess, CGScrollEventUnit,
+    CGDirectDisplayID, CGDisplayBounds, CGDisplayMirrorsDisplay, CGDisplayPixelsHigh,
+    CGDisplayPixelsWide, CGDisplayRotation, CGError, CGEvent, CGEventField, CGEventFlags,
+    CGEventSource, CGEventSourceStateID, CGEventTapLocation, CGEventType, CGGetActiveDisplayList,
+    CGMainDisplayID, CGMouseButton, CGPreflightPostEventAccess, CGScrollEventUnit,
+    kCGNullDirectDisplay,
 };
 
 use super::events::{Point, Posted};
@@ -143,11 +144,13 @@ pub(super) fn cursor() -> Result<Point, PlatformError> {
     Ok(Point { x: at.x, y: at.y })
 }
 
-/// Every active display, in pixels and points.
+/// Every active display, in pixels and points, leaving out a display that mirrors another,
+/// as [`crate::MacDisplays`] does.
 pub(super) fn screens() -> Result<Vec<Screen>, PlatformError> {
     let main = CGMainDisplayID();
     Ok(active_displays()?
         .into_iter()
+        .filter(|&id| CGDisplayMirrorsDisplay(id) == kCGNullDirectDisplay)
         .map(|id| {
             let bounds = CGDisplayBounds(id);
             Screen::of(&DisplayInfo {
