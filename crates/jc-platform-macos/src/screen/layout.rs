@@ -10,7 +10,7 @@
 use jc_core::msg::{Monitor, Position};
 use jc_core::platform::{DesktopWindow, PlatformError};
 
-use crate::geometry::{DisplayInfo, monitor_of};
+use crate::geometry::{DisplayInfo, desktop_scale, monitor_of};
 
 /// Why a screenshot or the window list was refused: macOS hasn't given JControl Screen
 /// Recording. Agents see it as the tool's error.
@@ -113,7 +113,7 @@ pub fn to_pixels(rect: PointRect, displays: &[DisplayInfo]) -> Option<(Position,
         .filter_map(|d| Some((d, overlap(rect, d)?)))
         .max_by(|(_, a), (_, b)| a.total_cmp(b))?
         .0;
-    let monitor = monitor_of(display, String::new());
+    let monitor = monitor_of(display, String::new(), desktop_scale(displays));
     let scale_x = scale(display.size_pixels.0, display.size_points.0);
     let scale_y = scale(display.size_pixels.1, display.size_points.1);
     let x = f64::from(monitor.origin.x) + (rect.x - display.origin_points.0) * scale_x;
@@ -133,8 +133,10 @@ pub fn to_pixels(rect: PointRect, displays: &[DisplayInfo]) -> Option<(Position,
 /// Which of `displays` is the one [`crate::geometry::monitor_of`] made `monitor` from: the
 /// same origin and size in pixels.
 pub fn display_of<'a, I>(monitor: &Monitor, displays: &'a [(I, DisplayInfo)]) -> Option<&'a I> {
+    let infos: Vec<DisplayInfo> = displays.iter().map(|(_, info)| *info).collect();
+    let desktop = desktop_scale(&infos);
     displays.iter().find_map(|(id, info)| {
-        let m = monitor_of(info, String::new());
+        let m = monitor_of(info, String::new(), desktop);
         (m.origin == monitor.origin && m.width == monitor.width && m.height == monitor.height)
             .then_some(id)
     })
@@ -233,7 +235,7 @@ mod tests {
     #[test]
     fn a_window_on_a_retina_display_lands_on_its_screenshot_pixels() {
         let displays = desk();
-        let retina = monitor_of(&displays[1], String::new());
+        let retina = monitor_of(&displays[1], String::new(), desktop_scale(&displays));
         assert_eq!(retina.origin, Position { x: 3840, y: 0 });
         assert_eq!((retina.width, retina.height), (3024, 1964));
 
@@ -320,7 +322,7 @@ mod tests {
             .zip([1, 2])
             .map(|(d, id)| (id, d))
             .collect();
-        let retina = monitor_of(&displays[1].1, String::from("Built-in Display"));
+        let retina = monitor_of(&displays[1].1, String::from("Built-in Display"), 2.0);
         assert_eq!(display_of(&retina, &displays), Some(&2));
         let gone = Monitor {
             name: String::new(),

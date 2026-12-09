@@ -27,7 +27,7 @@ use objc2_core_graphics::{
     CGMainDisplayID, kCGNullDirectDisplay,
 };
 
-use crate::geometry::{DisplayInfo, monitor_of, sort_monitors};
+use crate::geometry::{DisplayInfo, monitors_of};
 
 /// How often the watcher reads the display list again.
 const POLL: Duration = Duration::from_secs(2);
@@ -121,7 +121,7 @@ fn active_displays() -> Result<Vec<CGDirectDisplayID>, PlatformError> {
 /// Every active display as a monitor, leaving out those that mirror another.
 fn read_monitors() -> Result<Monitors, PlatformError> {
     let main = CGMainDisplayID();
-    let mut monitors: Vec<_> = active_displays()?
+    let displays: Vec<(DisplayInfo, String)> = active_displays()?
         .into_iter()
         // A mirror shows another display's picture: the desktop has one monitor there.
         .filter(|&id| CGDisplayMirrorsDisplay(id) == kCGNullDirectDisplay)
@@ -143,11 +143,10 @@ fn read_monitors() -> Result<Monitors, PlatformError> {
             } else {
                 format!("Display {}", n + 1)
             };
-            monitor_of(&info, name)
+            (info, name)
         })
         .collect();
-    sort_monitors(&mut monitors);
-    Ok(Monitors(monitors))
+    Ok(Monitors(monitors_of(displays)))
 }
 
 /// A pixel count from Core Graphics, which is far below `u32::MAX`.
