@@ -126,6 +126,9 @@ stamp = { hash = "b3:4e8ee469fa79c01b", by = "agent:builder-mac-preview", note =
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Components table re-read: crate ownership and nevers unchanged by Mac Keychain store and folder paths" }
 
+["ARCH#components"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Merge of main brought #258 (ADR-0030 citations, already in this branch) and #259 (progress only); upstream CRATE-JCONTROL#overview changed only by the merge and install.rs comment citations; re-read, still holds" }
+
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
 
@@ -912,6 +915,9 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 ["CRATE-JC-TRANSFER#overview"."file:crates/jc-transfer/src/send.rs"]
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
+["CRATE-JCONTROL#overview"."body"]
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Merge of main (#258, #259): re-read; the secure.rs and platform.rs text stands, the updater paragraphs cite ADR-0030 as main has them, and update/install.rs's only change is its comments now citing ADR-0030 (review N2 of #258)" }
+
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
@@ -1084,7 +1090,7 @@ stamp = { hash = "b3:ed4f1ffc38d8e306", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:6a872ff321f5f240", by = "agent:builder-M10-17", note = "Re-read against the Mac updater: added the macOS file name, download folder and the bundle swap with its signature check; the Windows and Ubuntu text still holds unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/update/install.rs"]
-stamp = { hash = "b3:ef6ed65cf3aa69d2", by = "agent:builder-M10-17", note = "Re-read against round 1: added the leftover-folder clean-up and the translocated-app message to the Mac updater lines; the rest of the updater text still matches install.rs" }
+stamp = { hash = "b3:784e1d841327ec24", by = "agent:builder-M2-10", note = "Merge of main (#258, #259): re-read; the secure.rs and platform.rs text stands, the updater paragraphs cite ADR-0030 as main has them, and update/install.rs's only change is its comments now citing ADR-0030 (review N2 of #258)" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/update/mod.rs"]
 stamp = { hash = "b3:bdb0b34756f66837", by = "agent:docs-staleness", note = "Header comments only: tray menu/theme say every OS, Mac tray reads the agent dot, placeholder describes today's fallback, updater cites ADR-0027 and About, agents and Change folder name macOS; section's claims unchanged" }
@@ -1881,8 +1887,14 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 ["USER-GUIDE#first-start-ubuntu"."body"]
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
+["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Merge of main brought #258 (ADR-0030 citations, already in this branch) and #259 (progress only); upstream CRATE-JCONTROL#overview changed only by the merge and install.rs comment citations; re-read, still holds" }
+
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layout", note = "Added that a long agent name on a badge is cut short and shows whole on hover; the rest still holds" }
+
+["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Merge of main brought #258 (ADR-0030 citations, already in this branch) and #259 (progress only); upstream CRATE-JCONTROL#overview changed only by the merge and install.rs comment citations; re-read, still holds" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:fd1a3541b45d6e29", by = "agent:ops", note = "Re-read for the 0.1.6 cut: window capture and focus now say they need 0.1.6 or later instead of 'the release after 0.1.5'; tool list, switches and platforms unchanged" }
@@ -1890,11 +1902,20 @@ stamp = { hash = "b3:fd1a3541b45d6e29", by = "agent:ops", note = "Re-read for th
 ["USER-GUIDE#mcp"."dep:ADR-0025"]
 stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
 
+["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Merge of main brought #258 (ADR-0030 citations, already in this branch) and #259 (progress only); upstream CRATE-JCONTROL#overview changed only by the merge and install.rs comment citations; re-read, still holds" }
+
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
+["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Merge of main brought #258 (ADR-0030 citations, already in this branch) and #259 (progress only); upstream CRATE-JCONTROL#overview changed only by the merge and install.rs comment citations; re-read, still holds" }
+
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:18ee2fef7ee4523b", by = "agent:builder-agents-pairing-layout", note = "Added that Pairing lists paired agents under Paired agents between the PCs and Nearby PCs; the rest still holds" }
+
+["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Merge of main brought #258 (ADR-0030 citations, already in this branch) and #259 (progress only); upstream CRATE-JCONTROL#overview changed only by the merge and install.rs comment citations; re-read, still holds" }
 
 ["USER-GUIDE#secure-desktop"."body"]
 stamp = { hash = "b3:9f546e352a62d3b6", by = "agent:builder-M2-10", note = "New section, checked against secure.rs (switch text, Turn on/Cancel, Update helper, admin prompt via run_elevated), service.rs (helper only while a user is signed in to the console), inject/sas.rs (Ctrl+Alt+Del), WindowsInject::new for agents, hooks.rs desktop-switch CaptureLost, and ADR-0030's warning" }
@@ -1902,12 +1923,24 @@ stamp = { hash = "b3:9f546e352a62d3b6", by = "agent:builder-M2-10", note = "New 
 ["USER-GUIDE#secure-desktop"."dep:ADR-0030"]
 stamp = { hash = "b3:3bdede0a81585591", by = "agent:builder-M2-10", note = "New section, checked against secure.rs (switch text, Turn on/Cancel, Update helper, admin prompt via run_elevated), service.rs (helper only while a user is signed in to the console), inject/sas.rs (Ctrl+Alt+Del), WindowsInject::new for agents, hooks.rs desktop-switch CaptureLost, and ADR-0030's warning" }
 
+["USER-GUIDE#secure-desktop"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Merge of main brought #258 (ADR-0030 citations, already in this branch) and #259 (progress only); upstream CRATE-JCONTROL#overview changed only by the merge and install.rs comment citations; re-read, still holds" }
+
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
+
+["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Merge of main brought #258 (ADR-0030 citations, already in this branch) and #259 (progress only); upstream CRATE-JCONTROL#overview changed only by the merge and install.rs comment citations; re-read, still holds" }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:6fe87c1267f1a3c7", by = "agent:builder-M2-10", note = "Re-read with the new line: setup /S, which the updater runs, now runs 'jcontrol secure install' elevated when the JControlSecure service exists (jcontrol.nsi SecureHelper), one admin prompt; otherwise unchanged" }
 
+["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Merge of main brought #258 (ADR-0030 citations, already in this branch) and #259 (progress only); upstream CRATE-JCONTROL#overview changed only by the merge and install.rs comment citations; re-read, still holds" }
+
 ["USER-GUIDE#use"."body"]
 stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
+
+["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
+stamp = { hash = "b3:f81c5f532b6f7855", by = "agent:builder-M2-10", note = "Merge of main brought #258 (ADR-0030 citations, already in this branch) and #259 (progress only); upstream CRATE-JCONTROL#overview changed only by the merge and install.rs comment citations; re-read, still holds" }
 
