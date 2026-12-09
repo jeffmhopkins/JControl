@@ -227,16 +227,17 @@ mod tests {
         // scan-code flag at all.
         assert_eq!(decode(&inject(&[key(0x0004 | KEYEVENTF_SCANCODE)])), None);
         assert_eq!(decode(&inject(&[key(0)])), None);
-        // A mouse record with no flags, or one the injection never uses.
+        // A mouse record with no flags, or one the injection never uses. Its flags are the
+        // record's fourth field: after the tag, the kind and three fields, bytes 14 to 17.
         let mut body = inject(&[Injection::Mouse {
             dx: 0,
             dy: 0,
             data: 0,
             flags: MOUSEEVENTF_MOVE,
         }]);
-        body[13..17].copy_from_slice(&0_u32.to_le_bytes());
+        body[14..18].copy_from_slice(&0_u32.to_le_bytes());
         assert_eq!(decode(&body), None);
-        body[13..17].copy_from_slice(&0x2000_u32.to_le_bytes());
+        body[14..18].copy_from_slice(&0x2000_u32.to_le_bytes());
         assert_eq!(decode(&body), None);
         // Too many records.
         let mut many = vec![INJECT];
