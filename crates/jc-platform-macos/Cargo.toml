@@ -1,0 +1,26 @@
+[package]
+name = "jc-platform-macos"
+description = "JControl's macOS input, clipboard, screen and drag backend."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The key map and the monitor geometry are plain functions, built and tested on every OS.
+jc-core.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Core Graphics, through the objc2 project's generated bindings (Apple publishes none for
+# Rust; R-RUST-007). Already in the lockfile through eframe's macOS backend.
+objc2-core-graphics = { workspace = true, features = [
+    "CGDirectDisplay",
+    "CGDisplayConfiguration",
+    "CGError",
+    "libc",
+] }
+
+[lints]
+workspace = true

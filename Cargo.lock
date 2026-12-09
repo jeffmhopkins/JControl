@@ -1609,6 +1609,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "jc-platform-macos"
+version = "0.1.5"
+dependencies = [
+ "jc-core",
+ "objc2-core-graphics",
+]
+
+[[package]]
 name = "jc-platform-windows"
 version = "0.1.5"
 dependencies = [
@@ -2335,6 +2343,7 @@ checksum = "e022c9d066895efa1345f8e33e584b9f958da2fd4cd116792e15e07e4720a807"
 dependencies = [
  "bitflags 2.13.2",
  "dispatch2",
+ "libc",
  "objc2 0.6.5",
  "objc2-core-foundation",
  "objc2-io-surface",

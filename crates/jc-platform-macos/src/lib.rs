@@ -1,0 +1,15 @@
+//! Input, displays, clipboard, screen and drag on macOS (ADR-0023).
+//!
+//! The key map and the monitor geometry are plain functions, built and tested on every OS so
+//! Linux CI checks them. The code that calls macOS compiles only there.
+//!
+//! Docs: CRATE-JC-PLATFORM-MACOS#overview
+
+pub mod geometry;
+pub mod keymap;
+
+#[cfg(target_os = "macos")]
+mod displays;
+
+#[cfg(target_os = "macos")]
+pub use displays::MacDisplays;
