@@ -5,6 +5,7 @@
 //!
 //! Docs: CRATE-JC-PLATFORM-MACOS#overview
 
+pub mod clipboard;
 pub mod geometry;
 pub mod keymap;
 
@@ -13,3 +14,6 @@ mod displays;
 
 #[cfg(target_os = "macos")]
 pub use displays::MacDisplays;
+
+#[cfg(target_os = "macos")]
+pub use clipboard::MacClipboard;
