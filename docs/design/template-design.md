@@ -237,8 +237,8 @@ and on a PR once the gate passes: `review-gate.yml` dispatches it for that head 
 per head (not for a wave PR or a fork), on the `after-review` branch. That branch only ever
 holds `main`'s commits (the workflow moves it on each push to `main`), so the PR's code never
 runs with `main`'s cache scope. Each job posts a commit status
-under its check name. Its one job, `test-windows`, runs the stack's `lint` and `test`
-on the free `windows-latest` runner; it isn't a required check.
+under its check name. Its jobs, `test-windows` and `test-macos`, run the stack's `lint` and
+`test` on the free `windows-latest` and `macos-latest` runners; neither is a required check.
 
 **`sweep.yml`** (weekly, never fails) rewrites one pinned issue
 ([DOCS › Time-based review](../DOCS.md#ttl)).

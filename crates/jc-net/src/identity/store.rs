@@ -55,7 +55,7 @@ impl StoreError {
 }
 
 /// A description of a credential store error that leaves out anything it carries.
-#[cfg(feature = "os-store")]
+#[cfg(all(any(windows, target_os = "linux"), feature = "os-store"))]
 fn describe(err: &impl std::fmt::Display) -> StoreError {
     StoreError::new(err.to_string())
 }

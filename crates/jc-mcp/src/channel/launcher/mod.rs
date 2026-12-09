@@ -28,6 +28,21 @@ pub use linux::peer_pid;
 #[cfg(windows)]
 pub use windows::peer_pid;
 
+/// The process id of the program on `stream`'s other end. This OS has no launcher lookup
+/// yet (macOS's comes with M10-15), so the peer is never identified and the agent is refused.
+///
+/// # Errors
+///
+/// Always [`io::ErrorKind::Unsupported`].
+#[cfg(not(any(target_os = "linux", windows)))]
+pub fn peer_pid<S>(stream: &S) -> io::Result<u32> {
+    let _ = stream;
+    Err(io::Error::new(
+        io::ErrorKind::Unsupported,
+        "this OS can't identify the local channel's other end",
+    ))
+}
+
 /// The most shells passed over between `jcontrol mcp` and its launcher.
 const MAX_SHELLS: usize = 4;
 
@@ -95,15 +110,33 @@ pub fn find(peer: u32) -> Result<AgentLauncher, LauncherError> {
     let processes = linux::Os;
     #[cfg(windows)]
     let processes = windows::Os;
-    #[cfg(any(target_os = "linux", windows))]
-    {
-        let me = std::env::current_exe().map_err(LauncherError::Lookup)?;
-        walk(&processes, peer, &me)
-    }
     #[cfg(not(any(target_os = "linux", windows)))]
-    {
-        let _ = peer;
-        Err(LauncherError::Unsupported)
+    let processes = Unsupported;
+    let me = std::env::current_exe().map_err(LauncherError::Lookup)?;
+    walk(&processes, peer, &me)
+}
+
+/// An OS with no process lookup yet (macOS's comes with M10-15): every question fails, so
+/// the walk refuses the agent at its first step.
+#[cfg(not(any(target_os = "linux", windows)))]
+struct Unsupported;
+
+#[cfg(not(any(target_os = "linux", windows)))]
+impl Processes for Unsupported {
+    fn parent(&self, _pid: u32) -> io::Result<u32> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
+    fn exe(&self, _pid: u32) -> io::Result<PathBuf> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
+    fn started(&self, _pid: u32) -> io::Result<u64> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
+    fn publisher(&self, _exe: &Path) -> Option<String> {
+        None
+    }
+    fn same_exe(&self, _a: &Path, _b: &Path) -> bool {
+        false
     }
 }
 

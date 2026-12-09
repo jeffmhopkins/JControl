@@ -16,7 +16,9 @@
 # reports. On a push to main it runs main's own head the same way.
 #
 # Checks: `test-windows` lints and tests the workspace on the free `windows-latest` runner, so
-# `jc-platform-windows` and the binary compile there (Linux CI can't build them).
+# `jc-platform-windows` and the binary compile there (Linux CI can't build them). `test-macos`
+# does the same on the free `macos-latest` runner (Apple Silicon) for the macOS build
+# (docs/design/macos.md#ci): the Mac SDK isn't on Linux runners either.
 
 name: after-review
 
@@ -63,10 +65,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false   # the run's own ref (main's commits), not the PR
-      - name: Report pending
+      - name: Report pending (Windows)
         env:
           GH_TOKEN: ${{ github.token }}
           CONTEXT: test-windows
+          RESULT: pending
+        run: bash .github/after-review-status.sh
+      - name: Report pending (macOS)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONTEXT: test-macos
           RESULT: pending
         run: bash .github/after-review-status.sh
 
@@ -109,4 +117,45 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CONTEXT: test-windows
           RESULT: ${{ needs.test-windows.result }}
+        run: bash .github/after-review-status.sh
+
+  test-macos:
+    needs: pending
+    runs-on: macos-latest
+    permissions:
+      contents: read   # runs the PR's code: no write access, no token in its steps
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+      # The setup action comes from the run's own ref, not from the PR's checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .trusted
+          persist-credentials: false
+      - uses: ./.trusted/.github/actions/rust-setup
+        with:
+          cache-name: test-macos
+      # Clippy too: the macOS-only code is linted nowhere else.
+      - run: scripts/repo stack run lint
+        shell: bash
+      - run: scripts/repo stack run test
+        shell: bash
+
+  report-test-macos:
+    needs: test-macos
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false   # the run's own ref (main's commits), not the PR
+      - name: Report the result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONTEXT: test-macos
+          RESULT: ${{ needs.test-macos.result }}
         run: bash .github/after-review-status.sh

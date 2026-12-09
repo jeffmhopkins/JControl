@@ -51,6 +51,7 @@ pub(crate) struct Input {
 
 impl Input {
     /// Boxes one backend's three halves.
+    #[cfg(any(windows, target_os = "linux", test))]
     pub(crate) fn new(
         capture: impl InputCapture + 'static,
         inject: impl InputInject + 'static,
@@ -269,6 +270,7 @@ pub(crate) struct OsClipboard(Box<dyn Clipboard>);
 
 impl OsClipboard {
     /// Boxes one backend's clipboard.
+    #[cfg(any(windows, target_os = "linux", test))]
     pub(crate) fn new(clipboard: impl Clipboard + 'static) -> Self {
         Self(Box::new(clipboard))
     }
