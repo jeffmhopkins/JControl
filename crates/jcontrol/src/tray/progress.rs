@@ -62,7 +62,10 @@ pub(crate) fn publish(fraction: Option<f32>) -> bool {
 /// The arc's colour on a dark or light taskbar: the window's accent for that theme.
 #[cfg_attr(
     not(any(windows, target_os = "linux", target_os = "macos", test)),
-    expect(dead_code, reason = "only the Windows, Linux and macOS trays draw the ring")
+    expect(
+        dead_code,
+        reason = "only the Windows, Linux and macOS trays draw the ring"
+    )
 )]
 pub(crate) fn accent(dark: bool) -> [u8; 3] {
     let c = if dark { DARK.accent } else { LIGHT.accent };
@@ -72,7 +75,10 @@ pub(crate) fn accent(dark: bool) -> [u8; 3] {
 /// The ring's step now, or `None` while no transfer runs.
 #[cfg_attr(
     not(any(windows, target_os = "linux", target_os = "macos", test)),
-    expect(dead_code, reason = "only the Windows, Linux and macOS trays draw the ring")
+    expect(
+        dead_code,
+        reason = "only the Windows, Linux and macOS trays draw the ring"
+    )
 )]
 pub(crate) fn current() -> Option<u16> {
     let v = RING.load(Ordering::Relaxed);
@@ -84,7 +90,10 @@ pub(crate) fn current() -> Option<u16> {
 /// top, as in the mockup. With `step` `None` it is the plain mark, drawn at full size.
 #[cfg_attr(
     not(any(windows, target_os = "linux", target_os = "macos", test)),
-    expect(dead_code, reason = "only the Windows, Linux and macOS trays draw the ring")
+    expect(
+        dead_code,
+        reason = "only the Windows, Linux and macOS trays draw the ring"
+    )
 )]
 pub(crate) fn icon(size: u32, ink: [u8; 3], accent: [u8; 3], step: Option<u16>) -> Rgba {
     let Some(step) = step else {
