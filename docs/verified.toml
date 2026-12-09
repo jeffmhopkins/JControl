@@ -99,11 +99,17 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 ["ARCH#components"."body"]
 stamp = { hash = "b3:cbf1cf9d6bdd5c01", by = "agent:part3-builder", note = "Re-read: jcontrol row now names the headless --remote build (desktop feature off); jc-net and jc-mcp rows hold, since os-store and serve_stdio change no responsibility." }
 
+["ARCH#components"."dep:CRATE-JC-CORE#overview"]
+stamp = { hash = "b3:ce11abb4f50a6d91", by = "agent:m10-6-builder", note = "dependency cascade: re-read; this PR's platform message and key swap stay inside jc-proto, jc-net and jc-core; the merged Keychain store (#213) stays inside jc-net; no boundary changes" }
+
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
 ["ARCH#components"."dep:CRATE-JC-MCP#overview"]
 stamp = { hash = "b3:c87af57e820a9d64", by = "agent:m10-builder", note = "jc-mcp row still holds after my launcher change (no network listener); this merge only extended the jcontrol row for the headless build" }
+
+["ARCH#components"."dep:CRATE-JC-NET#overview"]
+stamp = { hash = "b3:74718ac1916bb954", by = "agent:m10-6-builder", note = "dependency cascade: re-read; this PR's platform message and key swap stay inside jc-proto, jc-net and jc-core; the merged Keychain store (#213) stays inside jc-net; no boundary changes" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
 stamp = { hash = "b3:b88eeaa815ced576", by = "agent:builder-network-agents", note = "re-read: only the ADR citation changed, ADR-0022 to ADR-0024, which restates it; the section still describes the code as built (network agents not built yet)" }
@@ -158,6 +164,9 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 
 ["CLAUDE#which-repo"."dep:AGENT-INTAKE#outputs"]
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
+
+["CRATE-JC-CORE#overview"."body"]
+stamp = { hash = "b3:ce11abb4f50a6d91", by = "agent:m10-6-builder", note = "this PR: PairedPc swap_command_ctrl and setters, Event::Connected platform, crossing::swap, InputHandle set_command_ctrl_swap, schema 11 lane value; merge of main (M10-5, #213) added the macOS settings and audit-log folders; both hold together" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -273,6 +282,9 @@ stamp = { hash = "b3:f689cc815a7d2b18", by = "agent:builder-network-agents", not
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/migrate.rs"]
 stamp = { hash = "b3:298524d300b36b57", by = "agent:builder-M1-6", note = "Re-read against the new src/settings module: added a paragraph on Settings, the schema lane file, and the SecretStore trait that keeps the crate off OS APIs; Owns/Never/Depends lines still hold" }
 
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/mod.rs"]
+stamp = { hash = "b3:6dbc5c647efdc23c", by = "agent:m10-6-builder", note = "this PR: PairedPc swap_command_ctrl and setters, Event::Connected platform, crossing::swap, InputHandle set_command_ctrl_swap, schema 11 lane value; merge of main (M10-5, #213) added the macOS settings and audit-log folders; both hold together" }
+
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/paths.rs"]
 stamp = { hash = "b3:33aa205a5cac7007", by = "agent:builder-m10-5", note = "Settings paragraph now names the settings folder per OS incl. ~/Library/Application Support/JControl and the Folders convention in settings/paths.rs; audit log folder lists the macOS folder, matching audit/paths.rs" }
 
@@ -368,6 +380,9 @@ stamp = { hash = "b3:110f9eac44b9fdbb", by = "agent:part3-builder", note = "run.
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/server.rs"]
 stamp = { hash = "b3:8e2ba076f83b330b", by = "agent:builder-mcp-windows", note = "Re-read: twelve tools with list_windows (JSON per window), Reply::Windows, LOCAL_VERSION 3; the region and #172 text still hold." }
+
+["CRATE-JC-NET#overview"."body"]
+stamp = { hash = "b3:74718ac1916bb954", by = "agent:m10-6-builder", note = "this PR: Platform exchanged behind the hello, peer_platform, a late platform closes; merge of main (M10-5, #213) added the macOS login Keychain identity store; both hold together" }
 
 ["CRATE-JC-NET#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-net: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
