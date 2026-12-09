@@ -11,14 +11,15 @@ review_every = "90d"
 > The plan for adding the Mac, proposed in ADR-0023: what each part of JControl needs on
 > macOS, the M10 items with their dependencies and sizes, and what waits for the maintainer.
 
-The maintainer accepted [ADR-0023](../adr/0023-macos-support.md). The items below are
-milestone M10 in [`progress.toml`](../progress.toml) and [ROADMAP](../ROADMAP.md); the
-planner writes their rows. Mac rows never hold up a Windows or Linux release.
+The maintainer accepted ADR-0023, now superseded by
+[ADR-0028](../adr/0028-macos-preview-download.md). The items below are milestone M10 in
+[`progress.toml`](../progress.toml) and [ROADMAP](../ROADMAP.md); the planner writes their
+rows. Mac rows never hold up a Windows or Linux release.
 
 <a id="scope"></a>
 ## Scope and targets
 <!-- @section
-depends_on = ["ADR-0023"]
+depends_on = ["ADR-0028"]
 -->
 
 - **macOS 14 Sonoma and later, Apple Silicon only.** 14 is the first release with
@@ -29,9 +30,9 @@ depends_on = ["ADR-0023"]
   [ADR-0025](../adr/0025-agent-window-capture-and-focus.md)).
 - **No paid Apple account.** A self-signed certificate keeps the app's signature the same
   across versions; downloads are not notarized ([signing](#signing)).
-- **Released only once tested on a Mac.** Code merges when it builds and passes unit tests
-  on the hosted runner. No release offers a Mac file before the M10 demo passes on a real
-  Mac.
+- **Released as a preview until tested on a Mac.** Code merges when it builds and passes
+  unit tests on the hosted runner. Releases offer the Mac file as an untested preview until
+  the M10 demo passes on a real Mac.
 
 <a id="platform"></a>
 ## What each part needs on macOS
@@ -49,7 +50,7 @@ platform, so a Mac knows when to swap Command and Ctrl.
 | Input capture | `CGEventTap` on its own thread with a `CFRunLoop` | Input Monitoring to listen; Accessibility to swallow events while another PC has control | Park and hide the cursor at the edge. Secure Event Input (a focused password field) hides keys from the tap, as Windows' secure desktop does |
 | Input injection | `CGEventPost` with a private `CGEventSource` | Accessibility | Scan codes (set 1) map to and from `kVK_*` key codes; click counts for double clicks; pixel and line scrolling |
 | Command and Ctrl | in `jc-core`, from the peer's platform in the hello | none | `protocol` lane for the hello, `settings-schema` lane for the per-PC switch |
-| Clipboard | `NSPasteboard.general`, polled on `changeCount` | none | Text, PNG and TIFF images, and `public.file-url` lists for files on the clipboard ([ADR-0023](../adr/0023-macos-support.md)) |
+| Clipboard | `NSPasteboard.general`, polled on `changeCount` | none | Text, PNG and TIFF images, and `public.file-url` lists for files on the clipboard ([ADR-0028](../adr/0028-macos-preview-download.md)) |
 | Drag and drop | the drag pasteboard (`NSPasteboardNameDrag`), read while the left button is held, to see a drag leave; a posted Escape cancels it at its source | Accessibility, to post Escape | M10-11's spike found this way with no window at the edge ([Risks](#risks)) |
 | Screenshots | ScreenCaptureKit, `SCScreenshotManager` | Screen Recording; macOS asks again from time to time | Whole monitor and region, for agents |
 | `list_windows` | `CGWindowListCopyWindowInfo` | Screen Recording, for titles | Same tool as Windows and X11 |
@@ -60,12 +61,12 @@ platform, so a Mac knows when to swap Command and Ctrl.
 | LAN discovery | mDNS-SD next to the system's `mDNSResponder` | Local Network, from `NSLocalNetworkUsageDescription` and `NSBonjourServices` (`_jcontrol._udp`) in `Info.plist` | The application firewall, when on, asks once to accept incoming connections |
 | MCP channel | the existing Unix socket (`0600`), in a folder only the user can open | none | Binding an agent to its launcher reads the parent process through `libproc` |
 | Updates | [ADR-0027](../adr/0027-mac-updates.md)'s check and digest, then swap the `.app` and relaunch | none | Refuse a bundle whose signature isn't the running app's |
-| Packaging | an `.app` bundle in a `.zip`, signed with the self-signed certificate | Gatekeeper's "Open Anyway", once per download | [ADR-0026](../adr/0026-mac-release-file.md); built by `packaging/macos/build.sh` |
+| Packaging | an `.app` bundle in a `.zip`, signed with the self-signed certificate | Gatekeeper's "Open Anyway", once per download | [ADR-0029](../adr/0029-mac-release-file-preview.md); built by `packaging/macos/build.sh` |
 
 <a id="signing"></a>
 ## Signing and notarization
 <!-- @section
-depends_on = ["ADR-0023", "ADR-0026"]
+depends_on = ["ADR-0028", "ADR-0029"]
 -->
 
 Apple Silicon runs only signed code, and macOS keeps every permission grant (Input
@@ -79,7 +80,7 @@ signature. Three ways to sign:
 | Permissions after an update | asked again every update | kept | kept |
 | What CI holds | nothing | the certificate's key, as a release secret | the Developer ID key and a notary credential |
 
-The self-signed route keeps "nothing paid" ([ADR-0026](../adr/0026-mac-release-file.md)) and
+The self-signed route keeps "nothing paid" ([ADR-0029](../adr/0029-mac-release-file-preview.md)) and
 makes updates quiet. Its cost is
 one "Open Anyway" per download, and a lost key means every Mac user grants the permissions
 again. The M10-3 spike confirmed on the hosted runner that two builds signed this way share
@@ -163,7 +164,9 @@ needs a run on a real Mac.
 
 Critical path: M10-1, M10-2, M10-4, M10-7, M10-11, M10-18, M10-20. Everything
 up to M10-17 can merge without a Mac, so the code can be ready while the hardware question
-is open; M10-18 is the gate for any Mac release. Mac rows launch only when Windows and Linux
+is open. Releases carry the Mac download before M10-18, as an untested preview
+([ADR-0028](../adr/0028-macos-preview-download.md)); M10-18 is the gate for dropping the
+preview label. Mac rows launch only when Windows and Linux
 rows don't fill the six slots, so they never slow a Windows or Linux release.
 
 <a id="maintainer"></a>
@@ -172,15 +175,16 @@ rows don't fill the six slots, so they never slow a Windows or Linux release.
 depends_on = ["ADR-0003"]
 -->
 
-Already done: ADR-0026 (M10-16) and ADR-0027 (M10-17) accepted, and the workflow changes
+Already done: ADR-0026 (M10-16), ADR-0027 (M10-17), ADR-0028 and ADR-0029 accepted, and the workflow changes
 for `test-macos` (M10-2) and the Mac release job (M10-16) approved, and the Permissions
 page picked from the mockups (M10-13). Still the maintainer's:
 
 - Make the self-signed certificate and store it as the `release-macos` secret, by the
   [Mac packaging runbook](../../packaging/macos/README.md#secret); no agent makes or sees
-  the key.
-- A Mac with Apple Silicon and macOS 14 or later, for M10-18 and M10-19. Buying one is
-  spending, so it is the maintainer's call; without one, the Mac code waits unreleased.
+  the key. Until it exists, a release run with the Mac download on fails at the Mac job.
+- A Mac with Apple Silicon and macOS 14 or later, the maintainer's or a volunteer's, for
+  M10-18 and M10-19. Buying one is spending, so it is the maintainer's call; without one,
+  the Mac download stays an untested preview.
 - Should notarization be wanted later: joining the paid Apple Developer Program is a paid
   service and an account, so it needs the maintainer's own words and a new ADR.
 

@@ -2,14 +2,15 @@
 id = "ADR-0023"
 title = "Product scope and platforms: macOS"
 kind = "adr"
-status = "accepted"
+status = "superseded"
+superseded_by = "ADR-0028"
 tier = "maintainer"
 -->
 
 # ADR-0023: Product scope and platforms: macOS
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0028](0028-macos-preview-download.md)
 <!-- @generated end adr-status -->
 
 > ADR-0020's decision, restated with one change: macOS on Apple Silicon joins the platforms,

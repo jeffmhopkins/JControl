@@ -1,5 +1,5 @@
 # release: builds JControl's Windows installer and Ubuntu .deb from main and attaches them to
-# a GitHub release (M7-4, ADR-0026), with the Mac .zip when the run asks for it (M10-16). Started by hand only (Actions > release > Run workflow),
+# a GitHub release (M7-4, ADR-0029), with the Mac .zip unless the run turns it off (M10-16). Started by hand only (Actions > release > Run workflow),
 # with the tag the release will get, by ops once the maintainer asks for that release
 # (docs/agents/project-instructions.md). With `publish` on, the default, the release is
 # published, which creates the tag on the commit built here; with it off, it stays a draft.
@@ -11,12 +11,12 @@
 # - `headless` builds the headless `jcontrol mcp --remote` (ADR-0024), statically linked for
 #   x86-64 Linux with musl and no desktop feature, giving jcontrol-headless-<version>-x86_64-linux
 #   and its .sha256, so another project can install a pinned version with no Rust toolchain.
-# - `macos`, only with `macos` on, builds jcontrol for Apple Silicon and runs
+# - `macos`, with `macos` on, the default, builds jcontrol for Apple Silicon and runs
 #   packaging/macos/build.sh, giving JControl-<version>-macos-arm64.zip: JControl.app signed with
-#   the self-signed certificate (ADR-0026). Its key and certificate are the MACOS_SIGNING_IDENTITY
+#   the self-signed certificate (ADR-0029). Its key and certificate are the MACOS_SIGNING_IDENTITY
 #   secret of the `release-macos` environment, which deploys from main only, so no branch can
-#   read it. ADR-0023 keeps every Mac file out of releases until a Mac passes the M10 demos
-#   (M10-18): until then, leave `macos` off for a release.
+#   read it; without that secret the job fails and no release is made. Until a Mac passes the
+#   M10 demos (M10-18), the release notes call the Mac file an untested preview (ADR-0028).
 # - `draft` checks the tag against the workspace version, takes the notes from
 #   docs/releases/<version>.md, creates the draft with every file and, with `publish` on,
 #   publishes it once every file is attached. It is the only job with write access, and it runs
@@ -52,10 +52,10 @@ on:
         type: boolean
         default: true
       macos:
-        description: "Also build and attach the signed Mac .zip (ADR-0023: not before M10-18 passes)"
+        description: "Also build and attach the signed Mac .zip (an untested preview until M10-18 passes)"
         required: true
         type: boolean
-        default: false
+        default: true
       dry_run:
         description: "Dry run: build the files from any branch, keep them as artifacts, create no release"
         required: true

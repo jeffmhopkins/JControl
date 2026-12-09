@@ -26,8 +26,8 @@ each one once, and everything between them is encrypted.
 > [!NOTE]
 > JControl is in **alpha**. It works between Windows PCs, and between Windows and Ubuntu,
 > but expect rough edges, and install the same release on every PC. The
-> [release notes](docs/releases/README.md) list what doesn't work yet. Mac support is being
-> built ([Platforms](#platforms)) and isn't in a release yet.
+> [release notes](docs/releases/README.md) list what doesn't work yet. Releases after 0.1.5
+> include a Mac download as an untested preview ([Platforms](#platforms)).
 
 ![A tour of JControl 0.1.5's window in the dark theme: Pairing, This PC, Layout, Transfers, MCP and About](docs/media/tour.gif)
 
@@ -165,10 +165,13 @@ the two questions the desktop asks before JControl may use the mouse and keyboar
 asks nothing. Some hardware runs on real PCs are still to come, Xorg's and KDE Plasma's
 most of all ([release notes](docs/releases/0.1.5.md#limits)). Only Ubuntu is packaged.
 
-**macOS** 14 or later on Apple Silicon is being built, as a menu bar app
-([macOS support](docs/design/macos.md)). Its code is on `main` and passes its tests on
-GitHub's Mac runners, but no release offers a Mac download until it has passed the demos on
-a real Mac.
+**macOS** 14 or later on Apple Silicon, as a menu bar app
+([macOS support](docs/design/macos.md)), is an **untested preview**. Releases after 0.1.5
+carry a signed Mac download, but it has only been built and unit-tested on GitHub's Mac
+runners and has never run on a real Mac, so the mouse and keyboard, the clipboard, drag and
+drop or start at sign-in may not work ([ADR-0028](docs/adr/0028-macos-preview-download.md)).
+If you try it, please open an [issue](https://github.com/jeffmhopkins/JControl/issues) saying
+what worked and what didn't.
 
 <a id="install"></a>
 ## Get started
@@ -179,12 +182,15 @@ a real Mac.
 |---|---|---|
 | **Windows 10 or 11**, 64-bit | `JControl-<version>-setup.exe`: installs for your account only; one admin prompt adds its firewall rule | [Windows](docs/USER-GUIDE.md#install) |
 | **Ubuntu**, current release, 64-bit | `jcontrol_<version>-1_amd64.deb` | [Ubuntu](docs/USER-GUIDE.md#install) |
+| **Mac**, macOS 14 or later on Apple Silicon: untested preview | `JControl-<version>-macos-arm64.zip`: drag `JControl.app` to Applications | [Mac](docs/USER-GUIDE.md#install) |
 | **An AI agent's machine** on your network, any 64-bit Linux, no desktop needed | `jcontrol-headless-<version>-x86_64-linux` and its `.sha256` | [Agents](docs/USER-GUIDE.md#mcp) |
 
 1. **Download** the file for each PC from the
    [releases page](https://github.com/jeffmhopkins/JControl/releases). Neither is signed,
    so Windows may say **"Windows protected your PC"**: press **More info**, then **Run
-   anyway**. The Windows setup is a short wizard: press **Install**, then **Finish**.
+   anyway**. The Windows setup is a short wizard: press **Install**, then **Finish**. The
+   Mac app isn't notarized, so macOS blocks its first launch: open **System Settings ›
+   Privacy & Security** and press **Open Anyway**.
 2. **Answer the first-start questions:** on Windows, the one admin prompt lets your other
    PCs through the firewall; on Ubuntu on Wayland, allow the two questions the welcome page
    explains.

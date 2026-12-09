@@ -111,15 +111,15 @@ The optional MCP server of [ADR-0025](adr/0025-agent-window-capture-and-focus.md
 <a id="m10"></a>
 ## M10: macOS
 <!-- @section
-depends_on = ["ADR-0023"]
+depends_on = ["ADR-0028"]
 -->
 
 Everything M1 to M4 delivered, and agent control over MCP, on macOS 14 and later on Apple
 Silicon, through a new `jc-platform-macos` crate, a menu bar app and a self-signed `.app`
-([ADR-0023](adr/0023-macos-support.md)). The items, order and risks are in
+([ADR-0028](adr/0028-macos-preview-download.md)). The items, order and risks are in
 [macOS support](design/macos.md). Its code merges once it builds and passes unit tests on
-the hosted macOS runner; no release offers a Mac file until the demo passes on a real Mac,
-which the maintainer doesn't have yet.
+the hosted macOS runner. Releases offer the Mac file as an untested preview until the demo
+passes on a real Mac, which the maintainer doesn't have yet.
 
 **Demo:** The M1 to M4 demos pass between a Mac and a Windows PC, and between a Mac and the Ubuntu PC, in both directions; then the M9 demo passes with the agent on the Mac.
 

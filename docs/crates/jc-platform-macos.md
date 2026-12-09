@@ -8,7 +8,7 @@ review_every = "90d"
 
 # Crate `jc-platform-macos`
 
-> Input, displays, clipboard, screen and drag on macOS ([ADR-0023](../adr/0023-macos-support.md)).
+> Input, displays, clipboard, screen and drag on macOS ([ADR-0028](../adr/0028-macos-preview-download.md)).
 
 The package doc for [`crates/jc-platform-macos`](../../crates/jc-platform-macos/). [ARCHITECTURE › Components](../ARCHITECTURE.md#components)
 summarizes it, and [the macOS design](../design/macos.md#platform) lists what each part needs.
@@ -17,7 +17,7 @@ summarizes it, and [the macOS design](../design/macos.md#platform) lists what ea
 ## Overview
 <!-- @section
 covers = ["crates/jc-platform-macos/src/**"]
-depends_on = ["ADR-0014", "ADR-0023"]
+depends_on = ["ADR-0014", "ADR-0028"]
 -->
 
 - **Owns:** the monitor list on macOS, the key map between scan codes and macOS's
