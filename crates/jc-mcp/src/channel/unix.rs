@@ -1,7 +1,13 @@
-//! The Linux channel: a Unix socket under `$XDG_RUNTIME_DIR`, mode `0600`.
+//! The Unix channel: a socket, mode `0600`, in a folder only the user can enter.
 //!
-//! `$XDG_RUNTIME_DIR` is the user's own folder, mode `0700` (XDG Base Directory spec), so
-//! no other user can reach the socket even for the moment before its mode is set. The
+//! - **Linux:** under `$XDG_RUNTIME_DIR`, the user's own folder, mode `0700` (XDG Base
+//!   Directory spec).
+//! - **macOS:** in `~/Library/Application Support/JControl`, beside the settings
+//!   (ADR-0023). The listener creates that folder if it is missing and makes it mode `0700`
+//!   before binding. `$TMPDIR` is not used: an MCP client may start `jcontrol mcp` without
+//!   it, and macOS deletes files there that go unread for days.
+//!
+//! So no other user can reach the socket even for the moment before its mode is set. The
 //! listener also checks each caller's user id against the socket's owner.
 
 use std::io;
@@ -28,11 +34,24 @@ impl Endpoint {
     /// # Errors
     ///
     /// [`ChannelError::NoEndpoint`] when `XDG_RUNTIME_DIR` is unset or not absolute.
+    #[cfg(not(target_os = "macos"))]
     pub fn for_this_user() -> Result<Self, ChannelError> {
         let dir = std::env::var_os("XDG_RUNTIME_DIR")
             .map(PathBuf::from)
             .filter(|dir| dir.is_absolute())
             .ok_or(ChannelError::NoEndpoint("XDG_RUNTIME_DIR isn't set"))?;
+        Ok(Self::in_dir(&dir))
+    }
+
+    /// This user's endpoint: JControl's folder under `~/Library/Application Support`.
+    ///
+    /// # Errors
+    ///
+    /// [`ChannelError::NoEndpoint`] when `HOME` is unset or not absolute.
+    #[cfg(target_os = "macos")]
+    pub fn for_this_user() -> Result<Self, ChannelError> {
+        let dir = jc_core::settings::config_dir()
+            .map_err(|_| ChannelError::NoEndpoint("HOME isn't set"))?;
         Ok(Self::in_dir(&dir))
     }
 
@@ -82,6 +101,10 @@ impl Listener {
     /// error.
     pub fn bind(endpoint: &Endpoint) -> io::Result<Self> {
         let path = endpoint.0.clone();
+        #[cfg(target_os = "macos")]
+        if let Some(dir) = path.parent() {
+            private_dir(dir)?;
+        }
         if path.exists() {
             if std::os::unix::net::UnixStream::connect(&path).is_ok() {
                 return Err(io::Error::new(
@@ -112,6 +135,21 @@ impl Listener {
             }
         }
     }
+}
+
+/// Creates `dir` if it is missing, and leaves it the user's alone: mode `0700`. A folder
+/// another user owns can't be changed, and fails.
+#[cfg(any(target_os = "macos", test))]
+fn private_dir(dir: &Path) -> io::Result<()> {
+    use std::os::unix::fs::DirBuilderExt as _;
+    std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(dir)?;
+    if std::fs::metadata(dir)?.mode() & 0o077 != 0 {
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
 }
 
 impl Drop for Listener {
@@ -146,6 +184,33 @@ mod tests {
         connected.expect("connected");
         drop(listener);
         assert!(!endpoint.path().exists());
+    }
+
+    #[test]
+    fn the_socket_folder_is_made_the_users_alone() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let made = dir.path().join("Application Support").join("JControl");
+        private_dir(&made).expect("made");
+        let mode = |path: &Path| std::fs::metadata(path).expect("exists").mode() & 0o777;
+        assert_eq!(mode(&made), 0o700);
+        // A folder others could read, such as one made earlier with the usual mode, is
+        // tightened.
+        std::fs::set_permissions(&made, std::fs::Permissions::from_mode(0o755)).expect("set");
+        private_dir(&made).expect("tightened");
+        assert_eq!(mode(&made), 0o700);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_mac_endpoint_is_beside_the_settings() {
+        let endpoint = Endpoint::for_this_user().expect("HOME is set");
+        let settings = jc_core::settings::config_dir().expect("HOME is set");
+        assert_eq!(endpoint.path(), settings.join(SOCKET_NAME));
+        assert!(
+            endpoint
+                .path()
+                .ends_with("Library/Application Support/JControl/jcontrol-mcp.sock")
+        );
     }
 
     #[tokio::test]
