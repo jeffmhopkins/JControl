@@ -892,7 +892,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:ae4cb13209534c17", by = "agent:builder-M10-13", note = "Earlier: re-read against M10-13 and the main merge. Round 1's N1 and N2 changed it: poll now reads on the frames the window draws, probes Local Network every ten seconds, and ticks the window only while Permissions shows; edited the shell line to say so" }
+stamp = { hash = "b3:3f9bec9a9be41a89", by = "agent:builder-M10-13", note = "Re-read against #242's fix: the shell now ticks the Permissions page only while the window is shown and not minimized; edited that line to say so, the rest holds" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -1027,7 +1027,7 @@ stamp = { hash = "b3:63ef54324b9287be", by = "agent:builder", note = "Re-read th
 stamp = { hash = "b3:a40ebdb141d98952", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/mod.rs"]
-stamp = { hash = "b3:86884f0bc685dbc3", by = "agent:builder-M10-13", note = "Earlier: re-read against M10-13 and the main merge. Round 1's N1 and N2 changed it: poll now reads on the frames the window draws, probes Local Network every ten seconds, and ticks the window only while Permissions shows; edited the shell line to say so" }
+stamp = { hash = "b3:08d2181f6354eeae", by = "agent:builder-M10-13", note = "Re-read against #242's fix: the shell now ticks the Permissions page only while the window is shown and not minimized; edited that line to say so, the rest holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/shell/paused.rs"]
 stamp = { hash = "b3:c7198ea90ad19606", by = "agent:builder-M7-12", note = "M7-12: re-read the shell bullet and the core's pause sentence against paused.rs, ShellState::resume (SetPaused(false) on the outbox) and the palette's warn/warn_ink; added the card to the shell bullet, the core sentence still holds." }
