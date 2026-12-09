@@ -1,76 +1,83 @@
-//! Edge crossing: which PC the pointer and keyboard are on, handing them to a peer at a
-//! crossing edge, and taking them back.
+//! Edge crossing: which PC is active, the one the shared pointer is on, handing it to a peer
+//! at a crossing edge, and taking it back.
 //!
 //! [`Crossing`] is the state machine, with no I/O: it takes what happened (the local mouse and
 //! keyboard, a peer's input message, a session opening or closing, a new layout) and answers
 //! with [`Effect`]s, which [`session::input`](crate::session::input) carries out on the
-//! platform and the control stream. Each PC runs its own, and from it alone each PC knows who
-//! holds the pointer ([`Holder`]):
+//! platform and the control stream. Each PC runs its own.
 //!
-//! - **[`Holder::Here`]**: this PC's own mouse and keyboard work locally. When the local
-//!   pointer pushes past an edge where the layout puts a connected peer's monitor
-//!   ([`Layout::cross`]), every key and button the user holds is released here, local input
-//!   is swallowed, and the peer gets [`Input::Enter`] with where the pointer lands on it.
-//! - **[`Holder::Away`]**: this PC's mouse and keyboard drive a peer. Their events go to it
-//!   as [`Input`] messages. When the peer sends [`Input::Leave`], the position is mapped
-//!   through the layout: onto this PC the pointer comes home there, onto a third connected PC
-//!   it enters that one, and anywhere else it comes home where it left. If the local capture
-//!   stops swallowing by itself ([`CapturedEvent::CaptureLost`]), the pointer is already
-//!   local again: the peer gets [`Input::Leave`] and the pointer comes home where it left.
-//! - **[`Holder::Controlled`]**: a peer's mouse and keyboard drive this PC. The pointer's
-//!   position is kept here and moved by the peer's motion, so this PC sees it reach its own
-//!   edge: past an edge where the layout has another PC, it sends [`Input::Leave`] with the
-//!   point past the edge and releases everything it injected (R-INPUT-001).
+//! **One shared pointer.** Every connected PC keeps the same view of which PC is *active*:
+//! the one the pointer is on. Every other PC's mouse and keyboard drive the active PC, so a
+//! mouse or keyboard on any PC, plugged in, unplugged or moved between them, works wherever
+//! the pointer is, and none is left driving a PC the others think is idle. From that view
+//! alone each PC knows what to do with its own input ([`Holder`]):
 //!
-//! **Pointer visibility** ([`Visibility`]) is each PC's own, worked out from its [`Holder`]
-//! and nothing else: hidden while [`Holder::Away`], forced shown while
-//! [`Holder::Controlled`], and left to the OS while [`Holder::Here`], with one exception.
-//! When a peer's pointer leaves this PC, the pointer it leaves behind is hidden where it
-//! stands, so only the PC the user is on shows one; it shows again as soon as this PC's own
-//! mouse moves it, or anything else changes who holds it. No message hides or shows a
-//! pointer, so no message lost or late can leave one hidden on the PC in control.
+//! - **[`Holder::Here`]**: this PC's own mouse and keyboard work locally. Either this PC is
+//!   the active one, and the input every other PC sends it is played here too, or it is on
+//!   its own for now (paused, its session with the active PC closed, or its capture lost):
+//!   then a peer's input is not played here, and its own pointer is the only one here.
+//!   When the pointer pushes past an edge where the layout puts a connected peer's monitor
+//!   ([`Layout::cross`]), whether this PC's own mouse moved it or a peer's, every key and
+//!   button held here is released, and that peer becomes the active one.
+//! - **[`Holder::Away`]**: a peer is active, and this PC's mouse and keyboard drive it: local
+//!   input is swallowed and sent to it as [`Input`] messages.
 //!
-//! **Leave both ways.** [`Input::Leave`] from the PC this one is away at hands the pointer
-//! back; from the PC controlling this one, it means that PC took its pointer back without
-//! crossing (it quit, lost a race, or was entered by someone else), and this PC stops being
-//! controlled. Whichever applies is clear from the receiver's state, since no PC is both away
-//! at a peer and controlled by it.
+//! **Agreeing.** A PC that makes a peer active, or itself, sends [`Input::Active`] to every
+//! PC it is connected to, with a [`Stamp`]: one more than the highest it has seen, with
+//! itself as the tie-break. A PC that hears a stamp later than its own takes it and passes it
+//! on to its other peers, and ignores any other, so every PC ends with the same, latest
+//! activation, however the messages crossed, and two PCs that both act at once still agree.
+//! A PC that hears input while it is not active answers the sender, once per activation,
+//! with the activation it holds, so a PC that missed one catches up at its next keystroke.
 //!
-//! **Home key.** While [`Holder::Away`], [`HOME_KEY`] (`Ctrl+Alt+Esc`) brings the pointer
-//! home at once, as [`Crossing::come_home_now`] does, whatever the peer does: a PC that never
-//! answers, or another program fighting over the pointer (such as Mouse Without Borders),
-//! can't strand it there. The `Esc` press isn't forwarded; the `Ctrl` and `Alt` the
-//! peer already got are released there by the [`Input::Leave`].
+//! **Taking the pointer back.** [`HOME_KEY`] (`Ctrl+Alt+Esc`) on any PC's keyboard makes
+//! that PC the active one at once, whatever the peers do: a PC that never answers, or another
+//! program fighting over the pointer (such as Mouse Without Borders), can't strand it there.
+//! The `Esc` press isn't forwarded; the `Ctrl` and `Alt` the active PC already got are
+//! released there when it stops being active. A local capture that stops swallowing by
+//! itself ([`CapturedEvent::CaptureLost`]) leaves this PC on its own: its input is local
+//! again, and every key and button it pressed on the active PC comes up there. Whenever a
+//! PC's input stops going to a peer, for any reason, it sends that peer the `Up` of each
+//! `Down` it sent, so nothing stays held there even if that peer stays active
+//! (R-INPUT-001).
 //!
-//! **Pause.** While this PC is paused ([`Crossing::set_paused`]) its pointer stays home:
-//! pausing takes it home from a peer, or sends a peer's pointer on this PC home, and the
-//! local pointer pushing past an edge crosses nothing, though its position is still followed,
-//! so nothing stale is left when sharing resumes. Every connected peer is told with
-//! [`Input::Paused`], and so is a peer whose session opens while paused. A PC never hands
-//! the pointer to a peer that said it is paused; an [`Input::Enter`] that reaches a paused PC
-//! all the same, sent before the peer heard, is answered with [`Input::Leave`], which sends
-//! that pointer home.
+//! **Pointer visibility** ([`Visibility`]) is each PC's own, worked out from its [`Holder`]:
+//! hidden while [`Holder::Away`], and while [`Holder::Here`] left to the OS, but kept shown
+//! on the active PC while a peer is connected, so a PC with no mouse of its own still shows
+//! the pointer peers move. No message hides or shows a pointer, so no message lost or late
+//! can leave one hidden on the PC in use.
+//!
+//! **Software moves.** Only the local mouse crosses edges ([`CapturedEvent::PointerAt`]). A
+//! move software made ([`CapturedEvent::InjectedAt`]), JControl's own or another program's,
+//! only tells the active PC where its pointer is now.
+//!
+//! **Pause.** While this PC is paused ([`Crossing::set_paused`]) it is on its own, and no
+//! peer makes it active: pausing takes its pointer home if it was away, and every connected
+//! peer is told with [`Input::Paused`], and so is a peer whose session opens while paused. A
+//! PC whose input went to a PC that paused works on its own again.
+//!
+//! **Sessions.** A session that opens or closes resets whatever this PC had with that peer:
+//! a PC away at it comes home where its pointer left, and what it pressed here is released
+//! (R-INPUT-001). A new session doesn't take a PC's input: each side sends the activation it
+//! holds ([`Input::Current`]), which a PC that is active, or whose input goes to a peer, acts
+//! on like any later activation, and a PC on its own only keeps, joining when the pointer next
+//! crosses.
 //!
 //! **Command and Ctrl.** While this PC's keyboard drives a peer of the other kind, one a Mac
 //! and the other not, Command and Ctrl swap on their way to it, unless that peer's switch is
 //! off ([`swap`], ADR-0023).
-//!
-//! **Races.** An [`Input::Enter`] always wins: a PC away at a peer, or controlled by another
-//! one, first tells that PC with [`Input::Leave`] and then takes the new controller. Two PCs
-//! that cross into each other at once therefore both end up at home. A session that opens or
-//! closes resets whatever this PC had with that peer: away, the pointer comes home where it
-//! left; controlled, everything injected is released and the pointer is this PC's again.
 
 pub mod swap;
 #[cfg(test)]
 mod tests;
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use jc_proto::msg::Platform;
 
 use jc_proto::msg::{
-    Button, ButtonEvent, Input, KeyEvent, Monitor, PointerMotion, Position, Press, ScanCode, Wheel,
+    Activation, Button, ButtonEvent, Input, KeyEvent, Monitor, PointerMotion, Position, Press,
+    ScanCode, Stamp, Wheel,
 };
 
 use crate::layout::{Layout, Side};
@@ -79,12 +86,11 @@ use crate::settings::Fingerprint;
 use swap::KeySwap;
 
 /// How many of the pointer moves this PC injected are remembered, to recognise their echo
-/// from the local capture. A capture reports injected motion as a position like any other
-/// ([`CapturedEvent::PointerAt`]); an echo arriving after control came back must not look like
-/// the user pushing at an edge.
+/// from the local capture ([`CapturedEvent::InjectedAt`]): an echo arriving late must not
+/// move the pointer back to where it was.
 const ECHOES: usize = 32;
 
-/// The key that, with `Ctrl` and `Alt` held, brings the pointer home from a peer: `Esc`
+/// The key that, with `Ctrl` and `Alt` held, makes this PC the active one: `Esc`
 /// ([module docs](self)).
 pub const HOME_KEY: ScanCode = ScanCode(0x0001);
 
@@ -94,52 +100,21 @@ const CTRL: [ScanCode; 2] = [ScanCode(0x001D), ScanCode(0xE01D)];
 /// `Alt`, left then right (`AltGr`).
 const ALT: [ScanCode; 2] = [ScanCode(0x0038), ScanCode(0xE038)];
 
-/// Who holds the pointer and keyboard, as this PC sees it.
+/// Where this PC's own mouse and keyboard go, as this PC sees it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Holder {
-    /// This PC's own: its mouse and keyboard work locally, and no peer controls it.
+    /// They work on this PC: it is the active one, or it is on its own for now.
     Here,
-    /// This PC's mouse and keyboard drive `peer`.
+    /// They drive `peer`, the active PC.
     Away {
-        /// The PC being driven.
+        /// The active PC.
         peer: Fingerprint,
-        /// Where the pointer left this PC's desktop, where it comes home if nowhere better.
+        /// Where this PC's pointer left its desktop, where it comes back if nowhere better.
         from: Position,
     },
-    /// `by`'s mouse and keyboard drive this PC.
-    Controlled {
-        /// The PC in control.
-        by: Fingerprint,
-        /// Where the pointer is on this PC's desktop.
-        at: Position,
-    },
 }
 
-impl Holder {
-    /// The pointer visibility this PC needs while in this state.
-    #[must_use]
-    pub const fn visibility(&self) -> Visibility {
-        match self {
-            Self::Here => Visibility {
-                swallow: false,
-                hidden: false,
-                shown: false,
-            },
-            Self::Away { .. } => Visibility {
-                swallow: true,
-                hidden: true,
-                shown: false,
-            },
-            Self::Controlled { .. } => Visibility {
-                swallow: false,
-                hidden: false,
-                shown: true,
-            },
-        }
-    }
-}
-
-/// This PC's own pointer state, set from its [`Holder`] alone.
+/// This PC's own pointer state, set from its [`Holder`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct Visibility {
     /// Local input reaches no local app ([`InputCapture::set_swallow`](crate::platform::InputCapture::set_swallow)).
@@ -147,7 +122,7 @@ pub struct Visibility {
     /// The local pointer is hidden, since it is on another PC
     /// ([`InputCapture::set_pointer_hidden`](crate::platform::InputCapture::set_pointer_hidden)).
     pub hidden: bool,
-    /// The pointer is kept shown, since a peer controls this PC
+    /// The pointer is kept shown, since peers may move it here
     /// ([`InputInject::set_pointer_shown`](crate::platform::InputInject::set_pointer_shown)).
     pub shown: bool,
 }
@@ -249,26 +224,34 @@ pub struct Crossing {
     layout: Layout,
     connected: HashSet<Fingerprint>,
     holder: Holder,
-    /// The last local pointer position, while [`Holder::Here`].
+    /// The active PC, from the latest activation this PC holds; `None` before any.
+    active: Option<Fingerprint>,
+    /// The latest activation's stamp; `None` before any.
+    stamp: Option<Stamp>,
+    /// The highest stamp count seen, from any activation.
+    clock: u64,
+    /// The peers told the activation this PC holds since it last changed, after sending
+    /// input here while this PC wasn't active ([module docs](self)).
+    told: HashSet<Fingerprint>,
+    /// Where the pointer is on this PC's desktop, while [`Holder::Here`].
     last_at: Option<Position>,
     /// While [`Holder::Here`], the keys and buttons the user holds that reached local apps;
-    /// while [`Holder::Away`], the ones whose `Down` went to the peer.
+    /// while [`Holder::Away`], the ones whose `Down` went to the active PC.
     pressed: Pressed,
+    /// While [`Holder::Here`], the keys and buttons each peer pressed on this PC.
+    injected: HashMap<Fingerprint, Pressed>,
     /// Pointer moves this PC injected whose echo the capture hasn't reported yet.
     echoes: VecDeque<Position>,
     /// Whether this PC paused sharing.
     paused: bool,
     /// The connected peers that said they paused sharing.
     paused_peers: HashSet<Fingerprint>,
-    /// While [`Holder::Here`], where a peer's pointer left this PC's pointer, hidden until
-    /// it moves ([module docs](self)).
-    left_behind: Option<Position>,
     /// Command and Ctrl for the keys going to peers.
     keys: KeySwap,
 }
 
 impl Crossing {
-    /// The state machine of the PC `me`, with the pointer at home, in `layout`, which places
+    /// The state machine of the PC `me`, with its input local, in `layout`, which places
     /// this PC too. No peer is connected yet.
     #[must_use]
     pub fn new(me: Fingerprint, layout: Layout) -> Self {
@@ -277,12 +260,16 @@ impl Crossing {
             layout,
             connected: HashSet::new(),
             holder: Holder::Here,
+            active: None,
+            stamp: None,
+            clock: 0,
+            told: HashSet::new(),
             last_at: None,
             pressed: Pressed::default(),
+            injected: HashMap::new(),
             echoes: VecDeque::new(),
             paused: false,
             paused_peers: HashSet::new(),
-            left_behind: None,
             keys: KeySwap::new(Platform::ours()),
         }
     }
@@ -328,20 +315,45 @@ impl Crossing {
         &self.paused_peers
     }
 
-    /// Who holds the pointer.
+    /// Where this PC's own mouse and keyboard go.
     #[must_use]
     pub const fn holder(&self) -> Holder {
         self.holder
     }
 
+    /// The active PC, as this PC last heard; `None` before any PC was made active.
+    #[must_use]
+    pub const fn active(&self) -> Option<Fingerprint> {
+        self.active
+    }
+
+    /// The stamp of the activation this PC holds; `None` before any.
+    #[must_use]
+    pub const fn stamp(&self) -> Option<Stamp> {
+        self.stamp
+    }
+
+    /// Whether this PC is the active one, so peers' input is played here.
+    #[must_use]
+    pub fn is_active(&self) -> bool {
+        self.holder == Holder::Here && self.active == Some(self.me) && !self.paused
+    }
+
     /// The pointer visibility this PC needs now.
     #[must_use]
-    pub const fn visibility(&self) -> Visibility {
-        let mut visibility = self.holder.visibility();
-        if self.left_behind.is_some() {
-            visibility.hidden = true;
+    pub fn visibility(&self) -> Visibility {
+        match self.holder {
+            Holder::Here => Visibility {
+                swallow: false,
+                hidden: false,
+                shown: self.is_active() && !self.connected.is_empty(),
+            },
+            Holder::Away { .. } => Visibility {
+                swallow: true,
+                hidden: true,
+                shown: false,
+            },
         }
-        visibility
     }
 
     /// The layout crossings follow.
@@ -362,39 +374,43 @@ impl Crossing {
     pub fn captured(&mut self, event: CapturedEvent, effects: &mut Vec<Effect>) {
         match (self.holder, event) {
             (Holder::Here, CapturedEvent::PointerAt(at)) => self.pointer_at(at, effects),
+            (Holder::Here, CapturedEvent::InjectedAt(at)) => {
+                // An echo of this PC's own move is older than where the pointer is now; any
+                // other move is another program's, and the pointer is there now.
+                if !self.take_echo(at) {
+                    self.last_at = Some(at);
+                }
+            }
             (Holder::Here, CapturedEvent::Key(key)) => {
+                if key.key == HOME_KEY && key.press == Press::Down && self.pressed.ctrl_alt() {
+                    // The home key makes this PC the active one, afresh even if it already
+                    // is, so every peer hears it.
+                    self.take_over(effects);
+                }
                 self.pressed.key(key);
             }
             (Holder::Here, CapturedEvent::Button(button)) => {
                 self.pressed.button(button);
             }
-            (Holder::Away { peer, from }, CapturedEvent::CaptureLost) => {
-                // The local pointer is already shown and local again: tell the peer and come
-                // home where it left, so the crossing agrees with what the user sees.
-                effects.push(Effect::Send {
-                    to: peer,
-                    input: Input::Leave(self.home_point()),
-                });
+            (Holder::Away { from, .. }, CapturedEvent::CaptureLost) => {
+                // The local pointer is already shown and local again: this PC is on its own,
+                // and what it pressed on the active PC comes up there.
                 self.come_home(from, effects);
             }
             (Holder::Away { peer, .. }, event) => self.forward(peer, event, effects),
-            (Holder::Controlled { .. }, CapturedEvent::PointerAt(at)) => {
-                self.take_echo(at);
-            }
-            // Here, motion and the wheel do nothing to the crossing; while controlled, the
-            // local devices still work locally and the crossing ignores them.
-            (Holder::Here | Holder::Controlled { .. }, _) => {}
+            // Here, the wheel does nothing to the crossing, and the capture is local already.
+            (Holder::Here, _) => {}
         }
     }
 
-    /// While away: the event goes to the peer. An `Up` goes only for a `Down` that went.
+    /// While away: the event goes to the active PC. An `Up` goes only for a `Down` that went.
     fn forward(&mut self, peer: Fingerprint, event: CapturedEvent, effects: &mut Vec<Effect>) {
         if let CapturedEvent::Key(key) = event
             && key.key == HOME_KEY
             && key.press == Press::Down
             && self.pressed.ctrl_alt()
         {
-            self.come_home_now(effects);
+            self.take_over(effects);
             return;
         }
         let input = match event {
@@ -404,7 +420,7 @@ impl Crossing {
                 Input::Key(self.keys.going_to(&peer, key))
             }
             CapturedEvent::Button(button) if self.pressed.button(button) => Input::Button(button),
-            CapturedEvent::PointerAt(at) => {
+            CapturedEvent::PointerAt(at) | CapturedEvent::InjectedAt(at) => {
                 self.take_echo(at);
                 return;
             }
@@ -416,18 +432,11 @@ impl Crossing {
         effects.push(Effect::Send { to: peer, input });
     }
 
-    /// The local pointer is at `at`: cross if it pushed past an edge onto a connected peer.
+    /// The local mouse moved the pointer to `at`: cross if it pushed past an edge onto a
+    /// connected peer.
     fn pointer_at(&mut self, at: Position, effects: &mut Vec<Effect>) {
-        if self.take_echo(at) {
-            self.last_at = Some(at);
-            return;
-        }
-        if self.left_behind.is_some_and(|spot| spot != at) {
-            // This PC's own mouse moved the pointer left behind: it shows again.
-            self.left_behind = None;
-            effects.push(Effect::ApplyVisibility);
-        }
-        let Some(before) = self.last_at.replace(at) else {
+        // A capture may report a point past the desktop's edge; the pointer itself is on it.
+        let Some(before) = self.last_at.replace(self.onto_own(at)) else {
             return;
         };
         if self.paused {
@@ -465,152 +474,177 @@ impl Crossing {
                 && hop.to.pc != self.me
                 && self.can_enter(hop.to.pc)
             {
-                self.go_away(hop.to.pc, hop.at, edge, effects);
+                self.last_at = Some(edge);
+                self.make_active(hop.to.pc, Some(hop.at), effects);
                 return;
             }
         }
     }
 
-    /// Hands the pointer and keyboard to `peer`, landing at `at` on its desktop, having left
-    /// this one at `from`.
-    fn go_away(
+    // ---- Activations --------------------------------------------------------------------
+
+    /// This PC makes `pc` the active one, with the pointer landing at `at` on it: a new
+    /// stamp, sent to every connected peer, and taken here.
+    fn make_active(&mut self, pc: Fingerprint, at: Option<Position>, effects: &mut Vec<Effect>) {
+        self.clock = self.clock.saturating_add(1);
+        let activation = Activation {
+            pc,
+            at,
+            stamp: Stamp {
+                seq: self.clock,
+                by: self.me,
+            },
+        };
+        for to in self.peers_sorted() {
+            effects.push(Effect::Send {
+                to,
+                input: Input::Active(activation),
+            });
+        }
+        self.adopt(activation, effects);
+    }
+
+    /// This PC takes the pointer: it becomes the active one where its own pointer is.
+    fn take_over(&mut self, effects: &mut Vec<Effect>) {
+        if self.paused {
+            return;
+        }
+        self.make_active(self.me, None, effects);
+    }
+
+    /// `from` sent `activation`: a later one than this PC holds is taken and passed on.
+    fn activation_from(
         &mut self,
-        peer: Fingerprint,
-        at: Position,
-        from: Position,
+        from: Fingerprint,
+        activation: Activation,
         effects: &mut Vec<Effect>,
     ) {
-        // Released before local input is swallowed, so the local apps see each Up
-        // (R-INPUT-001): once swallowing, the user's own Up would never reach them.
-        self.pressed.release(effects);
-        self.holder = Holder::Away { peer, from };
-        self.left_behind = None;
-        self.last_at = None;
-        effects.push(Effect::ApplyVisibility);
-        effects.push(Effect::Send {
-            to: peer,
-            input: Input::Enter(at),
-        });
-    }
-
-    // ---- A peer's input -----------------------------------------------------------------
-
-    /// `from` sent `input`. Anything from a PC that this one is neither away at nor
-    /// controlled by is stale, and dropped, apart from [`Input::Enter`].
-    pub fn received(&mut self, from: Fingerprint, input: Input, effects: &mut Vec<Effect>) {
-        match (self.holder, input) {
-            (_, Input::Paused(paused)) => self.peer_paused(from, paused),
-            (_, Input::Enter(at)) => self.entered(from, at, effects),
-            (Holder::Away { peer, from: left }, Input::Leave(at)) if peer == from => {
-                self.handed_back(peer, at, left, effects);
-            }
-            (Holder::Controlled { by, .. }, Input::Leave(_)) if by == from => {
-                self.stop_being_controlled(true, effects);
-            }
-            (Holder::Controlled { by, at }, Input::Motion(motion)) if by == from => {
-                self.controlled_motion(by, at, motion, effects);
-            }
-            (Holder::Controlled { by, .. }, Input::Button(button)) if by == from => {
-                effects.push(Effect::Button(button));
-            }
-            (Holder::Controlled { by, .. }, Input::Key(key)) if by == from => {
-                effects.push(Effect::Key(key));
-            }
-            (Holder::Controlled { by, .. }, Input::Wheel(wheel)) if by == from => {
-                effects.push(Effect::Wheel(wheel));
-            }
-            _ => {}
-        }
-    }
-
-    /// `from` hands this PC its pointer and keyboard, at `at`.
-    fn entered(&mut self, from: Fingerprint, at: Position, effects: &mut Vec<Effect>) {
-        if from == self.me || !self.connected.contains(&from) {
+        self.clock = self.clock.max(activation.stamp.seq);
+        if self.stamp.is_some_and(|held| held >= activation.stamp) {
             return;
         }
-        if self.paused {
-            // Sent before `from` heard this PC paused: a point on this PC, which `from` maps
-            // back onto this PC and so takes its pointer home where it left.
+        for to in self.peers_sorted() {
+            if to != from && to != activation.stamp.by {
+                effects.push(Effect::Send {
+                    to,
+                    input: Input::Active(activation),
+                });
+            }
+        }
+        if self.paused && activation.pc == self.me {
+            // Made before its maker heard this PC paused: tell it again, so its input
+            // stops coming here.
             effects.push(Effect::Send {
                 to: from,
-                input: Input::Leave(self.home_point()),
+                input: Input::Paused(true),
             });
+        }
+        self.adopt(activation, effects);
+    }
+
+    /// `from`'s session opened and it holds `activation`. A later one than this PC holds is
+    /// taken, but only a PC that is active, or whose input goes to a peer, acts on it: one
+    /// whose input works locally on its own keeps it local ([`Input::Current`]).
+    fn current_from(
+        &mut self,
+        from: Fingerprint,
+        activation: Activation,
+        effects: &mut Vec<Effect>,
+    ) {
+        if self.holder == Holder::Here && !self.is_active() {
+            self.clock = self.clock.max(activation.stamp.seq);
+            if self.stamp.is_none_or(|held| held < activation.stamp) {
+                self.stamp = Some(activation.stamp);
+                self.active = Some(activation.pc);
+                self.told.clear();
+            }
             return;
         }
+        self.activation_from(from, activation, effects);
+    }
+
+    /// Takes `activation` as the latest: this PC's input goes where it says.
+    fn adopt(&mut self, activation: Activation, effects: &mut Vec<Effect>) {
+        self.stamp = Some(activation.stamp);
+        self.active = Some(activation.pc);
+        self.told.clear();
+        if self.paused {
+            return;
+        }
+        if activation.pc == self.me {
+            self.become_active(activation.at, effects);
+        } else if self.can_enter(activation.pc) {
+            self.follow(activation.pc, effects);
+        } else {
+            // Active somewhere this PC can't send to: it works on its own.
+            self.stand_alone(effects);
+        }
+    }
+
+    /// This PC is the active one now, with the pointer landing at `at` if it crossed here.
+    fn become_active(&mut self, at: Option<Position>, effects: &mut Vec<Effect>) {
         match self.holder {
-            Holder::Here => {}
-            Holder::Away { peer, .. } => {
-                // This PC's pointer was on `peer`: take it back from there first.
-                effects.push(Effect::Send {
-                    to: peer,
-                    input: Input::Leave(self.home_point()),
-                });
-                self.pressed.clear();
-                self.keys.clear();
+            Holder::Away { peer, from } => {
+                self.release_forwarded(peer, effects);
+                self.holder = Holder::Here;
+                effects.push(Effect::ApplyVisibility);
+                let to = self.onto_own(at.unwrap_or(from));
+                self.move_to(to, effects);
+                self.last_at = Some(to);
             }
-            Holder::Controlled { by, at: here } => {
-                effects.push(Effect::ReleaseInjected);
-                if by != from {
-                    // The old controller's pointer goes home: this point maps onto this PC,
-                    // the one that sent it, which sends it home where it left.
-                    effects.push(Effect::Send {
-                        to: by,
-                        input: Input::Leave(here),
-                    });
+            Holder::Here => {
+                effects.push(Effect::ApplyVisibility);
+                if let Some(at) = at {
+                    let to = self.onto_own(at);
+                    self.move_to(to, effects);
+                    self.last_at = Some(to);
                 }
             }
         }
-        let at = self.onto_own(at);
-        self.holder = Holder::Controlled { by: from, at };
-        self.left_behind = None;
-        self.last_at = None;
-        effects.push(Effect::ApplyVisibility);
-        self.move_to(at, effects);
     }
 
-    /// The PC this one is away at gave the pointer back, at `at` past its edge.
-    fn handed_back(
-        &mut self,
-        peer: Fingerprint,
-        at: Position,
-        left: Position,
-        effects: &mut Vec<Effect>,
-    ) {
-        self.pressed.clear();
-        self.keys.clear();
-        let landing = self.layout.pc(&peer).and_then(|pc| {
-            let x = i64::from(at.x) + i64::from(pc.offset().x);
-            let y = i64::from(at.y) + i64::from(pc.offset().y);
-            let to = self.layout.locate(x, y)?;
-            let target = self.layout.pc(&to.pc)?;
-            let at = Position {
-                x: i32::try_from(x - i64::from(target.offset().x)).ok()?,
-                y: i32::try_from(y - i64::from(target.offset().y)).ok()?,
-            };
-            Some((to.pc, at))
-        });
-        match landing {
-            Some((pc, at)) if pc == self.me => self.come_home(at, effects),
-            Some((pc, at)) if pc != peer && self.can_enter(pc) => {
-                self.holder = Holder::Away {
-                    peer: pc,
-                    from: left,
-                };
-                effects.push(Effect::Send {
-                    to: pc,
-                    input: Input::Enter(at),
-                });
+    /// `pc`, a connected peer, is the active one now: this PC's input goes to it.
+    fn follow(&mut self, pc: Fingerprint, effects: &mut Vec<Effect>) {
+        match self.holder {
+            Holder::Here => {
+                // Released before local input is swallowed, so the local apps see each Up
+                // (R-INPUT-001): once swallowing, the user's own Up would never reach them.
+                self.pressed.release(effects);
+                self.release_injected(effects);
+                let from = self
+                    .last_at
+                    .take()
+                    .unwrap_or_else(|| self.onto_own(self.home_point()));
+                self.holder = Holder::Away { peer: pc, from };
+                effects.push(Effect::ApplyVisibility);
             }
-            // Onto the PC that sent it, a PC not connected, or nowhere: the layouts disagree.
-            _ => self.come_home(left, effects),
+            Holder::Away { peer, from } if peer != pc => {
+                self.release_forwarded(peer, effects);
+                self.holder = Holder::Away { peer: pc, from };
+            }
+            Holder::Away { .. } => {}
         }
     }
 
-    /// The pointer is this PC's again, at `at`.
+    /// This PC works on its own: its input comes home, and nothing a peer pressed here
+    /// stays held.
+    fn stand_alone(&mut self, effects: &mut Vec<Effect>) {
+        match self.holder {
+            Holder::Away { from, .. } => self.come_home(from, effects),
+            Holder::Here => {
+                self.release_injected(effects);
+                effects.push(Effect::ApplyVisibility);
+            }
+        }
+    }
+
+    /// The pointer is this PC's own again, at `at`.
     fn come_home(&mut self, at: Position, effects: &mut Vec<Effect>) {
+        if let Holder::Away { peer, .. } = self.holder {
+            self.release_forwarded(peer, effects);
+        }
         let at = self.onto_own(at);
         self.holder = Holder::Here;
-        self.left_behind = None;
         self.pressed.clear();
         self.keys.clear();
         effects.push(Effect::ApplyVisibility);
@@ -618,57 +652,165 @@ impl Crossing {
         self.last_at = Some(at);
     }
 
-    /// While controlled, the controller's mouse moved.
-    fn controlled_motion(
-        &mut self,
-        by: Fingerprint,
-        at: Position,
-        motion: PointerMotion,
-        effects: &mut Vec<Effect>,
-    ) {
+    /// This PC's input stops going to `peer`: every key and button whose `Down` went there
+    /// gets its `Up` there now, so nothing stays held on it (R-INPUT-001), even if `peer`
+    /// stays active. A `peer` that stops being active releases them anyway.
+    fn release_forwarded(&mut self, peer: Fingerprint, effects: &mut Vec<Effect>) {
+        for key in self.pressed.keys.drain(..).rev() {
+            let up = self.keys.going_to(
+                &peer,
+                KeyEvent {
+                    key,
+                    press: Press::Up,
+                },
+            );
+            effects.push(Effect::Send {
+                to: peer,
+                input: Input::Key(up),
+            });
+        }
+        for button in self.pressed.buttons.drain(..).rev() {
+            effects.push(Effect::Send {
+                to: peer,
+                input: Input::Button(ButtonEvent {
+                    button,
+                    press: Press::Up,
+                }),
+            });
+        }
+        self.keys.clear();
+    }
+
+    /// Releases everything peers pressed on this PC.
+    fn release_injected(&mut self, effects: &mut Vec<Effect>) {
+        if self.injected.drain().count() > 0 {
+            effects.push(Effect::ReleaseInjected);
+        }
+    }
+
+    /// Releases what `peer` pressed on this PC.
+    fn release_from(&mut self, peer: Fingerprint, effects: &mut Vec<Effect>) {
+        if let Some(mut pressed) = self.injected.remove(&peer) {
+            pressed.release(effects);
+        }
+    }
+
+    // ---- A peer's input -----------------------------------------------------------------
+
+    /// `from` sent `input`. Input from a connected peer is played here only while this PC
+    /// is the active one.
+    pub fn received(&mut self, from: Fingerprint, input: Input, effects: &mut Vec<Effect>) {
+        if from == self.me || !self.connected.contains(&from) {
+            return;
+        }
+        match input {
+            Input::Paused(paused) => self.peer_paused(from, paused, effects),
+            Input::Active(activation) => self.activation_from(from, activation, effects),
+            Input::Current(activation) => self.current_from(from, activation, effects),
+            Input::Leave => self.left(from, effects),
+            Input::Motion(_) | Input::Button(_) | Input::Wheel(_) | Input::Key(_)
+                if !self.is_active() =>
+            {
+                self.not_active(from, effects);
+            }
+            Input::Motion(motion) => self.peer_motion(motion, effects),
+            Input::Button(button) => {
+                if self.injected.entry(from).or_default().button(button) {
+                    effects.push(Effect::Button(button));
+                }
+            }
+            Input::Key(key) => {
+                if self.injected.entry(from).or_default().key(key) {
+                    effects.push(Effect::Key(key));
+                }
+            }
+            Input::Wheel(wheel) => effects.push(Effect::Wheel(wheel)),
+        }
+    }
+
+    /// `from` sent input though this PC isn't active: it is behind. Once per activation,
+    /// tell it what this PC holds, or that this PC is paused.
+    fn not_active(&mut self, from: Fingerprint, effects: &mut Vec<Effect>) {
+        if !self.told.insert(from) {
+            return;
+        }
+        if self.paused {
+            effects.push(Effect::Send {
+                to: from,
+                input: Input::Paused(true),
+            });
+            return;
+        }
+        match (self.active, self.stamp) {
+            (Some(pc), Some(stamp)) => effects.push(Effect::Send {
+                to: from,
+                input: Input::Active(Activation {
+                    pc,
+                    at: None,
+                    stamp,
+                }),
+            }),
+            // This PC never heard of an activation, so the sender's isn't one it missed: it
+            // came here before this PC's session with it opened again. It stops.
+            _ => effects.push(Effect::Send {
+                to: from,
+                input: Input::Leave,
+            }),
+        }
+    }
+
+    /// `from`, the active PC, stops being active; from any other PC, it stops sending input
+    /// here. Either way nothing it pressed here stays held.
+    fn left(&mut self, from: Fingerprint, effects: &mut Vec<Effect>) {
+        match self.holder {
+            Holder::Away { peer, from: home } if peer == from => self.come_home(home, effects),
+            _ => self.release_from(from, effects),
+        }
+    }
+
+    /// While active, a peer's mouse moved the pointer.
+    fn peer_motion(&mut self, motion: PointerMotion, effects: &mut Vec<Effect>) {
         let Some(pc) = self.layout.pc(&self.me) else {
             return;
         };
+        let at = self
+            .last_at
+            .unwrap_or_else(|| self.onto_own(self.home_point()));
         let to = Position {
             x: at.x.saturating_add(motion.dx),
             y: at.y.saturating_add(motion.dy),
         };
         if on(pc.monitors(), to) {
-            self.holder = Holder::Controlled { by, at: to };
+            self.last_at = Some(to);
             self.move_to(to, effects);
             return;
         }
+        // Past this PC's edge: onto another PC there, that one is active now.
         let x = i64::from(to.x) + i64::from(pc.offset().x);
         let y = i64::from(to.y) + i64::from(pc.offset().y);
-        if self.layout.locate(x, y).is_some_and(|m| m.pc != self.me) {
-            // Past this PC's edge onto another PC: the controller decides where it goes.
-            effects.push(Effect::Send {
-                to: by,
-                input: Input::Leave(to),
-            });
-            self.stop_being_controlled(true, effects);
+        let stop = clamp_into(pc.monitors(), at, to);
+        if let Some(found) = self.layout.locate(x, y)
+            && found.pc != self.me
+            && self.can_enter(found.pc)
+            && let Some(target) = self.layout.pc(&found.pc)
+            && let (Ok(tx), Ok(ty)) = (
+                i32::try_from(x - i64::from(target.offset().x)),
+                i32::try_from(y - i64::from(target.offset().y)),
+            )
+        {
+            if let Some(stop) = stop {
+                self.last_at = Some(stop);
+            }
+            self.make_active(found.pc, Some(Position { x: tx, y: ty }), effects);
             return;
         }
         // Past an edge with nothing beyond: the pointer stops there.
-        if let Some(stop) = clamp_into(pc.monitors(), at, to)
+        if let Some(stop) = stop
             && stop != at
         {
-            self.holder = Holder::Controlled { by, at: stop };
+            self.last_at = Some(stop);
             self.move_to(stop, effects);
         }
-    }
-
-    /// The peer's pointer leaves this PC; with `hide`, the pointer it leaves behind is
-    /// hidden where it stands until it moves.
-    fn stop_being_controlled(&mut self, hide: bool, effects: &mut Vec<Effect>) {
-        effects.push(Effect::ReleaseInjected);
-        self.left_behind = match self.holder {
-            Holder::Controlled { at, .. } if hide => Some(at),
-            _ => None,
-        };
-        self.holder = Holder::Here;
-        self.last_at = None;
-        effects.push(Effect::ApplyVisibility);
     }
 
     // ---- Sessions and the layout --------------------------------------------------------
@@ -676,6 +818,10 @@ impl Crossing {
     /// A session with `peer` opened. If one was already open, it was replaced and the peer
     /// starts afresh, so whatever this PC had with it is reset.
     pub fn connected(&mut self, peer: Fingerprint, effects: &mut Vec<Effect>) {
+        if peer == self.me {
+            return;
+        }
+        let was_empty = self.connected.is_empty();
         self.reset(peer, effects);
         self.connected.insert(peer);
         // A new session starts unpaused on both sides.
@@ -686,92 +832,96 @@ impl Crossing {
                 input: Input::Paused(true),
             });
         }
+        if let (Some(pc), Some(stamp)) = (self.active, self.stamp) {
+            effects.push(Effect::Send {
+                to: peer,
+                input: Input::Current(Activation {
+                    pc,
+                    at: None,
+                    stamp,
+                }),
+            });
+        }
+        if was_empty && self.is_active() {
+            effects.push(Effect::ApplyVisibility);
+        }
     }
 
-    /// The session with `peer` closed. If this PC was away at it the pointer comes home where
-    /// it left; if it controlled this PC, everything it pressed is released.
+    /// The session with `peer` closed. If this PC's input went to it, it comes home where
+    /// it left; whatever `peer` pressed here is released.
     pub fn disconnected(&mut self, peer: Fingerprint, effects: &mut Vec<Effect>) {
         self.connected.remove(&peer);
         self.paused_peers.remove(&peer);
+        self.told.remove(&peer);
         self.reset(peer, effects);
+        if self.connected.is_empty() && self.is_active() {
+            effects.push(Effect::ApplyVisibility);
+        }
     }
 
     fn reset(&mut self, peer: Fingerprint, effects: &mut Vec<Effect>) {
         match self.holder {
             Holder::Away { peer: p, from } if p == peer => self.come_home(from, effects),
-            Holder::Controlled { by, .. } if by == peer => {
-                self.stop_being_controlled(true, effects);
-            }
-            _ => {}
+            _ => self.release_from(peer, effects),
         }
     }
 
-    /// Follows `layout` from now on. If this PC is away at a PC the layout no longer has, the
-    /// pointer comes home; if it is controlled and its pointer is off its monitors now, it
+    /// Follows `layout` from now on. If this PC's input goes to a PC the layout no longer
+    /// has, it comes home; if this PC is active and its pointer is off its monitors now, it
     /// moves onto the nearest one.
     pub fn set_layout(&mut self, layout: Layout, effects: &mut Vec<Effect>) {
         self.layout = layout;
         match self.holder {
             Holder::Away { peer, from } if self.layout.pc(&peer).is_none() => {
-                effects.push(Effect::Send {
-                    to: peer,
-                    input: Input::Leave(self.home_point()),
-                });
                 self.come_home(from, effects);
             }
-            Holder::Controlled { by, at } => {
-                let onto = self.onto_own(at);
-                if onto != at {
-                    self.holder = Holder::Controlled { by, at: onto };
-                    self.move_to(onto, effects);
+            Holder::Here => {
+                if let Some(at) = self.last_at {
+                    let onto = self.onto_own(at);
+                    if onto != at {
+                        self.last_at = Some(onto);
+                        self.move_to(onto, effects);
+                    }
                 }
             }
-            _ => {}
+            Holder::Away { .. } => {}
         }
     }
 
-    /// Takes the pointer home without crossing, as when JControl stops: a peer this PC is
-    /// away at, or controlled by, is told with [`Input::Leave`], and either way the pointer
-    /// ends up this PC's own.
+    /// Takes this PC's mouse and keyboard back to work on their own, as when JControl stops
+    /// or pauses: whatever this PC pressed on the active PC comes up there, and if this PC
+    /// was the active one, every connected peer is told with [`Input::Leave`], so each works
+    /// on its own.
     pub fn come_home_now(&mut self, effects: &mut Vec<Effect>) {
         match self.holder {
+            Holder::Away { from, .. } => self.come_home(from, effects),
+            Holder::Here if self.active == Some(self.me) => {
+                for to in self.peers_sorted() {
+                    effects.push(Effect::Send {
+                        to,
+                        input: Input::Leave,
+                    });
+                }
+                self.release_injected(effects);
+                effects.push(Effect::ApplyVisibility);
+            }
             Holder::Here => {}
-            Holder::Away { peer, from } => {
-                effects.push(Effect::Send {
-                    to: peer,
-                    input: Input::Leave(self.home_point()),
-                });
-                self.come_home(from, effects);
-            }
-            Holder::Controlled { by, at } => {
-                // The point maps onto this PC, the one that sent it, which sends the
-                // controller's pointer home where it left.
-                effects.push(Effect::Send {
-                    to: by,
-                    input: Input::Leave(at),
-                });
-                self.stop_being_controlled(false, effects);
-            }
         }
     }
 
     /// Pauses sharing on this PC, or resumes it ([module docs](self)). Pausing takes the
-    /// pointer home as [`Crossing::come_home_now`] does; either way every connected peer is
+    /// input home as [`Crossing::come_home_now`] does; either way every connected peer is
     /// told. Setting what already holds does nothing.
     pub fn set_paused(&mut self, paused: bool, effects: &mut Vec<Effect>) {
         if self.paused == paused {
             return;
         }
-        self.paused = paused;
         if paused {
-            if self.left_behind.take().is_some() {
-                effects.push(Effect::ApplyVisibility);
-            }
             self.come_home_now(effects);
         }
-        let mut peers: Vec<Fingerprint> = self.connected.iter().copied().collect();
-        peers.sort_by_key(|p| p.0);
-        for to in peers {
+        self.paused = paused;
+        effects.push(Effect::ApplyVisibility);
+        for to in self.peers_sorted() {
             effects.push(Effect::Send {
                 to,
                 input: Input::Paused(paused),
@@ -779,14 +929,16 @@ impl Crossing {
         }
     }
 
-    /// `from` paused sharing, or resumed it. Its own pause sends any pointer of this PC's
-    /// home with an [`Input::Leave`], so only whether it may be entered changes here.
-    fn peer_paused(&mut self, from: Fingerprint, paused: bool) {
-        if !self.connected.contains(&from) {
-            return;
-        }
+    /// `from` paused sharing, or resumed it. If this PC's input went to it, it comes home.
+    fn peer_paused(&mut self, from: Fingerprint, paused: bool, effects: &mut Vec<Effect>) {
         if paused {
             self.paused_peers.insert(from);
+            if let Holder::Away { peer, from: home } = self.holder
+                && peer == from
+            {
+                self.come_home(home, effects);
+            }
+            self.release_from(from, effects);
         } else {
             self.paused_peers.remove(&from);
         }
@@ -794,9 +946,16 @@ impl Crossing {
 
     // ---- Helpers ------------------------------------------------------------------------
 
-    /// Whether this PC may hand its pointer to `peer`: a session is open and it hasn't paused.
+    /// Whether this PC may send its input to `peer`: a session is open and it hasn't paused.
     fn can_enter(&self, peer: Fingerprint) -> bool {
         self.connected.contains(&peer) && !self.paused_peers.contains(&peer)
+    }
+
+    /// The connected peers, in a fixed order.
+    fn peers_sorted(&self) -> Vec<Fingerprint> {
+        let mut peers: Vec<Fingerprint> = self.connected.iter().copied().collect();
+        peers.sort_by_key(|p| p.0);
+        peers
     }
 
     fn move_to(&mut self, at: Position, effects: &mut Vec<Effect>) {
@@ -833,8 +992,7 @@ impl Crossing {
             .unwrap_or(at)
     }
 
-    /// A point on this PC's own desktop, for a [`Input::Leave`] whose position nobody uses
-    /// but which, if mapped, lands on this PC, so it can only ever send a pointer home.
+    /// A point on this PC's own desktop, for when nothing says where its pointer is.
     fn home_point(&self) -> Position {
         self.layout
             .pc(&self.me)

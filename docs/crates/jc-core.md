@@ -160,10 +160,11 @@ agents' machines, and
 its tag secret (`agent_tag_secret_of`, from the link's keying material with
 `AGENT_TAG_CONTEXT`) goes into the advert's tags, kept until no paired agent uses that
 machine. The platform traits are in `src/platform/`, and the platform crates implement them:
-`InputCapture` reports the local mouse and keyboard, and swallows them and hides the local
-pointer while the pointer is on another PC, reporting `CaptureLost` when the system ends the
-swallowing by itself; `InputInject` plays a peer's input and keeps the
-pointer shown while a peer controls this PC, so the pointer is never hidden on the PC it
+`InputCapture` reports the local mouse and keyboard (the local mouse's moves as `PointerAt`,
+software's as `InjectedAt`), and swallows them and hides the local pointer while the pointer
+is on another PC, reporting `CaptureLost` when the system ends the swallowing by itself;
+`InputInject` plays a peer's input and keeps the pointer shown while this PC is active with
+peers connected, so the pointer is never hidden on the PC it
 is on; `Clipboard` reads and writes text and PNG
 images, and copied files as local paths (`read_files` and `write_files`, which answer
 none and unsupported until a platform implements them), and reports the user's copies,
@@ -195,33 +196,35 @@ every PC before the user's first edit, goes right of the ones before it, snapped
 serde shape so a message change never reshapes the file; `PairingStore::set_layout` saves
 it.
 
-Edge crossing is in `src/crossing/`: `Crossing` is each PC's state machine, with no I/O. It
-takes the local mouse and keyboard, a peer's `Input` messages, sessions opening and closing,
-and layout changes, and answers with `Effect`s in order. Its `Holder` says who has the
-pointer: `Here` (local), `Away` (this PC's devices drive a peer) or `Controlled` (a peer's
-devices drive this PC). The local pointer crosses when it pushes past an edge where
-`Layout::cross` finds a connected peer's monitor: keys and buttons held locally are released
-first, then input is swallowed and the peer gets `Enter`. While away, motion, buttons, wheel
-and keys go to the peer, an `Up` only for a `Down` that went. A controlled PC keeps the
-pointer's position itself, injects absolute moves, and at its own edge sends `Leave` with the
-point past the edge, releasing everything it injected; the controller maps that point through
-the layout: home, onto a third connected PC, or, if it lands nowhere, home where it left.
-`Leave` from the PC controlling this one means it took its pointer back. An `Enter` always
-wins, so two PCs crossing into each other at once both end at home. A session that closes or
-is replaced resets what this PC had with that peer: away, the pointer comes home; controlled,
-everything injected is released ([R-INPUT-001](../RULES.md#R-INPUT-001)). A `CaptureLost`
-while away means the local pointer is already local again, so the peer gets `Leave` and the
-pointer comes home where it left (issue #37). `set_paused` pauses this PC: the pointer comes
-home as on a quit (away: the peer gets `Leave`; controlled: the controller does, and
-everything injected is released), every connected peer gets `Paused`, and the local pointer
-is still followed but crosses nothing, so no position from before the pause, or queued
-before it, crosses afterwards. A peer that said it paused is never entered, by a push or a
-hand-back through a third PC, until it resumes or its session ends; an `Enter` that reaches a
-paused PC anyway is answered with `Leave`, which sends that pointer home. Pointer visibility
-(`Visibility`) is each PC's own, from its `Holder` alone: hidden only while away, forced shown
-while controlled, the OS's own rule while at home; no message hides or shows a pointer. Moves
-this PC injected are remembered so their echo from the capture never counts as a push at an
-edge. While away at a peer of the other kind, one of the two a Mac
+Edge crossing is in `src/crossing/`: `Crossing` is each PC's state machine, with no I/O
+([ADR-0031](../adr/0031-one-shared-pointer.md)). It takes the local mouse and keyboard, a
+peer's `Input` messages, sessions opening and closing, and layout changes, and answers with
+`Effect`s in order. Every connected PC keeps the same view of which PC is active, the one
+the pointer is on, and every other PC's mouse and keyboard drive it. Its `Holder` says where
+this PC's own input goes: `Here` (local: this PC is active, or on its own for now) or `Away`
+(swallowed and sent to the active PC, an `Up` only for a `Down` that went). The active PC
+plays every peer's motion, buttons, wheel and keys, keeping the pointer's position itself
+from its own mouse's `PointerAt` and the peers' motion. When the pointer pushes past an edge
+where `Layout::cross` (or, for a peer's motion, `Layout::locate`) finds a connected,
+unpaused peer's monitor, keys and buttons held here are released first, and that peer is
+made active: `Active` goes to every connected PC with a stamp, one more than the highest
+count seen, with the maker as the tie-break. A PC takes and passes on only a later stamp
+than its own, so every PC ends with the same latest activation; one that gets input while
+not active answers once per activation with the one it holds, and a session opening sends
+`Current`, which an active or away PC acts on and one on its own only records. A PC whose
+input stops going to a PC sends there the `Up` of every `Down` it sent; the active PC
+releases what each peer pressed when that peer's session ends, and everything when it stops
+being active ([R-INPUT-001](../RULES.md#R-INPUT-001)). `Ctrl+Alt+Esc` (`HOME_KEY`) on any
+keyboard makes its PC active. A `CaptureLost` while away, a session with the active PC
+ending, a layout without it, or its `Leave` (sent by an active PC that quits or pauses)
+leaves this PC on its own, at home where its pointer left. `set_paused` pauses this PC: it
+goes on its own as on a quit, every connected peer gets `Paused`, and it crosses nothing
+and is made active by nobody until it resumes; an `Active` naming it is answered with
+`Paused`. A peer that said it paused is never made active, and input going to it comes
+home. Moves software made (`InjectedAt`) never cross, and the echoes of this PC's own moves
+are remembered so they never move the pointer back. Pointer visibility (`Visibility`) is
+each PC's own: hidden and swallowed while away, the OS's own rule while here, but kept shown
+on the active PC while a peer is connected; no message hides or shows a pointer. While away at a peer of the other kind, one of the two a Mac
 ([ADR-0028](../adr/0028-macos-preview-download.md)), keys going to it swap Command (the `Win` key's
 scan code) and Ctrl, left with left and right with right, unless that peer's switch is off
 (`crossing::swap`; `set_peer_platform`, `set_command_ctrl_swap`). The PC typing swaps, the

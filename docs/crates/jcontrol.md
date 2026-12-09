@@ -217,10 +217,11 @@ depends_on = ["ADR-0014", "ADR-0027", "ADR-0025"]
     wired for the desktop, or capture can't start, input sharing is off, and with it the
     Layout page, and pairing still runs.
     `clipboard.rs` runs `jc-core`'s clipboard sync on the OS clipboard, on a thread of its
-    own since an image's conversion can take a while. A copy goes to the PC this mouse
-    drives, or to the PC driving this one: it follows `Enter` and `Leave` both ways,
-    watching the ones the input wiring sends through the link it hands `input.rs`. A copy
-    made before crossing goes once the pointer crosses. Each copy is sent from a task per
+    own since an image's conversion can take a while. A copy goes to the active PC while
+    this PC's input drives it, or, while this PC is active, to the PC that made it so: it
+    follows the latest `Active`, and `Leave`, both ways, watching the ones the input wiring
+    sends through the link it hands `input.rs`. A copy made before crossing goes once the
+    pointer crosses. Each copy is sent from a task per
     peer one frame every 8 ms (about 8 MiB/s), so input on the same control stream waits
     behind at most one 64 KiB chunk; a newer copy replaces one still being sent. Without a
     clipboard backend, clipboard sharing is off and the rest runs. `for_agents` hands the

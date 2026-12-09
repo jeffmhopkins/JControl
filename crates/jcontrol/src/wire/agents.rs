@@ -461,7 +461,7 @@ pub(crate) fn user_input(event: &CapturedEvent) {
         match event {
             // Each position goes on its own, so the service thread can match it against the
             // agent's moves; an unbounded std channel never waits.
-            CapturedEvent::PointerAt(at) => {
+            CapturedEvent::PointerAt(at) | CapturedEvent::InjectedAt(at) => {
                 let _ = notes.send(Note::Pointer(*at));
             }
             CapturedEvent::CaptureLost => {}
@@ -491,7 +491,7 @@ impl AgentWire {
             Event::Received {
                 message:
                     Message::Input(
-                        Input::Enter(_)
+                        Input::Active(_)
                         | Input::Motion(_)
                         | Input::Button(_)
                         | Input::Wheel(_)

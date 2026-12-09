@@ -77,7 +77,8 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   release, Fn is left out, a wheel turns by lines and a touchpad by pixels at ten to a
   line, and the local pointer is reported in desktop pixels through `position.rs`'s
   `pixel_of`, the way back from injection's `point_of`. Events posted by software, ours
-  included, pass and only report the pointer. Swallowing moves the pointer to the centre
+  included, pass and only report the pointer, as `InjectedAt`, which never crosses an
+  edge. Swallowing moves the pointer to the centre
   of the main display and holds it there (`CGAssociateMouseAndMouseCursorPosition`), so
   the Dock and hot corners stay quiet; motion is read from each event's deltas, scaled by
   that display's pixels per point, the parts of a pixel kept for the next move. Giving

@@ -3,9 +3,11 @@
 //!
 //! - **Which peer.** [`Active`] follows the crossing from the input messages, both the ones
 //!   this PC sends (seen through [`Watched`], the link the input wiring sends on) and the
-//!   ones it receives: an `Enter` makes its peer active, a `Leave` or a session's end with
-//!   that peer makes none active. So a copy made here goes to the PC this mouse drives, or
-//!   to the PC driving this one; a copy made before crossing goes once the pointer crosses.
+//!   ones it receives: an `Active` naming a peer makes that peer the one, an `Active`
+//!   naming this PC makes the PC that sent the pointer here the one, and a `Leave` or a
+//!   session's end with that peer makes none. So a copy made here goes to the PC this
+//!   mouse drives, or to the PC that handed the pointer here; a copy made before crossing
+//!   goes once the pointer crosses.
 //! - **One thread.** The sync and the clipboard live on the `jc-clipboard-sync` thread: a
 //!   read or write can take a while (an image converted to or from PNG), and must not hold
 //!   a runtime worker the sessions need. Notes reach it in order on one channel.
@@ -45,7 +47,7 @@ use std::sync::mpsc::{self as std_mpsc, Receiver, Sender};
 use std::time::Duration;
 
 use jc_core::clipboard::{ClipboardSync, Outgoing, SyncError};
-use jc_core::msg::{Clipboard as ClipboardMessage, Input, Message, Monitors};
+use jc_core::msg::{Activation, Clipboard as ClipboardMessage, Input, Message, Monitors, Stamp};
 use jc_core::pairing::PairingStore;
 use jc_core::platform::{Clipboard, ClipboardChanged, ClipboardContent, PlatformError, sink};
 use jc_core::session::input::InputLink;
@@ -86,40 +88,76 @@ impl ClipboardLink for Peers {
     }
 }
 
-/// The peer this PC's copies go to, followed from the crossing's messages.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Active(Option<Fingerprint>);
+/// The peer this PC's copies go to, followed from the crossing's messages: the active PC
+/// while this PC's input goes to it, or, while this PC is the active one, the PC that last
+/// made it active. Only an activation later than the last one it saw counts, as in the
+/// crossing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Active {
+    me: Fingerprint,
+    peer: Option<Fingerprint>,
+    stamp: Option<Stamp>,
+}
 
 impl Active {
-    /// This PC sent `input` to `to`: an `Enter` hands it the pointer, a `Leave` hands the
-    /// pointer back to it. Returns the new active peer when it changed.
+    /// Nobody active yet, on the PC `me`.
+    pub(crate) const fn new(me: Fingerprint) -> Self {
+        Self {
+            me,
+            peer: None,
+            stamp: None,
+        }
+    }
+
+    /// The peer this PC's copies go to now.
+    pub(crate) const fn peer(&self) -> Option<Fingerprint> {
+        self.peer
+    }
+
+    /// This PC sent `input` to `to`. Returns the new active peer when it changed.
     pub(crate) fn sent(&mut self, to: Fingerprint, input: &Input) -> Option<Option<Fingerprint>> {
         match input {
-            Input::Enter(_) => self.set(Some(to)),
-            Input::Leave(_) => self.ended(to),
+            Input::Active(activation) => self.activation(activation),
+            // This PC, active, stops being so: the copies stop going to that peer.
+            Input::Leave => self.ended(to),
             _ => None,
         }
     }
 
-    /// This PC received `input` from `from`: an `Enter` means `from` drives this PC, a
-    /// `Leave` that the pointer came home from it. Returns the new active peer when it
-    /// changed.
+    /// This PC received `input` from `from`. Returns the new active peer when it changed.
     pub(crate) fn received(
         &mut self,
         from: Fingerprint,
         input: &Input,
     ) -> Option<Option<Fingerprint>> {
         match input {
-            Input::Enter(_) => self.set(Some(from)),
-            Input::Leave(_) => self.ended(from),
+            Input::Active(activation) => self.activation(activation),
+            // The active PC stopped being active.
+            Input::Leave => self.ended(from),
             _ => None,
+        }
+    }
+
+    /// An activation sent or heard: a later one sets the peer.
+    fn activation(&mut self, activation: &Activation) -> Option<Option<Fingerprint>> {
+        if self.stamp.is_some_and(|seen| seen >= activation.stamp) {
+            return None;
+        }
+        self.stamp = Some(activation.stamp);
+        if activation.pc != self.me {
+            self.set(Some(activation.pc))
+        } else if activation.stamp.by != self.me {
+            self.set(Some(activation.stamp.by))
+        } else {
+            // This PC took the pointer itself: the copies keep going where they went.
+            None
         }
     }
 
     /// The crossing with `peer` ended, or its session did. Returns the new active peer when
     /// it changed.
     pub(crate) fn ended(&mut self, peer: Fingerprint) -> Option<Option<Fingerprint>> {
-        if self.0 == Some(peer) {
+        if self.peer == Some(peer) {
             self.set(None)
         } else {
             None
@@ -127,8 +165,8 @@ impl Active {
     }
 
     fn set(&mut self, peer: Option<Fingerprint>) -> Option<Option<Fingerprint>> {
-        (self.0 != peer).then(|| {
-            self.0 = peer;
+        (self.peer != peer).then(|| {
+            self.peer = peer;
             peer
         })
     }
@@ -195,7 +233,7 @@ pub(crate) fn watched(peers: &Peers, clipboard: Option<&ClipboardWire>) -> Watch
 
 impl<L: InputLink> InputLink for Watched<L> {
     async fn send(&self, to: Fingerprint, input: Input) {
-        if matches!(input, Input::Enter(_) | Input::Leave(_))
+        if matches!(input, Input::Active(_) | Input::Leave)
             && let Some(notes) = &self.notes
         {
             // A stopped clipboard has nothing left to do with it.
@@ -225,7 +263,7 @@ impl ClipboardWire {
         let note = match event {
             Event::Received {
                 from,
-                message: Message::Input(input @ (Input::Enter(_) | Input::Leave(_))),
+                message: Message::Input(input @ (Input::Active(_) | Input::Leave)),
             } => Note::Received {
                 from: *from,
                 input: *input,
@@ -319,8 +357,14 @@ impl jc_core::agents::AgentClipboard for AgentClipboardWriter {
 /// Starts clipboard sharing on this OS's clipboard and `peers`, or says why it is off.
 /// Pairing and input sharing run either way.
 pub(crate) fn start_os(peers: &Peers) -> Option<ClipboardWire> {
-    let started = crate::platform::clipboard()
-        .and_then(|clipboard| start(clipboard, peers.store().clone(), peers.clone()));
+    let started = crate::platform::clipboard().and_then(|clipboard| {
+        start(
+            peers.fingerprint(),
+            clipboard,
+            peers.store().clone(),
+            peers.clone(),
+        )
+    });
     match started {
         Ok(wire) => Some(wire),
         Err(e) => {
@@ -330,7 +374,8 @@ pub(crate) fn start_os(peers: &Peers) -> Option<ClipboardWire> {
     }
 }
 
-/// Shares `clipboard` with the PCs paired in `store`, sending through `link`. Must be
+/// Shares the clipboard of the PC `me`, `clipboard`, with the PCs paired in `store`,
+/// sending through `link`. Must be
 /// called inside a tokio runtime, which runs the paced sends.
 ///
 /// # Errors
@@ -338,6 +383,7 @@ pub(crate) fn start_os(peers: &Peers) -> Option<ClipboardWire> {
 /// [`Clipboard::watch`]'s, and [`PlatformError::Os`] outside a runtime or when a thread
 /// can't start.
 pub(crate) fn start<C, L>(
+    me: Fingerprint,
     mut clipboard: C,
     store: Arc<PairingStore>,
     link: L,
@@ -371,7 +417,7 @@ where
         })?;
     let sync = SyncThread {
         sync: ClipboardSync::new(clipboard, store),
-        active: Active::default(),
+        active: Active::new(me),
         link,
         runtime,
         senders: HashMap::new(),
@@ -546,7 +592,7 @@ impl<C: Clipboard, L: ClipboardLink> SyncThread<C, L> {
             }
             self.sync.set_active(None)
         } else {
-            self.sync.set_active(self.active.0)
+            self.sync.set_active(self.active.peer())
         }
     }
 
@@ -638,8 +684,19 @@ mod tests {
     const C: Fingerprint = Fingerprint([0xC; 32]);
     const STRANGER: Fingerprint = Fingerprint([0xE; 32]);
 
-    const ENTER: Input = Input::Enter(Position { x: 0, y: 500 });
-    const LEAVE: Input = Input::Leave(Position { x: 0, y: 500 });
+    /// A's pointer crosses onto B: B is active.
+    const ENTER: Input = activation(B, A, 1);
+    /// B, active, stops being so.
+    const LEAVE: Input = Input::Leave;
+
+    /// `by`'s `seq`th activation, of `pc`.
+    const fn activation(pc: Fingerprint, by: Fingerprint, seq: u64) -> Input {
+        Input::Active(Activation {
+            pc,
+            at: Some(Position { x: 0, y: 500 }),
+            stamp: Stamp { seq, by },
+        })
+    }
 
     /// A store with `peers` paired.
     fn store(peers: &[Fingerprint]) -> Arc<PairingStore> {
@@ -723,7 +780,7 @@ mod tests {
             from: me,
             sent: net.clone(),
         };
-        let wire = start(clipboard.clone(), store(peers), link.clone()).expect("starts");
+        let wire = start(me, clipboard.clone(), store(peers), link.clone()).expect("starts");
         let input = Watched {
             link,
             notes: Some(wire.notes.clone()),
@@ -778,10 +835,10 @@ mod tests {
 
     #[test]
     fn the_active_peer_follows_the_crossing_both_ways() {
-        let mut active = Active::default();
-        // This PC's pointer enters B, then comes home when B sends Leave.
+        // On A: A's pointer crosses onto B, then B hands it back.
+        let mut active = Active::new(A);
         assert_eq!(active.sent(B, &ENTER), Some(Some(B)));
-        assert_eq!(active.sent(B, &ENTER), None, "no change, nothing to do");
+        assert_eq!(active.sent(C, &ENTER), None, "told to C too: no change");
         assert_eq!(
             active.sent(
                 B,
@@ -789,16 +846,23 @@ mod tests {
             ),
             None
         );
-        assert_eq!(active.received(B, &LEAVE), Some(None));
-        // C drives this PC, then the pointer goes back across to C.
-        assert_eq!(active.received(C, &ENTER), Some(Some(C)));
-        assert_eq!(active.sent(C, &LEAVE), Some(None));
-        // A Leave or a session ending with another PC changes nothing.
-        assert_eq!(active.sent(B, &ENTER), Some(Some(B)));
-        assert_eq!(active.received(C, &LEAVE), None);
+        assert_eq!(active.received(B, &activation(A, B, 2)), None, "still B");
+        // An older activation, heard late, changes nothing.
+        assert_eq!(active.received(C, &activation(C, C, 1)), None);
+        // B makes C active: copies go to C.
+        assert_eq!(active.received(B, &activation(C, B, 3)), Some(Some(C)));
+        // C's user takes the pointer to A with the home key... then A's own home key.
+        assert_eq!(active.received(C, &activation(A, C, 4)), None);
+        assert_eq!(active.sent(C, &activation(A, A, 5)), None);
+        // C leaves: none.
+        assert_eq!(active.received(B, &LEAVE), None);
+        assert_eq!(active.received(C, &LEAVE), Some(None));
         assert_eq!(active.ended(C), None);
-        assert_eq!(active.ended(B), Some(None));
-        assert_eq!(active, Active::default());
+        // On B: A makes B active; B's copies go to A until A's session ends.
+        let mut active = Active::new(B);
+        assert_eq!(active.received(A, &ENTER), Some(Some(A)));
+        assert_eq!(active.ended(A), Some(None));
+        assert_eq!(active.peer(), None);
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1075,6 +1139,7 @@ mod tests {
 
         let a_clip = FilesClipboard::default();
         let a_wire = start(
+            A,
             a_clip.clone(),
             store(&[B]),
             Net {
@@ -1087,6 +1152,7 @@ mod tests {
         a_wire.notes.send(Note::Files(a_files)).expect("sends");
         let b_clip = FilesClipboard::default();
         let b_wire = start(
+            B,
             b_clip.clone(),
             store(&[A]),
             Net {
@@ -1202,7 +1268,7 @@ mod tests {
         std::fs::write(&path, b"lots").expect("writes");
         let a_clip = FilesClipboard::default();
         let a_wire =
-            start(a_clip.clone(), store(&[B]), Net { from: A, sent: net }).expect("starts");
+            start(A, a_clip.clone(), store(&[B]), Net { from: A, sent: net }).expect("starts");
         let (a_files, mut a_sent) = ClipboardFiles::recording();
         a_wire.notes.send(Note::Files(a_files)).expect("sends");
         a_wire
@@ -1240,6 +1306,7 @@ mod tests {
         std::fs::write(&paths[1], b"three").expect("writes");
         let a_clip = FilesClipboard::default();
         let a_wire = start(
+            A,
             a_clip.clone(),
             store(&[B]),
             Net {
@@ -1250,7 +1317,7 @@ mod tests {
         .expect("starts");
         let b_clip = FilesClipboard::default();
         let b_wire =
-            start(b_clip.clone(), store(&[A]), Net { from: B, sent: net }).expect("starts");
+            start(B, b_clip.clone(), store(&[A]), Net { from: B, sent: net }).expect("starts");
         let (b_files, mut b_sent) = ClipboardFiles::recording();
         b_wire.notes.send(Note::Files(b_files)).expect("sends");
         a_wire
@@ -1333,7 +1400,7 @@ mod tests {
             .set_len(jc_core::msg::MAX_CLIPBOARD_FILES_LEN + 1)
             .expect("sized");
         let clip = FilesClipboard::default();
-        let a = start(clip.clone(), store(&[B]), Net { from: A, sent: net }).expect("starts");
+        let a = start(A, clip.clone(), store(&[B]), Net { from: A, sent: net }).expect("starts");
         let (heard, mut hearing) = mpsc::unbounded_channel();
         a.on_files_too_large(move |too_large| {
             let _ = heard.send(too_large);
@@ -1362,7 +1429,7 @@ mod tests {
         let (net, _wire) = mpsc::unbounded_channel();
         let b_clip = FilesClipboard::default();
         let b_wire =
-            start(b_clip.clone(), store(&[A]), Net { from: B, sent: net }).expect("starts");
+            start(B, b_clip.clone(), store(&[A]), Net { from: B, sent: net }).expect("starts");
         b_wire.set_paused(true);
         b_wire
             .notes

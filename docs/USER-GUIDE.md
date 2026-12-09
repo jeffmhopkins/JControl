@@ -194,9 +194,11 @@ depends_on = ["CRATE-JCONTROL#overview"]
 -->
 
 - **Mouse and keyboard.** Push the pointer off a crossing edge. The keyboard follows the
-  pointer. Push it back across the same edge to return. If the pointer is ever stuck on
-  another PC, press `Ctrl+Alt+Esc` on the keyboard it left from: the pointer comes straight
-  home.
+  pointer. Push it back across the same edge to return. There is one pointer for all your
+  PCs: every mouse and keyboard plugged into any of them moves and types on the PC the
+  pointer is on, so you can unplug a mouse or keyboard, plug it into another PC, or use
+  several at once, and each still works wherever the pointer is. If the pointer is ever
+  stuck, press `Ctrl+Alt+Esc` on any keyboard: the pointer comes to that keyboard's PC.
 - **Clipboard.** Copy text or an image on one PC and paste it on the PC you move to.
   Copied files work too: copy them in Explorer, move to the other PC and paste with
   `Ctrl+V`. They are sent into that PC's landing folder as soon as you move there (they show
@@ -220,7 +222,8 @@ depends_on = ["CRATE-JCONTROL#overview"]
 - **Tray icon.** Left click opens the window. Right click shows each paired PC and whether
   it's connected, **Pause sharing**, **Make discoverable**, **Settings…**, **Check for
   updates…** ([Update](#update)) and **Quit JControl**. **Pause sharing** keeps your mouse and keyboard on this PC: the pointer no
-  longer crosses at the edges, and if it was on another PC it comes back. Copies made on this
+  longer crosses at the edges, if it was on another PC it comes back, and the other PCs'
+  mice and keyboards stop driving this one. Copies made on this
   PC stay here until you resume, and copies from your other PCs aren't pasted here. Your
   other PCs' mouse can't cross onto it either: their pointer stops at its edge. The menu then
   says **Sharing paused** and ticks **Pause sharing**, and the settings window shows a

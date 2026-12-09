@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:d8ef074a4aec32a3", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:f36ef21af1310e7e", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
+stamp = { hash = "b3:8cc465f4ba490b9f", by = "agent:builder", note = "Re-read the crate table against the crossing rework: jc-proto still owns messages and PROTOCOL_VERSION, jc-core edge crossing; nothing in the table changes" }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -112,22 +112,22 @@ stamp = { hash = "b3:306e60593852f3ed", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:bbe33d7b2aec7364", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:7576083d86d2ecde", by = "agent:builder", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations, and the review notes on X11 without a compositor and the Alt tap; nothing this section says changed" }
+stamp = { hash = "b3:156f9092d8385e98", by = "agent:builder", note = "Re-read the crate table against the crossing rework: jc-proto still owns messages and PROTOCOL_VERSION, jc-core edge crossing; nothing in the table changes" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
-stamp = { hash = "b3:6bebd0a70cb06993", by = "agent:docs-staleness", note = "Deps moved only in comment links (jcontrol overview's mockup refs, macos overview's spike ref); the component table's rows still hold" }
+stamp = { hash = "b3:fb8692de62c21465", by = "agent:builder", note = "Re-read the crate table against the crossing rework: jc-proto still owns messages and PROTOCOL_VERSION, jc-core edge crossing; nothing in the table changes" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:6ae3077b4b059c3b", by = "agent:builder", note = "Re-read the components table: jc-platform-windows' one-line role (input hooks and injection, capture, clipboard, drag, monitors) still holds; the change only reorders how the hiding window parks the pointer" }
+stamp = { hash = "b3:ad54bc9683c9728a", by = "agent:builder", note = "Re-read the crate table against the crossing rework: jc-proto still owns messages and PROTOCOL_VERSION, jc-core edge crossing; nothing in the table changes" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:4e8ee469fa79c01b", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
+stamp = { hash = "b3:2853f86f82407445", by = "agent:builder", note = "Re-read the crate table against the crossing rework: jc-proto still owns messages and PROTOCOL_VERSION, jc-core edge crossing; nothing in the table changes" }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Components table re-read: crate ownership and nevers unchanged by Mac Keychain store and folder paths" }
 
 ["ARCH#components"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
+stamp = { hash = "b3:bd2e82608f48b9d3", by = "agent:builder", note = "Re-read the crate table against the crossing rework: jc-proto still owns messages and PROTOCOL_VERSION, jc-core edge crossing; nothing in the table changes" }
 
 ["CLAUDE#commands"."body"]
 stamp = { hash = "b3:32f7c60931767b32", by = "agent:scale-batch", note = "The DOCS#tool table only changed the governance sentence and merge-main lockfile handling; the commands table now says merge-main resolves lockfile conflicts too, and every other row holds" }
@@ -169,7 +169,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:f36ef21af1310e7e", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
+stamp = { hash = "b3:8cc465f4ba490b9f", by = "agent:builder", note = "Rewrote the crossing paragraph for one shared pointer (ADR-0031: Active/Current/Leave, stamps, released Ups, home key on any keyboard, InjectedAt) and the InputCapture/InputInject line; re-read session::input and drag paragraphs, which still hold" }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -208,22 +208,22 @@ stamp = { hash = "b3:7ad35c2f01db1324", by = "agent:docs-staleness", note = "Hea
 stamp = { hash = "b3:91d599235439cb96", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/mod.rs"]
-stamp = { hash = "b3:c34ab91bf55024fc", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
+stamp = { hash = "b3:ddbbb5395989c9ed", by = "agent:builder", note = "Rewrote the crossing paragraph for one shared pointer (ADR-0031: Active/Current/Leave, stamps, released Ups, home key on any keyboard, InjectedAt) and the InputCapture/InputInject line; re-read session::input and drag paragraphs, which still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/swap.rs"]
 stamp = { hash = "b3:2a2ab46f9dc07f3f", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/tests.rs"]
-stamp = { hash = "b3:2d48e44b796d06d5", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
+stamp = { hash = "b3:5f6f6c7a98db4d63", by = "agent:builder", note = "Rewrote the crossing paragraph for one shared pointer (ADR-0031: Active/Current/Leave, stamps, released Ups, home key on any keyboard, InjectedAt) and the InputCapture/InputInject line; re-read session::input and drag paragraphs, which still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/mod.rs"]
-stamp = { hash = "b3:342da78e7b71faa6", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
+stamp = { hash = "b3:ebe8ddc029a41de0", by = "agent:builder", note = "Rewrote the crossing paragraph for one shared pointer (ADR-0031: Active/Current/Leave, stamps, released Ups, home key on any keyboard, InjectedAt) and the InputCapture/InputInject line; re-read session::input and drag paragraphs, which still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/send.rs"]
 stamp = { hash = "b3:a935ee003ad537ab", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/tests.rs"]
-stamp = { hash = "b3:10e8b154a48594cb", by = "agent:builder-M4-2", note = "Added a drag test for #59's CaptureLost while away (nothing carried after); the drag paragraph's 'pointer coming home before the release sends nothing' covers it; section holds." }
+stamp = { hash = "b3:8b8d6f465b84a2ca", by = "agent:builder", note = "Rewrote the crossing paragraph for one shared pointer (ADR-0031: Active/Current/Leave, stamps, released Ups, home key on any keyboard, InjectedAt) and the InputCapture/InputInject line; re-read session::input and drag paragraphs, which still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/mod.rs"]
 stamp = { hash = "b3:624c186cbd083fc7", by = "agent:builder-M2-9", note = "Re-read against layout/mod.rs and stored.rs: added Layout::arranged (arranged PCs at their places, snapping only on overlap with an earlier PC or meeting none; the rest by fingerprint), Layout::arrangement, the [layout] revision and editor, and PairingStore::set_layout" }
@@ -247,7 +247,7 @@ stamp = { hash = "b3:461f593c7303068d", by = "agent:m10-6-builder", note = "adde
 stamp = { hash = "b3:f3e304052a0a1194", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/capture.rs"]
-stamp = { hash = "b3:908cc040326b6843", by = "agent:builder", note = "Re-read: the left-behind pointer hiding is part of edge crossing and the InputCapture contract, both already listed as owned; nothing else changed" }
+stamp = { hash = "b3:1b021082f261d2c4", by = "agent:builder", note = "Rewrote the crossing paragraph for one shared pointer (ADR-0031: Active/Current/Leave, stamps, released Ups, home key on any keyboard, InjectedAt) and the InputCapture/InputInject line; re-read session::input and drag paragraphs, which still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/clipboard.rs"]
 stamp = { hash = "b3:3b39cfe160c1d614", by = "agent:builder-M3-4", note = "Re-read against M3-4: Clipboard trait gains read_files/write_files with default none/unsupported; new paragraph on file copies in ClipboardSync (list of names and sizes, take_files, expects_file, file_landed/file_failed, cancel on newer copy, limits). Rest unchanged." }
@@ -274,7 +274,7 @@ stamp = { hash = "b3:009195d027db3af4", by = "agent:docs-staleness", note = "Hea
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/input.rs"]
-stamp = { hash = "b3:bd7daf6678d9980c", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
+stamp = { hash = "b3:72b294eabc7ac3ab", by = "agent:builder", note = "Rewrote the crossing paragraph for one shared pointer (ADR-0031: Active/Current/Leave, stamps, released Ups, home key on any keyboard, InjectedAt) and the InputCapture/InputInject line; re-read session::input and drag paragraphs, which still hold" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/mod.rs"]
 stamp = { hash = "b3:73454b706f2fff9b", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
@@ -424,7 +424,7 @@ stamp = { hash = "b3:509b3b5826f40832", by = "agent:m10-6-builder", note = "hand
 stamp = { hash = "b3:8ccee7157edb610b", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; Pins::is_agent_machine now takes this PC's fingerprint and the agent-link acceptance sentence says so. The rest of the agent links paragraph still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:7576083d86d2ecde", by = "agent:builder", note = "re-read; edited: x11::screen::windows, composite and focus for the window tools (ADR-0025), Wayland refuses both; review N1: states plainly that covered parts are blank without a compositing window manager" }
+stamp = { hash = "b3:156f9092d8385e98", by = "agent:builder", note = "x11::input: XTest motion reported as InjectedAt while local; Wayland capture still reports PointerAt only at activations; rest re-read" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -547,7 +547,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "x11::
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/input/capture.rs"]
-stamp = { hash = "b3:22334cb8b2b78d63", by = "agent:builder-M6-1", note = "Re-read after merging main (#33 Wayland capture/displays, jc_core::msg) and fixing round 1 B1: Depends-on now true for X11 too (jc-core plus OS bindings x11rb; jc-proto dependency dropped, imports via jc_core::msg); lib.rs keeps both wayland and x11 blocks; my X11 text moved into the module list as x11::input and x11::displays bullets, matching capture.rs (own connection), inject.rs, keymap.rs and displays.rs." }
+stamp = { hash = "b3:c14efd8ceec3ced6", by = "agent:builder", note = "x11::input: XTest motion reported as InjectedAt while local; Wayland capture still reports PointerAt only at activations; rest re-read" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/input/cursor.rs"]
 stamp = { hash = "b3:33446c7fc842e804", by = "agent:builder-M6-1", note = "Re-read against the X11 input change: added the X11 paragraph (X11Input sharing one connection, XInput2 raw capture with grab and park while swallowed, XTest injection with the scan-code map, XFixes hide only while capture asks and injection doesn't, RandR 1.5 monitors); Owns/Never/Depends still hold." }
@@ -652,7 +652,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."body"]
-stamp = { hash = "b3:6bebd0a70cb06993", by = "agent:docs-staleness", note = "Dropped the pointer to design/m10-11/ in the project files, which outside readers can't open; the drag pasteboard description it followed is unchanged" }
+stamp = { hash = "b3:fb8692de62c21465", by = "agent:builder", note = "Capture: posted events report the pointer as InjectedAt; rest of the overview re-read, unchanged" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
@@ -664,7 +664,7 @@ stamp = { hash = "b3:b60f2a1bf2a65daa", by = "agent:builder-mac-preview", note =
 stamp = { hash = "b3:92d47a6d7ca2fb0a", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/capture/route.rs"]
-stamp = { hash = "b3:0dfe3cba3afd86ed", by = "agent:m10-builder", note = "Added the Capture bullet (event tap, permissions by preflight only, routing rules, park and hold, hide, Secure Event Input, tap re-enable) against src/capture; Owns line now lists input capture; plain-module list includes capture/route.rs; position.rs pixel_of/scale_at and sys made crate-visible match the text" }
+stamp = { hash = "b3:f4edd605be149726", by = "agent:builder", note = "Capture: posted events report the pointer as InjectedAt; rest of the overview re-read, unchanged" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/capture/tap.rs"]
 stamp = { hash = "b3:2a566828de384fc5", by = "agent:m10-builder", note = "Capture bullet: added that a panic in the callback passes the event (catch_unwind); the context is now Box::into_raw and freed after the tap is invalidated, which the text's lifetime claims already covered" }
@@ -730,7 +730,7 @@ stamp = { hash = "b3:40d25de8bc00b13e", by = "agent:docs-staleness", note = "Hea
 stamp = { hash = "b3:206db7da86fe7b1a", by = "agent:builder-window-tools", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:6ae3077b4b059c3b", by = "agent:builder", note = "Re-read the overview against the hiding-window reorder: added that a parked pointer is always hidden, the window goes on the park before the pointer and clears the cursor at once, and the pointer is put back before the window hides; the rest still holds" }
+stamp = { hash = "b3:ad54bc9683c9728a", by = "agent:builder", note = "Capture bullet: injected moves reported as InjectedAt; hiding-while-local sentence no longer claims jc-core asks for it; rest re-read, unchanged" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -742,7 +742,7 @@ stamp = { hash = "b3:11222d05658f5f6b", by = "agent:builder", note = "Re-read th
 stamp = { hash = "b3:3c11af177463b197", by = "agent:builder", note = "Re-read the overview against the hiding-window reorder: added that a parked pointer is always hidden, the window goes on the park before the pointer and clears the cursor at once, and the pointer is put back before the window hides; the rest still holds" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/route.rs"]
-stamp = { hash = "b3:70cb7c016cfc3eb9", by = "agent:builder", note = "Capture bullet: local key releases while swallowing are now reported too (not just buttons), so a press that reached the peer during the crossing race is released there; edited the bullet to say so." }
+stamp = { hash = "b3:000fea4bc14224f1", by = "agent:builder", note = "Capture bullet: injected moves reported as InjectedAt; hiding-while-local sentence no longer claims jc-core asks for it; rest re-read, unchanged" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/thread.rs"]
 stamp = { hash = "b3:4b5e3f4da9e1e8bf", by = "agent:builder-M2-4", note = "Rewrote for M2-4: capture hook thread, pointer hiding by a 1x1 topmost window (crash-safe), monitor enumeration; dependencies now jc-proto and windows-sys; unsafe declared at the crate root" }
@@ -820,7 +820,7 @@ stamp = { hash = "b3:0d4910f8046ef5c4", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:b0c399659d78548e", by = "agent:builder-window-tools", note = "re-read; edited: HWND ids, find, WGC capture with PrintWindow fallback cut to the extended frame bounds, focus with AttachThreadInput and an Alt tap, the windows crate; ADR citation now ADR-0025" }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:4e8ee469fa79c01b", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
+stamp = { hash = "b3:2853f86f82407445", by = "agent:builder", note = "Rewrote msg::input for Active, Stamp, Current and unit Leave (protocol 15); rest of the overview unchanged and still holds" }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -847,13 +847,13 @@ stamp = { hash = "b3:b08ff6d20a3c8c13", by = "agent:builder-M3-4", note = "Re-re
 stamp = { hash = "b3:36cd6db8dad43d1f", by = "agent:m10-6-builder", note = "added Message::Platform sent behind the frozen Hello; hello bullet updated" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/input.rs"]
-stamp = { hash = "b3:5d1d35264df44562", by = "agent:builder-M7-10", note = "M7-10: re-read msg::input against Input::Paused (new last variant, earlier encodings unchanged) and added it; PROTOCOL_VERSION 7 to 8 goes through the protocol lane, which the section already says; nothing names the number." }
+stamp = { hash = "b3:d6855122d4e6b8aa", by = "agent:builder", note = "Rewrote msg::input for Active, Stamp, Current and unit Leave (protocol 15); rest of the overview unchanged and still holds" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/layout.rs"]
 stamp = { hash = "b3:81c6190211741b8c", by = "agent:builder-M2-9", note = "Re-read against msg/layout.rs and msg/mod.rs: added Arrangement, Place and Revision (number, then editor fingerprint) and the Message::Arrangement variant at the end" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/mod.rs"]
-stamp = { hash = "b3:fae1563cfdc3a5a6", by = "agent:builder-window-tools", note = "re-read; edited: ScreenshotWindow and FocusWindow actions, AgentWindow::window, WindowScreenshot with WindowPlace, NoSuchWindow refusal; ADR mentions now ADR-0025" }
+stamp = { hash = "b3:fdf4dad43b5ab4af", by = "agent:builder", note = "Rewrote msg::input for Active, Stamp, Current and unit Leave (protocol 15); rest of the overview unchanged and still holds" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/pairing.rs"]
 stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: PairRequest::fingerprint's doc now says it must match the authenticated certificate's; the overview's 'carry no trust by themselves' line still holds" }
@@ -862,7 +862,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:042c9d1a4c4eb644", by = "agent:docs-staleness", note = "Comments only: agent.rs says a network agent's host is the PC it connected to (ADR-0024), transfer.rs cites ARCHITECTURE Process model instead of a missing Runtime section; encoding untouched, no protocol bump" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:5bcef73c4fb0ea55", by = "agent:builder", note = "re-read; edited: window id, ScreenshotWindow, FocusWindow, WindowScreenshot and NoSuchWindow (ADR-0025); lane value: PROTOCOL_VERSION 13 to 14 under the protocol slot; the section names no number, so it still holds" }
+stamp = { hash = "b3:0e71615f4f845b4e", by = "agent:builder", note = "Rewrote msg::input for Active, Stamp, Current and unit Leave (protocol 15); rest of the overview unchanged and still holds" }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Landing line says ~/Downloads/JControl on macOS; downloads_dir already returns home/Downloads off Linux, only its doc comment changed" }
@@ -892,7 +892,7 @@ stamp = { hash = "b3:44632f4bc46def58", by = "agent:builder-M4-1", note = "re-re
 stamp = { hash = "b3:bb3b28b43d9264ae", by = "agent:builder-M4-1", note = "re-read after review round 1's N1-N3 fixes: safe_name bullet now lists direction controls and CONIN$/superscript device names, IncomingTransfer bullet now says a frame after the last byte fails (it is checked), TransferControl bullet says cancel works while a peer or disk stalls; each matches name.rs, receive.rs and send.rs" }
 
 ["CRATE-JCONTROL#overview"."body"]
-stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: only change is the ADR-0023/0026 link moved to its successor ADR-0028/0029, whose restated decision is the same for this text; the text still holds" }
+stamp = { hash = "b3:bd2e82608f48b9d3", by = "agent:builder", note = "clipboard.rs now follows the latest Active and Leave with this PC's fingerprint; agents.rs treats Active as a peer's input; input.rs unchanged in shape; rest re-read" }
 
 ["CRATE-JCONTROL#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jcontrol: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -1069,13 +1069,13 @@ stamp = { hash = "b3:ef6ed65cf3aa69d2", by = "agent:builder-M10-17", note = "Re-
 stamp = { hash = "b3:bdb0b34756f66837", by = "agent:docs-staleness", note = "Header comments only: tray menu/theme say every OS, Mac tray reads the agent dot, placeholder describes today's fallback, updater cites ADR-0027 and About, agents and Change folder name macOS; section's claims unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
-stamp = { hash = "b3:0dfe82b11b6af5eb", by = "agent:ops", note = "Re-read the overview after a test-only change in wire/agents.rs (the long type_text test now keeps the user typing instead of one timed touch); the overview names no test and still holds" }
+stamp = { hash = "b3:557e5b82933ed786", by = "agent:builder", note = "clipboard.rs now follows the latest Active and Leave with this PC's fingerprint; agents.rs treats Active as a peer's input; input.rs unchanged in shape; rest re-read" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
-stamp = { hash = "b3:6df09899c9f767f4", by = "agent:m10-6-builder", note = "input wiring now hands each paired PC's Command/Ctrl switch to the forwarding at start; other wire edits are test fixtures (Event::Connected platform, PairedPc field)" }
+stamp = { hash = "b3:92d35df08d406fd2", by = "agent:builder", note = "clipboard.rs now follows the latest Active and Leave with this PC's fingerprint; agents.rs treats Active as a peer's input; input.rs unchanged in shape; rest re-read" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
-stamp = { hash = "b3:3e5e3d707844f92f", by = "agent:builder-M10-13", note = "Re-read against M10-13: added the Mac rail's Permissions item, opening on it while a needed permission is missing, the page, the Pairing card's OS and Command/Ctrl switch, and the wiring's Keys update and SetCommandCtrlSwap; the rest still holds" }
+stamp = { hash = "b3:a84e2fa3159aed18", by = "agent:builder", note = "clipboard.rs now follows the latest Active and Leave with this PC's fingerprint; agents.rs treats Active as a peer's input; input.rs unchanged in shape; rest re-read" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/layout.rs"]
 stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
@@ -1861,13 +1861,13 @@ stamp = { hash = "b3:a9b2b35404894380", by = "agent:drift-batch", note = "Added 
 stamp = { hash = "b3:c94ed09b85ef2342", by = "agent:docs-staleness", note = "Added KDE Plasma: same first-start page (wire/linux.rs runs the same portal wiring when XDG_CURRENT_DESKTOP names KDE), Plasma asks for capture and remote control in its own dialogs; Xorg asks nothing (wire/x11.rs)" }
 
 ["USER-GUIDE#first-start-ubuntu"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
+stamp = { hash = "b3:bd2e82608f48b9d3", by = "agent:builder", note = "Re-read: the two Ubuntu prompts and their effects are unchanged by the crossing rework" }
 
 ["USER-GUIDE#layout"."body"]
 stamp = { hash = "b3:3a5a52b4b39d30f8", by = "agent:builder-agents-pairing-layout", note = "Added that a long agent name on a badge is cut short and shows whole on hover; the rest still holds" }
 
 ["USER-GUIDE#layout"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
+stamp = { hash = "b3:bd2e82608f48b9d3", by = "agent:builder", note = "Re-read: layout editing and crossing edges are unchanged; the pointer still crosses where monitors touch" }
 
 ["USER-GUIDE#mcp"."body"]
 stamp = { hash = "b3:fd1a3541b45d6e29", by = "agent:ops", note = "Re-read for the 0.1.6 cut: window capture and focus now say they need 0.1.6 or later instead of 'the release after 0.1.5'; tool list, switches and platforms unchanged" }
@@ -1876,35 +1876,35 @@ stamp = { hash = "b3:fd1a3541b45d6e29", by = "agent:ops", note = "Re-read for th
 stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note = "re-read; depends_on and links now cite ADR-0025, which restates ADR-0024; the window tools ADR-0025 adds are documented with their implementation, not yet built" }
 
 ["USER-GUIDE#mcp"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
+stamp = { hash = "b3:bd2e82608f48b9d3", by = "agent:builder", note = "Re-read: a peer's forwarded input still makes an agent give way (agents.rs treats Active and input messages as the user's), so the While an agent acts text holds" }
 
 ["USER-GUIDE#name"."body"]
 stamp = { hash = "b3:41ea4e0ec441748a", by = "agent:builder-M7-5", note = "Checked against ui/pages/this_pc.rs: Name field, 'Shown on your other PCs', and the fingerprint as two groups of four plus four colour squares (jc-net ShortFingerprint)" }
 
 ["USER-GUIDE#name"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
+stamp = { hash = "b3:bd2e82608f48b9d3", by = "agent:builder", note = "Re-read: start at sign-in is unaffected by the crossing rework" }
 
 ["USER-GUIDE#pair"."body"]
 stamp = { hash = "b3:18ee2fef7ee4523b", by = "agent:builder-agents-pairing-layout", note = "Added that Pairing lists paired agents under Paired agents between the PCs and Nearby PCs; the rest still holds" }
 
 ["USER-GUIDE#pair"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
+stamp = { hash = "b3:bd2e82608f48b9d3", by = "agent:builder", note = "Re-read: pairing steps are unaffected by the crossing rework" }
 
 ["USER-GUIDE#sign-in"."body"]
 stamp = { hash = "b3:629e0f3c304497f8", by = "agent:builder-M7-8", note = "M7-8: re-read against the entry now following the running binary; added that a moved or newly installed copy takes over sign-in at its next start; the off-stays-off promise still holds (an off entry is never rewritten)" }
 
 ["USER-GUIDE#sign-in"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
+stamp = { hash = "b3:bd2e82608f48b9d3", by = "agent:builder", note = "Re-read: unaffected by the crossing rework" }
 
 ["USER-GUIDE#update"."body"]
 stamp = { hash = "b3:945c61df85163a8e", by = "agent:builder", note = "step 3 says the Windows update restarts as the normal account (this PR); re-read after the merge of #203, which adds that PCs connect while their protocol versions match: both hold" }
 
 ["USER-GUIDE#update"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
+stamp = { hash = "b3:bd2e82608f48b9d3", by = "agent:builder", note = "Re-read: the note that both PCs need the same protocol version covers protocol 15" }
 
 ["USER-GUIDE#use"."body"]
-stamp = { hash = "b3:ac5460d816093910", by = "agent:one-click-update", note = "Tray menu list now includes Check for updates… between Settings… and Quit, as dbusmenu.rs and tray/windows.rs build it" }
+stamp = { hash = "b3:bb6e532a512f2917", by = "agent:builder", note = "Mouse and keyboard bullet now says one pointer for all PCs and Ctrl+Alt+Esc on any keyboard brings it to that PC; Pause sharing also stops other PCs' input driving this one; rest re-read" }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
-stamp = { hash = "b3:6578d6fc4a27a799", by = "agent:builder-mac-preview", note = "Re-read: stale only through CRATE-JCONTROL#overview, whose change is an ADR link moved from ADR-0023 to ADR-0028; this section's text is unaffected" }
+stamp = { hash = "b3:bd2e82608f48b9d3", by = "agent:builder", note = "Mouse and keyboard bullet now says one pointer for all PCs and Ctrl+Alt+Esc on any keyboard brings it to that PC; Pause sharing also stops other PCs' input driving this one; rest re-read" }
 
