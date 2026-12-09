@@ -105,6 +105,9 @@ stamp = { hash = "b3:8f82c418548dc5c7", by = "agent:builder-window-tools", note 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
+["ARCH#components"."dep:CRATE-JC-MCP#overview"]
+stamp = { hash = "b3:1c5c6fd433884b49", by = "agent:builder-M10-15", note = "Re-read after merging main. This branch changes no row. The merge (#226) adds window capture and focus to jc-mcp's tools and jc-core's screen trait; the table's ownership lines still hold" }
+
 ["ARCH#components"."dep:CRATE-JC-NET#overview"]
 stamp = { hash = "b3:2c653b981f118864", by = "agent:builder-window-tools", note = "re-read; the crate overviews it depends on gained the window tools (ADR-0025) and ADR citations; nothing this section says changed" }
 
@@ -326,6 +329,9 @@ stamp = { hash = "b3:9c295f391824ab90", by = "agent:builder-M1-7", note = "Re-re
 
 ["CRATE-JC-DISCOVERY#overview"."file:crates/jc-discovery/src/window.rs"]
 stamp = { hash = "b3:96764b995eebf759", by = "agent:builder-M1-5", note = "Rewrote for the M1-5 code: modules tag, advert, window, service; tag formula, TXT keys, random identity, 5-minute window, third-party deps; Depends-on jc-proto still the only workspace crate" }
+
+["CRATE-JC-MCP#overview"."body"]
+stamp = { hash = "b3:1c5c6fd433884b49", by = "agent:builder-M10-15", note = "Re-read after merging main. This branch: the macOS socket path and 0700 folder, LOCAL_PEEREPID and the libproc walk, and Unsafe naming launcher/macos.rs. The merge (#226) adds screenshot_window and focus_window (fourteen tools) and cites ADR-0025; resolved the Unsafe line conflict keeping both, and the section holds" }
 
 ["CRATE-JC-MCP#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc from the main merge (#10, ADR-0015): Owns/Never match ARCH#components' jc-mcp row, Depends on (jc-core, jc-proto) matches crates/jc-mcp/Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
