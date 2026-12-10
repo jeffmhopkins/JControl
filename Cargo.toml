@@ -40,8 +40,8 @@ reis = { version = "0.7", features = ["tokio"] }
 zbus = { version = "6", default-features = false, features = ["tokio"] }
 tokio = { version = "1", default-features = false, features = ["rt", "sync", "time", "macros"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
-windows-sys = "0.61.2"
-windows = { version = "0.62.2", default-features = false }
+windows-sys = "0.101.0"
+windows = { version = "0.101.0", default-features = false }
 png = "0.18"
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std"] }
 objc2 = "0.6"
