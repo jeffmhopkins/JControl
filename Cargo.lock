@@ -1560,6 +1560,7 @@ dependencies = [
  "jc-core",
  "jc-net",
  "jc-proto",
+ "libc",
  "png",
  "rmcp",
  "serde",

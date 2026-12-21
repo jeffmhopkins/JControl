@@ -35,6 +35,11 @@ zeroize = "1.8"
 [target.'cfg(windows)'.dependencies]
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Pipes", "Win32_System_Threading"] }
 
+# M10-15: the `jcontrol mcp` client's process, its parent and its executable through
+# libproc (src/channel/launcher/macos.rs). Already in the lockfile through tokio and others.
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2.191"
+
 [dev-dependencies]
 # A network agent's link (ADR-0024), served over a real QUIC connection on loopback.
 jc-net.workspace = true
