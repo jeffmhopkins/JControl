@@ -60,7 +60,7 @@ tempfile = "3.27.0"
 [target.'cfg(windows)'.dependencies]
 jc-platform-windows = { workspace = true, optional = true }
 # The Windows tray icon (ADR-0014). The Linux tray is M5-5's, so the GTK backend stays off.
-tray-icon = { version = "0.27.0", default-features = false, optional = true }
+tray-icon = { version = "0.28.0", default-features = false, optional = true }
 # M1-9: the pairings' tag secrets in Credential Manager, through the store jc-net already
 # uses for the identity.
 keyring-core = { version = "1.1", optional = true }
@@ -68,14 +68,14 @@ windows-native-keyring-store = { version = "1.1", optional = true }
 # M7-1: the Run key entry that starts JControl at sign-in. Microsoft's safe registry API
 # (MIT OR Apache-2.0) keeps this crate free of `unsafe`; it shares `windows-link` 0.2 with
 # the crates already locked. `windows-result` names its error type.
-windows-registry = { version = "0.6.1", optional = true }
-windows-result = { version = "0.4.1", optional = true }
+windows-registry = { version = "0.101.0", optional = true }
+windows-result = { version = "0.101.0", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # ADR-0023: the Mac backends (M10-4 to M10-10), and the menu bar icon through `tray-icon`, as
 # on Windows (M10-12).
 jc-platform-macos = { workspace = true, optional = true }
-tray-icon = { version = "0.27.0", default-features = false, optional = true }
+tray-icon = { version = "0.28.0", default-features = false, optional = true }
 # The window's event loop starts as an accessory app, with no Dock icon (src/platform.rs):
 # the same winit eframe already uses, for its macOS builder extension.
 winit = { version = "0.30.13", default-features = false, optional = true }
