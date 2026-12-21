@@ -1,5 +1,5 @@
 //! The card at the top of every page while another mouse-sharing app runs on this PC, as in
-//! the mockup the maintainer picked (design/mwb-warning, option B). It has no button: it goes
+//! the mockup the maintainer picked (docs/design/gui-decisions.md, decision 14). It has no button: it goes
 //! once the app stops.
 
 use eframe::egui::{CornerRadius, Frame, Label, Margin, RichText, Ui};

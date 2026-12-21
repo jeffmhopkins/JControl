@@ -3,7 +3,7 @@
 //! clear ring round it so it reads on any taskbar.
 //!
 //! The agent wiring ([`crate::wire::agents`]) [`publish`]es whether an agent is in control,
-//! and the Windows tray reads it back with [`current`] when it redraws the icon, and adds the
+//! and the Windows and Mac tray reads it back with [`current`] when it redraws the icon, and adds the
 //! dot with [`with_dot`]. Like the transfer ring, it is one flag per process, since there is
 //! one tray icon. The Linux tray draws it the same way, on the white mark GNOME's dark top bar
 //! shows, in the dark theme's accent (M9-7).

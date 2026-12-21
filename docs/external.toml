@@ -152,3 +152,9 @@ id = "github-release-assets-api"
 url = "https://docs.github.com/en/rest/releases/assets"
 relied_on = "The releases API lists each release file with its size and a `digest` (sha256:<hex>) that GitHub computed"
 recheck_every = "180d"
+
+[[external]]
+id = "mouse-without-borders"
+url = "https://learn.microsoft.com/windows/powertoys/mouse-without-borders"
+relied_on = "Mouse Without Borders' service mode runs as SYSTEM to control the lock screen and elevated apps, and needs admin to turn on"
+recheck_every = "365d"

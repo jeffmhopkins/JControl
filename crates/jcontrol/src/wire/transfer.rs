@@ -9,7 +9,7 @@
 //! - **Sending.** Files the forwarding drops on a peer go to it with
 //!   [`send_dropped`], one stream each, on its session's connection.
 //! - **Receiving.** While a session is open, its connection's transfer streams are accepted,
-//!   and each file lands in the landing folder with no prompt (design/gui-decisions.md,
+//!   and each file lands in the landing folder with no prompt (docs/design/gui-decisions.md,
 //!   decision 5): the one the user chose, or else `Downloads/JControl`
 //!   ([`Landing::in_downloads`]). Only a paired PC has a session, and `jc-net`
 //!   refuses a stream from any other (R-NET-003).
@@ -26,8 +26,8 @@
 //!   every file a peer sent once it has landed or failed, so the clipboard can put the
 //!   landed files of a copy on this PC's clipboard. A newer copy for the same peer cancels
 //!   the rows of the one before still running, and pausing the clipboard cancels them all.
-//! - **Changing the folder.** Change folder opens the OS's own folder picker (M7-7): the
-//!   common item dialog on Windows, the desktop portal's on Linux. The folder picked is
+//! - **Changing the folder.** Change opens the OS's own folder picker (M7-7): the common
+//!   item dialog on Windows, the desktop portal's on Linux, the open panel on macOS. The folder picked is
 //!   saved in the settings, and every transfer that starts after it lands there; one already
 //!   running finishes where it began.
 
@@ -74,10 +74,10 @@ const STOP_WAIT: Duration = Duration::from_secs(2);
 /// else, as a plain call. Ending a drag stays on the calling thread, so the Escape it taps on
 /// Windows is queued ahead of the release the crossing injects next.
 #[cfg_attr(
-    not(any(windows, target_os = "linux", test)),
+    not(any(windows, target_os = "linux", target_os = "macos", test)),
     expect(
         dead_code,
-        reason = "only Windows and X11 have a drag reader; other desktops cross without files"
+        reason = "only Windows, X11 and macOS have a drag reader; other desktops cross without files"
     )
 )]
 #[derive(Debug)]
@@ -95,10 +95,10 @@ impl<D: DragDrop> DragDrop for OffRuntime<D> {
 
 /// Runs `call`, which may block, without stalling the runtime it is called on.
 #[cfg_attr(
-    not(any(windows, target_os = "linux", test)),
+    not(any(windows, target_os = "linux", target_os = "macos", test)),
     expect(
         dead_code,
-        reason = "only Windows and X11 have a drag reader; other desktops cross without files"
+        reason = "only Windows, X11 and macOS have a drag reader; other desktops cross without files"
     )
 )]
 fn blocking<T>(call: impl FnOnce() -> T) -> T {
@@ -111,8 +111,8 @@ fn blocking<T>(call: impl FnOnce() -> T) -> T {
 }
 
 /// This OS's drag reader for the input forwarding, or `None` where the desktop can't see a
-/// drag's files: then the pointer crosses without them. Windows and X11 have one; GNOME
-/// Wayland doesn't (M5-4).
+/// drag's files: then the pointer crosses without them. Windows, X11 and macOS (the drag
+/// pasteboard, M10-11) have one; GNOME Wayland doesn't (M5-4).
 pub(crate) fn drag_os() -> Option<Box<dyn DragDrop>> {
     #[cfg(windows)]
     {
@@ -138,7 +138,17 @@ pub(crate) fn drag_os() -> Option<Box<dyn DragDrop>> {
             }
         }
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(target_os = "macos")]
+    {
+        match jc_platform_macos::MacDragDrop::new() {
+            Ok(drag) => Some(Box::new(OffRuntime(drag))),
+            Err(e) => {
+                eprintln!("jcontrol: file drag is off: {e}");
+                None
+            }
+        }
+    }
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         None
     }

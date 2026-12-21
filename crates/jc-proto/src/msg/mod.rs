@@ -32,8 +32,8 @@ pub use clipboard::{
 pub use clipboard::{ClipboardFile, ClipboardFiles, MAX_CLIPBOARD_FILES, MAX_CLIPBOARD_FILES_LEN};
 pub use hello::{Hello, HelloRefused, Platform, VersionMismatch};
 pub use input::{
-    Button, ButtonEvent, Input, KeyEvent, PointerMotion, Position, Press, ScanCode, WHEEL_NOTCH,
-    Wheel,
+    Activation, Button, ButtonEvent, Input, KeyEvent, PointerMotion, Position, Press, ScanCode,
+    Stamp, WHEEL_NOTCH, Wheel,
 };
 pub use layout::{Arrangement, Place, Revision};
 pub use layout::{Monitor, Monitors, Orientation};
@@ -90,7 +90,7 @@ mod tests {
             Message::Pairing(Pairing::Approve),
             Message::Pairing(Pairing::Decline),
             Message::Pairing(Pairing::Unpair),
-            Message::Input(Input::Enter(Position { x: 10, y: -20 })),
+            Message::Input(Input::Leave),
             Message::Input(Input::Key(KeyEvent {
                 key: ScanCode(0xE048),
                 press: Press::Down,

@@ -22,6 +22,8 @@ pub(crate) enum Icon {
     Agent,
     /// An "i" in a circle: About.
     Info,
+    /// A shield with a tick: Permissions, on a Mac (M10-13).
+    Shield,
 }
 
 /// Draws `icon` to fill `rect` (square), in `colour`.
@@ -77,6 +79,23 @@ pub(crate) fn paint(painter: &Painter, rect: Rect, icon: Icon, colour: Color32) 
             painter.circle_stroke(p(12.0, 12.0), 9.0 * k, stroke);
             line(&[(12.0, 11.0), (12.0, 16.5)]);
             painter.circle_filled(p(12.0, 7.8), 1.1 * k, colour);
+        }
+        Icon::Shield => {
+            let outline = [
+                (12.0, 2.8),
+                (19.5, 5.8),
+                (19.5, 11.0),
+                (18.6, 14.6),
+                (16.2, 17.8),
+                (12.0, 21.0),
+                (7.8, 17.8),
+                (5.4, 14.6),
+                (4.5, 11.0),
+                (4.5, 5.8),
+            ];
+            let points: Vec<Pos2> = outline.iter().map(|&(x, y)| p(x, y)).collect();
+            painter.add(PathShape::closed_line(points, stroke));
+            line(&[(8.6, 11.8), (11.0, 14.2), (15.6, 9.4)]);
         }
         Icon::Mark => {
             round_rect(2.0, 6.0, 8.0, 10.0, 1.5);

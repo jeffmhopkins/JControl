@@ -1,4 +1,4 @@
-//! The Layout page: the screen layout editor (design/gui-decisions.md, decision 7).
+//! The Layout page: the screen layout editor (docs/design/gui-decisions.md, decision 7).
 //!
 //! Every monitor of every PC is drawn to scale from its real resolution and orientation, so a
 //! portrait monitor stands tall, in its PC's colour. Dragging a monitor moves its whole PC as
@@ -10,8 +10,8 @@
 //!
 //! Each paired agent shows as a badge right under the monitors of the PC it runs on, in that
 //! PC's colour; an agent on a machine that isn't in the layout, such as a network agent
-//! (ADR-0024), is named on one line under the drawing (design/agents-on-pairing-layout/,
-//! option B, the maintainer's pick).
+//! (ADR-0024), is named on one line under the drawing (docs/design/gui-decisions.md,
+//! decision 19).
 //!
 //! The page keeps its state in the window's memory. The core hands it the layout with
 //! [`set`] and takes a layout the user changed with [`take_edited`]; until the core has sent

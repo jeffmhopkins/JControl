@@ -28,6 +28,7 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant, SystemTime};
 
+use jc_core::msg::Platform;
 use jc_core::pairing::{PairingStore, PromptId};
 use jc_core::session::{AskError, Event, Peers};
 use jc_core::settings::{Fingerprint, SecretStore, Settings, SettingsError, settings_path};
@@ -40,6 +41,7 @@ use jc_transfer::Landing;
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio::task::JoinHandle;
 
+use crate::ui::shell::link::PcKeys;
 use crate::ui::shell::link::{
     AskOutcome, CoreLink, NearbyPc, PairPrompt, PcSummary, ShellCommand, ShellUpdate,
     ShownFingerprint, Updates,
@@ -328,13 +330,13 @@ fn secret_store() -> Arc<dyn SecretStore + Send + Sync> {
     {
         Arc::new(OffRuntime(crate::linux::secrets::SecretServiceStore))
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
-        Arc::new(OffRuntime(windows_store::CredentialManager))
+        Arc::new(OffRuntime(os_keyring::KeyringStore))
     }
-    #[cfg(not(any(target_os = "linux", windows)))]
+    #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
     {
-        // No other OS ships; tests and odd builds keep the secrets in memory.
+        // No other OS ships; odd builds keep the secrets in memory.
         Arc::new(jc_core::settings::MemorySecretStore::new())
     }
 }
@@ -349,10 +351,10 @@ fn secret_store() -> Arc<dyn SecretStore + Send + Sync> {
 /// runtime's thread is the one blocked in the call, so the connection would never be driven
 /// and the call would never return. On a fresh thread no runtime is current, so zbus drives
 /// the connection itself (review of #56, B1).
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 pub(crate) struct OffRuntime<S>(pub(crate) S);
 
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 impl<S: SecretStore + Sync> SecretStore for OffRuntime<S> {
     fn get(&self, account: &str) -> Result<Option<Vec<u8>>, jc_core::settings::SecretStoreError> {
         off_runtime(|| self.0.get(account))
@@ -369,7 +371,7 @@ impl<S: SecretStore + Sync> SecretStore for OffRuntime<S> {
 
 /// Runs `call` on a new thread, which has no tokio runtime, and returns what it returned.
 /// A panic in it carries on in the caller.
-#[cfg(any(windows, target_os = "linux", test))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 fn off_runtime<T: Send>(call: impl FnOnce() -> T + Send) -> T {
     std::thread::scope(|scope| {
         scope
@@ -481,6 +483,8 @@ struct Core {
     agents: Option<crate::wire::agents::AgentWire>,
     /// Every JControl service heard, by its DNS-SD full name.
     found: HashMap<String, Found>,
+    /// The platform each paired PC said it runs, as it last connected (M10-13).
+    platforms: HashMap<Fingerprint, Platform>,
     /// The window's prompt numbers for [`Peers`]' prompt ids.
     prompts: HashMap<u64, PromptId>,
     next_prompt: u64,
@@ -510,6 +514,7 @@ impl Core {
             transfers: None,
             agents: None,
             found: HashMap::new(),
+            platforms: HashMap::new(),
             prompts: HashMap::new(),
             next_prompt: 0,
             asking: None,
@@ -643,6 +648,7 @@ impl Core {
                     agents.stop_agent();
                 }
             }
+            ShellCommand::SetCommandCtrlSwap { pc, on } => self.set_command_ctrl_swap(pc, on),
             ShellCommand::SetAppearance(_) | ShellCommand::Quit => {}
         }
     }
@@ -725,7 +731,11 @@ impl Core {
                 self.send_nearby();
                 self.advertise();
             }
-            Event::Connected { .. } | Event::Disconnected(_) => self.pairings(),
+            Event::Connected { peer, platform, .. } => {
+                self.platforms.insert(peer, platform);
+                self.pairings();
+            }
+            Event::Disconnected(_) => self.pairings(),
             // An agent machine's tag secret is kept when it pairs, which turns this off.
             Event::AgentPairing(_) => self.advertise(),
             Event::Discoverable(_) => {
@@ -804,6 +814,41 @@ impl Core {
             })
             .collect();
         self.send(ShellUpdate::Pairings(list));
+        self.send_keys();
+    }
+
+    /// Each paired PC's platform, once it has connected, and its Command and Ctrl switch
+    /// (M10-13).
+    fn send_keys(&self) {
+        let keys = self
+            .peers
+            .store()
+            .paired()
+            .into_iter()
+            .filter_map(|pc| {
+                let platform = *self.platforms.get(&pc.fingerprint)?;
+                Some(PcKeys {
+                    id: pc.fingerprint,
+                    platform,
+                    swap: pc.swap_command_ctrl,
+                })
+            })
+            .collect();
+        self.send(ShellUpdate::Keys(keys));
+    }
+
+    /// Saves a paired PC's Command and Ctrl switch and hands it to the forwarding, then tells
+    /// the window what was saved (M10-13).
+    fn set_command_ctrl_swap(&self, pc: Fingerprint, on: bool) {
+        match self.peers.store().set_command_ctrl_swap(&pc, on) {
+            Ok(()) => {
+                if let Some(input) = &self.input {
+                    input.set_command_ctrl_swap(pc, on);
+                }
+            }
+            Err(e) => eprintln!("jcontrol: the Command and Ctrl switch wasn't saved: {e}"),
+        }
+        self.send_keys();
     }
 
     fn send_nearby(&self) {
@@ -857,20 +902,21 @@ async fn next_heard(browser: Option<&Browser>) -> Option<service::Event> {
     }
 }
 
-#[cfg(windows)]
-mod windows_store {
-    //! The pairings' tag secrets in Windows Credential Manager, through `keyring-core`'s
-    //! Windows store, as jc-net keeps the identity (R-SEC-001).
+#[cfg(any(windows, target_os = "macos"))]
+pub(crate) mod os_keyring {
+    //! JControl's secrets in Windows Credential Manager or the macOS login Keychain, through
+    //! `keyring-core`, as jc-net keeps the identity (R-SEC-001, ADR-0023): the pairings' tag
+    //! secrets, and the local agent's key for `jcontrol mcp`.
 
     use std::sync::Arc;
 
     use jc_core::settings::{CREDENTIAL_SERVICE, SecretStore, SecretStoreError};
     use keyring_core::{CredentialStore, Entry, Error};
 
-    /// Windows Credential Manager: one generic credential per account, under
-    /// [`CREDENTIAL_SERVICE`].
+    /// The OS store: one generic credential (Windows) or generic password item (macOS) per
+    /// account, under [`CREDENTIAL_SERVICE`].
     #[derive(Debug, Default, Clone, Copy)]
-    pub(super) struct CredentialManager;
+    pub(crate) struct KeyringStore;
 
     /// A keyring error as text. `BadEncoding` and `BadDataFormat` carry the stored bytes:
     /// never copy them out.
@@ -889,15 +935,21 @@ mod windows_store {
         Box::new(Failed(text))
     }
 
+    /// Credential Manager, the user's own store.
+    #[cfg(windows)]
+    fn os_store() -> keyring_core::Result<Arc<CredentialStore>> {
+        Ok(windows_native_keyring_store::Store::new()?)
+    }
+
+    /// The login Keychain (the Apple store's `User` domain), where jc-net keeps the identity.
+    #[cfg(target_os = "macos")]
+    fn os_store() -> keyring_core::Result<Arc<CredentialStore>> {
+        Ok(apple_native_keyring_store::keychain::Store::new()?)
+    }
+
     fn entry(account: &str) -> Result<Entry, SecretStoreError> {
-        let store: Arc<CredentialStore> = windows_native_keyring_store::Store::new()
-            .map_err(|e| SecretStoreError::Unavailable(failed(&e)))?;
-        Entry::new_in_store(&store, CREDENTIAL_SERVICE, account).map_err(|e| {
-            SecretStoreError::Backend {
-                account: account.to_owned(),
-                source: failed(&e),
-            }
-        })
+        let store = os_store().map_err(|e| SecretStoreError::Unavailable(failed(&e)))?;
+        Entry::new_in_store(&store, CREDENTIAL_SERVICE, account).map_err(|e| backend(account, &e))
     }
 
     fn backend(account: &str, err: &Error) -> SecretStoreError {
@@ -907,7 +959,7 @@ mod windows_store {
         }
     }
 
-    impl SecretStore for CredentialManager {
+    impl SecretStore for KeyringStore {
         fn get(&self, account: &str) -> Result<Option<Vec<u8>>, SecretStoreError> {
             match entry(account)?.get_secret() {
                 Ok(secret) => Ok(Some(secret)),
@@ -1307,6 +1359,27 @@ mod tests {
             assert_eq!(list[0].name, name);
             assert_eq!(list[0].address.as_deref(), Some("127.0.0.1"));
         }
+
+        // M10-13: the switch is saved and sent back, with the desk's platform from its
+        // connection.
+        laptop.tell(ShellCommand::SetCommandCtrlSwap {
+            pc: desk.id,
+            on: false,
+        });
+        let keys = laptop
+            .wait_for(|u| match u {
+                ShellUpdate::Keys(k) if k.iter().any(|k| !k.swap) => Some(k),
+                _ => None,
+            })
+            .await;
+        assert_eq!(
+            keys,
+            [PcKeys {
+                id: desk.id,
+                platform: Platform::ours(),
+                swap: false,
+            }]
+        );
 
         laptop.tell(ShellCommand::Unpair(desk.id));
         for pc in [&desk, &laptop] {

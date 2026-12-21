@@ -4,7 +4,9 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use jc_proto::msg::{ButtonEvent, Input, KeyEvent, Monitor, Monitors, Orientation, Position};
+use jc_proto::msg::{
+    Activation, ButtonEvent, Input, KeyEvent, Monitor, Monitors, Orientation, Position, Stamp,
+};
 use jc_transfer::{IncomingTransfer, Landing, TransferControl, TransferError};
 use tokio::io::{DuplexStream, ReadHalf, WriteHalf, duplex, split};
 use tokio::sync::{Mutex, mpsc};
@@ -92,6 +94,18 @@ impl Pc {
         assert!(matches!(self.crossing.holder(), Holder::Away { peer, .. } if peer == fp('b')));
         effects
     }
+}
+
+/// B makes `pc` active, the pointer landing at `at` there.
+fn activation(pc: char, at: Position) -> Input {
+    Input::Active(Activation {
+        pc: fp(pc),
+        at: Some(at),
+        stamp: Stamp {
+            seq: 2,
+            by: fp('b'),
+        },
+    })
 }
 
 fn files() -> Vec<PathBuf> {
@@ -210,7 +224,7 @@ fn coming_home_before_the_release_drops_nothing() {
     a.fake.user_drags(Some(files()));
     a.cross_to_b();
     // B hands the pointer back, past its left edge onto A.
-    a.received('b', Input::Leave(pos(-1, 500)));
+    a.received('b', activation('a', pos(1919, 500)));
     assert_eq!(a.crossing.holder(), Holder::Here);
     assert_eq!(a.drag.carried(), None);
     assert_eq!(a.button(Button::Left, Press::Up), None);
@@ -235,7 +249,7 @@ fn the_files_follow_the_pointer_onto_a_third_pc() {
     a.fake.user_drags(Some(files()));
     a.cross_to_b();
     // B passes the pointer on past its right edge, onto C.
-    a.received('b', Input::Leave(pos(1920, 500)));
+    a.received('b', activation('c', pos(0, 500)));
     assert!(matches!(a.crossing.holder(), Holder::Away { peer, .. } if peer == fp('c')));
     assert_eq!(
         a.button(Button::Left, Press::Up).map(|d| d.to),

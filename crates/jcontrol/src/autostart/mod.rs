@@ -1,6 +1,7 @@
 //! Start at sign-in: a per-user entry that starts JControl when the user signs in. On
 //! Windows it is a value under `HKCU\...\CurrentVersion\Run`; on Linux an XDG autostart
-//! file, `jcontrol.desktop` in `~/.config/autostart`. No admin rights either way.
+//! file, `jcontrol.desktop` in `~/.config/autostart`; on macOS a LaunchAgent in
+//! `~/Library/LaunchAgents`. No admin rights on any.
 //!
 //! It is on by default: the first run turns it on and leaves a marker in the config folder,
 //! so a later run never turns it back on after the user turned it off. The entry itself is
@@ -13,6 +14,9 @@
 
 #[cfg(target_os = "linux")]
 mod linux;
+// Plain file handling: tested on every OS.
+#[cfg(any(target_os = "macos", test))]
+mod macos;
 #[cfg(windows)]
 mod windows;
 
@@ -32,7 +36,7 @@ const MARKER: &str = "autostart-default-applied";
 pub(crate) enum AutostartError {
     /// This OS has no sign-in entry JControl knows how to write.
     #[cfg_attr(
-        all(not(test), any(windows, target_os = "linux")),
+        all(not(test), any(windows, target_os = "linux", target_os = "macos")),
         expect(dead_code, reason = "only other OSes build without an entry")
     )]
     #[error("starting at sign-in isn't supported on this OS")]
@@ -126,7 +130,15 @@ fn entry() -> Result<Box<dyn Entry>, AutostartError> {
     {
         Ok(Box::new(windows::RunEntry::current_user()))
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(target_os = "macos")]
+    {
+        let home = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .filter(|home| home.is_absolute())
+            .ok_or(AutostartError::NoConfigDir)?;
+        Ok(Box::new(macos::LaunchAgent::new(&macos::agents_dir(&home))))
+    }
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         Err(AutostartError::Unsupported)
     }

@@ -17,7 +17,7 @@ summarizes it.
 ## Overview
 <!-- @section
 covers = ["crates/jcontrol/src/**"]
-depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
+depends_on = ["ADR-0014", "ADR-0030", "ADR-0025"]
 -->
 
 - **Owns:** the binary: the tray icon, the settings window, the agent banner, wiring the crates together, the updater, and the `jcontrol mcp` subcommand, with its headless `--remote` build.
@@ -33,6 +33,12 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
   doesn't know (`src/cli.rs`), which answer and exit without starting the tray app; the
   tray app itself never borrows it, so closing a terminal it was started from doesn't end
   it. `packaging/windows/build.sh` refuses a console-subsystem `jcontrol.exe`.
+- **Windows icon:** `build.rs` builds `packaging/windows/jcontrol.ico` into `jcontrol.exe` as
+  its icon group resource, written as a `.res` file the MSVC linker takes, so Explorer, the
+  Start menu entry, the taskbar and Settings > Apps show the app icon. The `.ico` holds
+  `app_icon` (`src/tray/icon.rs`) in the light accent at the sizes Windows asks for, from 16
+  to 256 pixels; a test there fails when the file and the drawing differ and says how to
+  rewrite it.
 - **Layout:**
   - `src/ui/theme/`: direction C, "Friendly", the look every page shares: the light and
     dark palettes, Figtree and Geist Mono, the rail's line icons, the widgets pages build
@@ -40,9 +46,15 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     colours. The Appearance setting (System, Light, Dark) picks the theme; System follows
     the OS.
   - `src/ui/shell/`: the settings window: the icon rail (Pairing, This PC, Layout,
-    Transfers, MCP, About; once a PC is paired, Layout, Pairing, This PC, then the rest),
-    the page beside it, and the rule that it opens on Pairing once a PC is
-    paired, otherwise on This PC. It talks to the core only through the channels in
+    Transfers, MCP, About; once a PC is paired, Layout, Pairing, This PC, then the rest;
+    on a Mac, Permissions above About), the page beside it, and the rule that it opens on
+    Pairing once a PC is paired, otherwise on This PC. On a Mac the shell reads the
+    permissions on the frames it draws, at most once a second and Local Network's probe every
+    ten seconds, ticking the window once a second only while Permissions is on screen (not hidden to the tray or minimized)
+    (`permissions::poll`); while Input
+    Monitoring or Accessibility is missing the window opens on Permissions instead, the
+    first reading that finds one missing brings it there, and the rail's Permissions item
+    carries a red dot. It talks to the core only through the channels in
     `link.rs`: the core sends `ShellUpdate`s and the window answers with `ShellCommand`s,
     which pages queue on the state's outbox for the shell to send. A page not built yet
     shows a placeholder from the shell. While sharing is paused, every page opens with the
@@ -57,8 +69,8 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
   - `src/ui/pages/`: one module per page; `pages/mod.rs` sends each page to its module.
     `onboarding.rs` is the first-start page on a Wayland desktop, explaining GNOME's two
     portal prompts (input capture, then remote desktop) before the user asks for each.
-    `this_pc.rs` holds the name, fingerprint, Appearance, the Start at sign-in switch and the
-    Version row: Check for updates, then Update to <version> with What's new, then the
+    `this_pc.rs` holds the name, fingerprint, Appearance, the Start at sign-in switch, on
+    Windows the secure-desktop helper's switch (`src/secure.rs`), and the Version row: Check for updates, then Update to <version> with What's new, then the
     download's bar, or why it failed with Try again (`src/update/`). `about.rs` is About:
     the JControl mark and name, the same Version row on the same state, and rows that open
     the repo and its releases page on GitHub in the browser, and the licence.
@@ -69,7 +81,15 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     switch with its countdown, the discoverable PCs nearby with Connect, and the wait for the
     other PC's answer. Pairing stays open when its last pairing is removed, for those
     nearby PCs, and the tray's Make discoverable and the first-start page's Pair a PC open
-    it.
+    it. Once a paired PC has connected, its status line names its OS, and on a pairing of a
+    Mac with a PC that isn't one its card has the "Swap Command and Ctrl" switch
+    (`ShellUpdate::Keys`, `ShellCommand::SetCommandCtrlSwap`; [GUI decisions](../design/gui-decisions.md#later),
+    decision 20).
+    `permissions.rs` is the Mac's Permissions page (M10-13, [GUI decisions](../design/gui-decisions.md#later),
+    decision 20): Input Monitoring and Accessibility, which sharing needs, then Screen
+    Recording and Local Network, each with its state and "Open System Settings", and an
+    amber note while a needed one is missing. It keeps the states in the window's memory;
+    a press queues the pane for the shell to open through `jc-platform-macos`.
   - `src/ui/pages/layout/`: the Layout page: every monitor drawn to scale in its PC's
     colour, a drag that moves a whole PC and snaps on drop through `jc_core::layout`, the
     crossing edges drawn bold and listed with their pixels, and the simulated pointer. Each
@@ -124,7 +144,19 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
   - `src/ui/prompt/`: the approve prompt over the window, "<name> wants to connect" with
     the asking PC's fingerprint and Approve or Decline, then its result. Only a button
     answers it. A request brings the window up from the tray.
-  - `src/update/`: one-click updates from this repo's GitHub Releases (ADR-0021), only when
+  - `src/secure.rs`: the Windows secure-desktop helper (ADR-0030), from the app's side. It
+    answers the command lines `secure-service` (the service), `secure-helper` (the helper the
+    service starts) and `secure install` / `secure remove` (run elevated), before the tray
+    app starts, with exit code 0 or the failed step's OS error code. This PC's row
+    **Control the lock screen and admin prompts** (option A of the maintainer's mockups) shows
+    whether the service is installed; switching it on first shows the warning in an amber
+    box with **Turn on** and **Cancel**, and **Turn on** runs `jcontrol secure install`
+    through Windows' admin prompt on a thread of its own (`install::run_elevated`), with a
+    spinner meanwhile; switching it off runs `secure remove` the same way. No at the prompt
+    changes nothing. A helper that answers at another version shows **Update helper**.
+    `platform.rs` builds paired PCs' injector with `WindowsInject::for_peers()`, which may
+    use the helper, and agents' with `WindowsInject::new()`, which never does.
+  - `src/update/`: one-click updates from this repo's GitHub Releases (ADR-0030), only when
     the user presses This PC's Version row or the tray's update line ("Check for updates…",
     then "Update to <version>"). `Updater` runs one check or update at a time on a thread of
     its own and the shell copies its status into `ShellState::update` every frame. A check
@@ -147,6 +179,18 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     Ubuntu, only for `/usr/bin/jcontrol`, `pkexec apt-get install --no-remove` (which
     refuses to remove another package) and a restart two seconds after this process quits;
     the shell then quits.
+    On macOS (ADR-0030) the file is `JControl-<x.y.z>-macos-arm64.zip`, saved to
+    `~/Library/Caches/JControl/updates`, and `install.rs` swaps the bundle only for a
+    JControl running from `<X>.app/Contents/MacOS/`: it unzips with `ditto` into
+    `.JControl-update-<pid>` beside the app, requires the new `JControl.app` to pass
+    `codesign --verify --deep --strict` against the running app's own designated
+    requirement, renames the running app aside and the new one into its place (putting the
+    old one back if that fails), deletes the folder, and starts the new app with `open` once
+    this process has gone. Any failure, an unwritable folder included, leaves the running
+    app as it was.
+    It first removes any `.JControl-update-*` folder an earlier, interrupted update left
+    there, and an app macOS runs translocated (never moved out of its download folder) is
+    told to move to Applications first.
   - `src/wire/`: the core thread, one module per wiring row. `pairing.rs` loads the settings
     (named after the PC on first run), the identity and the credential store (an identity
     just replaced, which changed this PC's id, removes every pairing, since no peer accepts
@@ -155,8 +199,9 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     reconnects to paired PCs; it turns the window's commands into `Peers` calls and its
     events into updates. Connect uses only a local IPv4 address the PC was heard on
     (R-NET-001). A failed Connect says whether the other PC never answered, which points at
-    its firewall, or answered and refused, as one no longer discoverable does. On Windows the pairings' tag secrets go to Credential Manager through
-    `keyring-core`, as `jc-net` keeps the identity. The identity is read before the runtime
+    its firewall, or answered and refused, as one no longer discoverable does. On Windows and macOS the pairings' tag secrets go to Credential Manager or the
+    login Keychain through `keyring-core` (`wire::pairing::os_keyring`, which `jcontrol mcp`
+    shares), as `jc-net` keeps the identity. The identity is read before the runtime
     starts, and every credential store call runs on a thread of its own with no tokio
     runtime current, since zbus would otherwise build the Secret Service connection on the
     runtime whose thread is blocked in the call; the runtime has two workers, so sessions
@@ -167,6 +212,10 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     wiring pauses `jc-core`'s crossing, which brings any pointer home, crosses nothing out
     at an edge and tells every peer, so no peer crosses in; the clipboard stops its sends
     and drops what peers send. Pairing, discovery and transfers carry on.
+    It keeps the platform each paired PC said it runs as it connected, and sends it with
+    each pairing's Command and Ctrl switch as `ShellUpdate::Keys` beside every
+    `ShellUpdate::Pairings`; `ShellCommand::SetCommandCtrlSwap` saves the switch
+    (`PairingStore::set_command_ctrl_swap`) and hands it to the input forwarding at once.
     `input.rs` runs `jc-core`'s input forwarding on the OS backend, and keeps the monitor
     lists: this PC's goes to each peer when its session opens and to every connected peer
     when the display settings change; a peer's list is checked (at most 16 monitors, each
@@ -186,16 +235,17 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     wired for the desktop, or capture can't start, input sharing is off, and with it the
     Layout page, and pairing still runs.
     `clipboard.rs` runs `jc-core`'s clipboard sync on the OS clipboard, on a thread of its
-    own since an image's conversion can take a while. A copy goes to the PC this mouse
-    drives, or to the PC driving this one: it follows `Enter` and `Leave` both ways,
-    watching the ones the input wiring sends through the link it hands `input.rs`. A copy
-    made before crossing goes once the pointer crosses. Each copy is sent from a task per
+    own since an image's conversion can take a while. A copy goes to the active PC while
+    this PC's input drives it, or, while this PC is active, to the PC that made it so: it
+    follows the latest `Active`, and `Leave`, both ways, watching the ones the input wiring
+    sends through the link it hands `input.rs`. A copy made before crossing goes once the
+    pointer crosses. Each copy is sent from a task per
     peer one frame every 8 ms (about 8 MiB/s), so input on the same control stream waits
     behind at most one 64 KiB chunk; a newer copy replaces one still being sent. Without a
     clipboard backend, clipboard sharing is off and the rest runs. `for_agents` hands the
     agent wiring a writer for `set_clipboard`, which writes on the sync thread through
     `ClipboardSync::write_unshared`, so it is never shared on. `connect_files` joins it to
-    `transfer.rs` for copied files ([ADR-0023](../adr/0023-macos-support.md)):
+    `transfer.rs` for copied files ([ADR-0028](../adr/0028-macos-preview-download.md)):
     once a copy's list has gone out, its paced task hands the files to the transfer wiring,
     and each file a peer sent is reported back once it has landed or failed, so the landed
     files of a peer's copy go on the clipboard once all are settled. A newer local copy
@@ -225,8 +275,8 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     landed or `None`). On
     Windows the drag reader's look, which can take 150 ms, runs with `block_in_place`, so
     the sessions move to the runtime's other worker while the forwarding waits, and so
-    does X11's, which can take as long; on GNOME Wayland a drag can't be read (M5-4), so
-    it crosses as a plain pointer.
+    does X11's, which can take as long; macOS's reads the drag pasteboard (M10-11); on
+    GNOME Wayland a drag can't be read (M5-4), so it crosses as a plain pointer.
     `linux.rs` wires GNOME Wayland. Input capture is the InputCapture portal; injection
     and the clipboard share one RemoteDesktop session. On a first run neither starts until
     the user presses the first-start page's button for it (`ShellCommand::AskPortal`); once
@@ -277,7 +327,9 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     served by `serve_network`: they need "Agents from other machines on my network" (else
     `NetworkOff`, and turning it off closes every open link), must connect from the machine
     they were approved from (else refused and logged as `wrong_machine`), and are named
-    "<agent> on <machine>" on the banner. Approving one keeps the link's tag secret for the
+    "<agent> on <machine>" on the banner. When a serve ends, the link stays open up to 2
+    seconds for the agent to acknowledge the last frame (`serve_link`), so a refused agent
+    reads why (`Removed`, `PairingOff`, `NetworkOff`…) rather than a broken link. Approving one keeps the link's tag secret for the
     advert, and Agent pairing lets unknown machines in only while that switch is on. A tool call names
     its PC by name or by the id `list_pcs` gives; `list_pcs` lists this PC, the connected
     paired PCs, and the others as offline. Calls for this PC are acted on at once; others go
@@ -339,6 +391,12 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     autostart file of the same name; on, when a system-wide entry in `XDG_CONFIG_DIRS`
     already runs this program, is no user file at all, so the package's entry isn't masked.
     On Windows a Task Manager "Disabled" reads as off, and turning the switch on clears it.
+    On macOS the entry is a LaunchAgent, `~/Library/LaunchAgents/io.github.jeffmhopkins.jcontrol.plist`,
+    written from the `packaging/macos/` template with this program's path (XML-escaped) and
+    `--autostart`; off removes the file, so no stale LaunchAgent stays. launchd loads it at
+    the next sign-in; it isn't loaded when written, since its `RunAtLoad` would start a second
+    JControl beside the running one. The file handling (`src/autostart/macos.rs`) builds and
+    is tested on every OS.
   - `src/tray/`: the tray icon. A left click opens the window and a right click shows the
     menu, built from one OS-neutral model. Windows and macOS use `tray-icon` (on a Mac an
     `NSStatusItem` in the menu bar, drawn as on Windows); Linux uses `src/linux/`. Where there is no tray area, closing the window quits. While a transfer
@@ -353,8 +411,8 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     (`SyncError::FilesTooLarge`), the clipboard wiring tells the shell
     (`ShellUpdate::FilesTooLarge`, through `on_files_too_large`), and both menus show a
     greyed line under the status, "Copied files over 2 GiB weren't sent. Drag them
-    instead.", which the tooltip repeats, until the next copy (#148, the maintainer's pick
-    in design/tray-2gib).
+    instead.", which the tooltip repeats, until the next copy (#148, [GUI decisions](../design/gui-decisions.md#later),
+    decision 13).
   - `src/linux/`: Linux desktop integration. The tray is a StatusNotifierItem with a
     dbusmenu menu, served over `zbus` 6 by this crate, because `tray-icon`'s Linux backend
     pulls in `ksni` (Unlicense) and `zbus` 5, which `cargo deny` refuses. GNOME shows it
@@ -365,7 +423,7 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
     client starts ([ADR-0025](../adr/0025-agent-window-capture-and-focus.md)). `main.rs` runs it
     before anything else, with no window, tray or autostart. It runs `jc-mcp`'s server on
     stdio with the OS credential store for the agent's key (the Secret Service store behind
-    `OffRuntime` on Linux, Credential Manager on Windows), and writes to stderr only, since
+    `OffRuntime` on Linux, Credential Manager on Windows, the login Keychain on macOS), and writes to stderr only, since
     stdout carries MCP: whether the agent is paired, and on the first start its short
     fingerprint and colour squares' names, to compare with the pairing prompt. On Windows
     an MCP client's pipes are kept; with none, it writes to the console of the terminal
@@ -410,14 +468,14 @@ depends_on = ["ADR-0014", "ADR-0021", "ADR-0025"]
 ## Ubuntu package
 <!-- @section
 covers = ["packaging/linux/**"]
-depends_on = ["ADR-0013", "ADR-0016"]
+depends_on = ["ADR-0029", "ADR-0016"]
 -->
 
 The `.deb` is built with [`cargo-deb`](https://github.com/kornelski/cargo-deb):
 `packaging/linux/build.sh` on Ubuntu runs `cargo deb -p jcontrol --locked`, from
 `[package.metadata.deb]` in the crate's `Cargo.toml`, once `packaging/notices/check.sh` has
 passed (below). It is unsigned and goes out only as a GitHub Releases asset
-([ADR-0013](../adr/0013-distribution-and-compatibility.md)). `packaging/linux/` holds what it
+([ADR-0029](../adr/0029-mac-release-file-preview.md)). `packaging/linux/` holds what it
 installs besides the binary:
 
 - `jcontrol.desktop` → `/usr/share/applications/`: the launcher entry. Its name matches the

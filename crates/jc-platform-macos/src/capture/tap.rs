@@ -255,7 +255,12 @@ unsafe extern "C-unwind" fn callback(
     // this callback, since the tap thread only touches it before and after the loop.
     let context = unsafe { &mut *user_info.cast::<Context>() };
     // SAFETY: Core Graphics hands the callback a valid event for the length of the call.
-    let pass = context.handle(kind, unsafe { event.as_ref() });
+    let borrowed = unsafe { event.as_ref() };
+    // A panic must not unwind into Core Graphics: the event passes, as if there were no tap.
+    let pass = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        context.handle(kind, borrowed)
+    }))
+    .unwrap_or(true);
     if pass {
         event.as_ptr()
     } else {
@@ -388,10 +393,11 @@ fn run(
     ready: &mpsc::SyncSender<Result<RunLoop, PlatformError>>,
 ) {
     let shared = Arc::clone(&context.shared);
-    let mut context = Box::new(context);
-    let user_info: *mut Context = &raw mut *context;
+    let owned = Owned(Box::into_raw(Box::new(context)));
+    let user_info = owned.0;
     // SAFETY: `callback` matches `CGEventTapCallBack`, and `user_info` points at the boxed
-    // context, which stays where it is until after the tap is invalidated below.
+    // context, which `owned` frees only when this function returns, after the tap is
+    // invalidated (it is declared before the port, so it is dropped after it).
     let port = unsafe {
         CGEvent::tap_create(
             CGEventTapLocation::HIDEventTap,
@@ -432,7 +438,18 @@ fn run(
     CGEvent::tap_enable(&port, false);
     run_loop.remove_source(Some(&source), mode);
     port.invalidate();
-    drop(context);
+}
+
+/// The tap's context, made with `Box::into_raw` for the tap's `user_info` and freed when
+/// this is dropped, once the tap can no longer call back.
+struct Owned(*mut Context);
+
+impl Drop for Owned {
+    fn drop(&mut self) {
+        // SAFETY: the pointer came from `Box::into_raw`, nothing else frees it, and `run`
+        // drops this only after the tap is invalidated or was never made.
+        drop(unsafe { Box::from_raw(self.0) });
+    }
 }
 
 /// [`InputCapture`] on macOS: a Core Graphics event tap.

@@ -1,7 +1,7 @@
 //! The file transfer messages, which travel on a transfer's own stream, never on the control
 //! stream.
 //!
-//! Each file gets one bidirectional stream (ARCHITECTURE › Runtime). Both directions carry
+//! Each file gets one bidirectional stream (ARCHITECTURE › Process model). Both directions carry
 //! [`codec`](crate::codec) frames:
 //!
 //! - **Sender to receiver:** one [`Offer`] (the file's name and size), then [`Chunk`]s of

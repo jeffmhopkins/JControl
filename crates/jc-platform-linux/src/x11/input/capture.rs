@@ -291,7 +291,8 @@ fn on_event(
         Step::Report(event) => {
             sink.push(event);
         }
-        Step::Locate => {
+        located @ (Step::Locate | Step::LocateInjected) => {
+            let injected = located == Step::LocateInjected;
             let Ok(reply) = conn.query_pointer(root).map(|cookie| cookie.reply()) else {
                 return;
             };
@@ -303,7 +304,11 @@ fn on_event(
                 y: reply.root_y.into(),
             };
             if !swallowing {
-                sink.push(CapturedEvent::PointerAt(pointer));
+                sink.push(if injected {
+                    CapturedEvent::InjectedAt(pointer)
+                } else {
+                    CapturedEvent::PointerAt(pointer)
+                });
                 return;
             }
             let park = unpack(swallow.park.load(Ordering::Acquire));
@@ -387,6 +392,8 @@ enum Step {
     Report(CapturedEvent),
     /// The pointer moved: ask where it is.
     Locate,
+    /// Software moved the pointer: ask where it is, and report it as its move.
+    LocateInjected,
     /// Nothing.
     Ignore,
 }
@@ -401,7 +408,13 @@ fn step(seen: Seen, swallowing: bool, xtest: &[u16]) -> Step {
         Seen::RawKey { source, .. } | Seen::RawButton { source, .. } if xtest.contains(&source) => {
             Step::Ignore
         }
-        Seen::RawMotion { source } if swallowing && xtest.contains(&source) => Step::Ignore,
+        Seen::RawMotion { source } if xtest.contains(&source) => {
+            if swallowing {
+                Step::Ignore
+            } else {
+                Step::LocateInjected
+            }
+        }
         // While swallowed, keys come from the grab, which has the repeats.
         Seen::RawKey { .. } if swallowing => Step::Ignore,
         Seen::RawKey { keycode, press, .. } => key(keycode, press),
@@ -508,7 +521,7 @@ mod tests {
     #[test]
     fn injected_motion_is_located_only_while_local() {
         let motion = Seen::RawMotion { source: XTEST };
-        assert_eq!(run(motion, false), Step::Locate);
+        assert_eq!(run(motion, false), Step::LocateInjected);
         assert_eq!(run(motion, true), Step::Ignore);
         let motion = Seen::RawMotion { source: MOUSE };
         assert_eq!(run(motion, false), Step::Locate);

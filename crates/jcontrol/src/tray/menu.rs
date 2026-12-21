@@ -1,6 +1,6 @@
 //! The tray menu as data: its lines, the ids of its items and the action each one takes.
 //! Every OS's tray builds its native menu from a [`TrayMenu`], so the menu reads the same on
-//! Windows and Ubuntu.
+//! every OS.
 
 use crate::update::UpdateStatus;
 
@@ -33,7 +33,7 @@ pub(crate) struct TrayMenu {
     pub agent: bool,
 }
 
-/// The tray's update line, as the maintainer picked (design/one-click-update, option B).
+/// The tray's update line, as the maintainer picked (docs/design/gui-decisions.md, decision 15).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) enum UpdateLine {
     /// "Check for updates…": nothing found yet.
@@ -122,7 +122,7 @@ pub(crate) const ID_STOP_AGENT: &str = "jcontrol.stop-agent";
 #[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 pub(crate) const ID_UPDATE: &str = "jcontrol.update";
 /// The line under the status while the last copy of files was too large to share, as the
-/// maintainer picked for #148 (design/tray-2gib, option A).
+/// maintainer picked for #148 (docs/design/gui-decisions.md, decision 13).
 #[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
 pub(crate) const FILES_TOO_LARGE: &str = "Copied files over 2 GiB weren't sent. Drag them instead.";
 /// The prefix of a paired PC's line; the rest is its position.

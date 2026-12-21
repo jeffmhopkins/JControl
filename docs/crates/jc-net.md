@@ -27,7 +27,7 @@ depends_on = ["ADR-0014"]
 - **Identity** (`src/identity/`): on first run, an ECDSA P-384 key pair and a self-signed
   certificate (`rcgen`), both kept in the OS credential store (R-SEC-001) and loaded on every
   later run: Windows Credential Manager and the macOS login Keychain through `keyring-core`
-  (its Windows store, and its Apple store's `keychain` module, ADR-0023), and the Secret
+  (its Windows store, and its Apple store's `keychain` module, ADR-0028), and the Secret
   Service through `secret-service` 6, since `keyring`'s Linux store still pulls in unmaintained `zbus` 5 crates.
   All three are behind the default `os-store` feature; the workspace depends on jc-net without it,
   and only `jcontrol`'s `desktop` build turns it on, so the headless `jcontrol mcp --remote`
@@ -83,5 +83,7 @@ depends_on = ["ADR-0014"]
   never taken for one. Both sides exchange the frozen `AgentLinkOpen` hello on one stream
   first; a protocol mismatch is refused both ways with `TransportError::LinkMismatch`, which
   names both versions. The stream (`AgentStream`) then carries `jc-mcp`'s relay frames, and
-  `AgentLinkHandle` closes the link or exports its keying material. `AgentEndpoint` is the
+  `AgentStream::finish` ends its side and waits for the peer to acknowledge every byte, since
+  `AgentLinkHandle`, which closes the link or exports its keying material, discards what
+  wasn't acknowledged. `AgentEndpoint` is the
   agent machine's client side.

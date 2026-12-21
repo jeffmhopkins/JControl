@@ -1,5 +1,5 @@
-//! The pages until their rows fill them in: each page's header from the mockup. The page rows
-//! (M2-6, M4-3) replace these through `ui::pages::show`; This PC and Pairing are M1-9's.
+//! What Layout, Transfers and MCP show until the core has sent what they draw: each page's
+//! header and nothing more. `ui::pages::show` draws the real page once it can.
 
 use eframe::egui::Ui;
 
@@ -13,6 +13,8 @@ use super::state::{Page, ShellState};
 pub(crate) fn show(ui: &mut Ui, pal: &Palette, state: &ShellState) {
     match state.page {
         Page::Paired | Page::ThisPc | Page::About => {}
+        // M10-13: Permissions has its page.
+        Page::Permissions => {}
         Page::Layout => {
             page_header(
                 ui,

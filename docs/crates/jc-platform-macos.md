@@ -8,7 +8,7 @@ review_every = "90d"
 
 # Crate `jc-platform-macos`
 
-> Input, displays, clipboard, screen and drag on macOS ([ADR-0023](../adr/0023-macos-support.md)).
+> Input, displays, clipboard, screen and drag on macOS ([ADR-0028](../adr/0028-macos-preview-download.md)).
 
 The package doc for [`crates/jc-platform-macos`](../../crates/jc-platform-macos/). [ARCHITECTURE › Components](../ARCHITECTURE.md#components)
 summarizes it, and [the macOS design](../design/macos.md#platform) lists what each part needs.
@@ -17,12 +17,14 @@ summarizes it, and [the macOS design](../design/macos.md#platform) lists what ea
 ## Overview
 <!-- @section
 covers = ["crates/jc-platform-macos/src/**"]
-depends_on = ["ADR-0014", "ADR-0023"]
+depends_on = ["ADR-0014", "ADR-0028"]
 -->
 
 - **Owns:** the monitor list on macOS, the key map between scan codes and macOS's
   virtual key codes, input capture, the clipboard, input injection, and screenshots and
-  the window list for agents; drag follows (M10-11), implementing `jc-core`'s traits.
+  the window list for agents, and reading a drag of files that leaves the screen,
+  implementing `jc-core`'s traits. It also reads and opens the permissions JControl's
+  Permissions page lists (M10-13).
 - **Never:** holds session state.
 - **Depends on:** `jc-core`, `png` and `tiff` everywhere, and only when building for macOS
   the objc2 project's bindings: `objc2-core-graphics`, `objc2-core-foundation`,
@@ -33,7 +35,7 @@ depends_on = ["ADR-0014", "ADR-0023"]
 
 Unlike the Windows crate, the parts that are plain functions build on every OS, so Linux
 CI runs their tests: `src/keymap.rs`, `src/geometry.rs`, `src/clipboard/convert.rs`,
-`src/clipboard/change.rs`, `src/capture/route.rs`, `src/inject/events.rs`,
+`src/clipboard/change.rs`, `src/capture/route.rs`, `src/drag/mod.rs`, `src/inject/events.rs`,
 `src/inject/position.rs`,
 `src/screen/image.rs` and `src/screen/layout.rs`. Everything that calls macOS compiles only
 there (`#[cfg(target_os = "macos")]`), and the `test-macos` check lints and
@@ -57,8 +59,8 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   point, so displays of different scales never overlap in pixels (#218), and a display
   left of or above the main display keeps its far edge against it; exact while the
   displays share a scale. The main display is primary and listed first,
-  then left to right. A display is named "Built-in Display" or "Display" and its place,
-  until the menu bar app can ask AppKit for its name (M10-12). Changes are found by reading
+  then left to right. A display is named "Built-in Display" or "Display" and its place;
+  AppKit's own name for it isn't read yet. Changes are found by reading
   the list every two seconds on a `jc-mac-displays` thread, stopped and joined on drop.
 - **Capture** (`src/capture/`): `MacCapture` implements `InputCapture` with a Core
   Graphics event tap at the HID level, on a `jc-mac-capture` thread with its own run loop,
@@ -67,14 +69,16 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   `Denied`. Swallowing needs an active tap, which macOS allows only with Accessibility;
   with Input Monitoring alone the tap listens, and a request to swallow is answered with
   `CaptureLost`. The callback never waits (R-INPUT-002): whether to swallow and whether the
-  pointer is hidden are atomics, and a new sink comes through a channel it drains.
+  pointer is hidden are atomics, and a new sink comes through a channel it drains. A panic
+  in it passes the event rather than unwinding into Core Graphics.
   `route.rs` decodes each event and routes it by the same rules as Windows, so a key or
   button comes up where it went down: a modifier is down while its side's bit is set (its
   flag on a keyboard without side bits), Caps Lock's one flags change is a press and a
   release, Fn is left out, a wheel turns by lines and a touchpad by pixels at ten to a
   line, and the local pointer is reported in desktop pixels through `position.rs`'s
   `pixel_of`, the way back from injection's `point_of`. Events posted by software, ours
-  included, pass and only report the pointer. Swallowing moves the pointer to the centre
+  included, pass and only report the pointer, as `InjectedAt`, which never crosses an
+  edge. Swallowing moves the pointer to the centre
   of the main display and holds it there (`CGAssociateMouseAndMouseCursorPosition`), so
   the Dock and hot corners stay quiet; motion is read from each event's deltas, scaled by
   that display's pixels per point, the parts of a pixel kept for the next move. Giving
@@ -97,6 +101,18 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   folder and the size limit are `jc-core`'s, as on Windows and Linux. The conversions
   (`src/clipboard/convert.rs`) and the change filter (`src/clipboard/change.rs`) are plain
   functions, tested on every OS.
+- **Drag** (`src/drag/`): `MacDragDrop` implements `DragDrop` from the drag pasteboard
+  (`NSPasteboardNameDrag`), where AppKit puts a drag's items as it starts and which any app
+  may read, so no window at the edge is needed and nothing takes clicks or focus (M10-11's
+  spike). The pasteboard keeps the last drag's
+  items after it ends, so a `jc-mac-drag` thread looks at the left button every 50 ms
+  (`CGEventSourceButtonState`) and notes the pasteboard's change count as it goes down; a
+  drag is under way only while the button is held and the count has changed since
+  (`Press`, plain and tested everywhere). Its files are each item's `public.file-url`.
+  Ending the drag posts Escape from a private event source, which cancels it, as on
+  Windows; without Accessibility that answers `Denied`. A drag of files from a peer lands
+  in the landing folder through `jc-core`, as on Windows and Linux, with nothing from this
+  crate.
 - **Injection** (`src/inject/`): `MacInject` implements `InputInject` by posting Core
   Graphics events at the HID tap from a private event source, so each event carries only
   the peer's modifier flags. `events.rs` builds every event as plain data: a modifier key
@@ -132,3 +148,15 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   `kCGWindowNumber` (`CGWindowID`, ADR-0025). `screenshot_window` and `focus_window` answer
   `Unsupported` on a Mac for now. A display mirroring another is left out. Nothing is kept
   between calls.
+- **Permissions** (`src/lib.rs`, M10-13): `Permission` names Input Monitoring,
+  Accessibility, Screen Recording and Local Network, each with the
+  `x-apple.systempreferences` URL of its Privacy & Security pane, built and tested on every
+  OS. On a Mac, `granted` reads each from the preflight calls, which never prompt
+  (`CGPreflightListenEventAccess`, `CGPreflightPostEventAccess`,
+  `CGPreflightScreenCaptureAccess`). Local Network has no such call, so
+  `local_network_granted` sends an empty mDNS query (a header with no questions) to the
+  mDNS group: macOS refuses it with "no route to host" without the permission; any other
+  failure reads as unknown. `open_pane` first calls the matching request call
+  (`CGRequestListenEventAccess`, `CGRequestPostEventAccess`,
+  `CGRequestScreenCaptureAccess`), which lists JControl in the pane and shows macOS's
+  prompt the first time, then opens the pane with `open`.

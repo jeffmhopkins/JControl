@@ -1,7 +1,7 @@
 //! The approve prompt: "<name> wants to connect", over the window, with the asking PC's
 //! fingerprint in hex and colour squares and Approve or Decline; then "Paired with <name>"
 //! or "Declined" until closed. As in the approved mockup's "Approve prompt" screen
-//! (design/gui-decisions.md).
+//! (docs/design/gui-decisions.md).
 //!
 //! The prompt only closes on a button: a click on the backdrop or Escape doesn't answer it,
 //! since an answer by accident would pair, or turn away, a PC the user meant to check.

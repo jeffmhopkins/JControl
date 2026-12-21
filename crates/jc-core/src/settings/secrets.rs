@@ -1,8 +1,8 @@
 //! The per-pairing tag secret and the credential store that holds it.
 //!
 //! `jc-core` never calls an OS API, so the store is a trait: the binary hands in the one
-//! backed by the OS credential store (Windows Credential Manager, or the Secret Service on
-//! Linux), and tests use [`MemorySecretStore`]. Secrets never go into the settings file, logs
+//! backed by the OS credential store (Windows Credential Manager, the Secret Service on
+//! Linux, or the login Keychain on macOS), and tests use [`MemorySecretStore`]. Secrets never go into the settings file, logs
 //! or error messages (R-SEC-001).
 
 use std::collections::HashMap;

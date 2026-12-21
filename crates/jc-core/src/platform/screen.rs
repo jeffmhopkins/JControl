@@ -1,4 +1,6 @@
-//! [`ScreenCapture`]: one still image of one monitor, taken when an agent asks (ADR-0015).
+//! [`ScreenCapture`]: one still image of one monitor, taken when an agent asks (ADR-0015),
+//! and the windows on screen: listing them (ADR-0022), and capturing or raising one
+//! (ADR-0025).
 
 use core::fmt;
 

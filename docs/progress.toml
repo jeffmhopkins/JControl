@@ -169,6 +169,13 @@ title = "Wire the Layout page to the core and share the layout with paired PCs"
 deps = ["M2-7"]
 hardware = true
 
+[[item]]
+id = "M2-10"
+milestone = "M2"
+title = "Windows secure-desktop helper: lock screen, sign-in screen, admin prompts (ADR-0030)"
+deps = ["M2-7", "M7-4"]
+hardware = true
+
 [[milestone]]
 id = "M3"
 title = "Shared clipboard"

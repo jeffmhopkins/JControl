@@ -1,5 +1,5 @@
 //! The Transfers page: every file sent or received, each with its PC's colour, a progress bar
-//! while it runs, and Cancel (design/gui-decisions.md, decisions 1 and 5).
+//! while it runs, and Cancel (docs/design/gui-decisions.md, decisions 1 and 5).
 //!
 //! Transfers are seamless: a drop lands in the landing folder with no prompt and no pop-up.
 //! This page and the ring on the tray icon ([`crate::tray::progress`]) are the only places

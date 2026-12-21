@@ -1,5 +1,5 @@
 //! The MCP page and the agent pairing prompt (ADR-0017), as in the approved mockup's "MCP
-//! tab" and "Agent asks to pair" screens (design/gui-decisions.md, decision 9).
+//! tab" and "Agent asks to pair" screens (docs/design/gui-decisions.md, decision 9).
 //!
 //! The page has the "Allow agents to control this PC" switch; under it, dimmed until it is
 //! on, what agents may do here (screenshots, mouse, keyboard, pasting text and receiving
@@ -16,7 +16,7 @@
 //!
 //! The paired agents also show on Pairing ([`show_agent_list`], the same list with Remove)
 //! and on Layout ([`paired_agents`], badges under the PC each runs on), as the maintainer
-//! picked from design/agents-on-pairing-layout/ (Pairing from option A, Layout from B).
+//! picked (docs/design/gui-decisions.md, decision 19).
 
 use std::time::{Duration, Instant};
 

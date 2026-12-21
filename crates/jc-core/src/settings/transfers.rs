@@ -1,6 +1,6 @@
 //! The Transfers settings: where received files land.
 //!
-//! Until the user picks a folder with the Transfers page's **Change folder**, `landing` is
+//! Until the user picks a folder with the Transfers page's **Change**, `landing` is
 //! unset and files land in `Downloads/JControl`, which the wiring works out at start. Once
 //! set, it is written under `[transfers]`:
 //!

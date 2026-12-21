@@ -12,7 +12,9 @@ review_every = "90d"
 > answer the questions Windows and Ubuntu ask the first time.
 
 JControl runs on Windows 10 and 11, and on Ubuntu with GNOME (on Wayland, the default, or on
-Xorg) or KDE Plasma on Wayland.
+Xorg) or KDE Plasma on Wayland. A Mac version, for macOS 14 or later on Apple Silicon, is in
+releases from 0.1.6 as an **untested preview**: it has never run on a real Mac, so any part
+of it may not work ([ADR-0028](adr/0028-macos-preview-download.md)).
 
 JControl lets one mouse and keyboard move between your PCs: push the pointer off the edge of
 one screen and it carries on onto the next PC, with the keyboard and clipboard following it.
@@ -51,6 +53,20 @@ sudo apt install ./jcontrol_<version>-1_amd64.deb
 ```
 
 Then start JControl from the app grid. It also starts by itself at your next sign-in.
+
+**Mac (untested preview).** Download `JControl-<version>-macos-arm64.zip`, open it, and drag
+`JControl.app` to **Applications**. It runs in the menu bar, with no Dock icon.
+
+- The app is signed but not notarized, so the first time you open it macOS says it can't
+  check it for malicious software. Open **System Settings › Privacy & Security**, scroll down
+  and press **Open Anyway**, then open JControl again.
+- JControl needs Input Monitoring, Accessibility and Screen Recording, which macOS grants
+  only by hand, and Local Network, which macOS asks about itself the first time JControl
+  looks for your other PCs: press **Allow**. Its **Permissions** page shows which are
+  granted and opens the pane in System Settings for each.
+- This build has never run on a real Mac. Please open an
+  [issue](https://github.com/jeffmhopkins/JControl/issues) saying what works and what
+  doesn't.
 
 <a id="first-start-windows"></a>
 ## First start on Windows: the firewall prompt
@@ -178,9 +194,11 @@ depends_on = ["CRATE-JCONTROL#overview"]
 -->
 
 - **Mouse and keyboard.** Push the pointer off a crossing edge. The keyboard follows the
-  pointer. Push it back across the same edge to return. If the pointer is ever stuck on
-  another PC, press `Ctrl+Alt+Esc` on the keyboard it left from: the pointer comes straight
-  home.
+  pointer. Push it back across the same edge to return. There is one pointer for all your
+  PCs: every mouse and keyboard plugged into any of them moves and types on the PC the
+  pointer is on, so you can unplug a mouse or keyboard, plug it into another PC, or use
+  several at once, and each still works wherever the pointer is. If the pointer is ever
+  stuck, press `Ctrl+Alt+Esc` on any keyboard: the pointer comes to that keyboard's PC.
 - **Clipboard.** Copy text or an image on one PC and paste it on the PC you move to.
   Copied files work too: copy them in Explorer, move to the other PC and paste with
   `Ctrl+V`. They are sent into that PC's landing folder as soon as you move there (they show
@@ -204,7 +222,8 @@ depends_on = ["CRATE-JCONTROL#overview"]
 - **Tray icon.** Left click opens the window. Right click shows each paired PC and whether
   it's connected, **Pause sharing**, **Make discoverable**, **Settings…**, **Check for
   updates…** ([Update](#update)) and **Quit JControl**. **Pause sharing** keeps your mouse and keyboard on this PC: the pointer no
-  longer crosses at the edges, and if it was on another PC it comes back. Copies made on this
+  longer crosses at the edges, if it was on another PC it comes back, and the other PCs'
+  mice and keyboards stop driving this one. Copies made on this
   PC stay here until you resume, and copies from your other PCs aren't pasted here. Your
   other PCs' mouse can't cross onto it either: their pointer stops at its edge. The menu then
   says **Sharing paused** and ticks **Pause sharing**, and the settings window shows a
@@ -224,7 +243,8 @@ agent such as Claude Desktop can take a screenshot of one of your PCs, or of par
 list the windows open there, see one window even where others cover it, bring a window to
 the front, move and click the
 mouse, scroll, press keys and type there, put text or an image on its clipboard to paste, and
-send it a file. It is off on every PC until you turn it on. In this
+send it a file. Seeing a covered window and bringing a window to the front need 0.1.6 or
+later. It is off on every PC until you turn it on. In this
 alpha an agent can act on Windows PCs and on Ubuntu PCs, on Ubuntu's default desktop, on
 **Ubuntu on Xorg** and on KDE Plasma.
 
@@ -371,6 +391,38 @@ change that, use the **Start at sign-in** switch on **This PC**. Once you turn i
 JControl leaves it off. If you move JControl or install it after running a downloaded copy,
 the next time it starts, sign-in starts that copy instead of the old one.
 
+<a id="secure-desktop"></a>
+## Lock screen and admin prompts (Windows)
+<!-- @section
+depends_on = ["CRATE-JCONTROL#overview", "ADR-0030"]
+-->
+
+Windows keeps ordinary apps away from its lock screen, its sign-in screen and its admin
+(UAC) prompts, and from windows that run as administrator. Without help, your other PCs'
+pointer stops when one of those is showing on this PC.
+
+To let your other PCs use them, turn on **Control the lock screen and admin prompts** on
+**This PC**. JControl says what this allows; press **Turn on**, then **Yes** in Windows' admin
+prompt. That installs a small helper, which runs as a Windows service. Then, from your other
+PCs, you can:
+
+- unlock this PC and sign back in to it, as long as you're signed in to it (after a restart
+  or signing out, use its own keyboard);
+- answer its admin prompts, and type into apps running as administrator;
+- press `Ctrl+Alt+Del`, which reaches it as the real one.
+
+> [!WARNING]
+> With the helper on, any program running as you on this PC could also answer its admin
+> prompts, not only your other PCs. Turn it on only if that's acceptable for this PC.
+
+AI agents never reach the lock screen or admin prompts, helper or not. When this PC's own lock
+screen or an admin prompt appears while its mouse and keyboard are on another PC, they come
+back to this PC.
+
+To turn it off, switch it off and press **Yes** in the admin prompt: the helper is removed.
+Updating JControl updates the helper too, with one admin prompt; if it says the helper is
+from another version, press **Update helper**.
+
 <a id="update"></a>
 ## Update
 <!-- @section
@@ -387,8 +439,10 @@ same. Press it and JControl:
 1. downloads that release's installer from the
    [JControl releases page](https://github.com/jeffmhopkins/JControl/releases), and refuses it
    unless it matches the SHA-256 checksum GitHub lists for it;
-2. installs it: on **Windows** with no questions, keeping your firewall rule; on **Ubuntu**
-   the system asks for your password once;
+2. installs it: on **Windows** with no questions, keeping your firewall rule (if you turned
+   on [the lock screen and admin prompts](#secure-desktop), Windows asks once for admin
+   permission to update that helper too); on **Ubuntu** the system asks for your password
+   once;
 3. closes and starts again on the new version, with your settings and pairings. On
    Windows the new version runs as your normal account, even if the old one ran as
    administrator.
@@ -402,7 +456,9 @@ works only for JControl installed from the `.deb`; a copy built from source says
 <!-- @section
 -->
 
-- **Windows:** **Settings › Apps › Installed apps**, then **Uninstall** next to JControl.
+- **Windows:** **Settings › Apps › Installed apps**, then **Uninstall** next to JControl. If
+  you turned on [the lock screen and admin prompts](#secure-desktop), Windows asks for admin
+  permission to remove that helper too.
 - **Ubuntu:** `sudo apt remove jcontrol`.
 
 Uninstalling keeps your settings and pairings, so reinstalling picks up where you left off.

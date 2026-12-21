@@ -10,8 +10,8 @@ accepted = [
     "Zlib",
     "Unicode-3.0",
 ]
-# The two targets the packages are built for.
-targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+# The targets the packages are built for: Windows, Ubuntu and the Mac app (M10-16).
+targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
 # Only crates compiled into the binary: build scripts and tests ship nothing.
 ignore-build-dependencies = true
 ignore-dev-dependencies = true

@@ -1,5 +1,5 @@
 //! The landing folder, where received files arrive: `Downloads\JControl` on Windows and
-//! `~/Downloads/JControl` on Linux.
+//! `~/Downloads/JControl` on Linux and macOS.
 //!
 //! A file is written under a `.jcpart` name, and takes its final name only once every byte
 //! is on disk. Neither name ever replaces a file already there: each is created only if it

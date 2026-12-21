@@ -1,6 +1,6 @@
 //! The colour tokens of direction C, "Friendly", for light and dark.
 //!
-//! Values come from the approved mockup (design/gui-decisions.md, decision 1). Every widget
+//! Values come from the approved mockup (docs/design/gui-decisions.md, decision 1). Every widget
 //! reads its colours from a [`Palette`], never from a literal.
 
 use eframe::egui::{Color32, Theme};

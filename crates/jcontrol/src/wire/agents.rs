@@ -56,7 +56,8 @@
 //!   exported, so this PC's advertisement carries a tag that agent recognises.
 //! - **Platforms.** [`crate::platform::agents`] picks the injector, screenshots and monitor
 //!   list: `jc-platform-windows`' on Windows, the RemoteDesktop session and the Screenshot
-//!   portal on Wayland, XTest and `GetImage` on X11. Without a desktop session this PC can
+//!   portal on Wayland, XTest and `GetImage` on X11, posted Core Graphics events and
+//!   ScreenCaptureKit on macOS. Without a desktop session this PC can
 //!   still host an agent and relay its calls to paired PCs, but refuses to act on itself.
 
 use std::collections::{BTreeMap, HashMap};
@@ -79,7 +80,7 @@ use jc_mcp::channel::host::{Agent, AgentHost, AgentMachine, serve, serve_network
 use jc_mcp::channel::launcher;
 use jc_mcp::relay::{AgentStatus, Call, FileSent, PcInfo, Reply, Screenshot};
 use jc_net::identity::FingerprintExt as _;
-use jc_net::transport::AgentLinkHandle;
+use jc_net::transport::{AgentLinkHandle, AgentStream};
 use jc_proto::TagSecret;
 use jc_proto::msg::AgentLinkHello;
 use tokio::sync::{mpsc, oneshot};
@@ -460,7 +461,7 @@ pub(crate) fn user_input(event: &CapturedEvent) {
         match event {
             // Each position goes on its own, so the service thread can match it against the
             // agent's moves; an unbounded std channel never waits.
-            CapturedEvent::PointerAt(at) => {
+            CapturedEvent::PointerAt(at) | CapturedEvent::InjectedAt(at) => {
                 let _ = notes.send(Note::Pointer(*at));
             }
             CapturedEvent::CaptureLost => {}
@@ -486,15 +487,13 @@ impl AgentWire {
                 from,
                 message: Message::Agent(message),
             } => Note::Received(*from, message.clone()),
-            // A paired PC's user is using this PC: an agent gives way.
+            // A paired PC's user is using this PC: an agent gives way. An `Active` alone
+            // doesn't count, since every PC hears every crossing; the input that follows one
+            // onto this PC does.
             Event::Received {
                 message:
                     Message::Input(
-                        Input::Enter(_)
-                        | Input::Motion(_)
-                        | Input::Button(_)
-                        | Input::Wheel(_)
-                        | Input::Key(_),
+                        Input::Motion(_) | Input::Button(_) | Input::Wheel(_) | Input::Key(_),
                     ),
                 ..
             } => {
@@ -784,16 +783,36 @@ async fn serve_links(
         let host = Arc::clone(&host);
         let log = log.clone();
         tokio::spawn(async move {
-            if let Err(e) = serve_network(stream, machine, &*host).await {
+            if let Err(e) = serve_link(stream, &handle, machine, &*host).await {
                 note_connection(&log, &format!("a network agent's connection ended: {e}"));
             }
-            handle.close();
             host.links
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .retain(|open| !open.same(&handle));
         });
     }
+}
+
+/// How long a network agent's link stays open after its serve ends, for the agent to take
+/// the last frame: the status that turns it away, which it reads within a round trip.
+const LINK_GRACE: Duration = Duration::from_secs(2);
+
+/// Serves one network agent's link, then closes it. The last frame, such as the status that
+/// turns the agent away (Removed, `PairingOff`, `NetworkOff`…), is delivered first: closing
+/// the connection at once throws away stream data the agent hasn't acknowledged, and the
+/// agent would read a broken link instead of why. The network switch turning off, or the
+/// user removing the agent, still closes the link at once through its handle.
+async fn serve_link<H: AgentHost>(
+    mut stream: AgentStream,
+    handle: &AgentLinkHandle,
+    machine: AgentMachine,
+    host: &H,
+) -> Result<(), jc_mcp::channel::ChannelError> {
+    let served = serve_network(&mut stream, machine, host).await;
+    let _ = tokio::time::timeout(LINK_GRACE, stream.finish()).await;
+    handle.close();
+    served
 }
 
 /// A network agent's machine name as its hello gave it, made safe to show and log: control
@@ -2480,11 +2499,20 @@ mod tests {
         let idle = FakeIdle::new();
         let pc = Pc::start_watching(&[&agent], Some(Box::new(idle.clone())));
         pc.switches(everything());
-        // The user presses a key a moment into the agent's typing.
+        // The user starts typing a moment into the agent's typing, and keeps on until the
+        // agent stops. Idle time only knows the latest input, so a lone press that lands
+        // within the echo after the agent's own key is hidden behind it; a typing user's
+        // next press is seen. One touch at a fixed moment raced the agent's keys, and lost
+        // when a slower runner's sleeps put it inside an echo.
         let user = idle.clone();
+        let typing = Arc::new(AtomicBool::new(true));
+        let still = Arc::clone(&typing);
         let hand = std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(300));
-            user.touch();
+            while still.load(Ordering::SeqCst) {
+                user.touch();
+                std::thread::sleep(Duration::from_millis(5));
+            }
         });
         let text = "a".repeat(200);
         let reply = pc.act(
@@ -2494,6 +2522,7 @@ mod tests {
                 text: jc_core::msg::AgentText(text),
             },
         );
+        typing.store(false, Ordering::SeqCst);
         hand.join().expect("the hand");
         assert!(
             matches!(&reply, Reply::Failed(why) if why.contains("the user's own input")),
@@ -2961,5 +2990,113 @@ mod tests {
         ));
         assert!(matches!(send(String::from("notes.txt")), Reply::Failed(_)));
         assert!(!pc._dir.path().join("Landing").exists());
+    }
+
+    /// A PC turning a network agent away: the status says why, over a real QUIC link.
+    mod turned_away {
+        use jc_mcp::agent_key::AgentKey;
+        use jc_mcp::channel::agent::AgentConnection;
+        use jc_mcp::channel::host::{Agent, AgentHost, AgentMachine};
+        use jc_mcp::relay::{AgentStatus, Call, Reply};
+        use jc_net::identity::Identity;
+        use jc_net::transport::{Accepted, AgentEndpoint, Endpoint, PinSet};
+        use jc_proto::TagSecret;
+        use jc_proto::msg::AgentLinkHello;
+        use tokio::sync::oneshot;
+
+        use super::super::serve_link;
+
+        /// A PC that gives every agent one status, and whose Agent pairing is off.
+        struct Refusing(AgentStatus);
+
+        impl AgentHost for Refusing {
+            fn status(&self, _: &Agent) -> AgentStatus {
+                self.0
+            }
+
+            fn ask_to_pair(&self, _: &Agent) -> Option<oneshot::Receiver<bool>> {
+                None
+            }
+
+            async fn call(&self, _: &Agent, _: Call) -> Reply {
+                Reply::Done
+            }
+        }
+
+        /// Links an agent to a PC that answers `status`, serving it as the PC does, and
+        /// returns what the agent read.
+        async fn status_read(status: AgentStatus, ask_to_pair: bool) -> AgentStatus {
+            let pc = Identity::generate().expect("pc");
+            let server = Endpoint::bind(
+                "127.0.0.1:0".parse().expect("addr"),
+                &pc,
+                std::sync::Arc::new(PinSet::new()),
+            )
+            .expect("binds");
+            server.set_accepting_agent_pairing(true);
+            let machine = Identity::generate().expect("machine");
+            let client = AgentEndpoint::client_on("127.0.0.1:0".parse().expect("addr"), &machine)
+                .expect("binds");
+            let accepting = async {
+                let incoming = server.accept().await.expect("incoming");
+                let hello = AgentLinkHello::ours(env!("CARGO_PKG_VERSION"), "NEWMUSIC");
+                match incoming
+                    .handshake_any(Some(&hello))
+                    .await
+                    .expect("accepted")
+                {
+                    Accepted::Agent(link) => link,
+                    _ => panic!("not an agent link"),
+                }
+            };
+            let ours = AgentLinkHello::ours(env!("CARGO_PKG_VERSION"), "jbrain");
+            let connecting =
+                client.connect(server.local_addr().expect("addr"), pc.fingerprint(), &ours);
+            let (at_pc, at_agent) = tokio::join!(accepting, connecting);
+            let at_agent = at_agent.expect("connected");
+            let from = AgentMachine {
+                fingerprint: at_pc.peer(),
+                name: at_pc.hello().name.clone(),
+                address: at_pc.remote_address().ip().to_string(),
+                tag_secret: TagSecret::from_bytes([0; 32]),
+            };
+            let (pc_stream, pc_handle) = at_pc.into_parts();
+            let (agent_stream, _agent_handle) = at_agent.into_parts();
+            let host = Refusing(status);
+            let key = AgentKey::generate().expect("key");
+            let serving = serve_link(pc_stream, &pc_handle, from, &host);
+            let opening = async {
+                AgentConnection::open(agent_stream, &key, "JBrain", ask_to_pair)
+                    .await
+                    .map(|(_, status)| status)
+            };
+            let (served, read) = tokio::join!(serving, opening);
+            served.expect("served");
+            read.expect("the agent reads the status, not a broken link")
+        }
+
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        async fn a_removed_agent_is_told_it_was_removed() {
+            assert_eq!(
+                status_read(AgentStatus::Removed, true).await,
+                AgentStatus::Removed
+            );
+        }
+
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        async fn an_agent_asking_while_pairing_is_off_is_told_so() {
+            assert_eq!(
+                status_read(AgentStatus::NotPaired, true).await,
+                AgentStatus::PairingOff
+            );
+        }
+
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        async fn an_agent_from_a_machine_whose_switch_is_off_is_told_so() {
+            assert_eq!(
+                status_read(AgentStatus::NetworkOff, false).await,
+                AgentStatus::NetworkOff
+            );
+        }
     }
 }

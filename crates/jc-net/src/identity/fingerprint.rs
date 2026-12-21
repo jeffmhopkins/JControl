@@ -84,7 +84,7 @@ pub fn parse_fingerprint(s: &str) -> Result<Fingerprint, ParseFingerprintError> 
 }
 
 /// The short form of a [`Fingerprint`] that people compare: 8 hex characters in two groups,
-/// plus four colour squares (design/gui-decisions.md #3).
+/// plus four colour squares (docs/design/gui-decisions.md, decision 3).
 ///
 /// The hex characters are the fingerprint's first 4 bytes. The squares come from the next 4,
 /// so they add 12 bits the text doesn't show, rather than repeating it.

@@ -243,80 +243,14 @@ fn store() -> Store {
             crate::linux::secrets::SecretServiceStore,
         ))
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
-        Arc::new(windows_store::CredentialManager)
+        // The same store, and service, as the pairings' tag secrets.
+        Arc::new(crate::wire::pairing::os_keyring::KeyringStore)
     }
-    #[cfg(not(any(target_os = "linux", windows)))]
+    #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
     {
         Arc::new(jc_core::settings::MemorySecretStore::new())
-    }
-}
-
-#[cfg(all(windows, feature = "desktop"))]
-mod windows_store {
-    //! The agent's key in Windows Credential Manager, through `keyring-core`'s Windows store,
-    //! under the service the pairings' tag secrets use.
-
-    use std::sync::Arc;
-
-    use jc_core::settings::{CREDENTIAL_SERVICE, SecretStore, SecretStoreError};
-    use keyring_core::{CredentialStore, Entry, Error};
-
-    /// Windows Credential Manager: one generic credential per account.
-    #[derive(Debug, Default, Clone, Copy)]
-    pub(super) struct CredentialManager;
-
-    /// A keyring error as text, never the stored bytes.
-    #[derive(Debug, thiserror::Error)]
-    #[error("{0}")]
-    struct Failed(String);
-
-    fn failed(err: &Error) -> Box<dyn std::error::Error + Send + Sync> {
-        let text = match err {
-            Error::BadEncoding(_) | Error::BadDataFormat(..) => {
-                "the stored secret is malformed".to_owned()
-            }
-            Error::Ambiguous(_) => "more than one entry matches".to_owned(),
-            other => other.to_string(),
-        };
-        Box::new(Failed(text))
-    }
-
-    fn entry(account: &str) -> Result<Entry, SecretStoreError> {
-        let store: Arc<CredentialStore> = windows_native_keyring_store::Store::new()
-            .map_err(|e| SecretStoreError::Unavailable(failed(&e)))?;
-        Entry::new_in_store(&store, CREDENTIAL_SERVICE, account).map_err(|e| backend(account, &e))
-    }
-
-    fn backend(account: &str, err: &Error) -> SecretStoreError {
-        SecretStoreError::Backend {
-            account: account.to_owned(),
-            source: failed(err),
-        }
-    }
-
-    impl SecretStore for CredentialManager {
-        fn get(&self, account: &str) -> Result<Option<Vec<u8>>, SecretStoreError> {
-            match entry(account)?.get_secret() {
-                Ok(secret) => Ok(Some(secret)),
-                Err(Error::NoEntry) => Ok(None),
-                Err(e) => Err(backend(account, &e)),
-            }
-        }
-
-        fn set(&self, account: &str, secret: &[u8]) -> Result<(), SecretStoreError> {
-            entry(account)?
-                .set_secret(secret)
-                .map_err(|e| backend(account, &e))
-        }
-
-        fn delete(&self, account: &str) -> Result<(), SecretStoreError> {
-            match entry(account)?.delete_credential() {
-                Ok(()) | Err(Error::NoEntry) => Ok(()),
-                Err(e) => Err(backend(account, &e)),
-            }
-        }
     }
 }
 

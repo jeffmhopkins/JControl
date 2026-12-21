@@ -38,7 +38,7 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0010](0010-product-scope-and-platforms.md) | Product scope and platforms | maintainer | superseded by ADR-0020 |
 | [ADR-0011](0011-licence-and-dependency-licences.md) | Licence and dependency licences | maintainer | accepted |
 | [ADR-0012](0012-security-and-privacy.md) | Security and privacy | maintainer | superseded by ADR-0021 |
-| [ADR-0013](0013-distribution-and-compatibility.md) | Distribution and compatibility | maintainer | accepted |
+| [ADR-0013](0013-distribution-and-compatibility.md) | Distribution and compatibility | maintainer | superseded by ADR-0026 |
 | [ADR-0014](0014-architecture.md) | Architecture: one process per PC over QUIC | agent | accepted |
 | [ADR-0015](0015-agent-control-over-mcp.md) | Agent control over MCP | maintainer | superseded by ADR-0017 |
 | [ADR-0016](0016-bundled-font-licences.md) | Bundled font licences | maintainer | accepted |
@@ -46,9 +46,15 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0018](0018-agents-bound-to-launcher.md) | Agent control over MCP: agents bound to their launcher | maintainer | superseded by ADR-0019 |
 | [ADR-0019](0019-agent-clipboard-and-files.md) | Agent control over MCP: clipboard and files | maintainer | superseded by ADR-0022 |
 | [ADR-0020](0020-files-on-the-shared-clipboard.md) | Product scope: files on the shared clipboard | maintainer | superseded by ADR-0023 |
-| [ADR-0021](0021-updates-from-github-releases.md) | Security and privacy: updates from the repo's releases | maintainer | accepted |
+| [ADR-0021](0021-updates-from-github-releases.md) | Security and privacy: updates from the repo's releases | maintainer | superseded by ADR-0027 |
 | [ADR-0022](0022-agent-regions-and-windows.md) | Agent control over MCP: regions and windows | maintainer | superseded by ADR-0024 |
-| [ADR-0023](0023-macos-support.md) | Product scope and platforms: macOS | maintainer | accepted |
+| [ADR-0023](0023-macos-support.md) | Product scope and platforms: macOS | maintainer | superseded by ADR-0028 |
 | [ADR-0024](0024-network-agents.md) | Agent control over MCP: agents on other machines on the LAN | maintainer | superseded by ADR-0025 |
 | [ADR-0025](0025-agent-window-capture-and-focus.md) | Agent control over MCP: window capture and focus | maintainer | accepted |
+| [ADR-0026](0026-mac-release-file.md) | Distribution and compatibility: the Mac release file | maintainer | superseded by ADR-0029 |
+| [ADR-0027](0027-mac-updates.md) | Security and privacy: updates from the repo's releases, macOS | maintainer | superseded by ADR-0030 |
+| [ADR-0028](0028-macos-preview-download.md) | Product scope and platforms: macOS, with a preview download | maintainer | accepted |
+| [ADR-0029](0029-mac-release-file-preview.md) | Distribution and compatibility: the Mac release file, as a preview | maintainer | accepted |
+| [ADR-0030](0030-secure-desktop-helper.md) | Security and privacy: the Windows secure-desktop helper | maintainer | accepted |
+| [ADR-0031](0031-one-shared-pointer.md) | One shared pointer: every PC's input drives the active PC | agent | accepted |
 <!-- @generated end adr-index -->

@@ -1,7 +1,7 @@
 //! Per-PC colours.
 //!
 //! Each PC gets its own colour everywhere it appears: the layout, the tray, lists and
-//! transfers (design/gui-decisions.md, decision 1). The colour comes from the PC's
+//! transfers (docs/design/gui-decisions.md, decision 1). The colour comes from the PC's
 //! fingerprint, so both PCs of a pairing that see the same set of PCs pick the same colours.
 //! The fingerprint's four colour squares come from `jc-net` (decision 3), not from here.
 

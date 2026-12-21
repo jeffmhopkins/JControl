@@ -12,7 +12,10 @@ review_every = "90d"
 
 Each release's page is the text of its GitHub release. How to install and use JControl is in
 the [user guide](../USER-GUIDE.md). JControl stays **alpha** until every feature works across
-two Windows PCs and one Ubuntu PC, then **beta** ([ADR-0013](../adr/0013-distribution-and-compatibility.md)).
+two Windows PCs and one Ubuntu PC, then **beta** ([ADR-0029](../adr/0029-mac-release-file-preview.md)).
+Until a Mac passes the M10 demos (M10-18), each page calls the Mac download an **untested
+preview**, says it has never run on a real Mac, shows the one "Open Anyway" step, and asks Mac
+users to report what works ([ADR-0029](../adr/0029-mac-release-file-preview.md)).
 
 <a id="list"></a>
 ## Releases
@@ -21,6 +24,10 @@ two Windows PCs and one Ubuntu PC, then **beta** ([ADR-0013](../adr/0013-distrib
 
 | Release | Stage |
 |---|---|
+| [0.1.9](0.1.9.md) | alpha |
+| [0.1.8](0.1.8.md) | alpha |
+| [0.1.7](0.1.7.md) | alpha |
+| [0.1.6](0.1.6.md) | alpha |
 | [0.1.5](0.1.5.md) | alpha |
 | [0.1.4](0.1.4.md) | alpha |
 | [0.1.3](0.1.3.md) | alpha |

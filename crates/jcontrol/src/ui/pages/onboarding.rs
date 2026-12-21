@@ -1,6 +1,6 @@
 //! The first-start page on a Wayland desktop: what GNOME's two portal prompts mean, before
 //! they appear (ADR-0014 › Consequences). Built as in the approved mockup
-//! (design/gui-decisions.md; mockup https://claude.ai/artifact/MR6b2vAHpSKXWmAjE6XGiD).
+//! (docs/design/gui-decisions.md, decision 11).
 //!
 //! The page asks for nothing itself: its button tells the shell which prompt to show next,
 //! and the Wayland backend opens it. Each prompt is shown only when the user presses the

@@ -161,7 +161,8 @@ impl Router {
     }
 
     /// Decides where `raw` goes. An event software injected, ours or another program's,
-    /// always reaches the local apps, and only its pointer position is reported.
+    /// always reaches the local apps, and only its pointer position is reported, as
+    /// [`CapturedEvent::InjectedAt`], so it never crosses an edge.
     ///
     /// `before` is where the pointer is before a real move, as Windows reports it inside
     /// the hook, which counts every way the pointer got there, `SetCursorPos` by another
@@ -176,7 +177,7 @@ impl Router {
         let pass = |report| Verdict { pass: true, report };
         if injected {
             return pass(match (raw, self.parked) {
-                (Raw::Move(at), None) => Some(CapturedEvent::PointerAt(at)),
+                (Raw::Move(at), None) => Some(CapturedEvent::InjectedAt(at)),
                 (Raw::Move(at), Some(_)) => {
                     // It passes, so the pointer is there now: later motion counts from it.
                     self.anchor = Some(at);
@@ -507,7 +508,11 @@ mod tests {
     fn injected_input_always_reaches_local_apps() {
         let mut router = Router::default();
         let at = Raw::Move(Position { x: 1, y: 2 });
-        assert_eq!(router.route(at, true), passed(report(at)));
+        // Reported as software's move, which never crosses an edge.
+        assert_eq!(
+            router.route(at, true),
+            passed(Some(CapturedEvent::InjectedAt(Position { x: 1, y: 2 })))
+        );
         assert_eq!(router.route(key_event(A, Press::Down), true), passed(None));
         router.park(PARK, None);
         assert_eq!(router.route(at, true), passed(None));

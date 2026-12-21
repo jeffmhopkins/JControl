@@ -2,14 +2,15 @@
 id = "ADR-0021"
 title = "Security and privacy: updates from the repo's releases"
 kind = "adr"
-status = "accepted"
+status = "superseded"
+superseded_by = "ADR-0027"
 tier = "maintainer"
 -->
 
 # ADR-0021: Security and privacy: updates from the repo's releases
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0027](0027-mac-updates.md)
 <!-- @generated end adr-status -->
 
 > ADR-0012's decision, restated with one change: when the user presses **Check for updates**,

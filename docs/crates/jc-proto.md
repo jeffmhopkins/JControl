@@ -38,18 +38,20 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   in `Message`, are frozen so any two versions can read them. Right behind its `Hello` each
   side sends `Message::Platform`: `Windows`, `Linux` (any other desktop too) or `Mac`
   (`Platform::ours`), so a Mac knows when Command and Ctrl swap
-  ([ADR-0023](../adr/0023-macos-support.md)). It is a message of its own so the hello stays
+  ([ADR-0028](../adr/0028-macos-preview-download.md)). It is a message of its own so the hello stays
   frozen.
 - `msg::pairing`: the request (name, fingerprint), approve, decline and unpair. They carry
   no trust by themselves ([R-NET-003](../RULES.md#R-NET-003)).
 - `msg::input`: pointer motion (a relative move), buttons, the wheel (in 120ths of a notch,
   as on Windows and libei), keys by PC/AT set-1 scan code (an `E0`-prefixed key carries
-  `0xE0` in the high byte), and `Enter` and `Leave`, which hand the pointer and keyboard over
-  with the position where the pointer crosses. Coordinates are physical pixels on the PC's
-  virtual desktop, so they can be negative. `Enter`'s position is on the receiver's desktop,
-  `Leave`'s on the sender's. `Paused` says the sender paused sharing (`true`) or resumed
-  it; it goes to every peer when it changes, and to a peer whose session opens while the
-  sender is paused.
+  `0xE0` in the high byte), and the messages that keep every PC's view of the active PC
+  ([ADR-0031](../adr/0031-one-shared-pointer.md)): `Active` names the PC the pointer is on
+  now, where it lands there if it crossed, and a `Stamp` (a count, then the PC that made it,
+  ordered in that order) so every PC keeps the latest; `Current` shares the latest as a
+  session opens; `Leave` says the active sender stops being active. Coordinates are physical
+  pixels on the PC's virtual desktop, so they can be negative. `Paused` says the sender
+  paused sharing (`true`) or resumed it; it goes to every peer when it changes, and to a
+  peer whose session opens while the sender is paused.
 - `msg::layout`: `Monitors`, the sender's monitor list, sent when a connection is up and
   again whenever it changes. Each `Monitor` has the name its user sees, its origin on the
   desktop, its width and height as turned, its `Orientation` and whether it is primary;
@@ -66,7 +68,7 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   chunk's `Debug` form shows its size, never its bytes. The `Files` format's bytes are an
   encoded `ClipboardFiles`: each `ClipboardFile`'s name (never a path) and length, at most
   `MAX_CLIPBOARD_FILES` files and `MAX_CLIPBOARD_FILES_LEN` bytes together
-  ([ADR-0023](../adr/0023-macos-support.md)); the files travel on transfer
+  ([ADR-0028](../adr/0028-macos-preview-download.md)); the files travel on transfer
   streams. A `ClipboardFile`'s `Debug` form shows its size, never its name.
 - `msg::transfer`: the frames on a file transfer's own stream, never on the control stream.
   The sender sends a `TransferFrame::Offer` (the file's name, untrusted, and its size), then

@@ -1,6 +1,6 @@
 //! While an agent acts on this PC: an accent border around every monitor and a banner at the
 //! top of the first, naming the agent, with the shortcut and Stop (ADR-0017), as in the
-//! approved mockup's "Agent in control" screen (design/gui-decisions.md, decision 9). The
+//! approved mockup's "Agent in control" screen (docs/design/gui-decisions.md, decision 9). The
 //! tray dot is [`crate::tray::agent`].
 //!
 //! Each is its own borderless, always-on-top window: four thin strips per monitor for the

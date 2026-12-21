@@ -135,6 +135,13 @@ head.
 <!-- @section
 -->
 
+The required checks in `ci.yml` build and test on Linux only. Windows and macOS code is
+compiled and tested by `test-windows` and `test-macos` in
+[`after-review.yml`](../../.github/workflows/after-review.yml), which start only once
+`review-gate` passes and aren't required, and by `release.yml`. So your PR's Testing section
+may say they ran only after they have reported on that head: until then, list them under
+"Not run", and never write that CI runs the Windows or macOS suites when it hasn't yet.
+
 List what wasn't run in the PR's "Not run" section. If a run is needed, open a `hardware`
 tracking issue with the **Hardware run** issue form, with the checklist in it: each step and
 what a pass looks like. The device session reads it there, since it can't read `ops/`. Link
@@ -164,5 +171,9 @@ queues it again.
 - Commit without your `Claude-Session:` trailer, or open a PR whose body doesn't end with it.
 - Edit `docs/progress.toml`; the planner owns it.
 - Push to another row's branch.
+- Run a workflow that your unreviewed branch adds or changes (`.github/workflows/**`,
+  `.github/actions/**`), even as a dry run or by dispatching it on your branch, without the
+  maintainer's own words naming it. CI runs it once review and the maintainer's approval
+  allow.
 - Verify a section you didn't re-read, or claim a test ran when it didn't.
 - Post status in your own thread.

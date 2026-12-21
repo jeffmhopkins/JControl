@@ -23,6 +23,8 @@ mod platform;
 #[cfg(unix)]
 mod remote;
 #[cfg(feature = "desktop")]
+mod secure;
+#[cfg(feature = "desktop")]
 mod tray;
 #[cfg(feature = "desktop")]
 mod update;
@@ -49,6 +51,11 @@ fn answer(args: &[String]) -> Option<i32> {
         #[cfg(all(windows, feature = "desktop"))]
         jc_platform_windows::console::attach_parent_console();
         return Some(mcp_cmd::main(&args[1..]));
+    }
+    // The Windows secure-desktop helper's service, helper and elevated install (ADR-0030).
+    #[cfg(feature = "desktop")]
+    if let Some(code) = secure::answer(args) {
+        return Some(code);
     }
     // `--help`, `--version` or an argument it doesn't know: answer on the terminal and
     // exit, never start a second tray app.

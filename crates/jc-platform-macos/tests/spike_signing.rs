@@ -3,7 +3,7 @@
 //! per-user LaunchAgent load, and are the `Info.plist` and LaunchAgent templates valid?
 //!
 //! It runs without the test harness so that everything it prints shows in the check's log;
-//! the findings and the quoted output are in `design/m10-3/spike.md` in the project files.
+//! the findings are summed up in `docs/design/macos.md#signing`.
 //! It fails when a claim ADR-0023 relies on doesn't hold: a template isn't a valid property
 //! list, the two builds couldn't both be signed or their designated requirements differ, or
 //! the LaunchAgent didn't start the program with `--autostart`. On any other OS it does
