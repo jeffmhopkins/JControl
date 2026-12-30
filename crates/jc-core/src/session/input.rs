@@ -554,9 +554,11 @@ async fn next_or<T>(held: &mut Option<T>, queue: &mut mpsc::UnboundedReceiver<T>
 
 /// `motion` plus every motion already waiting at the front of `queue`, without waiting for
 /// more, and the first thing behind them if one was read. Only an unbroken run is merged, so
-/// a button or key between two moves stays between them, and the sum is exact: no movement
-/// is dropped, only the stops along the way. `as_motion` says whether an item is a motion
-/// that belongs to the run.
+/// a button or key between two moves stays between them, and the sum drops no movement, only
+/// the stops along the way. One case ends elsewhere than move by move would: a run that
+/// pushes past an edge with nothing beyond and comes back. Move by move, the pointer stops at
+/// the edge and comes back the whole way; merged, the push past the edge is taken off the
+/// way back. `as_motion` says whether an item is a motion that belongs to the run.
 fn merge_motion<T>(
     mut motion: PointerMotion,
     queue: &mut mpsc::UnboundedReceiver<T>,

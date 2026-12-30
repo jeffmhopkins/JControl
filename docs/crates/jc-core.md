@@ -243,7 +243,8 @@ relevant `Event`s, a session's platform included, `set_paused` the pause, and
 each session's control stream. Pointer motion that is already waiting when the task gets to
 it, a peer's or this PC's own, is added up and handled as one move, so a PC that fell behind
 catches up at once and no movement is lost; only an unbroken run of motion is merged, so a
-button or key between two moves stays between them. `benches/latency.rs` (`cargo bench -p jc-core --bench
+button or key between two moves stays between them. A merged run that pushes past an edge
+with nothing beyond and comes back ends nearer that edge than it would move by move. `benches/latency.rs` (`cargo bench -p jc-core --bench
 latency`) measures the latency added from capture to injection over loopback QUIC against
 [PRODUCT › Performance bars](../PRODUCT.md#performance). `benches/stream.rs` (`--bench stream`)
 sends a steady stream of one-pixel motion at mouse rates through two spawned forwardings,
