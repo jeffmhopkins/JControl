@@ -668,6 +668,12 @@ impl Crossing {
                     .take()
                     .unwrap_or_else(|| self.onto_own(self.home_point()));
                 self.holder = Holder::Away { peer: pc, from };
+                // No move is injected here until this PC is active again, so echoes still
+                // owed are given up: one that never comes (a move the capture couldn't
+                // see, or reported a pixel off) must not keep another program's moves
+                // from counting for good.
+                self.echoes.clear();
+                self.echo_forgotten = false;
                 effects.push(Effect::ApplyVisibility);
             }
             Holder::Away { peer, from } if peer != pc => {

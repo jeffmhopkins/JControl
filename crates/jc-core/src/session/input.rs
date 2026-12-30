@@ -1795,6 +1795,34 @@ mod tests {
     }
 
     #[test]
+    fn echoes_that_never_come_are_given_up_when_the_pointer_leaves() {
+        let (mut net, start) = away_on_b();
+        // More moves than are remembered, and no echo ever: B stops trusting moves it
+        // doesn't recognise.
+        for _ in 0..1100 {
+            net.mouse(A, 1, 0);
+            net.drain(1);
+        }
+        net.captured(B, CapturedEvent::InjectedAt(pos(700, 300)));
+        net.mouse(A, 1, 0);
+        net.drain(1);
+        assert_eq!(net.pcs[B].pointer, pos(start.x + 1101, start.y));
+        // The pointer goes back to A and comes to B again.
+        net.mouse(A, -3000, 0);
+        net.drain(1);
+        assert_eq!(net.pcs[A].holder(), Holder::Here);
+        net.mouse(A, 3000, 0);
+        net.drain(1);
+        assert!(net.pcs[A].capture.is_swallowing());
+        // Another program's move on B counts again: the next motion starts from it.
+        net.captured(B, CapturedEvent::InjectedAt(pos(700, 300)));
+        net.mouse(A, 1, 0);
+        net.drain(1);
+        assert_eq!(net.pcs[B].pointer, pos(701, 300));
+        net.check();
+    }
+
+    #[test]
     fn the_active_pcs_own_mouse_counts_while_echoes_are_behind() {
         let (mut net, start) = away_on_b();
         for _ in 0..1100 {
