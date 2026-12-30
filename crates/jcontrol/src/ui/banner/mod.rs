@@ -242,6 +242,23 @@ pub(crate) fn show(ctx: &Context, pal: &Palette, control: Option<&InControl>) ->
     )
 }
 
+/// The banner's window on Wayland while the settings window is closed: its size fits `agent`.
+#[cfg(target_os = "linux")]
+pub(crate) fn alone_window(ctx: &Context, pal: &Palette, agent: &str) -> ViewportBuilder {
+    window(measure(ctx, pal, agent).size)
+}
+
+/// Draws the banner in the window [`alone_window`] describes. Returns `true` when the user
+/// pressed Stop.
+#[cfg(target_os = "linux")]
+pub(crate) fn show_alone(ui: &mut Ui, pal: &Palette, agent: &str) -> bool {
+    let m = measure(ui.ctx(), pal, agent);
+    egui::CentralPanel::default()
+        .frame(Frame::NONE.fill(pal.bg).inner_margin(WINDOW_MARGIN))
+        .show(ui, |ui| pill(ui, pal, &m))
+        .inner
+}
+
 /// The banner as an ordinary window round a pill of `size`, for a desktop that places it
 /// itself: decorated, so the user can move it, and never taking the focus.
 fn window(size: egui::Vec2) -> ViewportBuilder {

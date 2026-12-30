@@ -54,7 +54,11 @@ depends_on = ["ADR-0014", "ADR-0030", "ADR-0025"]
     (`permissions::poll`); while Input
     Monitoring or Accessibility is missing the window opens on Permissions instead, the
     first reading that finds one missing brings it there, and the rail's Permissions item
-    carries a red dot. It talks to the core only through the channels in
+    carries a red dot. The close button hides the window to the tray. On a Wayland session,
+    where winit can't hide, raise or unminimize a window, `wayland.rs` runs the shell
+    instead: closing drops the window, the shell runs on without one, and the tray or a
+    pairing request opens a new one (also when the open one isn't in front); it quits if the
+    compositor goes away while no window is open. It talks to the core only through the channels in
     `link.rs`: the core sends `ShellUpdate`s and the window answers with `ShellCommand`s,
     which pages queue on the state's outbox for the shell to send. A page not built yet
     shows a placeholder from the shell. While sharing is paused, every page opens with the
@@ -140,7 +144,8 @@ depends_on = ["ADR-0014", "ADR-0030", "ADR-0025"]
     app can't place its windows or keep them on top, there is no border and the banner is a
     small ordinary window round the same pill, placed by the desktop, as the maintainer
     chose. While an agent is in control the shell asks eframe
-    to run its ui even while the window is hidden, so the banner shows from the tray too.
+    to run its ui even while the window is hidden, so the banner shows from the tray too;
+    on Wayland, with the settings window closed, the banner is a window of its own.
   - `src/ui/prompt/`: the approve prompt over the window, "<name> wants to connect" with
     the asking PC's fingerprint and Approve or Decline, then its result. Only a button
     answers it. A request brings the window up from the tray.
