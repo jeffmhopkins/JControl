@@ -54,8 +54,10 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
   peer whose session opens while the sender is paused.
 - `msg::layout`: `Monitors`, the sender's monitor list, sent when a connection is up and
   again whenever it changes. Each `Monitor` has the name its user sees, its origin on the
-  desktop, its width and height as turned, its `Orientation` and whether it is primary;
-  `Monitor::resolution` gives the panel's own resolution. `Arrangement` is where every PC
+  desktop, its width and height as turned, its `Orientation`, whether it is primary, and its display
+  scale in percent (`scale_percent`: 150 at a 150% scale, 100 from a PC that can't tell);
+  `Monitor::resolution` gives the panel's own resolution, and `Monitor::scale` the scale, or
+  100 for a number outside 50 to 1000. `Arrangement` is where every PC
   the sender knows sits, as the user last arranged them: each `Place` (a PC and its
   desktop's origin in layout coordinates) and the `Revision` that orders arrangements, its
   number first and the editing PC's fingerprint to break a tie. It is sent when a

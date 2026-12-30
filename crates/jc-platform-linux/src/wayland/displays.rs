@@ -137,6 +137,20 @@ pub(crate) struct DisplayState {
     pub monitors: Vec<LogicalMonitor>,
 }
 
+/// A scale as [`Monitor::scale_percent`]; one that is no number or out of range is
+/// [`Monitor::NO_SCALE`].
+fn scale_percent(scale: f64) -> u16 {
+    let percent = (scale * 100.0).round();
+    if percent >= f64::from(*Monitor::SCALES.start())
+        && percent <= f64::from(*Monitor::SCALES.end())
+    {
+        // In range, so the cast only drops a fraction that rounding already removed.
+        percent as u16
+    } else {
+        Monitor::NO_SCALE
+    }
+}
+
 /// Turns Mutter's state into the monitor list, in desktop coordinates, and the stage map.
 /// A logical monitor with no current mode is left out.
 pub(crate) fn layout(state: &DisplayState) -> (Monitors, StageMap) {
@@ -197,6 +211,13 @@ pub(crate) fn layout(state: &DisplayState) -> (Monitors, StageMap) {
                 height,
                 orientation,
                 primary: lm.primary,
+                scale_percent: scale_percent(match state.layout_mode {
+                    // Desktop pixels are real pixels, `scale` of them to a unit.
+                    LayoutMode::Physical => lm.scale,
+                    // The desktop is the stage scaled by `factor`, and the stage's pixels
+                    // are the units.
+                    LayoutMode::Logical => factor,
+                }),
             })
         })
         .collect();
@@ -478,6 +499,9 @@ mod tests {
         assert_eq!(monitors.0[1].origin, Position { x: 2560, y: 0 });
         assert_eq!((monitors.0[1].width, monitors.0[1].height), (3840, 2160));
         assert!(monitors.0[0].primary);
+        // Real pixels, so each monitor's own scale says how many make a unit.
+        assert_eq!(monitors.0[0].scale_percent, 100);
+        assert_eq!(monitors.0[1].scale_percent, 200);
     }
 
     #[test]
@@ -504,6 +528,8 @@ mod tests {
         assert_eq!(map.to_desktop(2560.0, 10.0), Position { x: 3840, y: 15 });
         assert_eq!(map.to_stage(Position { x: 3840, y: 15 }), (2560.0, 10.0));
         assert_eq!(map.coordinate_to_stage(3840), 2560);
+        assert_eq!(monitors.0[0].scale_percent, 150);
+        assert_eq!(monitors.0[1].scale_percent, 150);
     }
 
     #[test]
@@ -521,6 +547,17 @@ mod tests {
         assert_eq!((monitors.0[0].width, monitors.0[0].height), (1920, 1080));
         assert_eq!(monitors.0[1].origin, Position { x: 1920, y: 0 });
         assert_eq!((monitors.0[1].width, monitors.0[1].height), (1920, 1080));
+        // The desktop is in units already, on both.
+        assert_eq!(monitors.0[0].scale_percent, 100);
+        assert_eq!(monitors.0[1].scale_percent, 100);
+    }
+
+    #[test]
+    fn a_scale_that_is_no_number_counts_as_none() {
+        assert_eq!(scale_percent(1.25), 125);
+        for odd in [f64::NAN, f64::INFINITY, 0.0, -2.0, 0.49, 10.01] {
+            assert_eq!(scale_percent(odd), Monitor::NO_SCALE, "{odd}");
+        }
     }
 
     #[test]

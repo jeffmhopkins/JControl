@@ -340,6 +340,7 @@ fn one_monitor() -> jc_proto::msg::Monitors {
         height: 1080,
         orientation: jc_proto::msg::Orientation::Landscape,
         primary: true,
+        scale_percent: 100,
     }])
 }
 

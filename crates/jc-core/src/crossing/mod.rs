@@ -104,6 +104,17 @@ const ECHOES: usize = 1024;
 /// is counted per crossing, so honest PCs never come near it.
 const MAX_STAMP_STEP: u64 = 1 << 32;
 
+/// What is left over from a peer's motion scaled down onto a monitor at a lower display
+/// scale ([`Crossing::slowed`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Slowed {
+    /// Whose mouse, this PC's monitor's scale and that PC's, both in percent. The rest is
+    /// only good for the same three.
+    ratio: (Fingerprint, i64, i64),
+    /// The motion not yet played, across and down, in pixels times that PC's scale.
+    rest: (i64, i64),
+}
+
 /// The key that, with `Ctrl` and `Alt` held, makes this PC the active one: `Esc`
 /// ([module docs](self)).
 pub const HOME_KEY: ScanCode = ScanCode(0x0001);
@@ -254,6 +265,9 @@ pub struct Crossing {
     pressed: Pressed,
     /// While [`Holder::Here`], the keys and buttons each peer pressed on this PC.
     injected: HashMap<Fingerprint, Pressed>,
+    /// The part of a pixel left over from a peer's motion that was scaled down
+    /// ([`Crossing::slowed`]).
+    slowed: Option<Slowed>,
     /// Pointer moves this PC injected whose echo the capture hasn't reported yet.
     echoes: VecDeque<Position>,
     /// A move was dropped from `echoes` before its echo came back, and no echo has been
@@ -288,6 +302,7 @@ impl Crossing {
             last_at: None,
             pressed: Pressed::default(),
             injected: HashMap::new(),
+            slowed: None,
             echoes: VecDeque::new(),
             echo_forgotten: false,
             rejoin: false,
@@ -772,7 +787,7 @@ impl Crossing {
             {
                 self.not_active(from, effects);
             }
-            Input::Motion(motion) => self.peer_motion(motion, effects),
+            Input::Motion(motion) => self.peer_motion(from, motion, effects),
             Input::Button(button) => {
                 if self.injected.entry(from).or_default().button(button) {
                     effects.push(Effect::Button(button));
@@ -827,14 +842,19 @@ impl Crossing {
         }
     }
 
-    /// While active, a peer's mouse moved the pointer.
-    fn peer_motion(&mut self, motion: PointerMotion, effects: &mut Vec<Effect>) {
-        let Some(pc) = self.layout.pc(&self.me) else {
-            return;
-        };
+    /// While active, the mouse of `from` moved the pointer.
+    fn peer_motion(&mut self, from: Fingerprint, motion: PointerMotion, effects: &mut Vec<Effect>) {
         let at = self
             .last_at
             .unwrap_or_else(|| self.onto_own(self.home_point()));
+        let motion = self.slowed(from, at, motion);
+        if motion == (PointerMotion { dx: 0, dy: 0 }) {
+            // Less than a pixel here so far: kept until more makes one.
+            return;
+        }
+        let Some(pc) = self.layout.pc(&self.me) else {
+            return;
+        };
         let to = Position {
             x: at.x.saturating_add(motion.dx),
             y: at.y.saturating_add(motion.dy),
@@ -869,6 +889,55 @@ impl Crossing {
         {
             self.last_at = Some(stop);
             self.move_to(stop, effects);
+        }
+    }
+
+    /// `motion` from the mouse of `from`, as far as it moves the pointer at `at` on this PC.
+    ///
+    /// A mouse's motion arrives in the pixels of the PC it is plugged into, already scaled
+    /// by that PC's pointer speed, which its user set for that PC's screen. Onto a monitor
+    /// at a lower display scale, where each pixel is larger, a pixel for a pixel would carry
+    /// the pointer further across the screen for the same movement of the hand, and make
+    /// small movements coarse. There the motion is scaled down by the two scales' ratio, so
+    /// the pointer covers the same share of what is on screen; the part of a pixel left over
+    /// is kept for the next motion ([`Slowed`]), so slow movement still arrives and no pixel
+    /// is skipped. Onto a monitor at the same or a higher scale it is a pixel for a pixel:
+    /// scaling up would skip pixels.
+    ///
+    /// The scale of `from` is its primary monitor's, where a capture parks the pointer.
+    fn slowed(&mut self, from: Fingerprint, at: Position, motion: PointerMotion) -> PointerMotion {
+        let scale_of = |pc: &Fingerprint, pick: &dyn Fn(&Monitor) -> bool| {
+            let monitors = self.layout.pc(pc)?.monitors();
+            let monitor = monitors.iter().find(|m| pick(m)).or(monitors.first())?;
+            Some(i64::from(monitor.scale()))
+        };
+        let (Some(theirs), Some(ours)) = (
+            scale_of(&from, &|m| m.primary),
+            scale_of(&self.me, &|m| m.contains(at)),
+        ) else {
+            return motion;
+        };
+        if ours >= theirs {
+            self.slowed = None;
+            return motion;
+        }
+        let ratio = (from, ours, theirs);
+        let rest = match self.slowed {
+            Some(Slowed { ratio: kept, rest }) if kept == ratio => rest,
+            _ => (0, 0),
+        };
+        // Whole pixels toward zero, and the rest in `theirs`-ths of a pixel: `ours` and
+        // `theirs` are at most 1000, so none of this can overflow.
+        let x = rest.0 + i64::from(motion.dx) * ours;
+        let y = rest.1 + i64::from(motion.dy) * ours;
+        let (dx, dy) = (x / theirs, y / theirs);
+        self.slowed = Some(Slowed {
+            ratio,
+            rest: (x - dx * theirs, y - dy * theirs),
+        });
+        PointerMotion {
+            dx: i32::try_from(dx).unwrap_or(motion.dx),
+            dy: i32::try_from(dy).unwrap_or(motion.dy),
         }
     }
 

@@ -93,6 +93,7 @@ fn monitors() -> Monitors {
             height: 1080,
             orientation: Orientation::Landscape,
             primary: false,
+            scale_percent: 100,
         },
         Monitor {
             name: String::from("main"),
@@ -101,6 +102,7 @@ fn monitors() -> Monitors {
             height: 1440,
             orientation: Orientation::Landscape,
             primary: true,
+            scale_percent: 100,
         },
     ])
 }

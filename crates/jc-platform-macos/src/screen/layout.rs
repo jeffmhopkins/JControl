@@ -337,6 +337,7 @@ mod tests {
             height: 10,
             orientation: Orientation::Landscape,
             primary: false,
+            scale_percent: 100,
         };
         assert_eq!(display_of(&gone, &displays), None);
     }

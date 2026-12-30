@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:fc7b1526e64df57d", by = "agent:builder-M2-10", note = "Re-read the table; jc-platform-windows' row now names the opt-in secure-desktop helper (ADR-0030); jcontrol's row still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:fb8ebe100c7c2065", by = "agent:fine-mouse", note = "Earlier note: the jc-core row is unchanged by the echo sentence. The merge of main (#292) changed only the crate doc's crossing paragraph; re-read the jc-core row, still unchanged." }
+stamp = { hash = "b3:bfde75df44dc342a", by = "agent:fine-mouse", note = "Re-read the crate table against the display scale and scaled motion change: what each crate owns and never does is unchanged; the monitor list stays with the platform crates." }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -112,16 +112,16 @@ stamp = { hash = "b3:1c5c6fd433884b49", by = "agent:builder-M10-15", note = "Re-
 stamp = { hash = "b3:733dc59c78054018", by = "agent:builder", note = "Re-read the crate table: jc-net still owns QUIC links with agents and jcontrol still wires them; the grace before closing a refused agent's link changes no ownership" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:5e96b48714a025c1", by = "agent:hotplug", note = "Unplug handling and the hook watchdog stay inside the platform crates' input capture and injection, so both rows of the table still say what each crate owns" }
+stamp = { hash = "b3:7fe4285e71d635ad", by = "agent:fine-mouse", note = "Re-read the crate table against the display scale and scaled motion change: what each crate owns and never does is unchanged; the monitor list stays with the platform crates." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
-stamp = { hash = "b3:fb8692de62c21465", by = "agent:builder", note = "Re-read the crate table against the crossing rework: jc-proto still owns messages and PROTOCOL_VERSION, jc-core edge crossing; nothing in the table changes" }
+stamp = { hash = "b3:961f23ede8d9da59", by = "agent:fine-mouse", note = "Re-read the crate table against the display scale and scaled motion change: what each crate owns and never does is unchanged; the monitor list stays with the platform crates." }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:b6109689680e2f8a", by = "agent:hotplug", note = "Joining again at a press is part of jc-core's edge crossing, so the crate table still says what each crate owns" }
+stamp = { hash = "b3:9e5293c48ef09db7", by = "agent:fine-mouse", note = "Re-read the crate table against the display scale and scaled motion change: what each crate owns and never does is unchanged; the monitor list stays with the platform crates." }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
-stamp = { hash = "b3:5773e6ebdd57f89e", by = "agent:hotplug", note = "Joining again at a press is part of jc-core's edge crossing, so the crate table still says what each crate owns" }
+stamp = { hash = "b3:2797d61f9b7a98d6", by = "agent:fine-mouse", note = "Re-read the crate table against the display scale and scaled motion change: what each crate owns and never does is unchanged; the monitor list stays with the platform crates." }
 
 ["ARCH#components"."dep:CRATE-JC-TRANSFER#overview"]
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Components table re-read: crate ownership and nevers unchanged by Mac Keychain store and folder paths" }
@@ -169,7 +169,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:fb8ebe100c7c2065", by = "agent:fine-mouse", note = "Earlier note: added that echoes still owed are given up when the pointer leaves this PC. The merge of main (#292) changed the crossing paragraph to ADR-0032 and added taking the pointer at the first press after coming home by itself; re-read both together, they don't touch the echo sentences and both hold." }
+stamp = { hash = "b3:bfde75df44dc342a", by = "agent:fine-mouse", note = "Edited the crossing paragraph (a peer's motion is scaled down onto a lower-scale monitor, remainder kept, never scaled up) and the layout paragraph (scale carried, not kept in the settings file); the other touched files only add the field to test monitors." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -181,13 +181,13 @@ stamp = { hash = "b3:dda44328e3ab7ae1", by = "agent:builder-window-tools", note 
 stamp = { hash = "b3:eafcb9c5760de61f", by = "agent:builder-window-tools", note = "re-read against the diff; edited: DesktopWindow id, WindowShot, capture_window and focus_window with NoSuchWindow and Minimized, screenshot_window behind screenshots and focus_window behind mouse taking control, the audit entries; plain ADR-0024 mentions now ADR-0025" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/tests.rs"]
-stamp = { hash = "b3:82eafeb7b777c0c7", by = "agent:builder-window-tools", note = "re-read against the diff; edited: DesktopWindow id, WindowShot, capture_window and focus_window with NoSuchWindow and Minimized, screenshot_window behind screenshots and focus_window behind mouse taking control, the audit entries; plain ADR-0024 mentions now ADR-0025" }
+stamp = { hash = "b3:b42288e18ee45daa", by = "agent:fine-mouse", note = "Edited the crossing paragraph (a peer's motion is scaled down onto a lower-scale monitor, remainder kept, never scaled up) and the layout paragraph (scale carried, not kept in the settings file); the other touched files only add the field to test monitors." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/typing.rs"]
 stamp = { hash = "b3:10f7b7d2583c86ed", by = "agent:builder-M9-2", note = "Added the AgentService paragraph: host request/relay and list_pcs, per-request checks on the target (approved on the source PC, then refusing), MonitorPoint bounds, US-layout typing, chord limit, audit append and prune_audit from one owner, control with CONTROL_IDLE, user input/Stop release via HeldInput and USER_QUIET, approval announce, removal forwarded only on change, name/reason caps, AgentStore on PairingStore and MemoryAgentStore; checked each against agents/mod.rs and pairing/mod.rs." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/agents/windows.rs"]
-stamp = { hash = "b3:73a87a98f32cd2de", by = "agent:builder-window-tools", note = "re-read against the diff; edited: DesktopWindow id, WindowShot, capture_window and focus_window with NoSuchWindow and Minimized, screenshot_window behind screenshots and focus_window behind mouse taking control, the audit entries; plain ADR-0024 mentions now ADR-0025" }
+stamp = { hash = "b3:7feca6fa6e638fec", by = "agent:fine-mouse", note = "Edited the crossing paragraph (a peer's motion is scaled down onto a lower-scale monitor, remainder kept, never scaled up) and the layout paragraph (scale carried, not kept in the settings file); the other touched files only add the field to test monitors." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/audit/line.rs"]
 stamp = { hash = "b3:991046cf40b227d7", by = "agent:builder-window-tools", note = "re-read against the diff; edited: DesktopWindow id, WindowShot, capture_window and focus_window with NoSuchWindow and Minimized, screenshot_window behind screenshots and focus_window behind mouse taking control, the audit entries; plain ADR-0024 mentions now ADR-0025" }
@@ -208,13 +208,13 @@ stamp = { hash = "b3:7ad35c2f01db1324", by = "agent:docs-staleness", note = "Hea
 stamp = { hash = "b3:91d599235439cb96", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/mod.rs"]
-stamp = { hash = "b3:ef393bb90148045c", by = "agent:fine-mouse", note = "Earlier note: added that echoes still owed are given up when the pointer leaves this PC. The merge of main (#292) changed the crossing paragraph to ADR-0032 and added taking the pointer at the first press after coming home by itself; re-read both together, they don't touch the echo sentences and both hold." }
+stamp = { hash = "b3:f9f7ed0b15d2b9f3", by = "agent:fine-mouse", note = "Edited the crossing paragraph (a peer's motion is scaled down onto a lower-scale monitor, remainder kept, never scaled up) and the layout paragraph (scale carried, not kept in the settings file); the other touched files only add the field to test monitors." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/swap.rs"]
 stamp = { hash = "b3:2a2ab46f9dc07f3f", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/tests.rs"]
-stamp = { hash = "b3:588886604dc968e6", by = "agent:hotplug", note = "Added that a PC sent home by a lost capture or dropped session becomes active at its first press, and moved the link to ADR-0032; the echo and motion-merging text from #287 still matches crossing/mod.rs and session/input.rs" }
+stamp = { hash = "b3:78ac86233c08504f", by = "agent:fine-mouse", note = "Edited the crossing paragraph (a peer's motion is scaled down onto a lower-scale monitor, remainder kept, never scaled up) and the layout paragraph (scale carried, not kept in the settings file); the other touched files only add the field to test monitors." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/mod.rs"]
 stamp = { hash = "b3:ebe8ddc029a41de0", by = "agent:builder", note = "Rewrote the crossing paragraph for one shared pointer (ADR-0031: Active/Current/Leave, stamps, released Ups, home key on any keyboard, InjectedAt) and the InputCapture/InputInject line; re-read session::input and drag paragraphs, which still hold" }
@@ -223,7 +223,7 @@ stamp = { hash = "b3:ebe8ddc029a41de0", by = "agent:builder", note = "Rewrote th
 stamp = { hash = "b3:a935ee003ad537ab", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the src/drag/ paragraph (FileDrag ends a crossed drag before the crossing's button release, Dropped on the release while away, send_dropped one stream per file, folders not sent, Escape or coming home sends nothing); lib.rs gains pub mod drag; the rest is unchanged and holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/drag/tests.rs"]
-stamp = { hash = "b3:8b8d6f465b84a2ca", by = "agent:builder", note = "Rewrote the crossing paragraph for one shared pointer (ADR-0031: Active/Current/Leave, stamps, released Ups, home key on any keyboard, InjectedAt) and the InputCapture/InputInject line; re-read session::input and drag paragraphs, which still hold" }
+stamp = { hash = "b3:6d1deb8f2b6771ea", by = "agent:fine-mouse", note = "Edited the crossing paragraph (a peer's motion is scaled down onto a lower-scale monitor, remainder kept, never scaled up) and the layout paragraph (scale carried, not kept in the settings file); the other touched files only add the field to test monitors." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/mod.rs"]
 stamp = { hash = "b3:624c186cbd083fc7", by = "agent:builder-M2-9", note = "Re-read against layout/mod.rs and stored.rs: added Layout::arranged (arranged PCs at their places, snapping only on overlap with an earlier PC or meeting none; the rest by fingerprint), Layout::arrangement, the [layout] revision and editor, and PairingStore::set_layout" }
@@ -232,10 +232,10 @@ stamp = { hash = "b3:624c186cbd083fc7", by = "agent:builder-M2-9", note = "Re-re
 stamp = { hash = "b3:50ea7ffc9cd95540", by = "agent:M2-2", note = "Added the layout paragraph (src/layout/: PCs move as units with one offset, monitors at real size, snapping, edges with pixel counts, cross, locate, stored shape); the rest still holds." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/stored.rs"]
-stamp = { hash = "b3:709c24aa9c09932b", by = "agent:builder-M2-9", note = "Re-read against layout/mod.rs and stored.rs: added Layout::arranged (arranged PCs at their places, snapping only on overlap with an earlier PC or meeting none; the rest by fingerprint), Layout::arrangement, the [layout] revision and editor, and PairingStore::set_layout" }
+stamp = { hash = "b3:2cfdfb8f67fbfaf5", by = "agent:fine-mouse", note = "Edited the crossing paragraph (a peer's motion is scaled down onto a lower-scale monitor, remainder kept, never scaled up) and the layout paragraph (scale carried, not kept in the settings file); the other touched files only add the field to test monitors." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/layout/tests.rs"]
-stamp = { hash = "b3:be82b84aad99aebb", by = "agent:builder-M2-9", note = "Re-read against layout/mod.rs and stored.rs: added Layout::arranged (arranged PCs at their places, snapping only on overlap with an earlier PC or meeting none; the rest by fingerprint), Layout::arrangement, the [layout] revision and editor, and PairingStore::set_layout" }
+stamp = { hash = "b3:d5507f9210857d7b", by = "agent:fine-mouse", note = "Edited the crossing paragraph (a peer's motion is scaled down onto a lower-scale monitor, remainder kept, never scaled up) and the layout paragraph (scale carried, not kept in the settings file); the other touched files only add the field to test monitors." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/lib.rs"]
 stamp = { hash = "b3:443df92fd3cc449c", by = "agent:builder-M9-2", note = "Added the AgentService paragraph: host request/relay and list_pcs, per-request checks on the target (approved on the source PC, then refusing), MonitorPoint bounds, US-layout typing, chord limit, audit append and prune_audit from one owner, control with CONTROL_IDLE, user input/Stop release via HeldInput and USER_QUIET, approval announce, removal forwarded only on change, name/reason caps, AgentStore on PairingStore and MemoryAgentStore; checked each against agents/mod.rs and pairing/mod.rs." }
@@ -259,7 +259,7 @@ stamp = { hash = "b3:375d2df3e4a44079", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:cb18e8b4525aac83", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/fake.rs"]
-stamp = { hash = "b3:293a3ad5d3838aa6", by = "agent:builder-M9-2", note = "Replaced 'ScreenCapture comes with the agent rows' with what platform/screen.rs adds: the trait, Screenshot with a size-only Debug, and FakeScreen re-exported from platform::fake." }
+stamp = { hash = "b3:69befde02e8f4c4b", by = "agent:fine-mouse", note = "Edited the crossing paragraph (a peer's motion is scaled down onto a lower-scale monitor, remainder kept, never scaled up) and the layout paragraph (scale carried, not kept in the settings file); the other touched files only add the field to test monitors." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/inject.rs"]
 stamp = { hash = "b3:0a847a7a0539dcb4", by = "agent:builder-M2-1", note = "Re-read against the platform module after adding pointer visibility (InputCapture::set_pointer_hidden, InputInject::set_pointer_shown, fakes record them); paragraph updated; earlier: traits, Sink, HeldInput and fakes" }
@@ -268,13 +268,13 @@ stamp = { hash = "b3:0a847a7a0539dcb4", by = "agent:builder-M2-1", note = "Re-re
 stamp = { hash = "b3:337a989569103dfd", by = "agent:docs-staleness", note = "Header comments only: platform traits now name jc-platform-macos and ADR-0025's window capture/raise, clipboard cites PRODUCT Demos (Features doesn't exist), settings example says schema 11 and the swap flag, secrets name the Keychain, transfers say Change; no code changed, section holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/screen.rs"]
-stamp = { hash = "b3:009195d027db3af4", by = "agent:docs-staleness", note = "Header comments only: platform traits now name jc-platform-macos and ADR-0025's window capture/raise, clipboard cites PRODUCT Demos (Features doesn't exist), settings example says schema 11 and the swap flag, secrets name the Keychain, transfers say Change; no code changed, section holds" }
+stamp = { hash = "b3:d813386fa4443d40", by = "agent:fine-mouse", note = "Edited the crossing paragraph (a peer's motion is scaled down onto a lower-scale monitor, remainder kept, never scaled up) and the layout paragraph (scale carried, not kept in the settings file); the other touched files only add the field to test monitors." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/sink.rs"]
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/input.rs"]
-stamp = { hash = "b3:271dc69037ad6250", by = "agent:fine-mouse", note = "Earlier note: added that echoes still owed are given up when the pointer leaves this PC. The merge of main (#292) changed the crossing paragraph to ADR-0032 and added taking the pointer at the first press after coming home by itself; re-read both together, they don't touch the echo sentences and both hold." }
+stamp = { hash = "b3:fe6b2c8e803afc05", by = "agent:fine-mouse", note = "Edited the crossing paragraph (a peer's motion is scaled down onto a lower-scale monitor, remainder kept, never scaled up) and the layout paragraph (scale carried, not kept in the settings file); the other touched files only add the field to test monitors." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/mod.rs"]
 stamp = { hash = "b3:73454b706f2fff9b", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
@@ -298,7 +298,7 @@ stamp = { hash = "b3:2b3e58eb00962086", by = "agent:m10-6-builder", note = "lane
 stamp = { hash = "b3:a00c4c23ab09718d", by = "agent:docs-staleness", note = "Header comments only: platform traits now name jc-platform-macos and ADR-0025's window capture/raise, clipboard cites PRODUCT Demos (Features doesn't exist), settings example says schema 11 and the swap flag, secrets name the Keychain, transfers say Change; no code changed, section holds" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/tests.rs"]
-stamp = { hash = "b3:7010b8372ee93d05", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
+stamp = { hash = "b3:7abd17d9981b15b4", by = "agent:fine-mouse", note = "Edited the crossing paragraph (a peer's motion is scaled down onto a lower-scale monitor, remainder kept, never scaled up) and the layout paragraph (scale carried, not kept in the settings file); the other touched files only add the field to test monitors." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/settings/transfers.rs"]
 stamp = { hash = "b3:f0236541107e17e2", by = "agent:docs-staleness", note = "Header comments only: platform traits now name jc-platform-macos and ADR-0025's window capture/raise, clipboard cites PRODUCT Demos (Features doesn't exist), settings example says schema 11 and the swap flag, secrets name the Keychain, transfers say Change; no code changed, section holds" }
@@ -379,13 +379,13 @@ stamp = { hash = "b3:2678206e8626e6fa", by = "agent:builder-M9-3", note = "Re-re
 stamp = { hash = "b3:155dad2d3a000ed3", by = "agent:builder-mcp-region", note = "Re-read the overview against the region argument on screenshot and the new src/crop.rs: added both to Layout; the depends-on crates (jc-core, jc-proto) are unchanged, png is a workspace dependency, no listener." }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/relay.rs"]
-stamp = { hash = "b3:53fc03a9a8d55628", by = "agent:builder-window-tools", note = "re-read; edited: fourteen tools, screenshot_window and focus_window and list_windows' id; the rest (crop, keys, channel, relay) unchanged; ADR mentions now ADR-0025" }
+stamp = { hash = "b3:78538038907bb893", by = "agent:fine-mouse", note = "Re-read the tools and relay bullets: relay.rs and server.rs only add the field to test monitors; list_monitors output is unchanged." }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/run.rs"]
 stamp = { hash = "b3:110f9eac44b9fdbb", by = "agent:part3-builder", note = "run.rs bullet says serve_stdio serves any Relay and run uses it. Merge of main (#199, #203) adds the elevated-JControl notes and the protocol-version wording, neither touching the headless build: ChannelError::Elevated for the local channel, which the remote relay doesn't use." }
 
 ["CRATE-JC-MCP#overview"."file:crates/jc-mcp/src/server.rs"]
-stamp = { hash = "b3:c66665f6e07e5ed7", by = "agent:builder-window-tools", note = "re-read; edited: fourteen tools, screenshot_window and focus_window and list_windows' id; the rest (crop, keys, channel, relay) unchanged; ADR mentions now ADR-0025" }
+stamp = { hash = "b3:6909b88e3b6369f4", by = "agent:fine-mouse", note = "Re-read the tools and relay bullets: relay.rs and server.rs only add the field to test monitors; list_monitors output is unchanged." }
 
 ["CRATE-JC-NET#overview"."body"]
 stamp = { hash = "b3:733dc59c78054018", by = "agent:builder", note = "Re-read against AgentStream::finish: the transport bullet now says finish waits for the peer's acknowledgement and that the handle's close discards unacknowledged data; nothing else changed" }
@@ -427,7 +427,7 @@ stamp = { hash = "b3:509b3b5826f40832", by = "agent:m10-6-builder", note = "hand
 stamp = { hash = "b3:8ccee7157edb610b", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; Pins::is_agent_machine now takes this PC's fingerprint and the agent-link acceptance sentence says so. The rest of the agent links paragraph still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:5e96b48714a025c1", by = "agent:hotplug", note = "Added releases for removed or paused libei devices, CaptureLost when the libei connection ends, and X11 hierarchy releases to the capture bullets; the rest of both bullets still matches portal.rs and capture.rs" }
+stamp = { hash = "b3:7fe4285e71d635ad", by = "agent:fine-mouse", note = "Edited wayland::displays (scale per layout mode) and x11::displays (Xft.dpi); the other touched files only add the field to test monitors, and KDE goes through the same layout function." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -466,7 +466,7 @@ stamp = { hash = "b3:63aa21fecd49728e", by = "agent:builder-M5-3", note = "Re-re
 stamp = { hash = "b3:bbcf7025bbd7e2aa", by = "agent:m3-7-builder", note = "Review fixes (doc comments, Wayland file-list fallback) change nothing the overview says" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/displays.rs"]
-stamp = { hash = "b3:65243f9b51a97c82", by = "agent:builder-M5-1", note = "Re-read after switching the crate's jc_proto::msg imports to jc_core::msg and dropping its jc-proto dependency (review B1): Depends-on line now names jc-core only; the module list, capture behaviour (PointerAt on activation, 250 ms release, show wins) and StageMap rule still hold" }
+stamp = { hash = "b3:e386203ac49a7f93", by = "agent:fine-mouse", note = "Edited wayland::displays (scale per layout mode) and x11::displays (Xft.dpi); the other touched files only add the field to test monitors, and KDE goes through the same layout function." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/drag/mod.rs"]
 stamp = { hash = "b3:6eeab5d1adfb402d", by = "agent:builder-M5-4", note = "Added the wayland::drag bullet (WaylandDragDrop always Unsupported, and why) and checked it against drag/mod.rs and the lib.rs module list; the rest is unchanged." }
@@ -517,7 +517,7 @@ stamp = { hash = "b3:e7d49767635cf8e9", by = "agent:claude-m9-8", note = "Added 
 stamp = { hash = "b3:e7ec0aa20d59982b", by = "agent:claude-m9-8", note = "Added wayland::kde::screen, wayland::kde::idle (ext_idle_notify, 50 ms timeout, ECHO 90 ms, v2 input notification) and x11::screen (GetImage by visual masks); staging feature covered by the existing wayland-protocols line" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/screen/image.rs"]
-stamp = { hash = "b3:a0d64b1ff5dcc200", by = "agent:claude-m9-7", note = "Added wayland::screen (Screenshot portal, cut and resample to the monitor, file deleted) and wayland::idle (Mutter idle monitor) entries and png dependency; rest unchanged by this diff" }
+stamp = { hash = "b3:1b83de0abdddda32", by = "agent:fine-mouse", note = "Edited wayland::displays (scale per layout mode) and x11::displays (Xft.dpi); the other touched files only add the field to test monitors, and KDE goes through the same layout function." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/screen/mod.rs"]
 stamp = { hash = "b3:6fc7befaaf8e150b", by = "agent:builder-window-tools", note = "re-read; edited: XID ids, windows::find, Composite capture of the frame, _NET_ACTIVE_WINDOW focus, Wayland Unsupported for both" }
@@ -538,7 +538,7 @@ stamp = { hash = "b3:47d35b480398a2c3", by = "agent:m3-7-builder", note = "Owns 
 stamp = { hash = "b3:fa9a8a0849a3ebce", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/displays.rs"]
-stamp = { hash = "b3:298399af3174d1e7", by = "agent:builder-M6-1", note = "Re-read after merging main (#33 Wayland capture/displays, jc_core::msg) and fixing round 1 B1: Depends-on now true for X11 too (jc-core plus OS bindings x11rb; jc-proto dependency dropped, imports via jc_core::msg); lib.rs keeps both wayland and x11 blocks; my X11 text moved into the module list as x11::input and x11::displays bullets, matching capture.rs (own connection), inject.rs, keymap.rs and displays.rs." }
+stamp = { hash = "b3:d375760dbd753813", by = "agent:fine-mouse", note = "Edited wayland::displays (scale per layout mode) and x11::displays (Xft.dpi); the other touched files only add the field to test monitors, and KDE goes through the same layout function." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/drag/mod.rs"]
 stamp = { hash = "b3:2b23c87284c05aa5", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
@@ -550,7 +550,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "x11::
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/input/capture.rs"]
-stamp = { hash = "b3:a7492f172fa62bb3", by = "agent:hotplug", note = "Added releases for removed or paused libei devices, CaptureLost when the libei connection ends, and X11 hierarchy releases to the capture bullets; the rest of both bullets still matches portal.rs and capture.rs" }
+stamp = { hash = "b3:fc95536a63c0f2a8", by = "agent:fine-mouse", note = "Edited wayland::displays (scale per layout mode) and x11::displays (Xft.dpi); the other touched files only add the field to test monitors, and KDE goes through the same layout function." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/input/cursor.rs"]
 stamp = { hash = "b3:33446c7fc842e804", by = "agent:builder-M6-1", note = "Re-read against the X11 input change: added the X11 paragraph (X11Input sharing one connection, XInput2 raw capture with grab and park while swallowed, XTest injection with the scan-code map, XFixes hide only while capture asks and injection doesn't, RandR 1.5 monitors); Owns/Never/Depends still hold." }
@@ -574,7 +574,7 @@ stamp = { hash = "b3:7366f9daf3a334b4", by = "agent:builder", note = "re-read; e
 stamp = { hash = "b3:d75d0a9d5c174910", by = "agent:builder-window-tools", note = "re-read; edited: XID ids, windows::find, Composite capture of the frame, _NET_ACTIVE_WINDOW focus, Wayland Unsupported for both" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/screen/tests.rs"]
-stamp = { hash = "b3:53c1831361bc6f82", by = "agent:builder-window-tools", note = "re-read; edited: XID ids, windows::find, Composite capture of the frame, _NET_ACTIVE_WINDOW focus, Wayland Unsupported for both" }
+stamp = { hash = "b3:fd2e2b94d53fb700", by = "agent:fine-mouse", note = "Edited wayland::displays (scale per layout mode) and x11::displays (Xft.dpi); the other touched files only add the field to test monitors, and KDE goes through the same layout function." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/screen/windows.rs"]
 stamp = { hash = "b3:bb4e936091005106", by = "agent:builder-window-tools", note = "re-read; edited: XID ids, windows::find, Composite capture of the frame, _NET_ACTIVE_WINDOW focus, Wayland Unsupported for both" }
@@ -655,7 +655,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "Re-re
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "New section, checked against x11/drag/mod.rs and uri.rs: XdndSelection owner shortcut, 64 px input-only XdndAware v5 window, warp nudge, 150 ms enter / 500 ms read / 2 s show, XdndStatus accept-none, XdndFinished, XTest Escape keycode 9; the release-while-away claim checked against x11/input/capture.rs step(), which reports raw button Up from any non-XTest device whether swallowing or not" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."body"]
-stamp = { hash = "b3:fb8692de62c21465", by = "agent:builder", note = "Capture: posted events report the pointer as InjectedAt; rest of the overview re-read, unchanged" }
+stamp = { hash = "b3:961f23ede8d9da59", by = "agent:fine-mouse", note = "Edited the Monitors bullet: a display's scale is its pixels per point; screen/layout.rs only adds the field to a test monitor." }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:m10-builder", note = "new doc, re-read against the crate: keymap.rs table and PC_ONLY keys, geometry.rs scaling and sort order, displays.rs CGGetActiveDisplayList with its one unsafe call, names and the 2 s polling thread; deps jc-core everywhere, objc2-core-graphics on macOS" }
@@ -694,7 +694,7 @@ stamp = { hash = "b3:df00a424e5e0e62b", by = "agent:m10-builder", note = "Added 
 stamp = { hash = "b3:8cf7e075468b56c4", by = "agent:m10-builder", note = "Added the Drag bullet (drag pasteboard, press watcher, Escape to end, receiving through jc-core) against src/drag; Owns line names drag reading; plain list includes drag/mod.rs" }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/geometry.rs"]
-stamp = { hash = "b3:991d2daf3b650470", by = "agent:m10-builder", note = "Monitors bullet: origins scaled by the desktop's largest pixels per point (#218), far edge kept left/above; injection's Screen::of and screen layout's to_pixels/display_of now place by the same desktop scale, so their paragraphs (placed as the monitor list places monitors) still hold" }
+stamp = { hash = "b3:bb4b44560ce2ee0d", by = "agent:fine-mouse", note = "Edited the Monitors bullet: a display's scale is its pixels per point; screen/layout.rs only adds the field to a test monitor." }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/inject/events.rs"]
 stamp = { hash = "b3:27151438d2a5ae40", by = "agent:builder-M10-8", note = "#222: Injection bullet now says a refused post puts the event builder back (EventBuilder::post_with), so a refused press isn't held; rest re-read, unchanged" }
@@ -724,7 +724,7 @@ stamp = { hash = "b3:ba333739b286c4a7", by = "agent:builder-M10-10", note = "Re-
 stamp = { hash = "b3:1ee5a78e73ec5548", by = "agent:builder-M10-10", note = "Re-read against the screen module: Owns now includes screenshots and the window list, Depends on lists png and the new objc2 bindings, the plain-function list adds screen/image.rs and screen/layout.rs, and a Screen bullet describes MacScreen (permission check, ScreenCaptureKit capture, CGWindowList list, point-to-pixel placement matching geometry.rs)." }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/layout.rs"]
-stamp = { hash = "b3:d2595e5e551c6531", by = "agent:builder", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now. Merge: main's #225 rewrote the Monitors bullet for shared scaling; the window and screen bullets still hold" }
+stamp = { hash = "b3:c3e0bcc76c7341a5", by = "agent:fine-mouse", note = "Edited the Monitors bullet: a display's scale is its pixels per point; screen/layout.rs only adds the field to a test monitor." }
 
 ["CRATE-JC-PLATFORM-MACOS#overview"."file:crates/jc-platform-macos/src/screen/mod.rs"]
 stamp = { hash = "b3:40d25de8bc00b13e", by = "agent:docs-staleness", note = "Header comments only: lib.rs names the permissions, displays.rs drops the M10-12 promise as the section now does, screen/mod.rs says window capture/focus answer Unsupported, matching the section's Screen bullet" }
@@ -733,7 +733,7 @@ stamp = { hash = "b3:40d25de8bc00b13e", by = "agent:docs-staleness", note = "Hea
 stamp = { hash = "b3:206db7da86fe7b1a", by = "agent:builder-window-tools", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:b6109689680e2f8a", by = "agent:hotplug", note = "Only the hiding bullet's link moved, to ADR-0032, which keeps the same rule that a PC the pointer left swallows and parks" }
+stamp = { hash = "b3:9e5293c48ef09db7", by = "agent:fine-mouse", note = "Edited the Monitors bullet: each monitor's scale from its effective DPI; screen/mod.rs only adds the field to a test monitor." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -772,7 +772,7 @@ stamp = { hash = "b3:50afdb0807eb9f30", by = "agent:builder-installer-fix", note
 stamp = { hash = "b3:4fb9eb185dd7d46b", by = "agent:hotplug", note = "Added the hook watchdog, device notices, held-key release on unplug, cached mouse list and Mouse Keys going off for a new mouse to the Capture and pointer bullets; the injection, hiding and helper bullets still match the code" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/displays.rs"]
-stamp = { hash = "b3:c23f09527f27fdce", by = "agent:builder-outline", note = "Re-read the overview; the Monitors bullet now names monitor_dpi (GetDpiForMonitor, effective DPI); the other bullets are unaffected" }
+stamp = { hash = "b3:1c55fd9f7dc58372", by = "agent:fine-mouse", note = "Edited the Monitors bullet: each monitor's scale from its effective DPI; screen/mod.rs only adds the field to a test monitor." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/drag/mod.rs"]
 stamp = { hash = "b3:56434ac79d4db51f", by = "agent:builder-M4-2", note = "Re-read against M4-2: added the Drag bullet for src/drag/ (jc-drag thread in OLE's STA, drop window under the pointer with a hand-made IDropTarget reading CF_HDROP, DROPEFFECT_NONE, Escape tapped on the caller's thread, hide on leave/drop or SHOW_AT_MOST); lib.rs exports WindowsDragDrop; new windows-sys features Com, Com_StructuredStorage, UI_Shell; the rest holds." }
@@ -820,7 +820,7 @@ stamp = { hash = "b3:52fa7e7054229e69", by = "agent:builder", note = "re-read; e
 stamp = { hash = "b3:9fc532480046b673", by = "agent:builder-window-tools", note = "re-read; edited: HWND ids, find, WGC capture with PrintWindow fallback cut to the extended frame bounds, focus with AttachThreadInput and an Alt tap, the windows crate; ADR citation now ADR-0025" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/mod.rs"]
-stamp = { hash = "b3:c97585cb7796045d", by = "agent:builder-window-tools", note = "re-read; edited: HWND ids, find, WGC capture with PrintWindow fallback cut to the extended frame bounds, focus with AttachThreadInput and an Alt tap, the windows crate; ADR citation now ADR-0025" }
+stamp = { hash = "b3:71100f39793982fd", by = "agent:fine-mouse", note = "Edited the Monitors bullet: each monitor's scale from its effective DPI; screen/mod.rs only adds the field to a test monitor." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/wgc.rs"]
 stamp = { hash = "b3:0d4910f8046ef5c4", by = "agent:builder-window-tools", note = "re-read; edited: HWND ids, find, WGC capture with PrintWindow fallback cut to the extended frame bounds, focus with AttachThreadInput and an Alt tap, the windows crate; ADR citation now ADR-0025" }
@@ -850,7 +850,7 @@ stamp = { hash = "b3:fdff4b7324655931", by = "agent:builder-M2-10", note = "Re-r
 stamp = { hash = "b3:4b848123d49dd53b", by = "agent:ops", note = "Re-read after a test-only fix in secure/wire.rs (the refusal test patched the mouse flags at bytes 13..17 instead of 14..18); the overview's description of the pipe format and its checks still holds" }
 
 ["CRATE-JC-PROTO#overview"."body"]
-stamp = { hash = "b3:5773e6ebdd57f89e", by = "agent:hotplug", note = "Only the shared-pointer ADR link moved to ADR-0032, which keeps protocol 15 and the Active, Current and Leave messages described here" }
+stamp = { hash = "b3:2797d61f9b7a98d6", by = "agent:fine-mouse", note = "Edited msg::layout: a Monitor now carries scale_percent, read through Monitor::scale; re-read the rest of the message list against the diff, the other messages are unchanged apart from test literals." }
 
 ["CRATE-JC-PROTO#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-proto: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -865,7 +865,7 @@ stamp = { hash = "b3:4d675dbcb4135332", by = "agent:builder-M1-7", note = "Re-re
 stamp = { hash = "b3:bb1f0111271a7f93", by = "agent:builder-M1-7", note = "Re-read against the new src/ids.rs: added the ids bullet (Fingerprint, TagSecret as the shared types, TagSecret never on the wire); no message or PROTOCOL_VERSION change" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/agent.rs"]
-stamp = { hash = "b3:f2def9f070d28aec", by = "agent:docs-staleness", note = "Comments only: agent.rs says a network agent's host is the PC it connected to (ADR-0024), transfer.rs cites ARCHITECTURE Process model instead of a missing Runtime section; encoding untouched, no protocol bump" }
+stamp = { hash = "b3:bd1b88b2213c7601", by = "agent:fine-mouse", note = "Edited msg::layout: a Monitor now carries scale_percent, read through Monitor::scale; re-read the rest of the message list against the diff, the other messages are unchanged apart from test literals." }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/agent_link.rs"]
 stamp = { hash = "b3:9ea34418829881e1", by = "agent:builder-network-agents", note = "Review N2 on #195: re-read; AgentLinkHello now refuses control characters and LinkMismatch's message shows them as ?. Edited msg::agent_link's line." }
@@ -880,10 +880,10 @@ stamp = { hash = "b3:36cd6db8dad43d1f", by = "agent:m10-6-builder", note = "adde
 stamp = { hash = "b3:d6855122d4e6b8aa", by = "agent:builder", note = "Rewrote msg::input for Active, Stamp, Current and unit Leave (protocol 15); rest of the overview unchanged and still holds" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/layout.rs"]
-stamp = { hash = "b3:81c6190211741b8c", by = "agent:builder-M2-9", note = "Re-read against msg/layout.rs and msg/mod.rs: added Arrangement, Place and Revision (number, then editor fingerprint) and the Message::Arrangement variant at the end" }
+stamp = { hash = "b3:7357ff58c1513631", by = "agent:fine-mouse", note = "Edited msg::layout: a Monitor now carries scale_percent, read through Monitor::scale; re-read the rest of the message list against the diff, the other messages are unchanged apart from test literals." }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/mod.rs"]
-stamp = { hash = "b3:fdf4dad43b5ab4af", by = "agent:builder", note = "Rewrote msg::input for Active, Stamp, Current and unit Leave (protocol 15); rest of the overview unchanged and still holds" }
+stamp = { hash = "b3:60d6ce8c8957d242", by = "agent:fine-mouse", note = "Edited msg::layout: a Monitor now carries scale_percent, read through Monitor::scale; re-read the rest of the message list against the diff, the other messages are unchanged apart from test literals." }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/msg/pairing.rs"]
 stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: PairRequest::fingerprint's doc now says it must match the authenticated certificate's; the overview's 'carry no trust by themselves' line still holds" }
@@ -892,7 +892,7 @@ stamp = { hash = "b3:cce2685a54f4adc3", by = "agent:builder-M1-2", note = "N1: P
 stamp = { hash = "b3:042c9d1a4c4eb644", by = "agent:docs-staleness", note = "Comments only: agent.rs says a network agent's host is the PC it connected to (ADR-0024), transfer.rs cites ARCHITECTURE Process model instead of a missing Runtime section; encoding untouched, no protocol bump" }
 
 ["CRATE-JC-PROTO#overview"."file:crates/jc-proto/src/version.rs"]
-stamp = { hash = "b3:0e71615f4f845b4e", by = "agent:builder", note = "Re-read against the lane bump: PROTOCOL_VERSION is now 15 for the Active/Leave/Current input messages the section already describes; the doc names no number, Hello and HelloRefused stay frozen, so it holds" }
+stamp = { hash = "b3:21e8541e94fe89fa", by = "agent:builder", note = "Re-read against the lane bump: PROTOCOL_VERSION is now 16 for Monitor's scale_percent, which the msg::layout bullet already describes; the section names no number, and Hello and HelloRefused stay frozen, so it holds" }
 
 ["CRATE-JC-TRANSFER#overview"."body"]
 stamp = { hash = "b3:73d36ac1263f956f", by = "agent:builder-m10-5", note = "Landing line says ~/Downloads/JControl on macOS; downloads_dir already returns home/Downloads off Linux, only its doc comment changed" }
@@ -973,7 +973,7 @@ stamp = { hash = "b3:96b63299a4fcacae", by = "agent:builder-M2-10", note = "Re-r
 stamp = { hash = "b3:25b0669c44ebfd5c", by = "agent:builder-m10-5", note = "Pairing wiring and mcp_cmd paragraphs re-read: both now say macOS keeps tag secrets and the agent key in the login Keychain via the shared wire::pairing::os_keyring store; OffRuntime and other text unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/platform.rs"]
-stamp = { hash = "b3:e595e886cfeacafc", by = "agent:builder-M2-10", note = "Re-read; the secure.rs bullet now says platform.rs gives paired PCs WindowsInject::for_peers() and agents WindowsInject::new(), as the one-line change does" }
+stamp = { hash = "b3:e37538f84be2b33d", by = "agent:fine-mouse", note = "Re-read the wire/input.rs, layout.rs and platform.rs passages: the changed files only add the field to test monitors; the checks on a peer's list are unchanged, and a peer's scale is bounded by Monitor::scale in jc-proto." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/remote/find.rs"]
 stamp = { hash = "b3:4d905071b6346a7a", by = "agent:part3-builder", note = "Re-read against part 3: mcp_cmd reads --remote; src/remote (keys, pins, find, relay) and the desktop feature describe what was built, incl. the handshake-refusal hint. The #195 MCP page and agent wiring text holds." }
@@ -1027,7 +1027,7 @@ stamp = { hash = "b3:bc23049030071054", by = "agent:docs-staleness", note = "Onl
 stamp = { hash = "b3:f181b99768c92412", by = "agent:builder-M2-6", note = "Re-read against M2-6: added the src/ui/pages/layout/ line (to-scale drawing, drag and snap via jc_core::layout, crossing edges, simulated pointer, set/take_edited); the pages/mod.rs line still holds" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/layout/tests.rs"]
-stamp = { hash = "b3:130bd97e23186886", by = "agent:builder-agents-pairing-layout", note = "layout/ entry now says badges share their PC's width inside the drawing and a long name ends in an ellipsis with the full name on hover, as canvas.rs badges() and badge_widths do" }
+stamp = { hash = "b3:4c87a44a52046f26", by = "agent:fine-mouse", note = "Re-read the wire/input.rs, layout.rs and platform.rs passages: the changed files only add the field to test monitors; the checks on a peer's list are unchanged, and a peer's scale is bounded by Monitor::scale in jc-proto." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/ui/pages/mcp.rs"]
 stamp = { hash = "b3:7fb68aa3a85f59de", by = "agent:docs-staleness", note = "Only comments changed in the covered files: design/... project-file refs now cite docs/design/gui-decisions.md decisions 8-20, and the section's own three mockup refs now link that doc; no code or behaviour changed" }
@@ -1105,19 +1105,19 @@ stamp = { hash = "b3:784e1d841327ec24", by = "agent:builder-M2-10", note = "Merg
 stamp = { hash = "b3:bdb0b34756f66837", by = "agent:docs-staleness", note = "Header comments only: tray menu/theme say every OS, Mac tray reads the agent dot, placeholder describes today's fallback, updater cites ADR-0027 and About, agents and Change folder name macOS; section's claims unchanged" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/agents.rs"]
-stamp = { hash = "b3:1f810647cb7fc820", by = "agent:builder", note = "Re-read the agents wiring against serve_link: added that a network agent's link stays open up to 2 s after its serve so a refused agent reads its status; the rest still holds" }
+stamp = { hash = "b3:58138b177f6662bc", by = "agent:fine-mouse", note = "Re-read the wire/input.rs, layout.rs and platform.rs passages: the changed files only add the field to test monitors; the checks on a peer's list are unchanged, and a peer's scale is bounded by Monitor::scale in jc-proto." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/clipboard.rs"]
 stamp = { hash = "b3:92d35df08d406fd2", by = "agent:builder", note = "clipboard.rs now follows the latest Active and Leave with this PC's fingerprint; agents.rs treats Active as a peer's input; input.rs unchanged in shape; rest re-read" }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/input.rs"]
-stamp = { hash = "b3:a84e2fa3159aed18", by = "agent:builder", note = "clipboard.rs now follows the latest Active and Leave with this PC's fingerprint; agents.rs treats Active as a peer's input; input.rs unchanged in shape; rest re-read" }
+stamp = { hash = "b3:5a5aeab41cae0200", by = "agent:fine-mouse", note = "Re-read the wire/input.rs, layout.rs and platform.rs passages: the changed files only add the field to test monitors; the checks on a peer's list are unchanged, and a peer's scale is bounded by Monitor::scale in jc-proto." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/layout.rs"]
-stamp = { hash = "b3:e4be6892ad4c8a2b", by = "agent:builder-M2-9", note = "Re-read against wire/layout.rs: LayoutBook, shared and adopted arrangements, saved peers' monitors and the shell routing as before; added that a revision past 2^48 is refused (review N1)" }
+stamp = { hash = "b3:771c989153b8cfc7", by = "agent:fine-mouse", note = "Re-read the wire/input.rs, layout.rs and platform.rs passages: the changed files only add the field to test monitors; the checks on a peer's list are unchanged, and a peer's scale is bounded by Monitor::scale in jc-proto." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/linux.rs"]
-stamp = { hash = "b3:d04bced9ab4a8b3c", by = "agent:builder", note = "Re-read against #149 (cancel_incoming), #95 (stale pairings removed on a replaced identity) and #91 (Plasma factor from the list's own PlasmaDisplays)" }
+stamp = { hash = "b3:c4d8e93fb45f86db", by = "agent:fine-mouse", note = "Re-read the wire/input.rs, layout.rs and platform.rs passages: the changed files only add the field to test monitors; the checks on a peer's list are unchanged, and a peer's scale is bounded by Monitor::scale in jc-proto." }
 
 ["CRATE-JCONTROL#overview"."file:crates/jcontrol/src/wire/mod.rs"]
 stamp = { hash = "b3:5579edab395a49e1", by = "agent:builder-M9-6", note = "Re-read against M9-6: the MCP page note now says the shell colours each agent's PC and a prompt brings the window up; the banner note names StopAgent, Controlling in physical pixels and the paint-while-hidden request; wire/ lists agents.rs (service thread, user-only channel with the OS account as trust boundary, Agent pairing's two minutes, list_pcs with offline PCs, ordered sends, switches saved, last used and log with jiff, the 500 ms injected-pointer echo, quitting releases); the tray dot is Windows only, Linux with M9-7" }
@@ -1948,7 +1948,7 @@ stamp = { hash = "b3:6fe87c1267f1a3c7", by = "agent:builder-M2-10", note = "Re-r
 stamp = { hash = "b3:9affd928a5250bd8", by = "agent:builder-close-button", note = "Re-read: the tray's update line opens This PC and an update still quits and restarts, with or without a window on Wayland; steps unchanged" }
 
 ["USER-GUIDE#use"."body"]
-stamp = { hash = "b3:09a185b1135f5d6b", by = "agent:hotplug", note = "Added what to do after a lock screen, admin prompt or network drop, with the Wayland exception; the other bullets are untouched by the crossing change" }
+stamp = { hash = "b3:bd12d8b335a1035c", by = "agent:fine-mouse", note = "Added to the mouse and keyboard bullet that the pointer keeps the speed of the PC whose mouse is held and slows onto a screen at a lower display scale; re-read the rest of the section, unchanged." }
 
 ["USER-GUIDE#use"."dep:CRATE-JCONTROL#overview"]
 stamp = { hash = "b3:9affd928a5250bd8", by = "agent:builder-close-button", note = "Tray icon bullet now says closing the window leaves JControl running there and Settings… opens it again; re-read the rest, unchanged" }

@@ -295,6 +295,7 @@ mod tests {
             height: 1080,
             orientation: Orientation::Landscape,
             primary: false,
+            scale_percent: 100,
         }]))));
         round_trip(&FromMain::Reply(Reply::Screenshot(Screenshot {
             png: vec![0x89, b'P', b'N', b'G'],

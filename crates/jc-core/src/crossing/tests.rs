@@ -19,6 +19,7 @@ fn monitor(x: i32, y: i32, width: u32, height: u32) -> Monitor {
             Orientation::Landscape
         },
         primary: x == 0 && y == 0,
+        scale_percent: 100,
     }
 }
 
@@ -924,4 +925,142 @@ fn the_keys_a_peer_sends_the_active_pc_are_injected_as_sent() {
     received(&mut b, 'a', activation('b', Some(pos(5, 6)), 1, 'a'));
     let ctrl = key(CTRL_KEY, Press::Down);
     assert_eq!(received(&mut b, 'a', Input::Key(ctrl)), [Effect::Key(ctrl)]);
+}
+
+/// B, active, with its one 1920x1080 monitor at `ours` percent, driven by A, whose primary
+/// monitor is at `theirs` percent. B's pointer starts at (1000, 500).
+fn driven_at_scales(theirs: u16, ours: u16) -> Crossing {
+    let at_scale = |scale_percent| Monitor {
+        scale_percent,
+        ..monitor(0, 0, 1920, 1080)
+    };
+    let mut layout = Layout::new();
+    layout.set_monitors(&fp('a'), Monitors(vec![at_scale(theirs)]));
+    layout.set_monitors(&fp('b'), Monitors(vec![at_scale(ours)]));
+    let mut b = Crossing::new(fp('b'), layout);
+    b.connected(fp('a'), &mut Vec::new());
+    received(&mut b, 'a', activation('b', Some(pos(1000, 500)), 1, 'a'));
+    assert!(b.is_active());
+    b
+}
+
+/// Where B's pointer is after A's mouse moved by each of `motions`, from (1000, 500).
+fn pointer_after(b: &mut Crossing, motions: &[(i32, i32)]) -> Position {
+    let mut at = pos(1000, 500);
+    for &(dx, dy) in motions {
+        for effect in received(b, 'a', Input::Motion(PointerMotion { dx, dy })) {
+            if let Effect::MoveTo(to) = effect {
+                at = to;
+            }
+        }
+    }
+    at
+}
+
+#[test]
+fn motion_is_a_pixel_for_a_pixel_between_equal_scales_and_onto_a_higher_one() {
+    for (theirs, ours) in [(100, 100), (150, 150), (100, 150), (100, 200), (125, 300)] {
+        let mut b = driven_at_scales(theirs, ours);
+        assert_eq!(
+            pointer_after(&mut b, &[(1, 0), (0, -1), (30, 7), (-3, 2)]),
+            pos(1028, 508),
+            "{theirs}% onto {ours}%"
+        );
+    }
+}
+
+#[test]
+fn motion_onto_a_lower_scale_slows_by_the_ratio_and_skips_no_pixel() {
+    // From a 150% screen onto a 100% one: two pixels here for every three there.
+    let mut b = driven_at_scales(150, 100);
+    assert_eq!(pointer_after(&mut b, &[(300, -150)]), pos(1200, 400));
+    // One pixel at a time, the slowest a mouse moves: the pointer steps one pixel at a
+    // time too, two steps for every three motions, and ends where the whole motion does.
+    let mut b = driven_at_scales(150, 100);
+    let mut at = 1000;
+    let mut steps = 0;
+    for _ in 0..300 {
+        for effect in received(&mut b, 'a', Input::Motion(PointerMotion { dx: 1, dy: 0 })) {
+            assert_eq!(effect, Effect::MoveTo(pos(at + 1, 500)), "the next pixel");
+            at += 1;
+            steps += 1;
+        }
+    }
+    assert_eq!((at, steps), (1200, 200));
+}
+
+#[test]
+fn the_part_of_a_pixel_left_over_is_kept_in_both_directions() {
+    // From 200% onto 100%: half speed. Single steps make a pixel every second one.
+    let mut b = driven_at_scales(200, 100);
+    assert_eq!(
+        received(&mut b, 'a', Input::Motion(PointerMotion { dx: 1, dy: 0 })),
+        []
+    );
+    assert_eq!(
+        received(&mut b, 'a', Input::Motion(PointerMotion { dx: 1, dy: 0 })),
+        [Effect::MoveTo(pos(1001, 500))]
+    );
+    // Back by one: half a pixel back, which is no move yet; one more makes it.
+    assert_eq!(
+        received(&mut b, 'a', Input::Motion(PointerMotion { dx: -1, dy: 0 })),
+        []
+    );
+    assert_eq!(
+        received(&mut b, 'a', Input::Motion(PointerMotion { dx: -1, dy: 0 })),
+        [Effect::MoveTo(pos(1000, 500))]
+    );
+    // Each axis keeps its own.
+    assert_eq!(
+        pointer_after(&mut b, &[(1, 3), (1, 1), (5, -8)]),
+        pos(1003, 498)
+    );
+}
+
+#[test]
+fn a_scale_no_display_has_counts_as_none() {
+    // A peer's number is not trusted: zero would divide by zero, and a huge one would stop
+    // the pointer.
+    for theirs in [0, 49, 1001, u16::MAX] {
+        let mut b = driven_at_scales(theirs, 100);
+        assert_eq!(
+            pointer_after(&mut b, &[(10, 10)]),
+            pos(1010, 510),
+            "{theirs}"
+        );
+    }
+    let mut b = driven_at_scales(200, 0);
+    assert_eq!(pointer_after(&mut b, &[(10, 10)]), pos(1005, 505));
+}
+
+#[test]
+fn each_of_this_pcs_monitors_slows_by_its_own_scale() {
+    // B has a 100% monitor and, right of it, a 200% one; A's is at 200%.
+    let mut layout = Layout::new();
+    let at_scale = |x, scale_percent| Monitor {
+        scale_percent,
+        ..monitor(x, 0, 1920, 1080)
+    };
+    layout.set_monitors(&fp('a'), Monitors(vec![at_scale(0, 200)]));
+    layout.set_monitors(
+        &fp('b'),
+        Monitors(vec![at_scale(0, 100), at_scale(1920, 200)]),
+    );
+    let mut b = Crossing::new(fp('b'), layout);
+    b.connected(fp('a'), &mut Vec::new());
+    received(&mut b, 'a', activation('b', Some(pos(1900, 500)), 1, 'a'));
+    // Half speed on the first monitor, up to its last column.
+    assert_eq!(
+        received(&mut b, 'a', Input::Motion(PointerMotion { dx: 38, dy: 0 })),
+        [Effect::MoveTo(pos(1919, 500))]
+    );
+    // Onto the second: still half for the step that crosses, then a pixel for a pixel.
+    assert_eq!(
+        received(&mut b, 'a', Input::Motion(PointerMotion { dx: 2, dy: 0 })),
+        [Effect::MoveTo(pos(1920, 500))]
+    );
+    assert_eq!(
+        received(&mut b, 'a', Input::Motion(PointerMotion { dx: 2, dy: 0 })),
+        [Effect::MoveTo(pos(1922, 500))]
+    );
 }

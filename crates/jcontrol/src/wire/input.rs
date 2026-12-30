@@ -505,6 +505,7 @@ mod tests {
                 Orientation::Landscape
             },
             primary: x == 0 && y == 0,
+            scale_percent: 100,
         }
     }
 

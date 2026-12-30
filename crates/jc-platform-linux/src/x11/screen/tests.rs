@@ -27,6 +27,7 @@ fn monitor(x: i32, y: i32, width: u32, height: u32) -> Monitor {
         height,
         orientation: Orientation::Landscape,
         primary: true,
+        scale_percent: 100,
     }
 }
 

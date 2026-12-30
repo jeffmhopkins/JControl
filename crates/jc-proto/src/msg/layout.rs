@@ -52,9 +52,33 @@ pub struct Monitor {
     pub orientation: Orientation,
     /// Whether it is the PC's primary monitor.
     pub primary: bool,
+    /// Its display scale in percent, as the PC's display settings have it: how many of the
+    /// desktop's pixels make one of the units its apps lay out in. 100 where a pixel is a
+    /// unit, 150 at a 150% scale, 200 on a Retina display. A PC that can't tell says 100.
+    /// Read it with [`Monitor::scale`], which doesn't trust a peer's number.
+    pub scale_percent: u16,
 }
 
 impl Monitor {
+    /// The scale of a monitor whose PC can't tell, or sent a number outside
+    /// [`Monitor::SCALES`]: a pixel is a unit.
+    pub const NO_SCALE: u16 = 100;
+
+    /// The display scales taken at their word, in percent.
+    pub const SCALES: std::ops::RangeInclusive<u16> = 50..=1000;
+
+    /// Its display scale in percent ([`Monitor::scale_percent`]), or [`Monitor::NO_SCALE`]
+    /// for a number no display has.
+    #[must_use]
+    pub const fn scale(&self) -> u16 {
+        if *Self::SCALES.start() <= self.scale_percent && self.scale_percent <= *Self::SCALES.end()
+        {
+            self.scale_percent
+        } else {
+            Self::NO_SCALE
+        }
+    }
+
     /// The monitor's resolution as the panel reports it, before turning: width then height.
     #[must_use]
     pub const fn resolution(&self) -> (u32, u32) {
@@ -128,6 +152,7 @@ mod tests {
                 height: 2160,
                 orientation: Orientation::Landscape,
                 primary: true,
+                scale_percent: 150,
             },
             Monitor {
                 name: String::from("Écran 2"),
@@ -136,6 +161,7 @@ mod tests {
                 height: 1920,
                 orientation: Orientation::Portrait,
                 primary: false,
+                scale_percent: 100,
             },
         ])
     }
@@ -210,5 +236,19 @@ mod tests {
         assert!(!portrait.contains(Position { x: 0, y: 0 }));
         assert!(!portrait.contains(Position { x: -1080, y: 1620 }));
         assert!(!portrait.contains(Position { x: -1081, y: 0 }));
+    }
+
+    #[test]
+    fn a_scale_no_display_has_reads_as_none() {
+        let at = |scale_percent| Monitor {
+            scale_percent,
+            ..two_monitors().0.remove(0)
+        };
+        for good in [50, 100, 125, 150, 200, 1000] {
+            assert_eq!(at(good).scale(), good);
+        }
+        for bad in [0, 49, 1001, u16::MAX] {
+            assert_eq!(at(bad).scale(), Monitor::NO_SCALE);
+        }
     }
 }
