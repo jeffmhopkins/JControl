@@ -2,14 +2,15 @@
 id = "ADR-0031"
 title = "One shared pointer: every PC's input drives the active PC"
 kind = "adr"
-status = "accepted"
+status = "superseded"
 tier = "agent"
+superseded_by = "ADR-0032"
 -->
 
 # ADR-0031: One shared pointer: every PC's input drives the active PC
 
 <!-- @generated begin adr-status -->
-> **Status:** accepted
+> **Status:** superseded by [ADR-0032](0032-shared-pointer-joining-again.md)
 <!-- @generated end adr-status -->
 
 <a id="context"></a>

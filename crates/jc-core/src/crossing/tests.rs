@@ -555,6 +555,95 @@ fn a_lost_capture_brings_the_input_home_and_lifts_its_keys_on_the_active_pc() {
     assert!(captured(&mut a, CapturedEvent::CaptureLost).is_empty());
 }
 
+/// A away at B, then home by itself, as `how` says.
+fn sent_home(how: &str) -> Crossing {
+    let mut a = pc('a', &['b', 'c']);
+    cross_a_to_b(&mut a);
+    let mut effects = Vec::new();
+    match how {
+        "capture lost" => a.captured(CapturedEvent::CaptureLost, &mut effects),
+        "session dropped" => {
+            a.disconnected(fp('b'), &mut effects);
+            assert_eq!(a.holder(), Holder::Here);
+            // Until B is back, a press here is this PC's own business.
+            assert!(captured(&mut a, CapturedEvent::Key(key(A_KEY, Press::Down))).is_empty());
+            assert!(captured(&mut a, CapturedEvent::Key(key(A_KEY, Press::Up))).is_empty());
+            a.connected(fp('b'), &mut effects);
+        }
+        _ => a.connected(fp('b'), &mut effects), // the session was replaced
+    }
+    assert_eq!(a.holder(), Holder::Here);
+    assert!(!a.is_active());
+    a
+}
+
+#[test]
+fn the_first_press_after_coming_home_by_itself_takes_the_pointer() {
+    let button = |press| {
+        CapturedEvent::Button(ButtonEvent {
+            button: Button::Left,
+            press,
+        })
+    };
+    for how in ["capture lost", "session dropped", "session replaced"] {
+        for press in [
+            CapturedEvent::Key(key(A_KEY, Press::Down)),
+            button(Press::Down),
+        ] {
+            let mut a = sent_home(how);
+            // Moving the mouse, and a release from before, take nothing.
+            for event in [
+                CapturedEvent::PointerAt(pos(500, 500)),
+                CapturedEvent::PointerAt(pos(510, 500)),
+                CapturedEvent::Key(key(SHIFT, Press::Up)),
+                button(Press::Up),
+            ] {
+                assert!(captured(&mut a, event).is_empty(), "{how}");
+            }
+            let effects = captured(&mut a, press);
+            for peer in ['b', 'c'] {
+                assert!(
+                    matches!(
+                        sent_to(&effects, peer)[..],
+                        [Input::Active(Activation { pc, at: None, .. })] if pc == fp('a')
+                    ),
+                    "{how}"
+                );
+            }
+            assert!(a.is_active(), "{how}");
+            // Once: the next press is an ordinary one.
+            assert!(captured(&mut a, CapturedEvent::Key(key(SHIFT, Press::Down))).is_empty());
+        }
+    }
+}
+
+#[test]
+fn a_pc_on_its_own_by_choice_keeps_its_presses_to_itself() {
+    let press = CapturedEvent::Key(key(A_KEY, Press::Down));
+    // Paused, and after resuming.
+    let mut a = sent_home("capture lost");
+    set_paused(&mut a, true);
+    assert!(captured(&mut a, press).is_empty());
+    set_paused(&mut a, false);
+    assert!(captured(&mut a, press).is_empty());
+    // The active PC paused, or left.
+    for input in [Input::Paused(true), Input::Leave] {
+        let mut a = pc('a', &['b']);
+        cross_a_to_b(&mut a);
+        received(&mut a, 'b', input);
+        received(&mut a, 'b', Input::Paused(false));
+        assert_eq!(a.holder(), Holder::Here);
+        assert!(captured(&mut a, press).is_empty());
+    }
+    // Sent home by itself, but the active PC has paused since.
+    let mut a = sent_home("capture lost");
+    received(&mut a, 'b', Input::Paused(true));
+    assert!(captured(&mut a, press).is_empty());
+    // Never away at all.
+    let mut a = pc('a', &['b']);
+    assert!(captured(&mut a, press).is_empty());
+}
+
 fn set_paused(crossing: &mut Crossing, paused: bool) -> Vec<Effect> {
     let mut effects = Vec::new();
     crossing.set_paused(paused, &mut effects);

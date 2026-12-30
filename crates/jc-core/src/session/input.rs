@@ -1335,6 +1335,35 @@ mod tests {
     }
 
     #[test]
+    fn after_a_lost_capture_or_a_dropped_session_every_device_joins_again_at_a_click() {
+        for dropped in [false, true] {
+            for seed in 0..10 {
+                let mut net = Net::new(&['a', 'b']);
+                a_crosses_to_b(&mut net);
+                net.drain(seed);
+                if dropped {
+                    net.drop_session(A, B, true);
+                } else {
+                    net.pcs[A].capture.lose();
+                    net.captured(A, CapturedEvent::CaptureLost);
+                }
+                net.drain(seed);
+                // The user works on A with A's mouse, and types on the keyboard plugged into
+                // B: it must type on A, where they clicked, not on B.
+                net.captured(A, left(Press::Down));
+                net.captured(A, left(Press::Up));
+                net.drain(seed);
+                assert!(net.pcs[A].crossing().is_active());
+                assert_eq!(net.input_of(B), A);
+                net.tap(B, ScanCode(0x001E));
+                net.drain(seed);
+                net.check();
+                net.probe(seed);
+            }
+        }
+    }
+
+    #[test]
     fn pausing_a_pc_lets_its_devices_work_locally_and_the_rest_carry_on() {
         for seed in 0..10 {
             let mut net = Net::new(&['a', 'b', 'c']);

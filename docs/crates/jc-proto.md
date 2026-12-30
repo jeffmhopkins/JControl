@@ -45,7 +45,7 @@ Changing a message bumps `PROTOCOL_VERSION` through the `protocol` serial lane (
 - `msg::input`: pointer motion (a relative move), buttons, the wheel (in 120ths of a notch,
   as on Windows and libei), keys by PC/AT set-1 scan code (an `E0`-prefixed key carries
   `0xE0` in the high byte), and the messages that keep every PC's view of the active PC
-  ([ADR-0031](../adr/0031-one-shared-pointer.md)): `Active` names the PC the pointer is on
+  ([ADR-0032](../adr/0032-shared-pointer-joining-again.md)): `Active` names the PC the pointer is on
   now, where it lands there if it crossed, and a `Stamp` (a count, then the PC that made it,
   ordered in that order) so every PC keeps the latest; `Current` shares the latest as a
   session opens; `Leave` says the active sender stops being active. Coordinates are physical

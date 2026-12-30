@@ -199,6 +199,9 @@ depends_on = ["CRATE-JCONTROL#overview"]
   pointer is on, so you can unplug a mouse or keyboard, plug it into another PC, or use
   several at once, and each still works wherever the pointer is. If the pointer is ever
   stuck, press `Ctrl+Alt+Esc` on any keyboard: the pointer comes to that keyboard's PC.
+  After a lock screen, an admin prompt or a network drop, a PC's mouse and keyboard work on
+  that PC again. Click or press a key there, and your other PCs' mice and keyboards follow.
+  On Ubuntu's default session or KDE Plasma, push the pointer across an edge instead.
 - **Clipboard.** Copy text or an image on one PC and paste it on the PC you move to.
   Copied files work too: copy them in Explorer, move to the other PC and paste with
   `Ctrl+V`. They are sent into that PC's landing folder as soon as you move there (they show

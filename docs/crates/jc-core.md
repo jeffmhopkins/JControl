@@ -197,7 +197,7 @@ serde shape so a message change never reshapes the file; `PairingStore::set_layo
 it.
 
 Edge crossing is in `src/crossing/`: `Crossing` is each PC's state machine, with no I/O
-([ADR-0031](../adr/0031-one-shared-pointer.md)). It takes the local mouse and keyboard, a
+([ADR-0032](../adr/0032-shared-pointer-joining-again.md)). It takes the local mouse and keyboard, a
 peer's `Input` messages, sessions opening and closing, and layout changes, and answers with
 `Effect`s in order. Every connected PC keeps the same view of which PC is active, the one
 the pointer is on, and every other PC's mouse and keyboard drive it. Its `Holder` says where
@@ -217,7 +217,10 @@ releases what each peer pressed when that peer's session ends, and everything wh
 being active ([R-INPUT-001](../RULES.md#R-INPUT-001)). `Ctrl+Alt+Esc` (`HOME_KEY`) on any
 keyboard makes its PC active. A `CaptureLost` while away, a session with the active PC
 ending, a layout without it, or its `Leave` (sent by an active PC that quits or pauses)
-leaves this PC on its own, at home where its pointer left. `set_paused` pauses this PC: it
+leaves this PC on its own, at home where its pointer left. After the first two, which
+nobody chose, the first key or button pressed here once the active PC is connected and not
+paused makes this PC active, so its devices and the other PCs' don't keep driving different
+PCs; moving the mouse alone doesn't. `set_paused` pauses this PC: it
 goes on its own as on a quit, every connected peer gets `Paused`, and it crosses nothing
 and is made active by nobody until it resumes; an `Active` naming it is answered with
 `Paused`. A peer that said it paused is never made active, and input going to it comes
