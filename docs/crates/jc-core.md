@@ -224,7 +224,8 @@ and is made active by nobody until it resumes; an `Active` naming it is answered
 home. Moves software made (`InjectedAt`) never cross, and the echoes of this PC's own moves
 are remembered so they never move the pointer back, however far this PC runs ahead of them:
 once more moves are waiting for their echo than it remembers, a move it doesn't recognise
-is ignored until one it does comes back. Pointer visibility (`Visibility`) is
+is ignored until one it does comes back, or until the pointer leaves this PC, which gives up
+every echo still owed. Pointer visibility (`Visibility`) is
 each PC's own: hidden and swallowed while away, the OS's own rule while here, but kept shown
 on the active PC while a peer is connected; no message hides or shows a pointer. While away at a peer of the other kind, one of the two a Mac
 ([ADR-0028](../adr/0028-macos-preview-download.md)), keys going to it swap Command (the `Win` key's
