@@ -41,6 +41,13 @@
 //! `Down` it sent, so nothing stays held there even if that peer stays active
 //! (R-INPUT-001).
 //!
+//! **Joining again.** A PC whose input came home although nobody chose it, because its
+//! capture was lost (the lock screen, an admin prompt) or its session with the active PC
+//! dropped, works on its own only until its user acts there. The first key or button pressed
+//! on it once the active PC is connected makes it the active PC, as the home key would, so a
+//! mouse on one PC and a keyboard on another don't keep driving different PCs. Moving the
+//! mouse alone doesn't: a bumped desk must not take the pointer from where it is in use.
+//!
 //! **Pointer visibility** ([`Visibility`]) is each PC's own, worked out from its [`Holder`]:
 //! hidden while [`Holder::Away`], and while [`Holder::Here`] left to the OS, but kept shown
 //! on the active PC while a peer is connected, so a PC with no mouse of its own still shows
@@ -253,6 +260,9 @@ pub struct Crossing {
     /// recognised since: a move this PC doesn't recognise may be that echo, so it is not
     /// taken for another program's.
     echo_forgotten: bool,
+    /// This PC's input came home by itself, from a lost capture or a dropped session, so the
+    /// next key or button pressed here makes this PC the active one ([module docs](self)).
+    rejoin: bool,
     /// Whether this PC paused sharing.
     paused: bool,
     /// The connected peers that said they paused sharing.
@@ -280,6 +290,7 @@ impl Crossing {
             injected: HashMap::new(),
             echoes: VecDeque::new(),
             echo_forgotten: false,
+            rejoin: false,
             paused: false,
             paused_peers: HashSet::new(),
             keys: KeySwap::new(Platform::ours()),
@@ -398,16 +409,20 @@ impl Crossing {
                     // The home key makes this PC the active one, afresh even if it already
                     // is, so every peer hears it.
                     self.take_over(effects);
+                } else {
+                    self.join_on(key.press, effects);
                 }
                 self.pressed.key(key);
             }
             (Holder::Here, CapturedEvent::Button(button)) => {
+                self.join_on(button.press, effects);
                 self.pressed.button(button);
             }
             (Holder::Away { from, .. }, CapturedEvent::CaptureLost) => {
                 // The local pointer is already shown and local again: this PC is on its own,
                 // and what it pressed on the active PC comes up there.
                 self.come_home(from, effects);
+                self.rejoin = true;
             }
             (Holder::Away { peer, .. }, event) => self.forward(peer, event, effects),
             // Here, the wheel does nothing to the crossing, and the capture is local already.
@@ -524,6 +539,17 @@ impl Crossing {
         self.make_active(self.me, None, effects);
     }
 
+    /// The user pressed or released a key or button here: a press takes the pointer if this
+    /// PC's input came home by itself and the active PC can hear it.
+    fn join_on(&mut self, press: Press, effects: &mut Vec<Effect>) {
+        if self.rejoin
+            && press == Press::Down
+            && self.active.is_some_and(|active| self.can_enter(active))
+        {
+            self.take_over(effects);
+        }
+    }
+
     /// `from` sent `activation`: a later one than this PC holds is taken and passed on.
     fn activation_from(
         &mut self,
@@ -593,6 +619,7 @@ impl Crossing {
         self.stamp = Some(activation.stamp);
         self.active = Some(activation.pc);
         self.told.clear();
+        self.rejoin = false;
         if self.paused {
             return;
         }
@@ -670,6 +697,7 @@ impl Crossing {
         }
         let at = self.onto_own(at);
         self.holder = Holder::Here;
+        self.rejoin = false;
         self.pressed.clear();
         self.keys.clear();
         effects.push(Effect::ApplyVisibility);
@@ -886,7 +914,10 @@ impl Crossing {
 
     fn reset(&mut self, peer: Fingerprint, effects: &mut Vec<Effect>) {
         match self.holder {
-            Holder::Away { peer: p, from } if p == peer => self.come_home(from, effects),
+            Holder::Away { peer: p, from } if p == peer => {
+                self.come_home(from, effects);
+                self.rejoin = true;
+            }
             _ => self.release_from(peer, effects),
         }
     }
@@ -945,6 +976,8 @@ impl Crossing {
             self.come_home_now(effects);
         }
         self.paused = paused;
+        // Pausing is the user's choice to work here on their own.
+        self.rejoin = false;
         effects.push(Effect::ApplyVisibility);
         for to in self.peers_sorted() {
             effects.push(Effect::Send {
