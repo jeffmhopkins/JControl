@@ -57,7 +57,11 @@ depends_on = ["RULES#R-GIT-006"]
    holder, and set every file that names the value. If the branch fell behind, merge `main`
    in the same push. Push once; the reviewer runs one short lane-value round, or a
    merge-only round that also checks the value.
-4. Once that round passes, turn on auto-merge.
+4. Turn on auto-merge right after that push, while `review-gate` and the other required
+   checks are still pending: `review-gate` holds the merge until the lane round passes.
+   GitHub refuses to turn on auto-merge once every required check is already green ("clean
+   status"). If that happens, re-run the PR's `ci` run, and turn on auto-merge while its
+   jobs run.
 5. On `MERGE-MAIN #<pr>`, merge at once. The holder comes before anything else you are
    doing.
 
