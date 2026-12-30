@@ -100,7 +100,7 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 stamp = { hash = "b3:fc7b1526e64df57d", by = "agent:builder-M2-10", note = "Re-read the table; jc-platform-windows' row now names the opt-in secure-desktop helper (ADR-0030); jcontrol's row still holds" }
 
 ["ARCH#components"."dep:CRATE-JC-CORE#overview"]
-stamp = { hash = "b3:c4b89119d48821f2", by = "agent:builder", note = "Re-read the crate table against the crossing rework: jc-proto still owns messages and PROTOCOL_VERSION, jc-core edge crossing; the stamp bound added for review N1 stays inside jc-core's crossing, so nothing in the table changes; merges of main (#258, #260) only repointed ADR references and added the Windows icon" }
+stamp = { hash = "b3:40181ba48b6f5a73", by = "agent:fine-mouse", note = "Re-read the jc-core row and boundaries against the echo and motion-merging change in jc-core: what the crate owns, never does and depends on is unchanged." }
 
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
@@ -169,7 +169,7 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
 ["CRATE-JC-CORE#overview"."body"]
-stamp = { hash = "b3:c4b89119d48821f2", by = "agent:builder", note = "Re-read the crossing paragraph against the stamp bound added for review N1: it now says an activation counted more than 2^32 past a PC's count is ignored; the rest of the shared-pointer description still matches crossing/mod.rs" }
+stamp = { hash = "b3:40181ba48b6f5a73", by = "agent:fine-mouse", note = "Re-read against the echo and forwarding change: added that echoes hold however far the PC runs ahead, that spawn merges waiting motion without reordering buttons or keys, and the new stream bench; the rest of the section is unaffected." }
 
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -208,7 +208,7 @@ stamp = { hash = "b3:7ad35c2f01db1324", by = "agent:docs-staleness", note = "Hea
 stamp = { hash = "b3:91d599235439cb96", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/mod.rs"]
-stamp = { hash = "b3:7496b484a017d760", by = "agent:builder", note = "Re-read the crossing paragraph against the stamp bound added for review N1: it now says an activation counted more than 2^32 past a PC's count is ignored; the rest of the shared-pointer description still matches crossing/mod.rs" }
+stamp = { hash = "b3:bbfa728d3b907f82", by = "agent:fine-mouse", note = "Re-read against the echo and forwarding change: added that echoes hold however far the PC runs ahead, that spawn merges waiting motion without reordering buttons or keys, and the new stream bench; the rest of the section is unaffected." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/swap.rs"]
 stamp = { hash = "b3:2a2ab46f9dc07f3f", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
@@ -274,7 +274,7 @@ stamp = { hash = "b3:009195d027db3af4", by = "agent:docs-staleness", note = "Hea
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/input.rs"]
-stamp = { hash = "b3:72b294eabc7ac3ab", by = "agent:builder", note = "Rewrote the crossing paragraph for one shared pointer (ADR-0031: Active/Current/Leave, stamps, released Ups, home key on any keyboard, InjectedAt) and the InputCapture/InputInject line; re-read session::input and drag paragraphs, which still hold" }
+stamp = { hash = "b3:b155d76a56a7c8d9", by = "agent:fine-mouse", note = "Re-read against the echo and forwarding change: added that echoes hold however far the PC runs ahead, that spawn merges waiting motion without reordering buttons or keys, and the new stream bench; the rest of the section is unaffected." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/mod.rs"]
 stamp = { hash = "b3:73454b706f2fff9b", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }

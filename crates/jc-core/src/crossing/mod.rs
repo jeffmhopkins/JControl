@@ -87,8 +87,11 @@ use swap::KeySwap;
 
 /// How many of the pointer moves this PC injected are remembered, to recognise their echo
 /// from the local capture ([`CapturedEvent::InjectedAt`]): an echo arriving late must not
-/// move the pointer back to where it was.
-const ECHOES: usize = 32;
+/// move the pointer back to where it was. A fast mouse sends thousands of moves a second and
+/// their echoes come back through the capture's queue, so this PC can be hundreds of moves
+/// ahead of them for a moment. Past this many, [`Crossing::take_echo`] stops trusting a move
+/// it doesn't recognise until one it does comes back.
+const ECHOES: usize = 1024;
 
 /// How far past this PC's clock a peer's activation may be counted and still be taken. One
 /// is counted per crossing, so honest PCs never come near it.
@@ -246,6 +249,10 @@ pub struct Crossing {
     injected: HashMap<Fingerprint, Pressed>,
     /// Pointer moves this PC injected whose echo the capture hasn't reported yet.
     echoes: VecDeque<Position>,
+    /// A move was dropped from `echoes` before its echo came back, and no echo has been
+    /// recognised since: a move this PC doesn't recognise may be that echo, so it is not
+    /// taken for another program's.
+    echo_forgotten: bool,
     /// Whether this PC paused sharing.
     paused: bool,
     /// The connected peers that said they paused sharing.
@@ -272,6 +279,7 @@ impl Crossing {
             pressed: Pressed::default(),
             injected: HashMap::new(),
             echoes: VecDeque::new(),
+            echo_forgotten: false,
             paused: false,
             paused_peers: HashSet::new(),
             keys: KeySwap::new(Platform::ours()),
@@ -978,18 +986,23 @@ impl Crossing {
     fn move_to(&mut self, at: Position, effects: &mut Vec<Effect>) {
         if self.echoes.len() == ECHOES {
             self.echoes.pop_front();
+            self.echo_forgotten = true;
         }
         self.echoes.push_back(at);
         effects.push(Effect::MoveTo(at));
     }
 
     /// Whether `at` is the echo of a move this PC injected; if so it is used up, with every
-    /// older one, since echoes arrive in order.
+    /// older one, since echoes arrive in order. That order also means a recognised echo
+    /// proves every forgotten move's echo has already come. Until one is recognised after a
+    /// move was forgotten, a move not recognised counts as an echo too: taking a late echo
+    /// for another program's move would put the pointer back where it was.
     fn take_echo(&mut self, at: Position) -> bool {
         let Some(index) = self.echoes.iter().position(|e| *e == at) else {
-            return false;
+            return self.echo_forgotten;
         };
         self.echoes.drain(..=index);
+        self.echo_forgotten = false;
         true
     }
 

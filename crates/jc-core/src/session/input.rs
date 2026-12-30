@@ -21,7 +21,7 @@
 use std::future::Future;
 use std::time::Duration;
 
-use jc_proto::msg::{Input, Message, Platform};
+use jc_proto::msg::{Input, Message, Platform, PointerMotion};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
@@ -477,11 +477,28 @@ where
     let (commands, mut commands_rx) = mpsc::unbounded_channel();
     let task = tokio::spawn(async move {
         let mut out = Vec::new();
+        // What was read behind a run of motion while merging it, handled next.
+        let mut next_command = None;
+        let mut next_event = None;
         loop {
             tokio::select! {
                 biased;
-                command = commands_rx.recv() => match command {
+                command = next_or(&mut next_command, &mut commands_rx) => match command {
                     None | Some(Command::Stop) => break,
+                    Some(Command::Received { from, input: Input::Motion(motion) }) => {
+                        // A peer's moves that queued up while this task was busy, or that
+                        // the network delivered together, land as one move: the pointer
+                        // goes straight to where the mouse is now.
+                        let (motion, behind) = merge_motion(motion, &mut commands_rx, |next| {
+                            match next {
+                                Command::Received { from: also, input: Input::Motion(more) }
+                                    if *also == from => Some(*more),
+                                _ => None,
+                            }
+                        });
+                        next_command = behind;
+                        forwarding.received(from, Input::Motion(motion), &mut out);
+                    }
                     Some(Command::Received { from, input }) => forwarding.received(from, input, &mut out),
                     Some(Command::Connected(peer)) => forwarding.connected(peer, &mut out),
                     Some(Command::Disconnected(peer)) => forwarding.disconnected(peer, &mut out),
@@ -495,7 +512,21 @@ where
                     Some(Command::ComeHome) => forwarding.come_home_now(&mut out),
                     Some(Command::Paused(paused)) => forwarding.set_paused(paused, &mut out),
                 },
-                Some(event) = local_rx.recv() => forwarding.captured(event, &mut out),
+                Some(event) = next_or(&mut next_event, &mut local_rx) => match event {
+                    CapturedEvent::Motion(motion) => {
+                        // The same for this PC's own mouse while a send was waiting on the
+                        // network: one message carries all of it.
+                        let (motion, behind) = merge_motion(motion, &mut local_rx, |next| {
+                            match next {
+                                CapturedEvent::Motion(more) => Some(*more),
+                                _ => None,
+                            }
+                        });
+                        next_event = behind;
+                        forwarding.captured(CapturedEvent::Motion(motion), &mut out);
+                    }
+                    event => forwarding.captured(event, &mut out),
+                },
                 () = tokio::time::sleep(RETRY_VISIBILITY), if forwarding.needs_retry() => {
                     forwarding.reconcile();
                 }
@@ -511,6 +542,36 @@ where
         forwarding
     });
     Ok((InputHandle { commands }, task))
+}
+
+/// `held` if something is held, otherwise the next thing from `queue`, waiting for it.
+async fn next_or<T>(held: &mut Option<T>, queue: &mut mpsc::UnboundedReceiver<T>) -> Option<T> {
+    match held.take() {
+        Some(item) => Some(item),
+        None => queue.recv().await,
+    }
+}
+
+/// `motion` plus every motion already waiting at the front of `queue`, without waiting for
+/// more, and the first thing behind them if one was read. Only an unbroken run is merged, so
+/// a button or key between two moves stays between them, and the sum is exact: no movement
+/// is dropped, only the stops along the way. `as_motion` says whether an item is a motion
+/// that belongs to the run.
+fn merge_motion<T>(
+    mut motion: PointerMotion,
+    queue: &mut mpsc::UnboundedReceiver<T>,
+    as_motion: impl Fn(&T) -> Option<PointerMotion>,
+) -> (PointerMotion, Option<T>) {
+    while let Ok(next) = queue.try_recv() {
+        let Some(more) = as_motion(&next) else {
+            return (motion, Some(next));
+        };
+        motion = PointerMotion {
+            dx: motion.dx.saturating_add(more.dx),
+            dy: motion.dy.saturating_add(more.dy),
+        };
+    }
+    (motion, None)
 }
 
 #[cfg(test)]
@@ -1625,5 +1686,228 @@ mod tests {
             assert_eq!(forwarding.holder(), Holder::Here);
         }
         assert!(!a_capture.is_running());
+    }
+    /// A on B's screen, 50 pixels in from the edge: B is the active PC, and where its pointer
+    /// started.
+    fn away_on_b() -> (Net, Position) {
+        let mut net = Net::new(&['a', 'b']);
+        net.mouse(A, 900, 0);
+        net.mouse(A, 100, 0);
+        net.drain(1);
+        net.mouse(A, 50, 0);
+        net.drain(1);
+        assert_eq!(net.pcs[B].holder(), Holder::Here);
+        assert!(net.pcs[A].capture.is_swallowing());
+        let start = net.pcs[B].pointer;
+        (net, start)
+    }
+
+    #[test]
+    fn late_echoes_never_pull_the_pointer_back() {
+        // A fast mouse, a slow injection or a burst from the network puts the active PC many
+        // moves ahead of their echoes. Each echo used to be taken for another program's move
+        // once more than 32 were waiting, which put the pointer back there: at 100 waiting,
+        // half the motion was lost.
+        for waiting in [1, 32, 33, 100, 1024, 1025, 1500] {
+            let (mut net, start) = away_on_b();
+            let mut moves = VecDeque::new();
+            for _ in 0..waiting {
+                net.mouse(A, 1, 0);
+                net.drain(1);
+                moves.push_back(net.pcs[B].pointer);
+            }
+            // The echoes come back one by one while the mouse keeps moving.
+            let mut moved = waiting;
+            while let Some(echo) = moves.pop_front() {
+                net.captured(B, CapturedEvent::InjectedAt(echo));
+                if moved < 1500 {
+                    net.mouse(A, 1, 0);
+                    net.drain(1);
+                    moves.push_back(net.pcs[B].pointer);
+                    moved += 1;
+                }
+                assert_eq!(
+                    net.pcs[B].pointer,
+                    pos(start.x + moved, start.y),
+                    "{waiting} waiting"
+                );
+            }
+            net.check();
+        }
+    }
+
+    #[test]
+    fn another_programs_move_counts_again_once_the_echoes_catch_up() {
+        let (mut net, start) = away_on_b();
+        // Far more moves than are remembered, none echoed: a helper on another desktop
+        // injected them, so the capture never saw them.
+        for _ in 0..1100 {
+            net.mouse(A, 1, 0);
+            net.drain(1);
+        }
+        let ahead = pos(start.x + 1100, start.y);
+        assert_eq!(net.pcs[B].pointer, ahead);
+        // A move not recognised may be one of the forgotten echoes: the pointer stays.
+        net.captured(B, CapturedEvent::InjectedAt(pos(start.x + 3, start.y)));
+        net.mouse(A, 1, 0);
+        net.drain(1);
+        assert_eq!(net.pcs[B].pointer, pos(ahead.x + 1, ahead.y));
+        // An echo that reports only the latest position, as X11's does, is recognised, and
+        // with it every older one is done with.
+        net.captured(B, CapturedEvent::InjectedAt(pos(ahead.x + 1, ahead.y)));
+        // So another program's move counts again: the next motion starts from it.
+        net.captured(B, CapturedEvent::InjectedAt(pos(700, 300)));
+        net.mouse(A, 1, 0);
+        net.drain(1);
+        assert_eq!(net.pcs[B].pointer, pos(701, 300));
+        net.check();
+    }
+
+    #[test]
+    fn the_active_pcs_own_mouse_counts_while_echoes_are_behind() {
+        let (mut net, start) = away_on_b();
+        for _ in 0..1100 {
+            net.mouse(A, 1, 0);
+            net.drain(1);
+        }
+        assert_eq!(net.pcs[B].pointer, pos(start.x + 1100, start.y));
+        // B's own mouse moves its pointer: that is where it is, echoes behind or not.
+        net.captured(B, CapturedEvent::PointerAt(pos(400, 200)));
+        net.mouse(A, 2, 3);
+        net.drain(1);
+        assert_eq!(net.pcs[B].pointer, pos(402, 203));
+        net.check();
+    }
+
+    fn motion(dx: i32, dy: i32) -> PointerMotion {
+        PointerMotion { dx, dy }
+    }
+
+    #[test]
+    fn merging_takes_only_the_run_of_motion_at_the_front() {
+        let as_motion = |next: &CapturedEvent| match next {
+            CapturedEvent::Motion(more) => Some(*more),
+            _ => None,
+        };
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        // Nothing waiting: the motion as it came.
+        assert_eq!(
+            merge_motion(motion(1, -1), &mut rx, as_motion),
+            (motion(1, -1), None)
+        );
+        for event in [
+            CapturedEvent::Motion(motion(2, 0)),
+            CapturedEvent::Motion(motion(-5, 4)),
+            left(Press::Down),
+            CapturedEvent::Motion(motion(7, 7)),
+        ] {
+            tx.send(event).expect("sends");
+        }
+        // The run up to the button, which is handed back to be handled next.
+        assert_eq!(
+            merge_motion(motion(1, -1), &mut rx, as_motion),
+            (motion(-2, 3), Some(left(Press::Down)))
+        );
+        // The motion behind the button is still waiting, in its place.
+        assert_eq!(rx.try_recv(), Ok(CapturedEvent::Motion(motion(7, 7))));
+        // A sum past what fits stops at the limit instead of wrapping.
+        tx.send(CapturedEvent::Motion(motion(i32::MAX, i32::MIN)))
+            .expect("sends");
+        assert_eq!(
+            merge_motion(motion(5, -5), &mut rx, as_motion),
+            (motion(i32::MAX, i32::MIN), None)
+        );
+    }
+
+    #[tokio::test]
+    async fn spawned_forwarding_merges_a_backlog_of_motion_and_loses_none() {
+        let handles = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let mut fakes = Vec::new();
+        let mut tasks = Vec::new();
+        for me in ['a', 'b'] {
+            let (capture, inject) = (FakeCapture::default(), FakeInject::default());
+            let forwarding =
+                InputForwarding::new(fp(me), layout(), capture.clone(), inject.clone());
+            let link = Loopback {
+                me: fp(me),
+                handles: handles.clone(),
+            };
+            let (handle, task) = spawn(forwarding, link).expect("spawns");
+            handles.lock().expect("lock").push((fp(me), handle));
+            fakes.push((capture, inject));
+            tasks.push(task);
+        }
+        let handle = |i: usize| handles.lock().expect("lock")[i].1.clone();
+        handle(A).connected(fp('b'));
+        handle(B).connected(fp('a'));
+        let (a_capture, _) = &fakes[A];
+        let (_, b_inject) = &fakes[B];
+        a_capture.emit(CapturedEvent::PointerAt(pos(1900, 500)));
+        a_capture.emit(CapturedEvent::PointerAt(pos(1919, 500)));
+        let mut seen = Vec::new();
+        eventually(|| {
+            seen.extend(b_inject.take());
+            seen.contains(&Injected::MoveTo(pos(0, 500)))
+        })
+        .await;
+
+        // A backlog on the receiving side: everything is queued before B's task runs again,
+        // since nothing here waits. Each run of motion lands as one move, and the button
+        // stays between the two runs.
+        let press = |press| {
+            Input::Button(ButtonEvent {
+                button: Button::Left,
+                press,
+            })
+        };
+        for _ in 0..50 {
+            handle(B).received(fp('a'), Input::Motion(motion(1, 0)));
+        }
+        handle(B).received(fp('a'), press(Press::Down));
+        for _ in 0..50 {
+            handle(B).received(fp('a'), Input::Motion(motion(0, 1)));
+        }
+        handle(B).received(fp('a'), press(Press::Up));
+        let mut seen = Vec::new();
+        eventually(|| {
+            seen.extend(b_inject.take());
+            seen.len() >= 4
+        })
+        .await;
+        assert_eq!(
+            seen,
+            [
+                Injected::MoveTo(pos(50, 500)),
+                Injected::Button(ButtonEvent {
+                    button: Button::Left,
+                    press: Press::Down,
+                }),
+                Injected::MoveTo(pos(50, 550)),
+                Injected::Button(ButtonEvent {
+                    button: Button::Left,
+                    press: Press::Up,
+                }),
+            ]
+        );
+
+        // And on the sending side: however A's motion is merged on its way, B's pointer ends
+        // where A's mouse put it.
+        for _ in 0..300 {
+            assert!(a_capture.emit(CapturedEvent::Motion(motion(1, -1))));
+        }
+        let mut moves = Vec::new();
+        eventually(|| {
+            moves.extend(b_inject.take());
+            moves.last() == Some(&Injected::MoveTo(pos(350, 250)))
+        })
+        .await;
+        assert!(moves.len() <= 300);
+
+        for i in [A, B] {
+            handle(i).stop();
+        }
+        for task in tasks {
+            task.await.expect("the task ends");
+        }
     }
 }

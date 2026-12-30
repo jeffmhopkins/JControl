@@ -38,3 +38,9 @@ workspace = true
 [[bench]]
 name = "latency"
 harness = false
+
+# Whether a stream of fine motion arrives whole and on time when the receiver or the network
+# falls behind. A plain `main`, like `latency`.
+[[bench]]
+name = "stream"
+harness = false

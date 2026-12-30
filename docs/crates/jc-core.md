@@ -222,7 +222,9 @@ goes on its own as on a quit, every connected peer gets `Paused`, and it crosses
 and is made active by nobody until it resumes; an `Active` naming it is answered with
 `Paused`. A peer that said it paused is never made active, and input going to it comes
 home. Moves software made (`InjectedAt`) never cross, and the echoes of this PC's own moves
-are remembered so they never move the pointer back. Pointer visibility (`Visibility`) is
+are remembered so they never move the pointer back, however far this PC runs ahead of them:
+once more moves are waiting for their echo than it remembers, a move it doesn't recognise
+is ignored until one it does comes back. Pointer visibility (`Visibility`) is
 each PC's own: hidden and swallowed while away, the OS's own rule while here, but kept shown
 on the active PC while a peer is connected; no message hides or shows a pointer. While away at a peer of the other kind, one of the two a Mac
 ([ADR-0028](../adr/0028-macos-preview-download.md)), keys going to it swap Command (the `Win` key's
@@ -238,9 +240,15 @@ coming home). `spawn` runs one on the tokio runtime: captured events cross from 
 on a thread of their own, session events come through an `InputHandle` (`event` takes the
 relevant `Event`s, a session's platform included, `set_paused` the pause, and
 `set_command_ctrl_swap` a peer's switch), and messages go out through an `InputLink`, which `Peers` implements on
-each session's control stream. `benches/latency.rs` (`cargo bench -p jc-core --bench
+each session's control stream. Pointer motion that is already waiting when the task gets to
+it, a peer's or this PC's own, is added up and handled as one move, so a PC that fell behind
+catches up at once and no movement is lost; only an unbroken run of motion is merged, so a
+button or key between two moves stays between them. `benches/latency.rs` (`cargo bench -p jc-core --bench
 latency`) measures the latency added from capture to injection over loopback QUIC against
-[PRODUCT › Performance bars](../PRODUCT.md#performance).
+[PRODUCT › Performance bars](../PRODUCT.md#performance). `benches/stream.rs` (`--bench stream`)
+sends a steady stream of one-pixel motion at mouse rates through two spawned forwardings,
+with a slow injector or a stalling link and the injector's echoes, and fails if the
+receiving pointer ends anywhere but where the mouse put it.
 
 File drag between PCs is in `src/drag/`. `FileDrag` follows the crossing step by step and
 reads the local drag through `DragDrop`. When a local event takes the pointer away while a
