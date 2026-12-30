@@ -94,6 +94,63 @@ enum Held {
     Button(Button),
 }
 
+/// Which kind of device went away, or that anything may have been missed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Gone {
+    /// A keyboard was unplugged.
+    Keyboard,
+    /// A mouse was unplugged.
+    Mouse,
+    /// The hooks were removed for a while, so any release may have been missed.
+    Hooks,
+}
+
+impl Gone {
+    /// Whether the release of `held` may never come.
+    const fn takes(self, held: Held) -> bool {
+        matches!(
+            (self, held),
+            (Self::Hooks, _) | (Self::Keyboard, Held::Key(_)) | (Self::Mouse, Held::Button(_))
+        )
+    }
+}
+
+/// How long after the last input the hooks saw Windows may count newer input before they are
+/// taken for removed, in milliseconds.
+const MISSED_AFTER: u32 = 500;
+
+/// Notices input the hooks were never called for. Windows removes a low-level hook whose
+/// thread was too slow, and tells no one; its own count of the last input keeps going.
+#[derive(Debug)]
+pub(crate) struct Watch {
+    /// The tick count at the last hook call.
+    seen: u32,
+}
+
+impl Watch {
+    /// Hooks installed at the tick count `now`.
+    pub(crate) const fn new(now: u32) -> Self {
+        Self { seen: now }
+    }
+
+    /// A hook was called at the tick count `now`.
+    pub(crate) const fn saw(&mut self, now: u32) {
+        self.seen = now;
+    }
+
+    /// Whether Windows got input at the tick count `last` that the hooks weren't called
+    /// for. Each such input answers `true` once. Tick counts wrap after 49 days.
+    pub(crate) const fn missed(&mut self, last: u32) -> bool {
+        let behind = last.wrapping_sub(self.seen);
+        // Past half the range, `last` is the older of the two.
+        let missed = behind > MISSED_AFTER && behind < u32::MAX / 2;
+        if missed {
+            self.seen = last;
+        }
+        missed
+    }
+}
+
 /// Routes each event by whether input is swallowed, so that a key or button comes up where
 /// it went down: one pressed locally and released while the pointer is away is released
 /// locally, and one pressed while away and released after the pointer is back stays away.
@@ -152,6 +209,33 @@ impl Router {
     /// Where the pointer is parked, while swallowing.
     pub(crate) const fn parked(&self) -> Option<Position> {
         self.parked
+    }
+
+    /// Forgets the keys and buttons whose release may never come, as `gone` says, and
+    /// returns a release for each one the peer still holds (R-INPUT-001). One that is held
+    /// on another device after all goes down again as it repeats, or at its next press.
+    pub(crate) fn release_gone(&mut self, gone: Gone) -> Vec<CapturedEvent> {
+        self.local.retain(|&held| !gone.takes(held));
+        let mut released = Vec::new();
+        self.away.retain(|&held| {
+            if gone.takes(held) {
+                released.push(held);
+            }
+            !gone.takes(held)
+        });
+        if self.parked.is_none() {
+            // The peer was sent these releases when the pointer came back.
+            return Vec::new();
+        }
+        let press = Press::Up;
+        released
+            .into_iter()
+            .rev()
+            .map(|held| match held {
+                Held::Key(key) => CapturedEvent::Key(KeyEvent { key, press }),
+                Held::Button(button) => CapturedEvent::Button(ButtonEvent { button, press }),
+            })
+            .collect()
     }
 
     /// Decides where `raw` goes, with no reading of where the pointer was before it.
@@ -648,5 +732,64 @@ mod tests {
         );
         assert_eq!(key(VK_A, 0, false, false), None);
         assert_eq!(key(VK_A, 0x1E5, false, false), None);
+    }
+
+    #[test]
+    fn an_unplugged_keyboard_releases_its_keys_on_the_peer_and_nothing_else() {
+        let mut router = Router::default();
+        router.park(PARK, None);
+        for held in [CTRL, A] {
+            router.route(key_event(held, Press::Down), false);
+        }
+        router.route(left(Press::Down), false);
+        let up = |key| {
+            CapturedEvent::Key(KeyEvent {
+                key,
+                press: Press::Up,
+            })
+        };
+        assert_eq!(router.release_gone(Gone::Keyboard), [up(A), up(CTRL)]);
+        assert_eq!(router.release_gone(Gone::Keyboard), []);
+        // The mouse is still there, with its button held.
+        assert_eq!(
+            router.release_gone(Gone::Mouse),
+            [CapturedEvent::Button(ButtonEvent {
+                button: Button::Left,
+                press: Press::Up,
+            })]
+        );
+    }
+
+    #[test]
+    fn a_key_held_as_its_keyboard_went_works_at_once_when_plugged_back_in() {
+        // Pressed while away, unplugged, and pressed again at home: the first press must
+        // reach the local apps, not be taken for a repeat of the one that went to the peer.
+        let mut router = Router::default();
+        router.park(PARK, None);
+        router.route(key_event(A, Press::Down), false);
+        router.unpark(None);
+        assert_eq!(router.release_gone(Gone::Keyboard), []);
+        let down = key_event(A, Press::Down);
+        assert_eq!(router.route(down, false), passed(report(down)));
+
+        // And the other way round: held at home, unplugged, pressed again while away.
+        assert_eq!(router.release_gone(Gone::Hooks), []);
+        router.park(PARK, None);
+        assert_eq!(router.route(down, false), swallowed(report(down)));
+    }
+
+    #[test]
+    fn input_the_hooks_were_not_called_for_is_noticed_once() {
+        let mut watch = Watch::new(1_000);
+        assert!(!watch.missed(900), "older input was seen");
+        assert!(!watch.missed(1_000 + MISSED_AFTER));
+        assert!(watch.missed(1_001 + MISSED_AFTER));
+        assert!(!watch.missed(1_001 + MISSED_AFTER), "told once");
+        watch.saw(9_000);
+        assert!(!watch.missed(8_990));
+        // Across the wrap of the tick count.
+        watch.saw(u32::MAX - 10);
+        assert!(!watch.missed(5));
+        assert!(watch.missed(2_000));
     }
 }

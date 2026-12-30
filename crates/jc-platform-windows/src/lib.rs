@@ -9,6 +9,7 @@ mod capture;
 mod clipboard;
 pub mod conflicts;
 pub mod console;
+mod devices;
 mod displays;
 mod drag;
 pub mod elevation;

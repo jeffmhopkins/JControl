@@ -11,6 +11,10 @@
 //! Input from an XTest device was injected, by JControl or another tool, so its keys and
 //! buttons are not reported; its motion still moves the local pointer and is reported as
 //! where it is.
+//!
+//! When a mouse or keyboard is unplugged, or turned off, the X server lets go of what it held
+//! without a raw event. So the thread keeps what each device holds ([`Held`]) and reports the
+//! releases itself, or a peer would be left with them down (R-INPUT-001).
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -21,7 +25,7 @@ use jc_core::msg::{
 use jc_core::platform::{CapturedEvent, InputCapture, PlatformError, Sink};
 use x11rb::connection::Connection;
 use x11rb::protocol::Event;
-use x11rb::protocol::xinput::{self, XIEventMask};
+use x11rb::protocol::xinput::{self, HierarchyMask, XIEventMask};
 use x11rb::protocol::xproto::{ConnectionExt, EventMask, GrabMode, GrabStatus, Window};
 use x11rb::rust_connection::RustConnection;
 use x11rb::{CURRENT_TIME, NONE};
@@ -88,13 +92,25 @@ impl X11Capture {
         } else {
             XIEventMask::from(0_u32)
         };
+        let devices = if on {
+            XIEventMask::HIERARCHY
+        } else {
+            XIEventMask::from(0_u32)
+        };
         xinput::ConnectionExt::xinput_xi_select_events(
             self.capture_conn(),
             self.shared.root,
-            &[xinput::EventMask {
-                deviceid: xinput::Device::ALL_MASTER.into(),
-                mask: vec![mask],
-            }],
+            &[
+                xinput::EventMask {
+                    deviceid: xinput::Device::ALL_MASTER.into(),
+                    mask: vec![mask],
+                },
+                // Devices coming and going, which the X server tells only of all devices.
+                xinput::EventMask {
+                    deviceid: xinput::Device::ALL.into(),
+                    mask: vec![devices],
+                },
+            ],
         )
         .map_err(os_error("XISelectEvents"))?;
         self.capture_conn().flush().map_err(os_error("XFlush"))
@@ -210,11 +226,23 @@ impl InputCapture for X11Capture {
         let root = self.shared.root;
         let xtest = self.shared.xtest_devices.clone();
         let swallow = Arc::clone(&self.swallow);
+        let mut held = Held::default();
         let thread = EventThread::spawn(
             &self.shared.capture_conn,
             root,
             THREAD_NAME,
             move |conn, event| {
+                if let Event::XinputHierarchy(change) = &event {
+                    for info in change.infos.iter().filter(|info| gone(info.flags)) {
+                        for release in held.release(info.deviceid) {
+                            sink.push(release);
+                        }
+                    }
+                    return;
+                }
+                if let Some(seen) = seen(&event) {
+                    held.saw(seen);
+                }
                 on_event(conn, root, &xtest, &swallow, &sink, &event);
             },
         );
@@ -383,6 +411,67 @@ fn seen(event: &Event) -> Option<Seen> {
         },
         _ => return None,
     })
+}
+
+/// Whether a device with these changes no longer sends anything.
+fn gone(change: HierarchyMask) -> bool {
+    change.intersects(HierarchyMask::SLAVE_REMOVED | HierarchyMask::DEVICE_DISABLED)
+}
+
+/// The keys and buttons each device holds down, from its raw events, oldest first. Raw
+/// events come while input is swallowed too.
+#[derive(Debug, Default)]
+struct Held(Vec<(u16, HeldItem)>);
+
+/// A key by its X11 keycode, or a button by its X11 number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum HeldItem {
+    Key(u32),
+    Button(u32),
+}
+
+impl Held {
+    fn saw(&mut self, seen: Seen) {
+        let (source, item, press) = match seen {
+            Seen::RawKey {
+                keycode,
+                press,
+                source,
+            } => (source, HeldItem::Key(keycode), press),
+            Seen::RawButton {
+                number,
+                press,
+                source,
+            } => (source, HeldItem::Button(number), press),
+            Seen::GrabbedKey { .. } | Seen::RawMotion { .. } => return,
+        };
+        self.0.retain(|&held| held != (source, item));
+        if press == Press::Down {
+            self.0.push((source, item));
+        }
+    }
+
+    /// The device `source` is gone: a release for each thing only it held, newest first.
+    fn release(&mut self, source: u16) -> Vec<CapturedEvent> {
+        let (mine, rest): (Vec<_>, Vec<_>) = self.0.drain(..).partition(|held| held.0 == source);
+        self.0 = rest;
+        let press = Press::Up;
+        mine.into_iter()
+            .rev()
+            .filter(|(_, item)| !self.0.iter().any(|(_, other)| other == item))
+            .filter_map(|(_, item)| match item {
+                HeldItem::Key(keycode) => {
+                    scan_code_of(keycode).map(|key| CapturedEvent::Key(KeyEvent { key, press }))
+                }
+                HeldItem::Button(number) => match button_of(number) {
+                    Some(XButton::Button(button)) => {
+                        Some(CapturedEvent::Button(ButtonEvent { button, press }))
+                    }
+                    Some(XButton::Notch(..)) | None => None,
+                },
+            })
+            .collect()
+    }
 }
 
 /// What to do with an event.
@@ -565,6 +654,55 @@ mod tests {
         );
         assert_eq!(run(button(4, Press::Up), false), Step::Ignore);
         assert_eq!(run(button(12, Press::Down), false), Step::Ignore);
+    }
+
+    #[test]
+    fn an_unplugged_device_releases_what_only_it_held() {
+        const KEYBOARD: u16 = 11;
+        const OTHER: u16 = 12;
+        let key = |keycode, press, source| Seen::RawKey {
+            keycode,
+            press,
+            source,
+        };
+        let mut held = Held::default();
+        held.saw(key(37, Press::Down, KEYBOARD)); // Ctrl
+        held.saw(key(38, Press::Down, KEYBOARD)); // A
+        held.saw(key(38, Press::Down, KEYBOARD)); // repeated
+        held.saw(key(50, Press::Down, KEYBOARD)); // Shift, let go before
+        held.saw(key(50, Press::Up, KEYBOARD));
+        held.saw(key(39, Press::Down, KEYBOARD)); // S, held on both keyboards
+        held.saw(key(39, Press::Down, OTHER));
+        held.saw(Seen::RawButton {
+            number: 1,
+            press: Press::Down,
+            source: MOUSE,
+        });
+
+        let up = |key| {
+            CapturedEvent::Key(KeyEvent {
+                key: ScanCode(key),
+                press: Press::Up,
+            })
+        };
+        assert_eq!(held.release(KEYBOARD), [up(0x1E), up(0x1D)]);
+        assert_eq!(held.release(KEYBOARD), []);
+        assert_eq!(
+            held.release(MOUSE),
+            [CapturedEvent::Button(ButtonEvent {
+                button: Button::Left,
+                press: Press::Up,
+            })]
+        );
+        assert_eq!(held.release(OTHER), [up(0x1F)]);
+    }
+
+    #[test]
+    fn only_a_device_removed_or_turned_off_is_gone() {
+        assert!(gone(HierarchyMask::SLAVE_REMOVED));
+        assert!(gone(HierarchyMask::DEVICE_DISABLED));
+        assert!(!gone(HierarchyMask::SLAVE_ADDED));
+        assert!(!gone(HierarchyMask::DEVICE_ENABLED));
     }
 
     #[test]

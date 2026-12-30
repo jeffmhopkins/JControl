@@ -6,6 +6,9 @@ use std::ptr::null_mut;
 
 use jc_core::msg::Position;
 use jc_core::platform::{CapturedEvent, PlatformError, Sink};
+use windows_sys::Win32::Devices::HumanInterfaceDevice::{
+    GUID_DEVINTERFACE_KEYBOARD, GUID_DEVINTERFACE_MOUSE,
+};
 use windows_sys::Win32::Foundation::{
     ERROR_CLASS_ALREADY_EXISTS, GetLastError, HWND, LPARAM, LRESULT, POINT, WPARAM,
 };
@@ -13,26 +16,37 @@ use windows_sys::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::SystemInformation::GetTickCount;
 use windows_sys::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, CreateWindowExW, DefWindowProcW, DestroyWindow, EVENT_SYSTEM_DESKTOPSWITCH,
-    GetCursorPos, HC_ACTION, HHOOK, HOOKPROC, HWND_TOPMOST, KBDLLHOOKSTRUCT, LLKHF_EXTENDED,
-    LLKHF_INJECTED, LLKHF_LOWER_IL_INJECTED, LLKHF_UP, LLMHF_INJECTED, LLMHF_LOWER_IL_INJECTED,
-    LWA_ALPHA, MA_NOACTIVATE, MSLLHOOKSTRUCT, RegisterClassExW, SW_HIDE, SWP_NOACTIVATE,
-    SWP_SHOWWINDOW, SetCursor, SetCursorPos, SetLayeredWindowAttributes, SetWindowPos,
-    SetWindowsHookExW, ShowWindow, UnhookWindowsHookEx, WH_KEYBOARD_LL, WH_MOUSE_LL,
-    WINDOWS_HOOK_ID, WINEVENT_OUTOFCONTEXT, WM_MOUSEACTIVATE, WM_SETCURSOR, WNDCLASSEXW,
-    WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    CallNextHookEx, CreateWindowExW, DBT_DEVICEARRIVAL, DBT_DEVICEREMOVECOMPLETE,
+    DBT_DEVTYP_DEVICEINTERFACE, DEV_BROADCAST_DEVICEINTERFACE_W, DEV_BROADCAST_HDR,
+    DEVICE_NOTIFY_WINDOW_HANDLE, DefWindowProcW, DestroyWindow, EVENT_SYSTEM_DESKTOPSWITCH,
+    GetCursorPos, HC_ACTION, HDEVNOTIFY, HHOOK, HOOKPROC, HWND_TOPMOST, KBDLLHOOKSTRUCT,
+    LLKHF_EXTENDED, LLKHF_INJECTED, LLKHF_LOWER_IL_INJECTED, LLKHF_UP, LLMHF_INJECTED,
+    LLMHF_LOWER_IL_INJECTED, LWA_ALPHA, MA_NOACTIVATE, MSLLHOOKSTRUCT, RegisterClassExW,
+    RegisterDeviceNotificationW, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetCursor, SetCursorPos,
+    SetLayeredWindowAttributes, SetTimer, SetWindowPos, SetWindowsHookExW, ShowWindow,
+    UnhookWindowsHookEx, UnregisterDeviceNotification, WH_KEYBOARD_LL, WH_MOUSE_LL,
+    WINDOWS_HOOK_ID, WINEVENT_OUTOFCONTEXT, WM_DEVICECHANGE, WM_MOUSEACTIVATE, WM_SETCURSOR,
+    WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+    WS_POPUP,
 };
 
+use windows_sys::core::GUID;
+
 use super::Command;
-use super::route::{self, Raw, Router};
+use super::route::{self, Gone, Raw, Router, Watch};
 use super::thread::os_error;
+use crate::devices;
 
 /// What the hooks read and change on each event.
 struct State {
     router: Router,
     sink: Sink<CapturedEvent>,
+    watch: Watch,
+    hooks: Hooks,
     /// The hiding window, which [`Installed`] owns, for the desktop-switch hook.
     window: HWND,
 }
@@ -70,9 +84,16 @@ fn deliver(raw: Raw, injected: bool, before: Option<Position>) -> bool {
     .unwrap_or(true)
 }
 
+/// Records that a hook was called, whatever for.
+fn called() {
+    let now = tick_count();
+    with_state(|state| state.watch.saw(now));
+}
+
 /// The low-level mouse hook.
 unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION.cast_signed() {
+        called();
         // SAFETY: for HC_ACTION, Windows passes a valid MSLLHOOKSTRUCT in `lparam` for the
         // length of this call, and we only read it here.
         let info = unsafe { &*(lparam as *const MSLLHOOKSTRUCT) };
@@ -102,6 +123,7 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
 /// The low-level keyboard hook.
 unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION.cast_signed() {
+        called();
         // SAFETY: for HC_ACTION, Windows passes a valid KBDLLHOOKSTRUCT in `lparam` for the
         // length of this call, and we only read it here.
         let info = unsafe { &*(lparam as *const KBDLLHOOKSTRUCT) };
@@ -194,6 +216,17 @@ impl Hook {
     }
 }
 
+impl Hook {
+    /// Removes the hook. Whether it was still installed: Windows removes one by itself when
+    /// its thread was too slow.
+    fn remove(self) -> bool {
+        let hook = std::mem::ManuallyDrop::new(self);
+        // SAFETY: `hook.0` is a hook this value installed, and its drop, which would remove
+        // it again, never runs.
+        unsafe { UnhookWindowsHookEx(hook.0) != 0 }
+    }
+}
+
 impl Drop for Hook {
     fn drop(&mut self) {
         // SAFETY: `self.0` is a hook this value installed and nothing else removes.
@@ -201,12 +234,174 @@ impl Drop for Hook {
     }
 }
 
+/// The two low-level hooks.
+struct Hooks {
+    mouse: Hook,
+    keyboard: Hook,
+}
+
+impl Hooks {
+    fn new() -> Result<Self, PlatformError> {
+        Ok(Self {
+            mouse: Hook::new(WH_MOUSE_LL, Some(mouse_proc))?,
+            keyboard: Hook::new(WH_KEYBOARD_LL, Some(keyboard_proc))?,
+        })
+    }
+
+    /// Removes both. Whether both were still installed.
+    fn remove(self) -> bool {
+        let mouse = self.mouse.remove();
+        let keyboard = self.keyboard.remove();
+        mouse && keyboard
+    }
+}
+
+/// Milliseconds since Windows started, wrapping.
+fn tick_count() -> u32 {
+    // SAFETY: GetTickCount has no preconditions.
+    unsafe { GetTickCount() }
+}
+
+/// The tick count of the last input this sign-in got, from any device.
+fn last_input() -> Option<u32> {
+    let mut info = LASTINPUTINFO {
+        cbSize: u32::try_from(size_of::<LASTINPUTINFO>()).unwrap_or(0),
+        dwTime: 0,
+    };
+    // SAFETY: `info` is a LASTINPUTINFO with its size set, as the call requires.
+    (unsafe { GetLastInputInfo(&raw mut info) } != 0).then_some(info.dwTime)
+}
+
+/// Installs fresh hooks when input came that the hooks weren't called for. Input no hook
+/// is called for, such as touch, looks the same, so what was held is given up, and the
+/// pointer parked again, only when the old hooks turn out to have been removed.
+fn check_hooks(window: HWND) {
+    let Some(last) = last_input() else {
+        return;
+    };
+    if !with_state(|state| state.watch.missed(last)).unwrap_or(false)
+        // The secure desktop's input never reaches the hooks, and needs none.
+        || !crate::secure::input_on_default_desktop()
+    {
+        return;
+    }
+    // Both are installed before the old ones go, and this thread takes no input in between,
+    // so none is missed or seen twice.
+    let Ok(fresh) = Hooks::new() else {
+        return;
+    };
+    let mut fresh = Some(fresh);
+    let old = with_state(|state| {
+        fresh
+            .take()
+            .map(|fresh| std::mem::replace(&mut state.hooks, fresh))
+    })
+    .flatten();
+    let Some(old) = old else {
+        return;
+    };
+    if old.remove() {
+        return;
+    }
+    eprintln!("jcontrol: Windows had removed the input hooks; they are installed again");
+    release_gone(Gone::Hooks);
+    // Without the hooks the mouse moved this PC's own pointer off the park.
+    if let Some(park) = with_state(|state| state.router.parked()).flatten() {
+        let here = cursor();
+        with_state(|state| state.router.park(park, here));
+        cover(window, park);
+    }
+}
+
+/// Reports the release of every key and button the peer holds whose own release may never
+/// come (R-INPUT-001).
+fn release_gone(gone: Gone) {
+    with_state(|state| {
+        for event in state.router.release_gone(gone) {
+            state.sink.push(event);
+        }
+    });
+}
+
+/// Which kind of device a `WM_DEVICECHANGE` names, if it is a mouse or keyboard.
+///
+/// # Safety
+/// `lparam` is the one Windows sent with an arrival or a completed removal.
+unsafe fn device_kind(lparam: LPARAM) -> Option<Gone> {
+    let header = lparam as *const DEV_BROADCAST_HDR;
+    if header.is_null() {
+        return None;
+    }
+    // SAFETY: by this function's contract, Windows passes a DEV_BROADCAST_HDR, valid for the
+    // length of the message.
+    if unsafe { (*header).dbch_devicetype } != DBT_DEVTYP_DEVICEINTERFACE {
+        return None;
+    }
+    // SAFETY: its type says it is a DEV_BROADCAST_DEVICEINTERFACE_W, whose fixed part holds
+    // the class; only that field is read.
+    let class = unsafe { (*header.cast::<DEV_BROADCAST_DEVICEINTERFACE_W>()).dbcc_classguid };
+    if same(&class, &GUID_DEVINTERFACE_KEYBOARD) {
+        Some(Gone::Keyboard)
+    } else if same(&class, &GUID_DEVINTERFACE_MOUSE) {
+        Some(Gone::Mouse)
+    } else {
+        None
+    }
+}
+
+/// Whether two GUIDs are equal.
+fn same(a: &GUID, b: &GUID) -> bool {
+    (a.data1, a.data2, a.data3, a.data4) == (b.data1, b.data2, b.data3, b.data4)
+}
+
+/// Windows' notices of one kind of device coming and going, sent to the hiding window; ended
+/// on drop.
+struct DeviceNotices(HDEVNOTIFY);
+
+impl DeviceNotices {
+    fn new(window: HWND, class: GUID) -> Result<Self, PlatformError> {
+        let filter = DEV_BROADCAST_DEVICEINTERFACE_W {
+            dbcc_size: u32::try_from(size_of::<DEV_BROADCAST_DEVICEINTERFACE_W>()).unwrap_or(0),
+            dbcc_devicetype: DBT_DEVTYP_DEVICEINTERFACE,
+            dbcc_classguid: class,
+            ..DEV_BROADCAST_DEVICEINTERFACE_W::default()
+        };
+        // SAFETY: `window` is this thread's own live window, and `filter` a filled-in
+        // DEV_BROADCAST_DEVICEINTERFACE_W that outlives the call, which copies it.
+        let notices = unsafe {
+            RegisterDeviceNotificationW(
+                window,
+                (&raw const filter).cast(),
+                DEVICE_NOTIFY_WINDOW_HANDLE,
+            )
+        };
+        if notices.is_null() {
+            return Err(os_error("RegisterDeviceNotificationW"));
+        }
+        Ok(Self(notices))
+    }
+}
+
+impl Drop for DeviceNotices {
+    fn drop(&mut self) {
+        // SAFETY: `self.0` is a registration this value made and nothing else ends.
+        unsafe { UnregisterDeviceNotification(self.0) };
+    }
+}
+
+/// The hiding window's timer that runs [`check_hooks`].
+const CHECK_TIMER: usize = 1;
+
+/// How often it does, in milliseconds.
+const CHECK_EVERY: u32 = 1_000;
+
 /// The window class's name, NUL-terminated.
 fn class_name() -> Vec<u16> {
     "JControlHiddenPointer\0".encode_utf16().collect()
 }
 
-/// The hiding window's procedure: no cursor over it, and clicking it never activates it.
+/// The hiding window's procedure: no cursor over it, and clicking it never activates it. It
+/// also gets the hook check's timer and the notices of devices coming and going.
 unsafe extern "system" fn window_proc(
     window: HWND,
     message: u32,
@@ -220,6 +415,24 @@ unsafe extern "system" fn window_proc(
             1
         }
         WM_MOUSEACTIVATE => MA_NOACTIVATE as LRESULT,
+        WM_TIMER if wparam == CHECK_TIMER => {
+            check_hooks(window);
+            0
+        }
+        WM_DEVICECHANGE => {
+            let event = u32::try_from(wparam).unwrap_or(0);
+            if matches!(event, DBT_DEVICEARRIVAL | DBT_DEVICEREMOVECOMPLETE) {
+                // SAFETY: this is the `lparam` Windows sent with one of these two events.
+                if let Some(gone) = unsafe { device_kind(lparam) } {
+                    devices::changed();
+                    if event == DBT_DEVICEREMOVECOMPLETE {
+                        release_gone(gone);
+                    }
+                }
+            }
+            // TRUE: nothing here objects to the change.
+            1
+        }
         // SAFETY: the default handling, with this message's own arguments.
         _ => unsafe { DefWindowProcW(window, message, wparam, lparam) },
     }
@@ -282,29 +495,9 @@ impl HidingWindow {
         Ok(window)
     }
 
-    /// Shows the window over `at`, above every window, without activating it, so the
-    /// pointer there is hidden.
+    /// Shows the window over `at`, so the pointer there is hidden ([`cover`]).
     fn show_at(&self, at: Position) {
-        // SAFETY: `self.0` is this thread's own live window.
-        unsafe {
-            SetWindowPos(
-                self.0,
-                HWND_TOPMOST,
-                at.x,
-                at.y,
-                1,
-                1,
-                SWP_NOACTIVATE | SWP_SHOWWINDOW,
-            )
-        };
-        // Moving the pointer onto the spot it is already on makes Windows ask the window now
-        // under it for a cursor at once.
-        set_cursor(at);
-        // That asking waits for this thread's message loop, after the command that called
-        // this. The pointer is over this thread's window now, so clearing the cursor here
-        // hides it before it is drawn on the new spot.
-        // SAFETY: a null cursor hides the pointer while it is over this thread's window only.
-        unsafe { SetCursor(null_mut()) };
+        cover(self.0, at);
     }
 
     /// Hides the window, and makes whatever is now under the pointer show it.
@@ -322,6 +515,31 @@ impl Drop for HidingWindow {
         // SAFETY: `self.0` is a window this thread made and nothing else destroys.
         unsafe { DestroyWindow(self.0) };
     }
+}
+
+/// Shows the hiding `window` over `at`, above every window, without activating it, so the
+/// pointer there is hidden.
+fn cover(window: HWND, at: Position) {
+    // SAFETY: `window` is this thread's own live window.
+    unsafe {
+        SetWindowPos(
+            window,
+            HWND_TOPMOST,
+            at.x,
+            at.y,
+            1,
+            1,
+            SWP_NOACTIVATE | SWP_SHOWWINDOW,
+        )
+    };
+    // Moving the pointer onto the spot it is already on makes Windows ask the window now
+    // under it for a cursor at once.
+    set_cursor(at);
+    // That asking waits for this thread's message loop, after the command that called
+    // this. The pointer is over this thread's window now, so clearing the cursor here
+    // hides it before it is drawn on the new spot.
+    // SAFETY: a null cursor hides the pointer while it is over this thread's window only.
+    unsafe { SetCursor(null_mut()) };
 }
 
 /// Where the pointer is.
@@ -363,33 +581,44 @@ pub(super) struct Installed {
     window: HidingWindow,
     /// Where the pointer was when swallowing began.
     return_to: Option<Position>,
-    // Hooks are dropped, so removed, after `drop` below has put things back.
-    _mouse: Hook,
-    _keyboard: Hook,
+    // Dropped after `drop` below has put things back and removed the input hooks.
     _desktop: DesktopHook,
+    _keyboards: Option<DeviceNotices>,
+    _mice: Option<DeviceNotices>,
+    _watching: Option<devices::Watching>,
 }
 
 impl Installed {
     /// Installs the hooks on this thread, handing events to `sink`, input not swallowed.
     pub(super) fn new(sink: Sink<CapturedEvent>) -> Result<Self, PlatformError> {
         let window = HidingWindow::new()?;
-        let mouse = Hook::new(WH_MOUSE_LL, Some(mouse_proc))?;
-        let keyboard = Hook::new(WH_KEYBOARD_LL, Some(keyboard_proc))?;
+        let hooks = Hooks::new()?;
         let desktop = DesktopHook::new()?;
+        // Capture works without these, only without noticing an unplugged device or a
+        // removed hook, so a refusal is no reason not to start.
+        let keyboards = DeviceNotices::new(window.0, GUID_DEVINTERFACE_KEYBOARD).ok();
+        let mice = DeviceNotices::new(window.0, GUID_DEVINTERFACE_MOUSE).ok();
+        let watching = mice.is_some().then(devices::Watching::new);
+        // SAFETY: `window.0` is this thread's own live window, and the timer goes with it; no
+        // callback is passed, so the window gets WM_TIMER.
+        unsafe { SetTimer(window.0, CHECK_TIMER, CHECK_EVERY, None) };
         // Until this runs, the hooks let everything through.
         STATE.with(|cell| {
             *cell.borrow_mut() = Some(State {
                 router: Router::default(),
                 sink,
+                watch: Watch::new(tick_count()),
+                hooks,
                 window: window.0,
             });
         });
         Ok(Self {
             window,
             return_to: None,
-            _mouse: mouse,
-            _keyboard: keyboard,
             _desktop: desktop,
+            _keyboards: keyboards,
+            _mice: mice,
+            _watching: watching,
         })
     }
 

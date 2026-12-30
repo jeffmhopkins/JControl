@@ -30,6 +30,9 @@
 //! then draws the pointer. Nothing is left to put back afterwards, since the settings end
 //! as they began.
 //!
+//! **A mouse plugged in.** Mouse Keys that went on because no mouse was attached goes off
+//! again at the first move after one is, since Windows then draws the pointer by itself.
+//!
 //! While Mouse Keys is on, the numeric keypad's navigation keys (NumLock off) move the
 //! pointer instead, on that PC; typing digits with NumLock on is unaffected.
 
@@ -116,6 +119,8 @@ pub(crate) struct PointerKeeper<S> {
     /// The user's settings from before Mouse Keys was turned on, while it is on because of
     /// us.
     saved: Option<MouseKeys>,
+    /// Mouse Keys is on because no mouse was attached, so it goes once one is.
+    until_mouse: bool,
     /// The user's own Mouse Keys was turned off and on again while this peer is in control,
     /// so Windows counts it; done at most once each time control comes.
     recounted: bool,
@@ -127,6 +132,7 @@ impl<S: PointerSystem> PointerKeeper<S> {
             system,
             wanted: false,
             saved: None,
+            until_mouse: false,
             recounted: false,
         }
     }
@@ -167,12 +173,20 @@ impl<S: PointerSystem> PointerKeeper<S> {
 
     /// Called after each injected pointer move while a peer is in control: if the pointer is
     /// hidden, turns Mouse Keys on. Once on, it stays on until control leaves, so it never
-    /// flickers and costs nothing per move.
+    /// flickers, or, on a PC that had no mouse, until one is plugged in: it draws the
+    /// pointer itself, and the numeric keypad works again.
     pub(crate) fn after_pointer_input(&mut self) -> Result<(), PlatformError> {
-        if !self.wanted || self.saved.is_some() {
+        if !self.wanted || (self.saved.is_some() && !self.until_mouse) {
             return Ok(());
         }
         let state = self.system.pointer_state()?;
+        if self.saved.is_some() {
+            return if state.real_mice.is_some_and(|mice| mice > 0) {
+                self.restore()
+            } else {
+                Ok(())
+            };
+        }
         if !state.hidden_by_windows() {
             return Ok(());
         }
@@ -193,6 +207,7 @@ impl<S: PointerSystem> PointerKeeper<S> {
             if let Err(error) = self.system.set_mouse_keys(before) {
                 // Left off: owed back like any change of ours, by `restore` or the drop.
                 self.saved = Some(before);
+                self.until_mouse = false;
                 return Err(error);
             }
             return Ok(());
@@ -206,6 +221,7 @@ impl<S: PointerSystem> PointerKeeper<S> {
             return Err(error);
         }
         self.saved = Some(before);
+        self.until_mouse = state.real_mice == Some(0);
         Ok(())
     }
 
@@ -515,6 +531,42 @@ mod tests {
 
         keeper.after_pointer_input().expect("checks");
         assert_eq!(keeper.system.sets.len(), 1, "turned on once, not per move");
+    }
+
+    #[test]
+    fn a_mouse_plugged_in_mid_control_puts_the_user_s_settings_back() {
+        let mut system = no_mouse();
+        let mut keeper = PointerKeeper::new(&mut system);
+        keeper.set_shown(true).expect("shows");
+        keeper.after_pointer_input().expect("checks");
+        assert!(keeper.is_forcing(), "still no mouse");
+
+        keeper.system.no_mouse = false;
+        keeper.after_pointer_input().expect("checks");
+        assert!(!keeper.is_forcing());
+        assert_eq!(keeper.system.keys, USER_KEYS);
+        assert!(!keeper.system.pointer_hidden());
+
+        // Unplugged again: the pointer comes back again.
+        keeper.system.no_mouse = true;
+        keeper.after_pointer_input().expect("checks");
+        assert!(!keeper.system.pointer_hidden());
+    }
+
+    #[test]
+    fn mouse_keys_on_for_another_reason_stays_until_control_leaves() {
+        // A PC with a mouse whose pointer touch input suppressed: the mouse was there all
+        // along, so it is no reason to turn Mouse Keys off.
+        let mut system = FakeSystem {
+            suppressed: true,
+            keys: USER_KEYS,
+            ..FakeSystem::default()
+        };
+        let mut keeper = PointerKeeper::new(&mut system);
+        keeper.set_shown(true).expect("shows");
+        assert!(keeper.is_forcing());
+        keeper.after_pointer_input().expect("checks");
+        assert!(keeper.is_forcing());
     }
 
     #[test]

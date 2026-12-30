@@ -62,7 +62,7 @@ impl WindowsInject {
     }
 
     fn with(helper: Client) -> Self {
-        let mut pointer = PointerKeeper::new(sys::Win32Pointer);
+        let mut pointer = PointerKeeper::new(sys::Win32Pointer::default());
         // Nowhere to report a failure from here; the record stays, so the next start tries
         // again, and signing out undoes the change anyway.
         let _ = pointer.recover();

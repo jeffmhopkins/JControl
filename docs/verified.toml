@@ -112,13 +112,13 @@ stamp = { hash = "b3:1c5c6fd433884b49", by = "agent:builder-M10-15", note = "Re-
 stamp = { hash = "b3:733dc59c78054018", by = "agent:builder", note = "Re-read the crate table: jc-net still owns QUIC links with agents and jcontrol still wires them; the grace before closing a refused agent's link changes no ownership" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-LINUX#overview"]
-stamp = { hash = "b3:55be5bdf63381ded", by = "agent:builder", note = "jc-platform-linux still owns portals and libei on Wayland and holds no session state; only the order the capture session is armed in changed" }
+stamp = { hash = "b3:5e96b48714a025c1", by = "agent:hotplug", note = "Unplug handling and the hook watchdog stay inside the platform crates' input capture and injection, so both rows of the table still say what each crate owns" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-MACOS#overview"]
 stamp = { hash = "b3:fb8692de62c21465", by = "agent:builder", note = "Re-read the crate table against the crossing rework: jc-proto still owns messages and PROTOCOL_VERSION, jc-core edge crossing; nothing in the table changes" }
 
 ["ARCH#components"."dep:CRATE-JC-PLATFORM-WINDOWS#overview"]
-stamp = { hash = "b3:adba481513f7588f", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): components row lists the secure-desktop helper (ADR-0030); main's shared-pointer change adds no component; holds" }
+stamp = { hash = "b3:6cf5f5cbaa46c65e", by = "agent:hotplug", note = "Unplug handling and the hook watchdog stay inside the platform crates' input capture and injection, so both rows of the table still say what each crate owns" }
 
 ["ARCH#components"."dep:CRATE-JC-PROTO#overview"]
 stamp = { hash = "b3:2853f86f82407445", by = "agent:builder", note = "Re-read the crate table against the crossing rework: jc-proto still owns messages and PROTOCOL_VERSION, jc-core edge crossing; nothing in the table changes" }
@@ -427,7 +427,7 @@ stamp = { hash = "b3:509b3b5826f40832", by = "agent:m10-6-builder", note = "hand
 stamp = { hash = "b3:8ccee7157edb610b", by = "agent:builder-network-agents", note = "Review N1 on #195: re-read; Pins::is_agent_machine now takes this PC's fingerprint and the agent-link acceptance sentence says so. The rest of the agent links paragraph still holds." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."body"]
-stamp = { hash = "b3:55be5bdf63381ded", by = "agent:builder", note = "added that the capture session is armed with libei connected before Enable; the rest of the wayland::capture item (barriers, 250 ms release, CaptureLost, drag canceller) still matches portal.rs, whose loop is unchanged" }
+stamp = { hash = "b3:5e96b48714a025c1", by = "agent:hotplug", note = "Added releases for removed or paused libei devices, CaptureLost when the libei connection ends, and X11 hierarchy releases to the capture bullets; the rest of both bullets still matches portal.rs and capture.rs" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-linux: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
@@ -445,13 +445,13 @@ stamp = { hash = "b3:65daa7775ee47849", by = "agent:builder-M5-1", note = "Re-re
 stamp = { hash = "b3:0a4fa97a3bc00fe2", by = "agent:builder-M5-8", note = "Re-read against M5-8: added how a drag whose button release a capture swallowed is cancelled with Escape after the capture ends (DragCanceller, set_drag_canceller, WaylandInject::cancel_drag); the rest of the capture and module list still matches the code." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/portal.rs"]
-stamp = { hash = "b3:60a61a6eb811bdb0", by = "agent:builder", note = "added that the capture session is armed with libei connected before Enable; the rest of the wayland::capture item (barriers, 250 ms release, CaptureLost, drag canceller) still matches portal.rs, whose loop is unchanged" }
+stamp = { hash = "b3:70e27f9526ed13c9", by = "agent:hotplug", note = "Added releases for removed or paused libei devices, CaptureLost when the libei connection ends, and X11 hierarchy releases to the capture bullets; the rest of both bullets still matches portal.rs and capture.rs" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/state.rs"]
 stamp = { hash = "b3:bf903b2ddd183df5", by = "agent:builder-M5-8", note = "Re-read against M5-8: added how a drag whose button release a capture swallowed is cancelled with Escape after the capture ends (DragCanceller, set_drag_canceller, WaylandInject::cancel_drag); the rest of the capture and module list still matches the code." }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/capture/translate.rs"]
-stamp = { hash = "b3:e18d0390339728b4", by = "agent:builder-M5-1", note = "Re-read after switching the crate's jc_proto::msg imports to jc_core::msg and dropping its jc-proto dependency (review B1): Depends-on line now names jc-core only; the module list, capture behaviour (PointerAt on activation, 250 ms release, show wins) and StageMap rule still hold" }
+stamp = { hash = "b3:24906f6158f995ae", by = "agent:hotplug", note = "Added releases for removed or paused libei devices, CaptureLost when the libei connection ends, and X11 hierarchy releases to the capture bullets; the rest of both bullets still matches portal.rs and capture.rs" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/wayland/clipboard/mime.rs"]
 stamp = { hash = "b3:1504252a2b79fb18", by = "agent:builder-M5-3", note = "Re-read against M5-3: added the wayland::clipboard module line; owns/never/depends-on still hold (ashpd gains its clipboard feature, no new crate); lib.rs Docs line names the new section." }
@@ -550,7 +550,7 @@ stamp = { hash = "b3:7d9fcd498071b17e", by = "agent:builder-M6-2", note = "x11::
 stamp = { hash = "b3:22c6e7e8f81e37fd", by = "agent:builder-M6-2", note = "Added the x11::clipboard and x11::drag bullets, pointing to their sections; Owns/Never/Depends on still hold (x11rb only, no new dependency, no session state); lib.rs Docs line lists the two new sections" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/input/capture.rs"]
-stamp = { hash = "b3:c14efd8ceec3ced6", by = "agent:builder", note = "x11::input: XTest motion reported as InjectedAt while local; Wayland capture still reports PointerAt only at activations; rest re-read" }
+stamp = { hash = "b3:a7492f172fa62bb3", by = "agent:hotplug", note = "Added releases for removed or paused libei devices, CaptureLost when the libei connection ends, and X11 hierarchy releases to the capture bullets; the rest of both bullets still matches portal.rs and capture.rs" }
 
 ["CRATE-JC-PLATFORM-LINUX#overview"."file:crates/jc-platform-linux/src/x11/input/cursor.rs"]
 stamp = { hash = "b3:33446c7fc842e804", by = "agent:builder-M6-1", note = "Re-read against the X11 input change: added the X11 paragraph (X11Input sharing one connection, XInput2 raw capture with grab and park while swallowed, XTest injection with the scan-code map, XFixes hide only while capture asks and injection doesn't, RandR 1.5 monitors); Owns/Never/Depends still hold." }
@@ -733,19 +733,19 @@ stamp = { hash = "b3:40d25de8bc00b13e", by = "agent:docs-staleness", note = "Hea
 stamp = { hash = "b3:206db7da86fe7b1a", by = "agent:builder-window-tools", note = "re-read; edited: window ids from kCGWindowNumber; the two window tools answer Unsupported for now" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."body"]
-stamp = { hash = "b3:adba481513f7588f", by = "agent:builder-M2-10", note = "Re-read after merge of main (#261 ADR-0031 one shared pointer, #266): kept main's Capture and Hiding bullets, added the secure-desktop helper bullet and the desktop-switch WinEvent hook to Capture; matches secure/ and capture/hooks.rs" }
+stamp = { hash = "b3:6cf5f5cbaa46c65e", by = "agent:hotplug", note = "Added the hook watchdog, device notices, held-key release on unplug, cached mouse list and Mouse Keys going off for a new mouse to the Capture and pointer bullets; the injection, hiding and helper bullets still match the code" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-platform-windows: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/hooks.rs"]
-stamp = { hash = "b3:dfcd4e87f6fb3450", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
+stamp = { hash = "b3:26bf0fc11effefbd", by = "agent:hotplug", note = "Added the hook watchdog, device notices, held-key release on unplug, cached mouse list and Mouse Keys going off for a new mouse to the Capture and pointer bullets; the injection, hiding and helper bullets still match the code" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/mod.rs"]
 stamp = { hash = "b3:3c11af177463b197", by = "agent:builder", note = "Re-read the overview against the hiding-window reorder: added that a parked pointer is always hidden, the window goes on the park before the pointer and clears the cursor at once, and the pointer is put back before the window hides; the rest still holds" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/route.rs"]
-stamp = { hash = "b3:000fea4bc14224f1", by = "agent:builder", note = "Capture bullet: injected moves reported as InjectedAt; hiding-while-local sentence no longer claims jc-core asks for it; rest re-read, unchanged" }
+stamp = { hash = "b3:5a86b7da81b8ed7f", by = "agent:hotplug", note = "Added the hook watchdog, device notices, held-key release on unplug, cached mouse list and Mouse Keys going off for a new mouse to the Capture and pointer bullets; the injection, hiding and helper bullets still match the code" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/capture/thread.rs"]
 stamp = { hash = "b3:4b5e3f4da9e1e8bf", by = "agent:builder-M2-4", note = "Rewrote for M2-4: capture hook thread, pointer hiding by a 1x1 topmost window (crash-safe), monitor enumeration; dependencies now jc-proto and windows-sys; unsafe declared at the crate root" }
@@ -767,6 +767,9 @@ stamp = { hash = "b3:71069c4ac7b83e97", by = "agent:builder", note = "Re-read: a
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/console.rs"]
 stamp = { hash = "b3:50afdb0807eb9f30", by = "agent:builder-installer-fix", note = "Console bullet still holds: attach_parent_console unchanged; only its module comment now says jcontrol mcp is its caller" }
+
+["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/devices.rs"]
+stamp = { hash = "b3:4fb9eb185dd7d46b", by = "agent:hotplug", note = "Added the hook watchdog, device notices, held-key release on unplug, cached mouse list and Mouse Keys going off for a new mouse to the Capture and pointer bullets; the injection, hiding and helper bullets still match the code" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/displays.rs"]
 stamp = { hash = "b3:c23f09527f27fdce", by = "agent:builder-outline", note = "Re-read the overview; the Monitors bullet now names monitor_dpi (GetDpiForMonitor, effective DPI); the other bullets are unaffected" }
@@ -790,10 +793,10 @@ stamp = { hash = "b3:f01768b9830ffc79", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:80e8319e49a8c1a4", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/mod.rs"]
-stamp = { hash = "b3:6b6fbd297195c5c3", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
+stamp = { hash = "b3:db9e1c2523c92bb0", by = "agent:hotplug", note = "Added the hook watchdog, device notices, held-key release on unplug, cached mouse list and Mouse Keys going off for a new mouse to the Capture and pointer bullets; the injection, hiding and helper bullets still match the code" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/pointer.rs"]
-stamp = { hash = "b3:4ca91a6084eccc00", by = "agent:builder-pointer", note = "re-read the pointer bullet after B1: a failed turn-back-on now leaves the user's settings owed to restore like any change of ours; the bullet's recount description (off then on, once per control, nothing to put back when it succeeds) still holds" }
+stamp = { hash = "b3:bd2ca48d09ea7ebc", by = "agent:hotplug", note = "Added the hook watchdog, device notices, held-key release on unplug, cached mouse list and Mouse Keys going off for a new mouse to the Capture and pointer bullets; the injection, hiding and helper bullets still match the code" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/record.rs"]
 stamp = { hash = "b3:aa536d6db101cec1", by = "agent:builder", note = "Re-read against #48: motion counts from GetCursorPos read in the hook, anchor only as fallback; the Mouse Keys record is written whole" }
@@ -802,13 +805,13 @@ stamp = { hash = "b3:aa536d6db101cec1", by = "agent:builder", note = "Re-read ag
 stamp = { hash = "b3:36d018b93cbdc419", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/sys.rs"]
-stamp = { hash = "b3:f1c15c00a6bca8c6", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
+stamp = { hash = "b3:10fd4b9b0342fd2c", by = "agent:hotplug", note = "Added the hook watchdog, device notices, held-key release on unplug, cached mouse list and Mouse Keys going off for a new mouse to the Capture and pointer bullets; the injection, hiding and helper bullets still match the code" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/inject/translate.rs"]
 stamp = { hash = "b3:c5d3b933fdb4b4a9", by = "agent:builder-M2-8", note = "Re-read against M2-8: Depends on drops jc-proto (#36); pointer bullet now says when Mouse Keys goes on (no mouse, suppressed, uncountable; not an app's hidden cursor) and the crash record (#38); capture motion counts from the anchor (#39); hiding window shows only once parked (#40). Rest unchanged." }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/lib.rs"]
-stamp = { hash = "b3:711f4bf0e38375eb", by = "agent:builder-M2-10", note = "Re-read against the diff: new Secure-desktop helper bullet (install, service, helper pipe and ACL, wire format, Client routing, SAS chord, run_elevated) and the capture's desktop-switch hook; injection bullet still holds for WindowsInject::new" }
+stamp = { hash = "b3:3ae1abdec250d42a", by = "agent:hotplug", note = "Added the hook watchdog, device notices, held-key release on unplug, cached mouse list and Mouse Keys going off for a new mouse to the Capture and pointer bullets; the injection, hiding and helper bullets still match the code" }
 
 ["CRATE-JC-PLATFORM-WINDOWS#overview"."file:crates/jc-platform-windows/src/screen/focus.rs"]
 stamp = { hash = "b3:52fa7e7054229e69", by = "agent:builder", note = "re-read; edited: window id, find, WGC with PrintWindow fallback, focus_window; review N2: the Alt tap holds F22 between press and release" }
