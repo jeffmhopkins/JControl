@@ -273,8 +273,8 @@ fn last_input() -> Option<u32> {
 }
 
 /// Installs fresh hooks when input came that the hooks weren't called for. Input no hook
-/// is called for, such as touch, looks the same, so what was held is given up, and the
-/// pointer parked again, only when the old hooks turn out to have been removed.
+/// is called for, such as touch, looks the same, so what was held is given up only when the
+/// old hooks turn out to have been removed.
 fn check_hooks(window: HWND) {
     let Some(last) = last_input() else {
         return;
@@ -300,16 +300,18 @@ fn check_hooks(window: HWND) {
     let Some(old) = old else {
         return;
     };
-    if old.remove() {
-        return;
+    if !old.remove() {
+        eprintln!("jcontrol: Windows had removed the input hooks; they are installed again");
+        release_gone(Gone::Hooks);
     }
-    eprintln!("jcontrol: Windows had removed the input hooks; they are installed again");
-    release_gone(Gone::Hooks);
-    // Without the hooks the mouse moved this PC's own pointer off the park.
+    // Without the hooks the mouse moved this PC's own pointer off the park. Microsoft doesn't
+    // say what removing a hook Windows already removed answers, so this doesn't rely on it.
     if let Some(park) = with_state(|state| state.router.parked()).flatten() {
         let here = cursor();
-        with_state(|state| state.router.park(park, here));
-        cover(window, park);
+        if here != Some(park) {
+            with_state(|state| state.router.park(park, here));
+            cover(window, park);
+        }
     }
 }
 
@@ -425,6 +427,9 @@ unsafe extern "system" fn window_proc(
                 // SAFETY: this is the `lparam` Windows sent with one of these two events.
                 if let Some(gone) = unsafe { device_kind(lparam) } {
                     devices::changed();
+                    // Windows doesn't say which device holds a key. Many mice and headsets
+                    // list a keyboard too, so unplugging one lets go of a key held on the
+                    // real keyboard: rare, and better than one held for good.
                     if event == DBT_DEVICEREMOVECOMPLETE {
                         release_gone(gone);
                     }
