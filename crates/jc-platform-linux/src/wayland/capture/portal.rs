@@ -16,6 +16,7 @@ use futures_util::StreamExt;
 use jc_core::platform::{CapturedEvent, PlatformError, Sink};
 use reis::ei;
 use reis::event::{DeviceCapability, EiEvent};
+use reis::tokio::EiConvertEventStream;
 
 use super::barriers::{self, Edge, Zone};
 use super::state::{Action, Input, State};
@@ -77,7 +78,31 @@ struct Open {
     plasma: bool,
 }
 
+/// The steps between a started session and an armed one, for [`arm`].
+trait Arming {
+    /// The compositor's EIS connection: the libei context and its events.
+    type Ei;
+
+    async fn connect_ei(&mut self) -> Result<Self::Ei, PlatformError>;
+    async fn read_zones(&mut self) -> Result<(), PlatformError>;
+    async fn apply_barriers(&mut self) -> Result<(), PlatformError>;
+    async fn enable(&mut self) -> Result<(), PlatformError>;
+}
+
+/// Arms a started session, in the order the InputCapture portal documents. EIS comes first:
+/// `ConnectToEIS` must precede `Enable`, and GNOME 50 refuses an `Enable` without it
+/// ("Not connected to EIS").
+async fn arm<S: Arming>(session: &mut S) -> Result<S::Ei, PlatformError> {
+    let ei = session.connect_ei().await?;
+    session.read_zones().await?;
+    session.apply_barriers().await?;
+    session.enable().await?;
+    Ok(ei)
+}
+
 impl Open {
+    /// Creates and starts the session, asking the user if need be. It captures nothing until
+    /// [`arm`].
     async fn create() -> Result<Self, PlatformError> {
         let portal = Portal::new()
             .await
@@ -120,7 +145,7 @@ impl Open {
         let map = read_map(plasma, bus.as_ref())
             .await
             .unwrap_or(StageMap::IDENTITY);
-        let mut open = Self {
+        Ok(Self {
             portal,
             session,
             bus,
@@ -129,20 +154,60 @@ impl Open {
             crossing: None,
             map,
             plasma,
-        };
-        open.read_zones().await?;
-        open.apply_barriers().await?;
-        open.enable().await?;
-        Ok(open)
+        })
     }
 
-    async fn connect_ei(&self) -> Result<ei::Context, PlatformError> {
+    async fn refresh_map(&mut self) {
+        if let Ok(map) = read_map(self.plasma, self.bus.as_ref()).await {
+            self.map = map;
+        }
+    }
+
+    /// Moves the barriers: the portal changes them only while the session is disabled.
+    /// Returns whether the session was disabled, which ends any capture, with the result.
+    async fn rebarrier(&mut self) -> (bool, Result<(), PlatformError>) {
+        if let Err(e) = self.portal.disable(&self.session, Default::default()).await {
+            return (false, Err(portal_error("InputCapture.Disable", e)));
+        }
+        let result = self.apply_barriers().await;
+        // Enabled again even when the barriers were refused, so the old ones still work.
+        let result = self.enable().await.and(result);
+        (true, result)
+    }
+
+    async fn release(&self, id: Option<u32>) {
+        // A capture the compositor already ended can't be released; that is no failure.
+        let _ = self
+            .portal
+            .release(
+                &self.session,
+                ReleaseOptions::default().set_activation_id(id),
+            )
+            .await;
+    }
+
+    async fn close(&self) {
+        let _ = self.portal.disable(&self.session, Default::default()).await;
+        let _ = self.session.close().await;
+    }
+}
+
+impl Arming for Open {
+    type Ei = (ei::Context, EiConvertEventStream);
+
+    async fn connect_ei(&mut self) -> Result<Self::Ei, PlatformError> {
         let fd = self
             .portal
             .connect_to_eis(&self.session, Default::default())
             .await
             .map_err(|e| portal_error("InputCapture.ConnectToEIS", e))?;
-        ei::Context::new(UnixStream::from(fd)).map_err(|e| os_error("libei", e))
+        let context = ei::Context::new(UnixStream::from(fd)).map_err(|e| os_error("libei", e))?;
+        // The compositor counts the client as connected once it has handled the handshake.
+        let (_connection, events) = context
+            .handshake_tokio(EI_NAME, ei::handshake::ContextType::Receiver)
+            .await
+            .map_err(|e| os_error("libei handshake", e))?;
+        Ok((context, events))
     }
 
     async fn read_zones(&mut self) -> Result<(), PlatformError> {
@@ -167,13 +232,7 @@ impl Open {
         Ok(())
     }
 
-    async fn refresh_map(&mut self) {
-        if let Ok(map) = read_map(self.plasma, self.bus.as_ref()).await {
-            self.map = map;
-        }
-    }
-
-    async fn apply_barriers(&self) -> Result<(), PlatformError> {
+    async fn apply_barriers(&mut self) -> Result<(), PlatformError> {
         // KWin refuses any barrier that isn't a whole screen edge (`kde::barriers`).
         let plan = if self.plasma {
             kde::barriers::barriers
@@ -208,39 +267,11 @@ impl Open {
         Ok(())
     }
 
-    async fn enable(&self) -> Result<(), PlatformError> {
+    async fn enable(&mut self) -> Result<(), PlatformError> {
         self.portal
             .enable(&self.session, Default::default())
             .await
             .map_err(|e| portal_error("InputCapture.Enable", e))
-    }
-
-    /// Moves the barriers: the portal changes them only while the session is disabled.
-    /// Returns whether the session was disabled, which ends any capture, with the result.
-    async fn rebarrier(&mut self) -> (bool, Result<(), PlatformError>) {
-        if let Err(e) = self.portal.disable(&self.session, Default::default()).await {
-            return (false, Err(portal_error("InputCapture.Disable", e)));
-        }
-        let result = self.apply_barriers().await;
-        // Enabled again even when the barriers were refused, so the old ones still work.
-        let result = self.enable().await.and(result);
-        (true, result)
-    }
-
-    async fn release(&self, id: Option<u32>) {
-        // A capture the compositor already ended can't be released; that is no failure.
-        let _ = self
-            .portal
-            .release(
-                &self.session,
-                ReleaseOptions::default().set_activation_id(id),
-            )
-            .await;
-    }
-
-    async fn close(&self) {
-        let _ = self.portal.disable(&self.session, Default::default()).await;
-        let _ = self.session.close().await;
     }
 }
 
@@ -344,11 +375,6 @@ async fn run(
         }
     };
     let streams = async {
-        let context = open.connect_ei().await?;
-        let (_connection, events) = context
-            .handshake_tokio(EI_NAME, ei::handshake::ContextType::Receiver)
-            .await
-            .map_err(|e| os_error("libei handshake", e))?;
         let activated = signals
             .receive_activated()
             .await
@@ -365,6 +391,8 @@ async fn run(
             .receive_zones_changed()
             .await
             .map_err(|e| portal_error("InputCapture.ZonesChanged", e))?;
+        // Last, so that no signal of the armed session is missed.
+        let (context, events) = arm(&mut open).await?;
         Ok::<_, PlatformError>((
             context,
             events,
@@ -513,6 +541,73 @@ mod tests {
 
     fn id(n: u32) -> BarrierID {
         BarrierID::new(n).expect("not zero")
+    }
+
+    /// A compositor that, like GNOME 50, refuses to enable a session without EIS.
+    #[derive(Default)]
+    struct StrictCompositor {
+        steps: Vec<&'static str>,
+        refused_step: Option<&'static str>,
+    }
+
+    impl StrictCompositor {
+        fn step(&mut self, step: &'static str) -> Result<(), PlatformError> {
+            self.steps.push(step);
+            if self.refused_step == Some(step) {
+                return Err(os_error(step, "refused"));
+            }
+            Ok(())
+        }
+    }
+
+    impl Arming for StrictCompositor {
+        type Ei = ();
+
+        async fn connect_ei(&mut self) -> Result<(), PlatformError> {
+            self.step("ConnectToEIS")
+        }
+
+        async fn read_zones(&mut self) -> Result<(), PlatformError> {
+            self.step("GetZones")
+        }
+
+        async fn apply_barriers(&mut self) -> Result<(), PlatformError> {
+            self.step("SetPointerBarriers")
+        }
+
+        async fn enable(&mut self) -> Result<(), PlatformError> {
+            if !self.steps.contains(&"ConnectToEIS") {
+                return Err(os_error("InputCapture.Enable", "Not connected to EIS"));
+            }
+            self.step("Enable")
+        }
+    }
+
+    fn arm_now(compositor: &mut StrictCompositor) -> Result<(), PlatformError> {
+        tokio::runtime::Builder::new_current_thread()
+            .build()
+            .expect("a runtime")
+            .block_on(arm(compositor))
+    }
+
+    #[test]
+    fn eis_is_connected_before_the_session_is_enabled() {
+        let mut compositor = StrictCompositor::default();
+        assert_eq!(arm_now(&mut compositor), Ok(()));
+        assert_eq!(
+            compositor.steps,
+            ["ConnectToEIS", "GetZones", "SetPointerBarriers", "Enable"]
+        );
+    }
+
+    #[test]
+    fn a_session_without_eis_is_never_enabled() {
+        let mut compositor = StrictCompositor {
+            refused_step: Some("ConnectToEIS"),
+            ..StrictCompositor::default()
+        };
+        assert!(arm_now(&mut compositor).is_err());
+        assert_eq!(compositor.steps, ["ConnectToEIS"]);
     }
 
     #[test]
