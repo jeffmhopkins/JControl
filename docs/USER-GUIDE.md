@@ -219,7 +219,8 @@ depends_on = ["CRATE-JCONTROL#overview"]
   failed, or open the folder. In this alpha you can drag files off a Windows PC, or off
   an Ubuntu PC signed in to **Ubuntu on Xorg**. On Wayland (Ubuntu's default session, or KDE
   Plasma) a PC receives files but can't send them by dragging.
-- **Tray icon.** Left click opens the window. Right click shows each paired PC and whether
+- **Tray icon.** Closing the window leaves JControl running here. Left click opens the window
+  again (if your desktop shows the menu instead, choose **Settings…**). Right click shows each paired PC and whether
   it's connected, **Pause sharing**, **Make discoverable**, **Settings…**, **Check for
   updates…** ([Update](#update)) and **Quit JControl**. **Pause sharing** keeps your mouse and keyboard on this PC: the pointer no
   longer crosses at the edges, if it was on another PC it comes back, and the other PCs'

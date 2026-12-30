@@ -3,7 +3,8 @@
 //!
 //! The window opens on Pairing once a PC is paired, otherwise on This PC; a tray left
 //! click and "Settings…" open it the same way. Its close button hides it to the tray
-//! (docs/design/gui-decisions.md, decisions 6 and 8). On a Wayland session the first-start page
+//! (docs/design/gui-decisions.md, decisions 6 and 8); on Wayland, where a window can't be
+//! hidden, it closes the window and the tray opens a new one ([`wayland`]). On a Wayland session the first-start page
 //! takes the whole window, without the rail, until both portal prompts are allowed or the
 //! user puts it off. While sharing is paused, every page opens with the "Sharing is paused"
 //! card and its Resume ([`paused`]).
@@ -14,6 +15,8 @@ mod paused;
 mod placeholder;
 mod rail;
 pub(crate) mod state;
+#[cfg(target_os = "linux")]
+mod wayland;
 
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -47,15 +50,28 @@ const AGENT_REDRAW: std::time::Duration = std::time::Duration::from_millis(250);
 pub(crate) fn run(link: ShellLink) -> eframe::Result {
     // Started at sign-in: stay in the tray; `Shell::new` shows the window if no tray came up.
     let hidden = crate::autostart::started_at_sign_in();
+    #[cfg(target_os = "linux")]
+    if crate::platform::Session::current() == crate::platform::Session::Wayland {
+        return wayland::run(link, hidden);
+    }
+    eframe::run_native(
+        TITLE,
+        window_options(!hidden),
+        Box::new(move |cc| Ok(Box::new(Shell::new(&cc.egui_ctx, link, hidden)))),
+    )
+}
+
+/// The settings window, `visible` once it has drawn.
+fn window_options(visible: bool) -> eframe::NativeOptions {
     let accent = LIGHT.accent;
     let icon = app_icon(64, [accent.r(), accent.g(), accent.b()]);
-    let options = eframe::NativeOptions {
+    eframe::NativeOptions {
         viewport: ViewportBuilder::default()
             .with_title(TITLE)
             .with_app_id("jcontrol")
             .with_inner_size(SIZE)
             .with_min_inner_size(MIN_SIZE)
-            .with_visible(!hidden)
+            .with_visible(visible)
             .with_icon(IconData {
                 rgba: icon.pixels,
                 width: icon.size,
@@ -63,12 +79,7 @@ pub(crate) fn run(link: ShellLink) -> eframe::Result {
             }),
         event_loop_builder: crate::platform::event_loop_builder(),
         ..Default::default()
-    };
-    eframe::run_native(
-        TITLE,
-        options,
-        Box::new(move |cc| Ok(Box::new(Shell::new(&cc.egui_ctx, link, hidden)))),
-    )
+    }
 }
 
 struct Shell {
@@ -80,6 +91,10 @@ struct Shell {
     /// Whether the window is shown, as the shell last asked: hidden to the tray is not
     /// (#242).
     shown: bool,
+    /// Whether to bring the window up by closing it and opening a new one: Wayland can't
+    /// raise or unminimize a window that is behind others ([`wayland`]).
+    #[cfg(target_os = "linux")]
+    reopen: bool,
     /// Checks for and installs updates, off the window's thread (ADR-0021).
     updater: Updater,
 }
@@ -105,6 +120,8 @@ impl Shell {
             tray_actions: rx,
             dark,
             shown,
+            #[cfg(target_os = "linux")]
+            reopen: false,
             updater: Updater::default(),
         }
     }
@@ -134,6 +151,10 @@ impl Shell {
         match effect {
             WindowEffect::None => {}
             WindowEffect::Show => {
+                #[cfg(target_os = "linux")]
+                {
+                    self.reopen |= self.shown && ctx.input(|i| i.viewport().focused) != Some(true);
+                }
                 self.shown = true;
                 ctx.send_viewport_cmd(ViewportCommand::Visible(true));
                 ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
@@ -149,10 +170,10 @@ impl Shell {
     }
 }
 
-impl eframe::App for Shell {
-    /// Runs every frame, and while the window is hidden whenever the tray or the core wakes
-    /// it.
-    fn logic(&mut self, ctx: &Context, frame: &mut eframe::Frame) {
+impl Shell {
+    /// Acts on what the core, the pages and the tray sent. `frame` is the window's, or
+    /// `None` while there is none (on Wayland, closed to the tray).
+    fn tick(&mut self, ctx: &Context, frame: Option<&eframe::Frame>) {
         while let Ok(update) = self.link.updates.try_recv() {
             // The Transfers page keeps its list in the window's memory, with the tray ring.
             if let ShellUpdate::Transfers { folder, transfers } = update {
@@ -186,6 +207,8 @@ impl eframe::App for Shell {
             let action = match action {
                 TransferAction::ChangeFolder(None) => {
                     let from = pages::transfers::folder(ctx).map(PathBuf::from);
+                    // Only the page asks for it, so without a window nobody did.
+                    let Some(frame) = frame else { continue };
                     TransferAction::ChangeFolder(Some(FolderPick::over(frame, from)))
                 }
                 other => other,
@@ -223,11 +246,6 @@ impl eframe::App for Shell {
             self.act(ctx, effect);
         }
         self.update(ctx);
-        if ctx.input(|i| i.viewport().close_requested()) {
-            let (effect, command) = self.state.on_close(self.tray.is_some());
-            self.send(command);
-            self.act(ctx, effect);
-        }
         self.state.set_tray_missing(self.tray.is_none());
         let dark = ctx.system_theme() == Some(Theme::Dark);
         if let Some(tray) = self.tray.as_mut() {
@@ -237,6 +255,24 @@ impl eframe::App for Shell {
             tray.show(&self.state.tray_menu());
         }
         self.dark = dark;
+    }
+
+    /// The window's close button, or the desktop asking it to close.
+    fn close(&mut self, ctx: &Context) {
+        let (effect, command) = self.state.on_close(self.tray.is_some());
+        self.send(command);
+        self.act(ctx, effect);
+    }
+}
+
+impl eframe::App for Shell {
+    /// Runs every frame, and while the window is hidden whenever the tray or the core wakes
+    /// it.
+    fn logic(&mut self, ctx: &Context, frame: &mut eframe::Frame) {
+        self.tick(ctx, Some(frame));
+        if ctx.input(|i| i.viewport().close_requested()) {
+            self.close(ctx);
+        }
     }
 
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
