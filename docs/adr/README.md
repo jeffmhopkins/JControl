@@ -56,5 +56,6 @@ the numbers alone don't say which ADRs came from the template
 | [ADR-0028](0028-macos-preview-download.md) | Product scope and platforms: macOS, with a preview download | maintainer | accepted |
 | [ADR-0029](0029-mac-release-file-preview.md) | Distribution and compatibility: the Mac release file, as a preview | maintainer | accepted |
 | [ADR-0030](0030-secure-desktop-helper.md) | Security and privacy: the Windows secure-desktop helper | maintainer | accepted |
-| [ADR-0031](0031-one-shared-pointer.md) | One shared pointer: every PC's input drives the active PC | agent | accepted |
+| [ADR-0031](0031-one-shared-pointer.md) | One shared pointer: every PC's input drives the active PC | agent | superseded by ADR-0032 |
+| [ADR-0032](0032-shared-pointer-joining-again.md) | One shared pointer: a PC sent home by itself joins again at a press | agent | accepted |
 <!-- @generated end adr-index -->
