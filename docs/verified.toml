@@ -99,6 +99,9 @@ stamp = { hash = "b3:e26320717bd7b6a7", by = "agent:routing-fixer", note = "Rewr
 ["ARCH#components"."body"]
 stamp = { hash = "b3:fc7b1526e64df57d", by = "agent:builder-M2-10", note = "Re-read the table; jc-platform-windows' row now names the opt-in secure-desktop helper (ADR-0030); jcontrol's row still holds" }
 
+["ARCH#components"."dep:CRATE-JC-CORE#overview"]
+stamp = { hash = "b3:fb8ebe100c7c2065", by = "agent:fine-mouse", note = "Earlier note: the jc-core row is unchanged by the echo sentence. The merge of main (#292) changed only the crate doc's crossing paragraph; re-read the jc-core row, still unchanged." }
+
 ["ARCH#components"."dep:CRATE-JC-DISCOVERY#overview"]
 stamp = { hash = "b3:7c8f0959fb6e4f12", by = "agent:builder-M1-7", note = "Re-read the components table against the four crate overviews this change edited: each crate still owns and never does what the table says" }
 
@@ -165,6 +168,9 @@ stamp = { hash = "b3:cf292b656a18cfa0", by = "agent:structure-pass", note = "New
 ["CLAUDE#which-repo"."dep:AGENT-INTAKE#outputs"]
 stamp = { hash = "b3:d66efd9db91c2a47", by = "agent:docs-staleness", note = "Intake's outputs now put serial lanes in lanes.toml (issue #8); which-repo only cites intake as the sole product-doc editor before its design PR, which still holds" }
 
+["CRATE-JC-CORE#overview"."body"]
+stamp = { hash = "b3:fb8ebe100c7c2065", by = "agent:fine-mouse", note = "Earlier note: added that echoes still owed are given up when the pointer leaves this PC. The merge of main (#292) changed the crossing paragraph to ADR-0032 and added taking the pointer at the first press after coming home by itself; re-read both together, they don't touch the echo sentences and both hold." }
+
 ["CRATE-JC-CORE#overview"."dep:ADR-0014"]
 stamp = { hash = "b3:8631f1c9a0d14785", by = "agent:builder-M1-1", note = "new package doc; re-read against crates/jc-core: Owns/Never match ARCH#components, Depends on matches the crate's Cargo.toml and ARCH#boundaries, root carries the Docs: line" }
 
@@ -200,6 +206,9 @@ stamp = { hash = "b3:7ad35c2f01db1324", by = "agent:docs-staleness", note = "Hea
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/clipboard/tests.rs"]
 stamp = { hash = "b3:91d599235439cb96", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/mod.rs"]
+stamp = { hash = "b3:ef393bb90148045c", by = "agent:fine-mouse", note = "Earlier note: added that echoes still owed are given up when the pointer leaves this PC. The merge of main (#292) changed the crossing paragraph to ADR-0032 and added taking the pointer at the first press after coming home by itself; re-read both together, they don't touch the echo sentences and both hold." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/crossing/swap.rs"]
 stamp = { hash = "b3:2a2ab46f9dc07f3f", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
@@ -263,6 +272,9 @@ stamp = { hash = "b3:009195d027db3af4", by = "agent:docs-staleness", note = "Hea
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/platform/sink.rs"]
 stamp = { hash = "b3:ef8be87222603b9e", by = "agent:builder-M2-1", note = "Re-read against the new src/platform module; added Displays to the trait list and a paragraph on the traits, Sink, HeldInput and the fakes" }
+
+["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/input.rs"]
+stamp = { hash = "b3:271dc69037ad6250", by = "agent:fine-mouse", note = "Earlier note: added that echoes still owed are given up when the pointer leaves this PC. The merge of main (#292) changed the crossing paragraph to ADR-0032 and added taking the pointer at the first press after coming home by itself; re-read both together, they don't touch the echo sentences and both hold." }
 
 ["CRATE-JC-CORE#overview"."file:crates/jc-core/src/session/mod.rs"]
 stamp = { hash = "b3:73454b706f2fff9b", by = "agent:m10-6-builder", note = "added PairedPc swap_command_ctrl and set_command_ctrl_swap, Event::Connected platform, crossing::swap Command/Ctrl swap on the typing PC, InputHandle set_command_ctrl_swap; settings, pairing, sessions, crossing and session::input paragraphs updated; merged with main's ADR-0024 agent-link text" }
