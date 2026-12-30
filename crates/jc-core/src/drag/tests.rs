@@ -29,6 +29,7 @@ fn monitor() -> Monitor {
         height: 1080,
         orientation: Orientation::Landscape,
         primary: true,
+        scale_percent: 100,
     }
 }
 

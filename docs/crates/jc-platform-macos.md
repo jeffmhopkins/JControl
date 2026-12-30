@@ -58,7 +58,7 @@ call ([R-RUST-007](../../stacks/rust/RULES.md#R-RUST-007)).
   origin) and sized in pixels. Every origin is scaled by the desktop's largest pixels per
   point, so displays of different scales never overlap in pixels (#218), and a display
   left of or above the main display keeps its far edge against it; exact while the
-  displays share a scale. The main display is primary and listed first,
+  displays share a scale. A display's scale is its own pixels per point. The main display is primary and listed first,
   then left to right. A display is named "Built-in Display" or "Display" and its place;
   AppKit's own name for it isn't read yet. Changes are found by reading
   the list every two seconds on a `jc-mac-displays` thread, stopped and joined on drop.

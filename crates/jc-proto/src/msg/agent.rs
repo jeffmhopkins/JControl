@@ -597,6 +597,7 @@ mod tests {
                 height: 2160,
                 orientation: Orientation::Landscape,
                 primary: false,
+                scale_percent: 100,
             }]),
         }));
         round_trip(&Agent::Reply(AgentReply::Screenshot(ScreenshotStart {

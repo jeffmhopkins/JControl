@@ -305,6 +305,7 @@ mod tests {
             height,
             orientation: Orientation::Landscape,
             primary: true,
+            scale_percent: 100,
         }
     }
 

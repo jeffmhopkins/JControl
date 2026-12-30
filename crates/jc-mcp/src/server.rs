@@ -1371,6 +1371,7 @@ mod tests {
                     height: 1440,
                     orientation: Orientation::Landscape,
                     primary: false,
+                    scale_percent: 100,
                 }])),
             })
         })

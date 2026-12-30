@@ -479,6 +479,7 @@ mod tests {
             height: 1080,
             orientation: Orientation::Landscape,
             primary: true,
+            scale_percent: 100,
         }]);
         displays.set_monitors(monitors.clone());
         assert_eq!(changed.try_recv(), Ok(DisplaysChanged));
@@ -518,6 +519,7 @@ mod tests {
             height: 1080,
             orientation: Orientation::Landscape,
             primary: true,
+            scale_percent: 100,
         };
         let shot = agents.screen.capture(&monitor).expect("captures");
         assert_eq!((shot.width, shot.height), (1, 1));

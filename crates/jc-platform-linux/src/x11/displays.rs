@@ -79,6 +79,25 @@ impl Displays for X11Displays {
     }
 }
 
+/// How much of the root window's X resources is read, in 4-byte units: far more than the
+/// few lines desktops keep there.
+const RESOURCE_LONGS: u32 = 16 * 1024;
+
+/// The desktop's scale in percent from the X resources, where desktops keep it as
+/// `Xft.dpi`: 96 at 100%, 192 at 200%. `None` when it isn't there or isn't a number.
+fn xft_scale(resources: &[u8]) -> Option<u16> {
+    let dpi: f64 = String::from_utf8_lossy(resources)
+        .lines()
+        .find_map(|line| line.strip_prefix("Xft.dpi:"))?
+        .trim()
+        .parse()
+        .ok()?;
+    let percent = (dpi * 100.0 / 96.0).round();
+    // In range, so the cast only drops a fraction that rounding already removed.
+    (percent >= f64::from(*Monitor::SCALES.start()) && percent <= f64::from(*Monitor::SCALES.end()))
+        .then_some(percent as u16)
+}
+
 /// Reads the monitors of the screen whose root window is `root`, on a connection that has
 /// negotiated RandR 1.5.
 pub(crate) fn read_monitors(
@@ -96,6 +115,22 @@ pub(crate) fn read_monitors(
         .reply()
         .map_err(os_error("XInternAtom"))?
         .atom;
+
+    // X11 has one scale for the whole desktop. A failure to read it is no reason to report
+    // no monitors.
+    let scale_percent = conn
+        .get_property(
+            false,
+            root,
+            AtomEnum::RESOURCE_MANAGER,
+            AtomEnum::STRING,
+            0,
+            RESOURCE_LONGS,
+        )
+        .ok()
+        .and_then(|cookie| cookie.reply().ok())
+        .and_then(|resources| xft_scale(&resources.value))
+        .unwrap_or(Monitor::NO_SCALE);
 
     let mut monitors = Vec::with_capacity(reply.monitors.len());
     for info in &reply.monitors {
@@ -129,6 +164,7 @@ pub(crate) fn read_monitors(
             height: info.height.into(),
             orientation: orientation_of(rotation),
             primary: info.primary,
+            scale_percent,
         });
     }
     Ok(Monitors(monitors))
@@ -205,6 +241,20 @@ fn edid_name(edid: &[u8]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_desktop_scale_comes_from_xft_dpi() {
+        assert_eq!(
+            xft_scale(b"Xcursor.size:\t24\nXft.dpi:\t192\nXft.rgba:\trgb\n"),
+            Some(200)
+        );
+        assert_eq!(xft_scale(b"Xft.dpi: 96"), Some(100));
+        assert_eq!(xft_scale(b"Xft.dpi:\t120.5\n"), Some(126));
+        assert_eq!(xft_scale(b"Xft.rgba:\trgb\n"), None);
+        assert_eq!(xft_scale(b"Xft.dpi:\tlarge\n"), None);
+        assert_eq!(xft_scale(b"Xft.dpi:\t0\n"), None);
+        assert_eq!(xft_scale(b"Xft.dpi:\t1e9\n"), None);
+    }
 
     fn edid_with(descriptors: &[(usize, [u8; 18])]) -> Vec<u8> {
         let mut edid = vec![0_u8; 128];

@@ -199,6 +199,10 @@ depends_on = ["CRATE-JCONTROL#overview"]
   pointer is on, so you can unplug a mouse or keyboard, plug it into another PC, or use
   several at once, and each still works wherever the pointer is. If the pointer is ever
   stuck, press `Ctrl+Alt+Esc` on any keyboard: the pointer comes to that keyboard's PC.
+  The pointer moves at the speed set on the PC whose mouse you are holding. On a screen
+  with a lower display scale than that PC's main screen (a 1080p monitor at 100% from a 4K
+  one at 150%), it slows to match, so it doesn't race across the larger pixels and small
+  movements stay exact.
   After a lock screen, an admin prompt or a network drop, a PC's mouse and keyboard work on
   that PC again. Click or press a key there, and your other PCs' mice and keyboards follow.
   On Ubuntu's default session or KDE Plasma, push the pointer across an edge instead.

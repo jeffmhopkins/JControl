@@ -61,6 +61,7 @@ pub fn monitor_of(info: &DisplayInfo, name: String, desktop: f64) -> Monitor {
         height,
         orientation: orientation_of(info.rotation),
         primary: info.main,
+        scale_percent: scale_percent(scale(width, info.size_points.0)),
     }
 }
 
@@ -95,6 +96,20 @@ fn scale(pixels: u32, points: f64) -> f64 {
         f64::from(pixels) / points
     } else {
         1.0
+    }
+}
+
+/// Pixels per point as [`Monitor::scale_percent`]; a ratio no display has is
+/// [`Monitor::NO_SCALE`].
+fn scale_percent(per_point: f64) -> u16 {
+    let percent = (per_point * 100.0).round();
+    if percent >= f64::from(*Monitor::SCALES.start())
+        && percent <= f64::from(*Monitor::SCALES.end())
+    {
+        // In range, so the cast only drops a fraction that rounding already removed.
+        percent as u16
+    } else {
+        Monitor::NO_SCALE
     }
 }
 
@@ -206,6 +221,8 @@ mod tests {
         assert!(!overlap(&ms[0], &ms[1]), "{ms:?}");
         // It still touches the laptop's right edge.
         assert_eq!(ms[1].origin.x, 3024);
+        // Each display says its own pixels per point.
+        assert_eq!((ms[0].scale_percent, ms[1].scale_percent), (200, 100));
     }
 
     #[test]

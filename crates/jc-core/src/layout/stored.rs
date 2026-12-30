@@ -3,6 +3,10 @@
 //! `revision` and `editor` name the arrangement the places come from ([`Revision`]); both are
 //! absent until the user first moves a PC, and a file without them loads as such.
 //!
+//! A monitor's display scale is not kept: a PC reads its own monitors when it starts and a
+//! peer sends its list when it connects, so a loaded monitor is at
+//! [`Monitor::NO_SCALE`] until then.
+//!
 //! It mirrors the wire types rather than reusing their serde shape, so a change to a message
 //! never changes the settings file without a schema bump.
 //!
@@ -125,6 +129,7 @@ impl From<MonitorEntry> for Monitor {
             height: entry.height,
             orientation: entry.orientation.into(),
             primary: entry.primary,
+            scale_percent: Monitor::NO_SCALE,
         }
     }
 }

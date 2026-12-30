@@ -40,6 +40,15 @@ struct Found {
     /// Windows' `DMDO_*` orientation.
     orientation: u32,
     primary: bool,
+    /// Its DPI as its display scale sets it, 96 at 100%; `None` when Windows can't say.
+    dpi: Option<u32>,
+}
+
+/// A monitor's DPI as its display scale in percent: 96 is 100, 144 is 150. A monitor whose
+/// DPI Windows can't say is at [`Monitor::NO_SCALE`].
+fn scale_percent(dpi: Option<u32>) -> u16 {
+    dpi.and_then(|dpi| u16::try_from((u64::from(dpi) * 100 + 48) / 96).ok())
+        .unwrap_or(Monitor::NO_SCALE)
 }
 
 /// The number at the end of a GDI device name, `2` for `\\.\DISPLAY2`.
@@ -86,6 +95,7 @@ fn monitors_from(mut found: Vec<Found>) -> Monitors {
                     height: bottom.saturating_sub(top).max(0).cast_unsigned(),
                     orientation: orientation(f.orientation),
                     primary: f.primary,
+                    scale_percent: scale_percent(f.dpi),
                 }
             })
             .collect(),
@@ -242,6 +252,7 @@ fn found_monitors() -> Result<Vec<Found>, PlatformError> {
             rect: (r.left, r.top, r.right, r.bottom),
             orientation,
             primary: info.monitorInfo.dwFlags & MONITORINFOF_PRIMARY != 0,
+            dpi: effective_dpi(monitor),
         });
     }
     Ok(found)
@@ -267,8 +278,14 @@ pub fn monitor_dpi([left, top, width, height]: [i32; 4]) -> Option<u32> {
     if monitor.is_null() {
         return None;
     }
+    effective_dpi(monitor)
+}
+
+/// The DPI of `monitor` as its display scale sets it, or `None` when Windows can't say.
+fn effective_dpi(monitor: HMONITOR) -> Option<u32> {
     let (mut x, mut y) = (0u32, 0u32);
-    // SAFETY: `monitor` is the handle just returned, and both out pointers are live locals.
+    // SAFETY: `monitor` is a monitor handle Windows just gave, which the call only looks
+    // up, and both out pointers are live locals.
     let hr = unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &raw mut x, &raw mut y) };
     (hr >= 0 && x > 0).then_some(x)
 }
@@ -398,7 +415,17 @@ mod tests {
             rect,
             orientation: dmdo,
             primary: false,
+            dpi: None,
         }
+    }
+
+    #[test]
+    fn a_monitors_dpi_is_its_display_scale_in_percent() {
+        for (dpi, percent) in [(96, 100), (120, 125), (144, 150), (168, 175), (192, 200)] {
+            assert_eq!(scale_percent(Some(dpi)), percent);
+        }
+        assert_eq!(scale_percent(None), Monitor::NO_SCALE);
+        assert_eq!(scale_percent(Some(u32::MAX)), Monitor::NO_SCALE);
     }
 
     #[test]
@@ -420,6 +447,7 @@ mod tests {
     fn monitors_are_listed_by_display_number_with_their_names() {
         let mut primary = found(r"\\.\DISPLAY1", "DELL U2720Q", (0, 0, 3840, 2160), 0);
         primary.primary = true;
+        primary.dpi = Some(144);
         let monitors = monitors_from(vec![
             found(r"\\.\DISPLAY10", "", (3840, 0, 5760, 1080), 0),
             found(r"\\.\DISPLAY2", "", (-1080, -300, 0, 1620), DMDO_90),
@@ -435,6 +463,7 @@ mod tests {
                     height: 2160,
                     orientation: Orientation::Landscape,
                     primary: true,
+                    scale_percent: 150,
                 },
                 Monitor {
                     name: String::from("Display 2"),
@@ -443,6 +472,7 @@ mod tests {
                     height: 1920,
                     orientation: Orientation::Portrait,
                     primary: false,
+                    scale_percent: 100,
                 },
                 Monitor {
                     name: String::from("Display 10"),
@@ -451,6 +481,7 @@ mod tests {
                     height: 1080,
                     orientation: Orientation::Landscape,
                     primary: false,
+                    scale_percent: 100,
                 },
             ])
         );

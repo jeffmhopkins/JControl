@@ -230,6 +230,7 @@ fn layout(a: Fingerprint, b: Fingerprint) -> Layout {
         height: 1080,
         orientation: Orientation::Landscape,
         primary: true,
+        scale_percent: 100,
     };
     let mut layout = Layout::new();
     layout.set_monitors(&a, Monitors(vec![monitor(1920)]));

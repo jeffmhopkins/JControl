@@ -429,6 +429,7 @@ mod tests {
             height: 1080,
             orientation: Orientation::Landscape,
             primary: true,
+            scale_percent: 100,
         }]);
         fake.set_monitors(monitors.clone());
         assert_eq!(received.try_recv(), Ok(DisplaysChanged));

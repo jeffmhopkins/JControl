@@ -102,6 +102,7 @@ mod tests {
                 height: 1440,
                 orientation: Orientation::Landscape,
                 primary: true,
+                scale_percent: 100,
             }])),
             Message::Clipboard(Clipboard::Start(ClipboardStart {
                 id: 1,

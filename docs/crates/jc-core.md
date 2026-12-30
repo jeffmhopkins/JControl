@@ -179,7 +179,9 @@ trait for tests (`FakeCapture::lose` plays a lost capture), built only for this 
 crates enable in their `[dev-dependencies]`. `ScreenCapture` takes one still image of one monitor, as a `Screenshot` (its size and PNG bytes, whose `Debug` form shows only the size), each time it is asked and never as a stream; `platform::fake::FakeScreen` is its fake.
 
 The screen layout is in `src/layout/`: `Layout` holds every PC, this one included, as its
-monitors (each at its real size in physical pixels, so portrait monitors stand tall) and one
+monitors (each at its real size in physical pixels, so portrait monitors stand tall, with its
+display scale, which the settings file doesn't keep: a loaded monitor is at 100% until its
+PC reports it) and one
 offset placing its whole desktop, since each OS owns its own monitors' arrangement and a PC
 moves only as a unit. A dragged PC snaps to the nearest edge of another PC's monitor, meeting
 it along at least one pixel and overlapping no other PC. `edges` lists where monitors of two
@@ -204,7 +206,12 @@ the pointer is on, and every other PC's mouse and keyboard drive it. Its `Holder
 this PC's own input goes: `Here` (local: this PC is active, or on its own for now) or `Away`
 (swallowed and sent to the active PC, an `Up` only for a `Down` that went). The active PC
 plays every peer's motion, buttons, wheel and keys, keeping the pointer's position itself
-from its own mouse's `PointerAt` and the peers' motion. When the pointer pushes past an edge
+from its own mouse's `PointerAt` and the peers' motion. A peer's motion is in that PC's
+pixels, at the pointer speed its user set for its screen. Onto a monitor at a lower display
+scale than the peer's primary monitor it is scaled down by the two scales' ratio, the part
+of a pixel left over kept for the next motion, so the pointer crosses what is on screen at
+the same pace and no pixel is skipped; onto the same or a higher scale it stays a pixel for
+a pixel, since scaling up would skip pixels. When the pointer pushes past an edge
 where `Layout::cross` (or, for a peer's motion, `Layout::locate`) finds a connected,
 unpaused peer's monitor, keys and buttons held here are released first, and that peer is
 made active: `Active` goes to every connected PC with a stamp, one more than the highest
