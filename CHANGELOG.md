@@ -3,6 +3,13 @@
 Notable changes to JControl, by release. Each release's full notes are in
 [docs/releases/](docs/releases/README.md).
 
+## 0.1.10 (alpha)
+
+An Ubuntu PC on GNOME 50 can share its mouse and keyboard again: the Welcome page no longer
+says "Not allowed" after you allow capture. On Wayland, the close button closes the window.
+AI agents can run on a Mac, untested on a real
+one. [Release notes](docs/releases/0.1.10.md).
+
 ## 0.1.9 (alpha)
 
 An AI agent on another machine that a PC turns away is now told why, instead of reading a
