@@ -234,9 +234,9 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   security-framework-sys v2.17.0
   self_cell v1.3.0
   semver v1.0.28
-  serde v1.0.229
-  serde_core v1.0.229
-  serde_derive v1.0.229
+  serde v1.0.230
+  serde_core v1.0.230
+  serde_derive v1.0.230
   serde_derive_internals v0.30.0
   serde_json v1.0.157
   serde_repr v0.1.21
@@ -332,9 +332,9 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   yasna v0.6.0
   yoke v0.8.4
   yoke-derive v0.8.4
-  zbus v6.6.0
-  zbus_macros v6.6.0
-  zbus_utils v6.2.0
+  zbus v6.11.0
+  zbus_macros v6.11.0
+  zbus_utils v6.2.1
   zcheapstr v1.4.0
   zerocopy v0.8.66
   zerocopy-derive v0.8.66
@@ -342,7 +342,9 @@ Crates jcontrol is built from (Windows and Linux builds; proc-macro crates inclu
   zerofrom-derive v0.1.8
   zeroize v1.9.2
   zmij v1.0.23
+  zocket v0.3.0
   zruntime v0.2.4
+  zruntime v0.3.1
 End of crate list.
 
 ================================================================================
@@ -4290,9 +4292,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 MIT License
 
 Used by:
-  zbus 6.6.0 (https://github.com/z-galaxy/zbus/)
-  zbus_macros 6.6.0 (https://github.com/z-galaxy/zbus/)
-  zbus_utils 6.2.0 (https://github.com/z-galaxy/zbus/)
+  zbus 6.11.0 (https://github.com/z-galaxy/zbus/)
+  zbus_macros 6.11.0 (https://github.com/z-galaxy/zbus/)
+  zbus_utils 6.2.1 (https://github.com/z-galaxy/zbus/)
 
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 
@@ -4452,6 +4454,38 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
+  zocket 0.3.0 (https://github.com/z-galaxy/zocket)
+
+Copyright (c) 2026 Zeeshan Ali Khan & zocket contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+================================================================================
+MIT License
+
+Used by:
   zruntime 0.2.4 (https://github.com/z-galaxy/zruntime)
 
 Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors
@@ -4483,6 +4517,45 @@ DEALINGS IN THE SOFTWARE.
 The broadcast channel (`src/broadcast.rs`), its tests (`src/tests/broadcast.rs`) and its
 benchmark (`benches/broadcast.rs`) come from the async-broadcast crate
 (https://github.com/smol-rs/async-broadcast), under the license above and this notice:
+
+Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
+
+================================================================================
+MIT License
+
+Used by:
+  zruntime 0.3.1 (https://github.com/z-galaxy/zruntime)
+
+Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+The broadcast channel (`src/broadcast/` and `src/sync/broadcast.rs`), its tests
+(`src/tests/broadcast.rs`) and its benchmark (`benches/broadcast.rs`) come from the
+async-broadcast crate (https://github.com/smol-rs/async-broadcast), under the license above and
+this notice:
 
 Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
 
@@ -5413,11 +5486,13 @@ Used by:
   windows-future 0.3.2 (https://github.com/microsoft/windows-rs)
   windows-implement 0.60.2 (https://github.com/microsoft/windows-rs)
   windows-interface 0.59.3 (https://github.com/microsoft/windows-rs)
+  windows-link 0.101.0 (https://github.com/microsoft/windows-rs)
   windows-link 0.2.1 (https://github.com/microsoft/windows-rs)
   windows-numerics 0.3.1 (https://github.com/microsoft/windows-rs)
   windows-registry 0.6.1 (https://github.com/microsoft/windows-rs)
   windows-result 0.4.1 (https://github.com/microsoft/windows-rs)
   windows-strings 0.5.1 (https://github.com/microsoft/windows-rs)
+  windows-sys 0.101.0 (https://github.com/microsoft/windows-rs)
   windows-sys 0.52.0 (https://github.com/microsoft/windows-rs)
   windows-sys 0.61.2 (https://github.com/microsoft/windows-rs)
   windows-targets 0.52.6 (https://github.com/microsoft/windows-rs)
@@ -5711,9 +5786,9 @@ Used by:
   rustix 0.38.44 (https://github.com/bytecodealliance/rustix)
   rustix 1.1.6 (https://github.com/bytecodealliance/rustix)
   semver 1.0.28 (https://github.com/dtolnay/semver)
-  serde 1.0.229 (https://github.com/serde-rs/serde)
-  serde_core 1.0.229 (https://github.com/serde-rs/serde)
-  serde_derive 1.0.229 (https://github.com/serde-rs/serde)
+  serde 1.0.230 (https://github.com/serde-rs/serde)
+  serde_core 1.0.230 (https://github.com/serde-rs/serde)
+  serde_derive 1.0.230 (https://github.com/serde-rs/serde)
   serde_derive_internals 0.30.0 (https://github.com/serde-rs/serde)
   serde_json 1.0.157 (https://github.com/serde-rs/json)
   serde_repr 0.1.21 (https://github.com/dtolnay/serde-repr)
