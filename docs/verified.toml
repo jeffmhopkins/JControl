@@ -1636,7 +1636,7 @@ stamp = { hash = "b3:17d82092751f7725", by = "agent:intake", note = "Re-read; th
 stamp = { hash = "b3:a5a34efd65f24991", by = "agent:builder", note = 'Re-read against #6: PYLIB now forces \n line endings on stdout; nothing in this section depends on line endings, so it still holds' }
 
 ["RUNBOOK-LANES#builder"."body"]
-stamp = { hash = "b3:f30010e1d072ba38", by = "agent:scale-batch", note = "Builder side now says lane-guard red before the slot is expected and not blocking, and the hand-off may merge main and set the value in one push, per ADR-0007; R-GIT-006 now names ops" }
+stamp = { hash = "b3:7be6c5981c1d258c", by = "agent:ops", note = "Step 4 now arms auto-merge right after the lane push, while review-gate is pending, since GitHub refuses it once every required check is green (#295 hit 422 'clean status'); re-run ci as the way through. Rest of the builder side unchanged; builder.md, CLAUDE.md and ADR-0005 only say a lane PR keeps auto-merge off until it holds the slot, which still holds" }
 
 ["RUNBOOK-LANES#builder"."dep:RULES#R-GIT-006"]
 stamp = { hash = "b3:f3123ab65421c5c3", by = "agent:scale-batch", note = "Builder side now says lane-guard red before the slot is expected and not blocking, and the hand-off may merge main and set the value in one push, per ADR-0007; R-GIT-006 now names ops" }
