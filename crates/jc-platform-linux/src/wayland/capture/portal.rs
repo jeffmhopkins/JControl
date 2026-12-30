@@ -20,7 +20,7 @@ use reis::tokio::EiConvertEventStream;
 
 use super::barriers::{self, Edge, Zone};
 use super::state::{Action, Input, State};
-use super::translate::{EiInput, Translator};
+use super::translate::{EiInput, Held, Translator};
 use super::{Command, DragCanceller};
 use crate::wayland::displays::{self, StageMap};
 use crate::wayland::kde;
@@ -421,6 +421,7 @@ async fn run(
 
     let mut state = State::new(open.map);
     let mut translator = Translator::new(open.map.factor());
+    let mut held = Held::default();
     let mut canceller: Option<DragCanceller> = None;
 
     loop {
@@ -463,9 +464,19 @@ async fn run(
                     }
                     Ok(EiEvent::Disconnected(_)) | Err(_) => break,
                     Ok(event) => {
-                        if state.capturing()
-                            && let Some(input) = ei_input(&event)
-                        {
+                        // A device that goes, or is paused, holds nothing any more.
+                        let inputs = match &event {
+                            EiEvent::DeviceRemoved(gone) => held.release(&gone.device),
+                            EiEvent::DevicePaused(paused) => held.release(&paused.device),
+                            event => ei_input(event).into_iter().collect(),
+                        };
+                        for input in inputs {
+                            if !state.capturing() {
+                                break;
+                            }
+                            if let Some(device) = event.device() {
+                                held.saw(device.clone(), input);
+                            }
                             if let EiInput::Button { code, down } = input {
                                 state.handle(Input::Button { code, down }, Instant::now());
                             }
@@ -480,6 +491,7 @@ async fn run(
             // JControl holds one InputCapture session at a time, so every signal is its own.
             Some(signal) = activated.next() => {
                 translator.reset();
+                held.clear();
                 state.handle(
                     Input::Activated {
                         id: signal.activation_id(),
@@ -530,7 +542,18 @@ async fn run(
             }
         }
     }
-    // The libei connection or the command channel ended: give everything back.
+    // The libei connection or the command channel ended: give everything back. A runtime
+    // that is still there is told, or it would keep driving a peer with no input to send.
+    for action in state.handle(Input::Deactivated { id: None }, Instant::now()) {
+        match action {
+            Action::Push(event) => {
+                eprintln!("jcontrol: the compositor ended input capture");
+                sink.push(event);
+            }
+            Action::CancelDrag => cancel_drag(&mut canceller),
+            Action::Release { .. } | Action::Enable => {}
+        }
+    }
     end(&open, state.stop(), &mut canceller).await;
     open.close().await;
 }

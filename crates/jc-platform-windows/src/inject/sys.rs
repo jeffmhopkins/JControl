@@ -23,6 +23,7 @@ use super::desktop::VirtualDesktop;
 use super::pointer::{MouseKeys, PointerState, PointerSystem};
 use super::record;
 use super::translate::Injection;
+use crate::devices;
 
 /// The calling thread's last Win32 error as a [`PlatformError`]: `Denied` for access denied,
 /// which is how `SendInput` reports the secure desktop (the sign-in screen, an elevation
@@ -114,7 +115,27 @@ pub(crate) fn virtual_desktop() -> VirtualDesktop {
 
 /// The real [`PointerSystem`]: the cursor's state and the Mouse Keys settings.
 #[derive(Debug, Default)]
-pub(crate) struct Win32Pointer;
+pub(crate) struct Win32Pointer {
+    /// The last count of real mice, and the device change it was read after.
+    mice: Option<(u64, Option<usize>)>,
+}
+
+impl Win32Pointer {
+    /// How many real mice are attached, listed again only when a device came or went:
+    /// this is asked at every injected move.
+    fn real_mice(&mut self) -> Option<usize> {
+        // Read before listing, so a change during it makes this count out of date.
+        let settled = devices::settled();
+        if let (Some(now), Some((then, mice))) = (settled, self.mice)
+            && now == then
+        {
+            return mice;
+        }
+        let mice = real_mice();
+        self.mice = settled.map(|settled| (settled, mice));
+        mice
+    }
+}
 
 const MOUSE_KEYS_SIZE: u32 = size_of::<MOUSEKEYS>() as u32;
 
@@ -135,7 +156,7 @@ impl PointerSystem for Win32Pointer {
             showing: info.flags & CURSOR_SHOWING != 0,
             suppressed: info.flags & CURSOR_SUPPRESSED != 0,
             mouse_reported,
-            real_mice: real_mice(),
+            real_mice: self.real_mice(),
         })
     }
 

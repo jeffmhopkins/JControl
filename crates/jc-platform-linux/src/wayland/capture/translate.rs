@@ -57,6 +57,52 @@ pub enum EiInput {
     Frame,
 }
 
+/// The keys and buttons each libei device `D` holds down, oldest first. A device the
+/// compositor removes or pauses, as when a keyboard with another layout is plugged in, lets
+/// go of them without a release of its own.
+#[derive(Debug)]
+pub struct Held<D>(Vec<(D, EiInput)>);
+
+impl<D> Default for Held<D> {
+    fn default() -> Self {
+        Self(Vec::new())
+    }
+}
+
+impl<D: PartialEq> Held<D> {
+    /// `device` sent `input`.
+    pub fn saw(&mut self, device: D, input: EiInput) {
+        let (press, down) = match input {
+            EiInput::Key { code, down } => (EiInput::Key { code, down: true }, down),
+            EiInput::Button { code, down } => (EiInput::Button { code, down: true }, down),
+            _ => return,
+        };
+        self.0.retain(|held| held.0 != device || held.1 != press);
+        if down {
+            self.0.push((device, press));
+        }
+    }
+
+    /// `device` is gone or paused: the releases of what it held, newest first.
+    pub fn release(&mut self, device: &D) -> Vec<EiInput> {
+        let (mine, rest): (Vec<_>, Vec<_>) = self.0.drain(..).partition(|held| held.0 == *device);
+        self.0 = rest;
+        mine.into_iter()
+            .rev()
+            .map(|(_, press)| match press {
+                EiInput::Key { code, .. } => EiInput::Key { code, down: false },
+                EiInput::Button { code, .. } => EiInput::Button { code, down: false },
+                other => other,
+            })
+            .collect()
+    }
+
+    /// Forgets everything, as when a capture starts.
+    pub fn clear(&mut self) {
+        self.0.clear();
+    }
+}
+
 /// Turns [`EiInput`]s into [`CapturedEvent`]s.
 #[derive(Debug, Clone, Default)]
 pub struct Translator {
@@ -188,6 +234,25 @@ mod tests {
             t.translate(EiInput::Motion { dx: 10.0, dy: 0.0 }),
             Some(CapturedEvent::Motion(PointerMotion { dx: 15, dy: 0 }))
         );
+    }
+
+    #[test]
+    fn a_device_that_goes_releases_what_it_held() {
+        let key = |code, down| EiInput::Key { code, down };
+        let button = |code, down| EiInput::Button { code, down };
+        let mut held = Held::default();
+        held.saw("keyboard", key(29, true));
+        held.saw("keyboard", key(30, true));
+        held.saw("keyboard", key(31, true));
+        held.saw("keyboard", key(31, false));
+        held.saw("mouse", button(0x110, true));
+        held.saw("mouse", EiInput::Frame);
+        assert_eq!(held.release(&"keyboard"), [key(30, false), key(29, false)]);
+        assert_eq!(held.release(&"keyboard"), []);
+        assert_eq!(held.release(&"mouse"), [button(0x110, false)]);
+        held.saw("mouse", button(0x110, true));
+        held.clear();
+        assert_eq!(held.release(&"mouse"), []);
     }
 
     #[test]
