@@ -3,6 +3,14 @@
 Notable changes to JControl, by release. Each release's full notes are in
 [docs/releases/](docs/releases/README.md).
 
+## 0.1.11 (alpha)
+
+Fixes for the shared mouse: the pointer no longer loses movement or lags when a PC falls
+behind, slows down onto a lower-resolution screen, recovers from unplugged devices and
+dropped Windows hooks, and comes back to the PC you click on after a lock screen or network
+drop. Changes the protocol: update every PC together.
+[Release notes](docs/releases/0.1.11.md).
+
 ## 0.1.10 (alpha)
 
 An Ubuntu PC on GNOME 50 can share its mouse and keyboard again: the Welcome page no longer
